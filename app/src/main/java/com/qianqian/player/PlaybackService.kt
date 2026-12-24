@@ -3,6 +3,7 @@ package com.qianqian.player
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.Player
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.datasource.DefaultDataSource
@@ -60,6 +61,19 @@ class PlaybackService : MediaSessionService() {
                 getSharedPreferences("qianqian_player", MODE_PRIVATE).edit()
                     .putInt("audio_session_id", audioSessionId.coerceAtLeast(0))
                     .apply()
+            }
+
+            override fun onPlayerError(error: PlaybackException) {
+                val host = player.currentMediaItem?.localConfiguration?.uri?.host.orEmpty()
+                val detail = "播放失败 [${error.errorCodeName}] ${error.message.orEmpty()}".trim()
+                getSharedPreferences("qianqian_player", MODE_PRIVATE).edit()
+                    .putString("last_playback_error", detail)
+                    .putString("last_playback_error_host", host)
+                    .putLong("last_playback_error_time", System.currentTimeMillis())
+                    .apply()
+                android.os.Handler(mainLooper).post {
+                    android.widget.Toast.makeText(this@PlaybackService, detail, android.widget.Toast.LENGTH_LONG).show()
+                }
             }
         })
         mediaSession = MediaSession.Builder(this, player).build()
