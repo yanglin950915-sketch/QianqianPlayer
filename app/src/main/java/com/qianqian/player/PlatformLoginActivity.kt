@@ -1,0 +1,204 @@
+package com.qianqian.player
+
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.Intent
+import android.graphics.Color
+import android.net.http.SslError
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.Gravity
+import android.view.ViewGroup
+import android.webkit.CookieManager
+import android.webkit.SslErrorHandler
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.activity.ComponentActivity
+import org.json.JSONObject
+
+class PlatformLoginActivity : ComponentActivity() {
+    companion object {
+        const val EXTRA_PROVIDER = "provider_id"
+        const val EXTRA_MODE = "login_mode"
+        const val EXTRA_COOKIES = "login_cookies_json"
+        private const val MODE_QR = "qr"
+    }
+
+    private lateinit var webView: WebView
+    private lateinit var status: TextView
+    private var provider = "netease"
+    private var mode = MODE_QR
+    private var returned = false
+    private val handler = Handler(Looper.getMainLooper())
+    private val poll = object : Runnable {
+        override fun run() {
+            if (isFinishing || returned) return
+            CookieManager.getInstance().flush()
+            val cookies = readCookies()
+            if (hasLoginCookies(cookies)) {
+                status.text = "已检测到登录凭据，正在读取账号信息…"
+                returnCookies(cookies)
+            } else {
+                handler.postDelayed(this, 1500L)
+            }
+        }
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        provider = intent.getStringExtra(EXTRA_PROVIDER) ?: "netease"
+        mode = intent.getStringExtra(EXTRA_MODE) ?: MODE_QR
+        if (provider !in setOf("netease", "bilibili")) {
+            finish()
+            return
+        }
+
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.WHITE)
+        }
+        val toolbar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(16, 12, 16, 12)
+        }
+        val back = Button(this).apply {
+            text = "返回"
+            setOnClickListener { finish() }
+        }
+        val heading = TextView(this).apply {
+            text = (if (provider == "netease") "网易云音乐" else "哔哩哔哩") +
+                if (mode == MODE_QR) " · 扫码登录" else " · 网页登录"
+            textSize = 18f
+            setTextColor(Color.BLACK)
+            setPadding(12, 0, 0, 0)
+        }
+        toolbar.addView(back)
+        toolbar.addView(heading)
+        root.addView(toolbar)
+
+        status = TextView(this).apply {
+            text = if (mode == MODE_QR) "请使用平台官方客户端扫描页面中的二维码" else "请在下方网页完成登录，成功后自动读取 Cookie"
+            textSize = 13f
+            setTextColor(Color.DKGRAY)
+            setPadding(16, 8, 16, 8)
+        }
+        root.addView(status)
+
+        webView = WebView(this)
+        webView.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            databaseEnabled = true
+            loadsImagesAutomatically = true
+            javaScriptCanOpenWindowsAutomatically = false
+            setSupportMultipleWindows(false)
+            userAgentString = WebView(this@PlatformLoginActivity).settings.userAgentString
+        }
+        CookieManager.getInstance().setAcceptCookie(true)
+        CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
+        webView.webChromeClient = WebChromeClient()
+        webView.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                val uri = request.url
+                val host = uri.host.orEmpty().lowercase()
+                return uri.scheme != "https" || !isAllowedHost(host)
+            }
+
+            override fun onPageFinished(view: WebView, url: String) {
+                super.onPageFinished(view, url)
+                status.text = if (mode == MODE_QR) "等待扫码确认…登录成功后会自动返回" else "请完成网页登录；也可以点击下方按钮读取登录状态"
+                handler.removeCallbacks(poll)
+                handler.post(poll)
+            }
+
+            override fun onReceivedSslError(view: WebView, errorHandler: SslErrorHandler, error: SslError) {
+                errorHandler.cancel()
+                status.text = "网页证书校验失败，请检查网络后重试"
+            }
+        }
+        root.addView(webView, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
+        ))
+
+        val finishButton = Button(this).apply {
+            text = "我已登录，读取 Cookie"
+            setOnClickListener {
+                CookieManager.getInstance().flush()
+                val cookies = readCookies()
+                if (hasLoginCookies(cookies)) returnCookies(cookies)
+                else status.text = "尚未检测到完整登录状态，请确认网页已登录"
+            }
+        }
+        root.addView(finishButton)
+        setContentView(root)
+        webView.loadUrl(loginUrl())
+    }
+
+    private fun loginUrl(): String = if (provider == "bilibili") {
+        "https://passport.bilibili.com/login"
+    } else {
+        "https://music.163.com/#/login"
+    }
+
+    private fun isAllowedHost(host: String): Boolean {
+        val allowed = if (provider == "bilibili") {
+            listOf("bilibili.com", "biliapi.net", "hdslb.com", "biliimg.com")
+        } else {
+            listOf("163.com", "126.net", "163yun.com")
+        }
+        return allowed.any { host == it || host.endsWith(".$it") }
+    }
+
+    private fun readCookies(): Map<String, String> {
+        val urls = if (provider == "bilibili") {
+            listOf("https://www.bilibili.com", "https://passport.bilibili.com", "https://api.bilibili.com")
+        } else {
+            listOf("https://music.163.com", "https://st.music.163.com", "https://interface.music.163.com")
+        }
+        val result = linkedMapOf<String, String>()
+        urls.forEach { url ->
+            CookieManager.getInstance().getCookie(url)?.split(';')?.forEach { part ->
+                val index = part.indexOf('=')
+                if (index > 0) {
+                    val key = part.substring(0, index).trim()
+                    val value = part.substring(index + 1).trim()
+                    if (key.isNotBlank() && value.isNotBlank()) result[key] = value
+                }
+            }
+        }
+        return result
+    }
+
+    private fun hasLoginCookies(cookies: Map<String, String>): Boolean = if (provider == "bilibili") {
+        !cookies["SESSDATA"].isNullOrBlank() && !cookies["DedeUserID"].isNullOrBlank()
+    } else {
+        !cookies["MUSIC_U"].isNullOrBlank() || !cookies["MUSIC_A"].isNullOrBlank()
+    }
+
+    private fun returnCookies(cookies: Map<String, String>) {
+        if (returned) return
+        returned = true
+        handler.removeCallbacks(poll)
+        val json = JSONObject().apply { cookies.forEach { (key, value) -> put(key, value) } }
+        setResult(Activity.RESULT_OK, Intent().putExtra(EXTRA_PROVIDER, provider).putExtra(EXTRA_COOKIES, json.toString()))
+        finish()
+    }
+
+    override fun onDestroy() {
+        handler.removeCallbacksAndMessages(null)
+        if (::webView.isInitialized) {
+            (webView.parent as? ViewGroup)?.removeView(webView)
+            webView.stopLoading()
+            webView.destroy()
+        }
+        super.onDestroy()
+    }
+}
