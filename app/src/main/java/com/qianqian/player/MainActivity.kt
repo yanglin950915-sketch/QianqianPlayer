@@ -384,7 +384,16 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                     },
                     onCreatePlaylist = { name ->
                         val clean = name.trim()
-                        if (clean.isNotEmpty() && clean !in listOf("本地音乐", "我喜欢的音乐")) savePlaylistSnapshot(playlistSnapshot.copy(playlists = playlistSnapshot.playlists + (clean to emptyList())))
+                        if (clean.isNotEmpty() && clean !in listOf("本地音乐", "我喜欢的音乐") && clean !in playlistSnapshot.playlists.keys)
+                            savePlaylistSnapshot(playlistSnapshot.copy(playlists = playlistSnapshot.playlists + (clean to emptyList())))
+                    },
+                    onRenamePlaylist = { oldName, newName ->
+                        val clean = newName.trim()
+                        if (clean.isNotEmpty() && clean !in listOf("本地音乐", "我喜欢的音乐") && (clean == oldName || clean !in playlistSnapshot.playlists.keys)) {
+                            val updated = (playlistSnapshot.playlists - oldName) + (clean to playlistSnapshot.playlists[oldName].orEmpty())
+                            savePlaylistSnapshot(playlistSnapshot.copy(playlists = updated))
+                            activePlaylist = clean
+                        }
                     },
                     onDeletePlaylist = { name ->
                         savePlaylistSnapshot(playlistSnapshot.copy(playlists = playlistSnapshot.playlists - name))
