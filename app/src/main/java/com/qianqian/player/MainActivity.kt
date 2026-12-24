@@ -764,7 +764,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                                                         value = level,
                                                         onValueChange = { level = it; audioEffects.setBandLevel(band, it.toInt()) },
                                                         valueRange = range.first.toFloat()..range.last.toFloat(),
-                                                        modifier = Modifier.width(142.dp).height(24.dp).rotate(270f),
+                                                        modifier = Modifier.requiredWidth(142.dp).height(24.dp).rotate(270f),
                                                         colors = SliderDefaults.colors(thumbColor = Color(0xFF234B76), activeTrackColor = Color(0xFF5E8BB8), inactiveTrackColor = Color(0xFFB4C9DE))
                                                     )
                                                 }
