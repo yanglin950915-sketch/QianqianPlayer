@@ -33,7 +33,7 @@ import androidx.compose.ui.unit.sp
 
 private val SkinEdge = Color(0xFF638DB8)
 private val SkinBlue = Color(0xFF2E5F91)
-private val SkinInk = panelText
+private val SkinInk = Color(0xFF203F60)
 private val ScreenBlack = Color(0xFF080D14)
 private val ScreenText = Color(0xFFD6E4F4)
 
@@ -108,16 +108,16 @@ internal fun ClassicHomeScreen(
     val shellBrush = if (darkMode) listOf(Color(0xFF11151B), Color(0xFF202A36), Color(0xFF141A22)) else listOf(Color(0xFF7FA5CB), Color(0xFFE4F0FC), Color(0xFF91B0D1))
     val topBarBrush = if (darkMode) listOf(Color(0xFF303B49), Color(0xFF202A36), Color(0xFF171F29)) else listOf(Color.White, Color(0xFFB8D1EA), Color(0xFF7FA4CC))
     val panelBrush = if (darkMode) listOf(Color(0xFF293442), Color(0xFF202A36), Color(0xFF18212C)) else listOf(Color(0xFFEAF4FF), Color(0xFFB6D0EA), Color(0xFFDCEBFA))
-    val panelSurface = if (darkMode) Color(0xFF1A222D) else panelSurface
-    val panelText = if (darkMode) Color(0xFFE4EAF2) else panelText
-    val panelMuted = if (darkMode) Color(0xFFAAB7C6) else panelMuted
-    val sidebarSurface = if (darkMode) Color(0xFF111923) else sidebarSurface
-    val rowHeaderSurface = if (darkMode) Color(0xFF202B38) else rowHeaderSurface
-    val rowSurfaceA = if (darkMode) Color(0xFF171F29) else rowSurfaceA
-    val rowSurfaceB = if (darkMode) Color(0xFF1D2733) else rowSurfaceB
-    val selectedSurface = if (darkMode) Color(0xFF29496B) else selectedSurface
-    val borderTone = if (darkMode) Color(0xFF46566A) else borderTone
-    val lyricInactive = if (darkMode) Color(0xFF9BAFC5) else lyricInactive
+    val panelSurface = if (darkMode) Color(0xFF1A222D) else Color(0xFFDCEAF8)
+    val panelText = if (darkMode) Color(0xFFE4EAF2) else Color(0xFF203F60)
+    val panelMuted = if (darkMode) Color(0xFFAAB7C6) else Color(0xFF526F8D)
+    val sidebarSurface = if (darkMode) Color(0xFF111923) else Color(0xFF101B29)
+    val rowHeaderSurface = if (darkMode) Color(0xFF202B38) else Color(0xFF1B2B3E)
+    val rowSurfaceA = if (darkMode) Color(0xFF171F29) else Color(0xFF0B121B)
+    val rowSurfaceB = if (darkMode) Color(0xFF1D2733) else Color(0xFF101923)
+    val selectedSurface = if (darkMode) Color(0xFF29496B) else Color(0xFF285B91)
+    val borderTone = if (darkMode) Color(0xFF46566A) else Color(0xFF52769B)
+    val lyricInactive = if (darkMode) Color(0xFF9BAFC5) else Color(0xFF9FB5CC)
 
     Column(
         modifier.fillMaxSize()
