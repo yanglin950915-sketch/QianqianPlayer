@@ -34,6 +34,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
@@ -90,6 +91,10 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
     var currentTrackId by remember { mutableLongStateOf(-1L) }
     var lyrics by remember { mutableStateOf(emptyList<LrcLine>()) }
     var lyricsOpen by remember { mutableStateOf(false) }
+    var onlineLyrics by remember { mutableStateOf(emptyList<OnlineLyric>()) }
+    var lyricsLoading by remember { mutableStateOf(false) }
+    var lyricsMessage by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
     val lyricPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null && currentTrackId >= 0L) {
             runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
@@ -262,7 +267,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                     text = {
                         Column {
                             if (lyrics.isEmpty()) {
-                                Text("这首歌曲还没有歌词。导入同名或对应的 .lrc 文件即可显示逐行同步歌词。", color = Color.Gray)
+                                Text("这首歌曲还没有歌词。可以在线搜索，或导入本地 .lrc 文件。", color = Color.Gray)
                             } else {
                                 LazyColumn(modifier = Modifier.heightIn(max = 420.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                                     items(lyrics.size) { index ->
@@ -272,7 +277,47 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                             }
                         }
                     },
-                    confirmButton = { TextButton(onClick = { lyricPicker.launch(arrayOf("*/*")) }) { Text("导入 LRC") } },
+                        if (lyricsMessage.isNotBlank()) {
+                            Spacer(Modifier.height(8.dp))
+                            Text(lyricsMessage, color = Color.Gray, fontSize = 12.sp)
+                        }
+                        if (lyricsLoading) {
+                            Spacer(Modifier.height(8.dp))
+                            LinearProgressIndicator(Modifier.fillMaxWidth())
+                        }
+                        if (onlineLyrics.isNotEmpty()) {
+                            Spacer(Modifier.height(8.dp))
+                            Text("在线搜索结果", fontWeight = FontWeight.Bold, color = Navy)
+                            LazyColumn(Modifier.heightIn(max = 180.dp)) {
+                                items(onlineLyrics) { item ->
+                                    Text(item.title + " · " + item.artist,
+                                        modifier = Modifier.fillMaxWidth().clickable {
+                                            val raw = item.syncedLyrics ?: item.plainLyrics.orEmpty()
+                                            val parsed = LrcParser.parse(raw)
+                                            lyrics = parsed.ifEmpty { raw.lineSequence().filter { it.isNotBlank() }.mapIndexed { index, line -> LrcLine(index * 5000L, line) }.toList() }
+                                            context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putString("online_$currentTrackId", raw).apply()
+                                            lyricsMessage = "已应用在线歌词"
+                                            onlineLyrics = emptyList()
+                                        }.padding(vertical = 8.dp), color = Blue)
+                                }
+                            }
+                        }
+                    },
+                    confirmButton = {
+                        Row {
+                            TextButton(onClick = {
+                                lyricsLoading = true
+                                lyricsMessage = "正在搜索在线歌词…"
+                                scope.launch {
+                                    val results = runCatching { LyricsRepository.search(currentTitle, currentArtist) }.getOrDefault(emptyList())
+                                    onlineLyrics = results
+                                    lyricsLoading = false
+                                    lyricsMessage = if (results.isEmpty()) "没有找到匹配歌词，请尝试导入本地 LRC。" else "找到 " + results.size + " 条结果"
+                                }
+                            }) { Text("在线搜索") }
+                            TextButton(onClick = { lyricPicker.launch(arrayOf("*/*")) }) { Text("导入 LRC") }
+                        }
+                    },
                     dismissButton = { TextButton(onClick = { lyricsOpen = false }) { Text("关闭") } }
                 )
             }
