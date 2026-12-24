@@ -247,59 +247,73 @@ internal fun ClassicHomeScreen(
                     .border(1.dp, borderTone.copy(alpha = if (darkMode) .82f else .72f), RoundedCornerShape(20.dp))
                     .padding(horizontal = 5.dp, vertical = 5.dp)
             ) {
-                PanelCaption(if (activePlaylist == "本地音乐") "音乐列表" else activePlaylist, "共 ${tracks.size} 首")
+                PanelCaption(if (activePlaylist == "本地音乐") "音乐列表" else activePlaylist, if (remotePlaylistLoading) "正在加载" else "共 ${tracks.size} 首")
                 if (query.isNotEmpty()) {
                     OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth().height(47.dp), singleLine = true, placeholder = { Text("查找歌曲、歌手或专辑", fontSize = 11.sp) })
                 }
                 Row(Modifier.weight(1f).fillMaxWidth()) {
                     LazyColumn(Modifier.width(68.dp).fillMaxHeight()) {
                         items(playlistNames) { name ->
-                            val selected = activePlaylist == name
-                            val count = when (name) {
-                                "本地音乐" -> localTrackCount
-                                "我喜欢的音乐" -> favoriteIds.size
-                                else -> playlistCounts[name] ?: 0
-                            }
-                            Column {
-                                Column(
-                                    Modifier.fillMaxWidth()
-                                        .combinedClickable(
-                                            onClick = { onSelectPlaylist(name); selectedIds = emptySet(); manageMode = false },
-                                            onLongClick = {
-                                                onSelectPlaylist(name)
-                                                if (name !in listOf("本地音乐", "我喜欢的音乐")) playlistMenuName = name
-                                                else { manageMode = true; selectedIds = emptySet() }
+                            if (name.startsWith("##")) {
+                                Text(
+                                    name.removePrefix("##"),
+                                    color = panelMuted,
+                                    fontSize = 8.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.fillMaxWidth().padding(start = 7.dp, top = 10.dp, bottom = 4.dp)
+                                )
+                            } else {
+                                val selected = activePlaylist == name
+                                val isRemote = name.startsWith("网易云 · ") || name.startsWith("哔哩哔哩 · ")
+                                val count = when (name) {
+                                    "本地音乐" -> localTrackCount
+                                    "我喜欢的音乐" -> favoriteIds.size
+                                    else -> playlistCounts[name] ?: 0
+                                }
+                                Column {
+                                    Column(
+                                        Modifier.fillMaxWidth()
+                                            .combinedClickable(
+                                                onClick = { onSelectPlaylist(name); selectedIds = emptySet(); manageMode = false },
+                                                onLongClick = {
+                                                    onSelectPlaylist(name)
+                                                    if (isRemote) { selectedIds = emptySet(); manageMode = false }
+                                                    else if (name !in listOf("本地音乐", "我喜欢的音乐")) playlistMenuName = name
+                                                    else { manageMode = true; selectedIds = emptySet() }
+                                                }
+                                            )
+                                            .padding(start = 5.dp, end = 3.dp, top = 7.dp, bottom = 7.dp)
+                                    ) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            if (selected) Box(Modifier.width(3.dp).height(25.dp).background(SkinBlue, RoundedCornerShape(3.dp)))
+                                            Spacer(Modifier.width(if (selected) 4.dp else 7.dp))
+                                            Column(Modifier.weight(1f)) {
+                                                Text(name, color = if (selected) SkinBlue else panelText, fontSize = 9.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                                Text("$count 首", color = panelMuted, fontSize = 8.sp)
                                             }
-                                        )
-                                        .padding(start = 5.dp, end = 3.dp, top = 8.dp, bottom = 8.dp)
-                                ) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        if (selected) Box(Modifier.width(3.dp).height(25.dp).background(SkinBlue, RoundedCornerShape(3.dp)))
-                                        Spacer(Modifier.width(if (selected) 4.dp else 7.dp))
-                                        Column(Modifier.weight(1f)) {
-                                            Text(name, color = if (selected) SkinBlue else panelText, fontSize = 10.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                    Text("$count 首", color = panelMuted, fontSize = 8.sp)
+                                        }
+                                        if (!isRemote) {
+                                            DropdownMenu(expanded = playlistMenuName == name, onDismissRequest = { playlistMenuName = null }) {
+                                                DropdownMenuItem(text = { Text("重命名歌单") }, onClick = {
+                                                    renamePlaylistName = name; renamePlaylistOpen = true; playlistMenuName = null
+                                                })
+                                                DropdownMenuItem(text = { Text("删除歌单") }, onClick = {
+                                                    onDeletePlaylist(name); onSelectPlaylist("本地音乐"); playlistMenuName = null
+                                                })
+                                            }
                                         }
                                     }
-                                    DropdownMenu(expanded = playlistMenuName == name, onDismissRequest = { playlistMenuName = null }) {
-                                        DropdownMenuItem(text = { Text("重命名歌单") }, onClick = {
-                                            renamePlaylistName = name; renamePlaylistOpen = true; playlistMenuName = null
-                                        })
-                                        DropdownMenuItem(text = { Text("删除歌单") }, onClick = {
-                                            onDeletePlaylist(name); onSelectPlaylist("本地音乐"); playlistMenuName = null
-                                        })
-                                    }
-                                }
-                                if (name == "我喜欢的音乐") {
-                                    Row(
-                                        Modifier.fillMaxWidth().heightIn(min = 36.dp).combinedClickable(
-                                            onClick = { createPlaylistOpen = true },
-                                            onLongClick = { createPlaylistOpen = true }
-                                        ).padding(start = 5.dp, end = 3.dp, top = 8.dp, bottom = 8.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Spacer(Modifier.width(7.dp))
-                                        Text("新建歌单", color = panelText, fontSize = 10.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+                                    if (name == "我喜欢的音乐") {
+                                        Row(
+                                            Modifier.fillMaxWidth().heightIn(min = 36.dp).combinedClickable(
+                                                onClick = { createPlaylistOpen = true },
+                                                onLongClick = { createPlaylistOpen = true }
+                                            ).padding(start = 5.dp, end = 3.dp, top = 8.dp, bottom = 8.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Spacer(Modifier.width(7.dp))
+                                            Text("新建歌单", color = panelText, fontSize = 10.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+                                        }
                                     }
                                 }
                             }
