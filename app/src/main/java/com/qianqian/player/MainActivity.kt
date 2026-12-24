@@ -40,6 +40,8 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -1178,14 +1180,28 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 val selectedIndex = tabItems.indexOfFirst { it.third == mainTab }.coerceAtLeast(0)
                 BoxWithConstraints(
                     Modifier.fillMaxWidth().height(62.dp)
-                        .shadow(18.dp, RoundedCornerShape(32.dp), clip = false)
+                        .shadow(16.dp, RoundedCornerShape(32.dp), clip = false)
                         .clip(RoundedCornerShape(32.dp))
                         .background(Brush.verticalGradient(listOf(
-                            appColors.surface.copy(alpha = if (darkTheme) .92f else .84f),
-                            appColors.surface.copy(alpha = if (darkTheme) .82f else .72f)
+                            Color.White.copy(alpha = if (darkTheme) .12f else .30f),
+                            appColors.surface.copy(alpha = if (darkTheme) .08f else .18f),
+                            appColors.surface.copy(alpha = if (darkTheme) .04f else .10f)
                         )))
-                        .border(1.dp, appColors.onSurface.copy(alpha = if (darkTheme) .15f else .22f), RoundedCornerShape(32.dp))
+                        .border(1.dp, Color.White.copy(alpha = if (darkTheme) .20f else .48f), RoundedCornerShape(32.dp))
                         .padding(5.dp)
+                        .pointerInput(maxWidth) {
+                            detectDragGestures(
+                                onDragStart = { point ->
+                                    val slot = size.width / 3f
+                                    mainTab = listOf(0, 2, 4)[(point.x / slot).toInt().coerceIn(0, 2)]
+                                },
+                                onDrag = { change, _ ->
+                                    change.consume()
+                                    val slot = size.width / 3f
+                                    mainTab = listOf(0, 2, 4)[(change.position.x / slot).toInt().coerceIn(0, 2)]
+                                }
+                            )
+                        }
                 ) {
                     val tabWidth = maxWidth / 3
                     val indicatorOffset by androidx.compose.animation.core.animateDpAsState(
@@ -1200,15 +1216,16 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     }
                     Box(
                         Modifier.offset(x = indicatorOffset).width(tabWidth).fillMaxHeight()
-                            .padding(horizontal = 3.dp, vertical = 2.dp)
-                            .graphicsLayer { scaleX = lensScale.value; scaleY = 1f + (lensScale.value - 1f) * 0.55f }
-                            .clip(RoundedCornerShape(26.dp))
-                            .background(Brush.linearGradient(listOf(
-                                Color.White.copy(alpha = if (darkTheme) .14f else .55f),
-                                appColors.primary.copy(alpha = if (darkTheme) .27f else .17f),
-                                appColors.surface.copy(alpha = if (darkTheme) .18f else .42f)
+                            .padding(horizontal = 2.dp, vertical = 1.dp)
+                            .shadow(8.dp, RoundedCornerShape(28.dp), clip = false)
+                            .graphicsLayer { scaleX = lensScale.value; scaleY = 1f + (lensScale.value - 1f) * 0.62f }
+                            .clip(RoundedCornerShape(28.dp))
+                            .background(Brush.verticalGradient(listOf(
+                                Color.White.copy(alpha = if (darkTheme) .25f else .78f),
+                                appColors.primary.copy(alpha = if (darkTheme) .24f else .12f),
+                                Color.White.copy(alpha = if (darkTheme) .08f else .36f)
                             )))
-                            .border(0.7.dp, appColors.onSurface.copy(alpha = if (darkTheme) .12f else .34f), RoundedCornerShape(26.dp))
+                            .border(1.dp, Color.White.copy(alpha = if (darkTheme) .30f else .72f), RoundedCornerShape(28.dp))
                     )
                     Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
                         tabItems.forEach { item ->
