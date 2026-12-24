@@ -1,5 +1,7 @@
 package com.qianqian.player
 
+import android.graphics.Bitmap
+
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -19,6 +21,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -37,6 +41,7 @@ internal fun ClassicHomeScreen(
     currentTitle: String,
     currentArtist: String,
     currentTrackId: Long,
+    currentArtwork: Bitmap?,
     position: Long,
     duration: Long,
     isPlaying: Boolean,
@@ -129,6 +134,18 @@ internal fun ClassicHomeScreen(
                 Text(if (isPlaying) "正在播放" else "已停止", color = Color(0xFFD9E9FA), fontSize = 9.sp)
             }
             Row(Modifier.fillMaxWidth().height(76.dp).padding(top = 3.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                if (currentArtwork != null) {
+                    androidx.compose.foundation.Image(
+                        bitmap = currentArtwork.asImageBitmap(),
+                        contentDescription = "当前歌曲专辑封面",
+                        modifier = Modifier.width(76.dp).fillMaxHeight().border(1.dp, Color(0xFF52769B)),
+                        contentScale = ContentScale.Crop
+                    )
+                } else {
+                    Box(Modifier.width(76.dp).fillMaxHeight().background(ScreenBlack).border(1.dp, Color(0xFF52769B)), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Default.Album, null, tint = Color(0xFF6E8BA9), modifier = Modifier.size(34.dp))
+                    }
+                }
                 Box(Modifier.weight(1f).fillMaxHeight().background(ScreenBlack).border(1.dp, Color(0xFF52769B)).padding(3.dp)) {
                     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.Bottom) {
                         val values = if (spectrum.isEmpty()) List(36) { i -> .12f + ((i * 29 + 13) % 65) / 100f } else List(36) { i -> spectrum.getOrElse(i % spectrum.size) { .15f } }
