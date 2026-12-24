@@ -51,7 +51,11 @@ object SkinPackageReader {
         val skinXmlEntry = entries.entries.firstOrNull { it.key.substringAfterLast('/').equals("Skin.xml", true) }
             ?: throw IllegalArgumentException("皮肤包缺少 Skin.xml")
         val xml = decodeXml(skinXmlEntry.value)
-        val rootTag = Regex("<([A-Za-z_][A-Za-z0-9_.:-]*)\\b([^>]*)>", RegexOption.IGNORE_CASE).find(xml)?.groupValues?.get(2).orEmpty()
+        // Skip XML declarations/comments and read the first actual element.
+        val documentBody = xml.replace(Regex("<\\?.*?\\?>", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)), "")
+            .replace(Regex("<!--.*?-->", RegexOption.DOT_MATCHES_ALL), "")
+        val rootTag = Regex("<([A-Za-z_][A-Za-z0-9_.:-]*)(?=\\s|/?>)([^>]*)>", RegexOption.IGNORE_CASE)
+            .find(documentBody)?.groupValues?.get(2).orEmpty()
         val version = attribute(rootTag, "version").toIntOrNull() ?: 0
         require(version == 2) { "不支持的千千静听皮肤格式版本：$version（当前仅支持 V7 Skin.xml version=2）" }
         val name = attribute(rootTag, "name").ifBlank { file.nameWithoutExtension }
