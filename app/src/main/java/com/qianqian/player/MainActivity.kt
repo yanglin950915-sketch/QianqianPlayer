@@ -804,9 +804,15 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             }.getOrDefault(emptyList())
             lyricsSource = prefs.getString("source_$currentTrackId", "auto") ?: "auto"
             val local = prefs.getString("track_$currentTrackId", null)
-            val cachedOnline = LyricsCache(context).get(currentTrackId, lyricsSource)
-                ?: LyricsCache(context).get(currentTrackId, "LRCLIB")
-                ?: prefs.getString("online_$currentTrackId", null)
+            val cachedOnline = if (lyricsSource == "auto") {
+                LyricsCache(context).get(currentTrackId, "auto")
+                    ?: LyricsCache(context).get(currentTrackId, prefs.getString("source_$currentTrackId", "LRCLIB") ?: "LRCLIB")
+                    ?: prefs.getString("online_$currentTrackId", null)
+            } else {
+                LyricsCache(context).get(currentTrackId, lyricsSource)
+                    ?: prefs.getString("online_$currentTrackId", null)
+                        ?.takeIf { prefs.getString("source_$currentTrackId", "") == lyricsSource }
+            }
             val localRaw = local?.let { runCatching { context.contentResolver.openInputStream(android.net.Uri.parse(it))?.bufferedReader(Charsets.UTF_8)?.use { reader -> reader.readText() } }.getOrNull() }
             val raw = when (lyricsSource) {
                 "local" -> localRaw
@@ -829,6 +835,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     val matchedRaw = matched.syncedLyrics ?: matched.plainLyrics.orEmpty()
                     if (matchedRaw.isNotBlank()) {
                         LyricsCache(context).put(currentTrackId, matchedRaw, matched.source)
+                        LyricsCache(context).put(currentTrackId, matchedRaw, "auto")
                         prefs.edit()
                             .putString("online_$currentTrackId", matchedRaw)
                             .putString("source_$currentTrackId", matched.source)
@@ -1678,6 +1685,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                         context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putString("online_$currentTrackId", raw).apply()
                                         val matchedSource = match?.source ?: "LRCLIB"
                                         LyricsCache(context).put(currentTrackId, raw, matchedSource)
+                                        LyricsCache(context).put(currentTrackId, raw, "auto")
                                         lyricsSource = matchedSource
                                         context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putString("source_$currentTrackId", matchedSource).apply()
                                         lyricsOffsetMs = 0L
