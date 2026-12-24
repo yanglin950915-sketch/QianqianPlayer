@@ -578,7 +578,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                                 Spacer(Modifier.width(8.dp))
                                 Box {
                                     TextButton(onClick = { lyricsSourceMenu = true }) {
-                                        Text(when (lyricsSource) { "local" -> "本地歌词"; "LRCLIB" -> "LRCLIB 在线"; else -> "自动选择" })
+                                        Text(when (lyricsSource) { "local" -> "本地歌词"; "LRCLIB" -> "LRCLIB"; "酷狗音乐" -> "酷狗音乐"; "AMLL TTML（网易云/QQ 聚合）" -> "AMLL TTML"; else -> "自动选择" })
                                         Icon(Icons.Default.ArrowDropDown, null)
                                     }
                                     DropdownMenu(expanded = lyricsSourceMenu, onDismissRequest = { lyricsSourceMenu = false }) {
@@ -745,14 +745,14 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                             }) { Text("自动匹配") }
                             TextButton(onClick = {
                                 lyricsLoading = true
-                                lyricsMessage = "正在搜索 LRCLIB 歌词源…"
+                                lyricsMessage = "正在搜索网易云/QQ 聚合、酷狗、AMLL TTML 与 LRCLIB…"
                                 scope.launch {
                                     val results = runCatching { LyricsRepository.search(currentTitle, currentArtist, duration.takeIf { it > 0L }) }.getOrDefault(emptyList())
                                     onlineLyrics = results
                                     lyricsLoading = false
-                                    lyricsMessage = if (results.isEmpty()) "没有找到匹配歌词，请尝试导入本地 LRC。" else "LRCLIB 找到 " + results.size + " 条结果"
+                                    lyricsMessage = if (results.isEmpty()) "没有找到匹配歌词，请尝试导入本地 LRC。" else "多源共找到 " + results.size + " 条结果"
                                 }
-                            }) { Text("来源：LRCLIB") }
+                            }) { Text("多源搜索") }
                             TextButton(onClick = { lyricPicker.launch(arrayOf("*/*")) }) { Text("导入 LRC") }
                         }
                     },
