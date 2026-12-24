@@ -124,8 +124,8 @@ class MainActivity : ComponentActivity() {
                         withContext(Dispatchers.IO) {
                             OnlineMusicRepository.resolveQueue(
                                 queue, neteaseCookies, bilibiliCookies,
-                                preferredAudioQuality = prefs.getString("audio_quality", "exhigh") ?: "exhigh",
-                                preferredBiliQuality = prefs.getString("bili_audio_quality", "80") ?: "80"
+                                preferredAudioQuality = getSharedPreferences("qianqian_player", MODE_PRIVATE).getString("audio_quality", "exhigh") ?: "exhigh",
+                                preferredBiliQuality = getSharedPreferences("qianqian_player", MODE_PRIVATE).getString("bili_audio_quality", "80") ?: "80"
                             )
                         }
                     }
