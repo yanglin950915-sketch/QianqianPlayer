@@ -83,7 +83,10 @@ object OnlineMusicRepository {
                 qq.forEach { track ->
                     urls[track.sourceId]?.let { url ->
                         val index = resolved.indexOfFirst { it.id == track.id }
-                        if (index >= 0) resolved[index] = track.copy(uri = Uri.parse(url))
+                        if (index >= 0) {
+                            resolved[index] = track.copy(uri = Uri.parse(url))
+                            resolvedOnlineIds += track.id
+                        }
                     }
                 }
             }
@@ -95,7 +98,10 @@ object OnlineMusicRepository {
                 bilibili.forEach { track ->
                     urls[track.sourceId]?.let { url ->
                         val index = resolved.indexOfFirst { it.id == track.id }
-                        if (index >= 0) resolved[index] = track.copy(uri = Uri.parse(url))
+                        if (index >= 0) {
+                            resolved[index] = track.copy(uri = Uri.parse(url))
+                            resolvedOnlineIds += track.id
+                        }
                     }
                 }
             }
