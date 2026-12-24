@@ -216,7 +216,10 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     var onlineQuery by remember { mutableStateOf("") }
     var onlineProvider by remember { mutableStateOf(OnlineMusicRepository.PROVIDER_NETEASE) }
     var onlineResults by remember { mutableStateOf(emptyList<Track>()) }
-    var onlineFeatured by remember { mutableStateOf(emptyList<OnlinePlaylist>()) }
+    var onlineFeatured by remember { mutableStateOf(readCatalogPlaylists(playerPrefs, "catalog_featured")) }
+    var onlineRadar by remember { mutableStateOf(readCatalogTracks(playerPrefs, "catalog_radar")) }
+    var onlineHotRank by remember { mutableStateOf(readCatalogTracks(playerPrefs, "catalog_hot")) }
+    var onlineNewRank by remember { mutableStateOf(readCatalogTracks(playerPrefs, "catalog_new")) }
     var onlineFeaturedLoading by remember { mutableStateOf(false) }
     var onlineLoading by remember { mutableStateOf(false) }
     var onlineMessage by remember { mutableStateOf("搜索在线音乐曲库") }
@@ -357,11 +360,51 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
         }
     }
     LaunchedEffect(mainTab, onlineProvider) {
-        if (mainTab == 2) {
+        val cachePrefs = playerPrefs
+        val cacheAge = System.currentTimeMillis() - cachePrefs.getLong("catalog_last_refresh", 0L)
+        if (mainTab == 2 && cacheAge >= 6L * 60L * 60L * 1000L) {
             onlineFeaturedLoading = true
-            onlineFeatured = withContext(Dispatchers.IO) {
-                OnlineMusicRepository.featuredPlaylists(onlineProvider, PlatformAuthStore.cookies(context, "netease"))
+            val cookies = PlatformAuthStore.cookies(context, "netease")
+            val results = withContext(Dispatchers.IO) {
+                Triple(
+                    runCatching { OnlineMusicRepository.featuredPlaylists(onlineProvider, cookies) },
+                    runCatching { OnlineMusicRepository.radarTracks(cookies) },
+                    Pair(
+                        runCatching { OnlineMusicRepository.hotRankTracks(cookies) },
+                        runCatching { OnlineMusicRepository.newRankTracks(cookies) }
+                    )
+                )
             }
+            var refreshedAny = false
+            results.first.onSuccess { value ->
+                if (value.isNotEmpty()) {
+                    onlineFeatured = value
+                    cachePrefs.edit().putString("catalog_featured", writeCatalogPlaylists(value)).apply()
+                    refreshedAny = true
+                }
+            }
+            results.second.onSuccess { value ->
+                if (value.isNotEmpty()) {
+                    onlineRadar = value
+                    cachePrefs.edit().putString("catalog_radar", writeCatalogTracks(value)).apply()
+                    refreshedAny = true
+                }
+            }
+            results.third.first.onSuccess { value ->
+                if (value.isNotEmpty()) {
+                    onlineHotRank = value
+                    cachePrefs.edit().putString("catalog_hot", writeCatalogTracks(value)).apply()
+                    refreshedAny = true
+                }
+            }
+            results.third.second.onSuccess { value ->
+                if (value.isNotEmpty()) {
+                    onlineNewRank = value
+                    cachePrefs.edit().putString("catalog_new", writeCatalogTracks(value)).apply()
+                    refreshedAny = true
+                }
+            }
+            if (refreshedAny) cachePrefs.edit().putLong("catalog_last_refresh", System.currentTimeMillis()).apply()
             onlineFeaturedLoading = false
         }
     }
@@ -896,68 +939,21 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                 }
                             }
                             item {
-                                val personalNames = listOf("本地音乐", "我喜欢的音乐") + playlistSnapshot.playlists.keys.toList()
-                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text("我的歌单", color = appColors.onSurface, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                                        Spacer(Modifier.weight(1f)); Text(personalNames.size.toString() + " 个歌单", color = appColors.onSurfaceVariant, fontSize = 11.sp)
-                                    }
-                                    personalNames.chunked(2).forEach { pair ->
-                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                            pair.forEach { name ->
-                                                val count = when (name) {
-                                                    "本地音乐" -> tracks.size
-                                                    "我喜欢的音乐" -> playlistSnapshot.favorites.size
-                                                    else -> playlistSnapshot.playlists[name].orEmpty().size
-                                                }
-                                                Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(appColors.surface)
-                                                    .clickable { activePlaylist = name; mainTab = 0 }.padding(10.dp)) {
-                                                    Box(Modifier.fillMaxWidth().aspectRatio(1.55f).clip(RoundedCornerShape(12.dp))
-                                                        .background(Brush.linearGradient(listOf(appColors.surfaceVariant, appColors.surface))),
-                                                        contentAlignment = Alignment.Center) {
-                                                        Icon(when (name) { "我喜欢的音乐" -> Icons.Default.Favorite; "本地音乐" -> Icons.Default.Folder; else -> Icons.Default.QueueMusic },
-                                                            null, tint = appColors.primary, modifier = Modifier.size(34.dp))
-                                                    }
-                                                    Spacer(Modifier.height(8.dp))
-                                                    Text(name, color = appColors.onSurface, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                                    Text(count.toString() + " 首歌曲", color = appColors.onSurfaceVariant, fontSize = 10.sp)
-                                                }
-                                            }
-                                            if (pair.size == 1) Spacer(Modifier.weight(1f))
-                                        }
-                                    }
+                                CatalogTrackSection("雷达", "网易云音乐 · 个性化推荐", onlineRadar) { track, list ->
+                                    currentTitle = track.title; currentArtist = track.artist; currentTrackId = track.id
+                                    queueTracks = list; onPlay(track, list); mainTab = 0
                                 }
                             }
                             item {
-                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text("推荐歌单", color = appColors.onSurface, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                                        Spacer(Modifier.weight(1f))
-                                        Text(if (onlineFeaturedLoading) "正在更新…" else "网易云音乐精选", color = appColors.onSurfaceVariant, fontSize = 11.sp)
-                                    }
-                                    if (onlineFeatured.isNotEmpty()) {
-                                        onlineFeatured.chunked(2).forEach { pair ->
-                                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                                pair.forEach { playlist ->
-                                                    Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(appColors.surface)
-                                                        .clickable { onlineQuery = playlist.title }.padding(9.dp)) {
-                                                        OnlinePlaylistCover(url = playlist.coverUrl,
-                                                            modifier = Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(12.dp)).background(appColors.surfaceVariant),
-                                                            fallbackTint = appColors.primary)
-                                                        Spacer(Modifier.height(8.dp))
-                                                        Text(playlist.title, color = appColors.onSurface, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                                        Text(playlist.trackCount.toString() + " 首 · " + playlist.creator, color = appColors.onSurfaceVariant, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                                    }
-                                                }
-                                                if (pair.size == 1) Spacer(Modifier.weight(1f))
-                                            }
-                                        }
-                                    } else {
-                                        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(appColors.surface).padding(22.dp), contentAlignment = Alignment.Center) {
-                                            Text(if (onlineFeaturedLoading) "正在加载推荐歌单…" else "暂时没有获取到推荐歌单，登录网易云账号后可尝试刷新",
-                                                color = appColors.onSurfaceVariant, fontSize = 12.sp)
-                                        }
-                                    }
+                                CatalogTrackSection("热歌榜", "网易云音乐 · 云音乐热歌榜", onlineHotRank) { track, list ->
+                                    currentTitle = track.title; currentArtist = track.artist; currentTrackId = track.id
+                                    queueTracks = list; onPlay(track, list); mainTab = 0
+                                }
+                            }
+                            item {
+                                CatalogTrackSection("新歌榜", "网易云音乐 · 云音乐新歌榜", onlineNewRank) { track, list ->
+                                    currentTitle = track.title; currentArtist = track.artist; currentTrackId = track.id
+                                    queueTracks = list; onPlay(track, list); mainTab = 0
                                 }
                             }
                             item {
@@ -1865,5 +1861,83 @@ private fun OnlinePlaylistCover(url: String, modifier: Modifier = Modifier, fall
         else Icon(Icons.Default.QueueMusic, null, tint = fallbackTint, modifier = Modifier.size(30.dp))
     }
 }
+
+@Composable
+private fun CatalogTrackSection(
+    title: String,
+    subtitle: String,
+    tracks: List<Track>,
+    onPlay: (Track, List<Track>) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(title, color = MaterialTheme.colorScheme.onSurface, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.weight(1f))
+            Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
+        }
+        if (tracks.isEmpty()) {
+            Text("暂时无法获取榜单内容；请检查网络或网易云账号状态。", color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 12.sp, modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(14.dp)).padding(15.dp))
+        } else {
+            tracks.take(8).forEachIndexed { index, track ->
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp))
+                        .background(MaterialTheme.colorScheme.surface)
+                        .clickable { onPlay(track, tracks) }
+                        .padding(horizontal = 12.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text((index + 1).toString().padStart(2, '0'), color = MaterialTheme.colorScheme.primary,
+                        fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(30.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(track.title, color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(track.artist, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    Icon(Icons.Default.PlayArrow, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
+}
+
+private fun writeCatalogTracks(tracks: List<Track>): String = org.json.JSONArray().apply {
+    tracks.forEach { track ->
+        put(org.json.JSONObject().put("id", track.id).put("title", track.title).put("artist", track.artist)
+            .put("album", track.album).put("folder", track.folder).put("duration", track.duration)
+            .put("uri", track.uri.toString()).put("artwork", track.artworkUrl ?: "")
+            .put("source", track.source).put("sourceId", track.sourceId ?: ""))
+    }
+}.toString()
+
+private fun readCatalogTracks(prefs: android.content.SharedPreferences, key: String): List<Track> =
+    runCatching {
+        val array = org.json.JSONArray(prefs.getString(key, "[]") ?: "[]")
+        List(array.length()) { i ->
+            val item = array.getJSONObject(i)
+            Track(item.optLong("id"), item.optString("title"), item.optString("artist"), item.optString("album"),
+                item.optString("folder"), item.optLong("duration"), android.net.Uri.parse(item.optString("uri")),
+                item.optString("artwork").takeIf { it.isNotBlank() }, item.optString("source", "网易云音乐"),
+                item.optString("sourceId").takeIf { it.isNotBlank() })
+        }
+    }.getOrDefault(emptyList())
+
+private fun writeCatalogPlaylists(playlists: List<OnlinePlaylist>): String = org.json.JSONArray().apply {
+    playlists.forEach { item ->
+        put(org.json.JSONObject().put("id", item.id).put("title", item.title).put("creator", item.creator)
+            .put("cover", item.coverUrl).put("count", item.trackCount).put("source", item.source))
+    }
+}.toString()
+
+private fun readCatalogPlaylists(prefs: android.content.SharedPreferences, key: String): List<OnlinePlaylist> =
+    runCatching {
+        val array = org.json.JSONArray(prefs.getString(key, "[]") ?: "[]")
+        List(array.length()) { i ->
+            val item = array.getJSONObject(i)
+            OnlinePlaylist(item.optString("id"), item.optString("title"), item.optString("creator"),
+                item.optString("cover"), item.optInt("count"), item.optString("source"))
+        }
+    }.getOrDefault(emptyList())
 
 private fun formatDuration(ms: Long): String { val s = ms / 1000; return "%d:%02d".format(s / 60, s % 60) }
