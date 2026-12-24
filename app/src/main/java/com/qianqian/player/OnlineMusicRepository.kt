@@ -42,7 +42,7 @@ object OnlineMusicRepository {
         withContext(Dispatchers.IO) {
             when (provider) {
                 PROVIDER_NETEASE -> runCatching { NeteaseApi.recommendedPlaylists(cookies) }.getOrDefault(emptyList())
-                PROVIDER_DEEZER -> loadDeezerPlaylists()
+                PROVIDER_DEEZER -> runCatching { loadDeezerPlaylists() }.getOrDefault(emptyList())
                 else -> emptyList()
             }
         }
