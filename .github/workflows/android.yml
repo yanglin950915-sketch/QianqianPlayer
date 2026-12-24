@@ -6,7 +6,7 @@ on:
     branches: [ main ]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: android-build-${{ github.ref }}
   cancel-in-progress: true
@@ -51,6 +51,21 @@ jobs:
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 30
+      - name: Publish GitHub Release
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[release]') && env.QIANQIAN_KEYSTORE_BASE64 != '' && env.QIANQIAN_STORE_PASSWORD != '' && env.QIANQIAN_KEY_ALIAS != '' && env.QIANQIAN_KEY_PASSWORD != '' }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          target_commitish: ${{ github.sha }}
+          name: 千千静听 Android 1.0.0
+          body: |
+            千千静听 Android 1.0.0 正式版。
+
+            本版本由 GitHub Actions 自动构建并使用项目固定签名密钥签名。
+          draft: false
+          prerelease: false
+          files: app/build/outputs/apk/release/*.apk
+          fail_on_unmatched_files: true
       - uses: actions/upload-artifact@v4
         with:
           name: QianqianPlayer-debug
