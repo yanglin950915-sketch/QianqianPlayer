@@ -702,7 +702,10 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
         androidx.compose.runtime.SideEffect {
             (context as? android.app.Activity)?.window?.let { activeWindow ->
                 activeWindow.statusBarColor = android.graphics.Color.TRANSPARENT
-                WindowInsetsControllerCompat(activeWindow, activeWindow.decorView).isAppearanceLightStatusBars = !darkTheme
+                WindowInsetsControllerCompat(activeWindow, activeWindow.decorView).apply {
+                    isAppearanceLightStatusBars = !darkTheme
+                    isAppearanceLightNavigationBars = !darkTheme
+                }
             }
         }
         Column(Modifier.fillMaxSize().background(pageBackground).windowInsetsPadding(WindowInsets.safeDrawing)) {
