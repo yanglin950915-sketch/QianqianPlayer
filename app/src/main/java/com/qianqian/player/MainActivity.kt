@@ -790,6 +790,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 Column(
                     Modifier.fillMaxSize()
                         .statusBarsPadding()
+                        .padding(bottom = 88.dp)
                         .onGloballyPositioned { liquidBackdropState.originInRoot = it.positionInRoot() }
                         .drawWithContent {
                             liquidBackdrop.record { this@drawWithContent.drawContent() }
@@ -958,25 +959,27 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                             }
                         }
                         if (onlineQuery.isBlank()) {
-                            if (currentTrackId > 0L) item {
-                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text("继续播放", color = appColors.onSurface, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                                        Spacer(Modifier.weight(1f)); Text("接着上次聆听", color = appColors.onSurfaceVariant, fontSize = 11.sp)
-                                    }
-                                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(appColors.surface)
-                                        .clickable { mainTab = 0 }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        Box(Modifier.size(58.dp).clip(RoundedCornerShape(13.dp)).background(appColors.surfaceVariant), contentAlignment = Alignment.Center) {
-                                            Icon(Icons.Default.Album, null, tint = appColors.primary, modifier = Modifier.size(28.dp))
+                            item {
+                                CatalogPlaylistSection(
+                                    playlists = onlineFeatured,
+                                    loading = onlineFeaturedLoading,
+                                    onPlaylistClick = { playlist ->
+                                        onlineQuery = playlist.title
+                                        onlineLoading = true
+                                        scope.launch {
+                                            val result = runCatching {
+                                                OnlineMusicRepository.playlistTracks(
+                                                    playlist,
+                                                    PlatformAuthStore.cookies(context, "netease")
+                                                )
+                                            }
+                                            onlineResults = result.getOrDefault(emptyList())
+                                            onlineMessage = result.exceptionOrNull()?.message
+                                                ?: "歌单「${playlist.title}」· ${onlineResults.size} 首"
+                                            onlineLoading = false
                                         }
-                                        Spacer(Modifier.width(12.dp))
-                                        Column(Modifier.weight(1f)) {
-                                            Text(currentTitle, color = appColors.onSurface, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                            Text(currentArtist, color = appColors.onSurfaceVariant, fontSize = 11.sp)
-                                        }
-                                        Icon(Icons.Default.PlayCircleFilled, null, tint = appColors.primary, modifier = Modifier.size(28.dp))
                                     }
-                                }
+                                )
                             }
                             item {
                                 CatalogTrackSection("雷达", "网易云音乐 · 个性化推荐", onlineRadar) { track, list ->
@@ -1008,36 +1011,21 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                         Text("播放记录累积后，这里会自动整理常听歌曲。", color = appColors.onSurfaceVariant, fontSize = 12.sp,
                                             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(appColors.surface).padding(16.dp))
                                     } else hotTracks.forEachIndexed { index, track ->
-                                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).background(appColors.surface)
+                                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                                            .border(1.dp, appColors.outlineVariant, RoundedCornerShape(14.dp))
+                                            .background(appColors.surface.copy(alpha = if (darkTheme) .48f else .72f))
                                             .clickable {
                                                 currentTitle = track.title; currentArtist = track.artist; currentTrackId = track.id
                                                 queueTracks = hotTracks; onPlay(track, hotTracks); mainTab = 0
-                                            }.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            }.padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                             Text((index + 1).toString(), color = appColors.primary, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(25.dp))
+                                            OnlinePlaylistCover(track.artworkUrl.orEmpty(), Modifier.size(42.dp), appColors.primary)
+                                            Spacer(Modifier.width(10.dp))
                                             Column(Modifier.weight(1f)) {
                                                 Text(track.title, color = appColors.onSurface, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                                 Text(track.artist, color = appColors.onSurfaceVariant, fontSize = 10.sp)
                                             }
                                             Icon(Icons.Default.PlayArrow, null, tint = appColors.onSurfaceVariant)
-                                        }
-                                    }
-                                }
-                            }
-                            item {
-                                Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                                    Text("音乐发现", color = appColors.onSurface, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                                    Text("选择平台后可搜索对应曲库；当前支持网易云音乐、QQ音乐与哔哩哔哩。",
-                                        color = appColors.onSurfaceVariant, fontSize = 11.sp)
-                                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        items(listOf("全部歌曲", "本地歌手", "本地专辑", OnlineMusicRepository.PROVIDER_NETEASE,
-                                            OnlineMusicRepository.PROVIDER_QQ, OnlineMusicRepository.PROVIDER_BILIBILI)) { category ->
-                                            AssistChip(onClick = {
-                                                when (category) {
-                                                    "全部歌曲" -> { activePlaylist = "本地音乐"; mainTab = 0 }
-                                                    "本地歌手", "本地专辑" -> { exploreQuery = ""; mainTab = 1 }
-                                                    else -> { onlineProvider = category; onlineQuery = ""; onlineMessage = "搜索" + category + "曲库" }
-                                                }
-                                            }, label = { Text(category, fontSize = 11.sp) })
                                         }
                                     }
                                 }
@@ -1224,7 +1212,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         .shadow(18.dp, RoundedCornerShape(32.dp), clip = false)
                         .clip(RoundedCornerShape(32.dp))
                         .liquidGlassBackdropSurface(darkTheme)
-                        .border(1.dp, Color.White.copy(alpha = if (darkTheme) .30f else .66f), RoundedCornerShape(32.dp))
+                        .border(1.dp, appColors.outline.copy(alpha = if (darkTheme) .38f else .48f), RoundedCornerShape(32.dp))
                         .padding(5.dp)
                         .pointerInput(Unit) {
                             detectDragGestures(
@@ -1258,11 +1246,11 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                             .graphicsLayer { scaleX = lensScale.value; scaleY = 1f + (lensScale.value - 1f) * 0.62f }
                             .clip(RoundedCornerShape(28.dp))
                             .background(Brush.verticalGradient(listOf(
-                                Color.White.copy(alpha = if (darkTheme) .25f else .78f),
-                                appColors.primary.copy(alpha = if (darkTheme) .24f else .12f),
-                                Color.White.copy(alpha = if (darkTheme) .08f else .36f)
+                                appColors.surfaceVariant.copy(alpha = if (darkTheme) .76f else .82f),
+                                appColors.primary.copy(alpha = if (darkTheme) .20f else .10f),
+                                appColors.surface.copy(alpha = if (darkTheme) .64f else .88f)
                             )))
-                            .border(1.dp, Color.White.copy(alpha = if (darkTheme) .30f else .72f), RoundedCornerShape(28.dp))
+                            .border(1.dp, appColors.outline.copy(alpha = if (darkTheme) .34f else .40f), RoundedCornerShape(28.dp))
                     )
                     Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
                         tabItems.forEach { item ->
@@ -1897,6 +1885,58 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
 }
 
 @Composable
+private fun CatalogPlaylistSection(
+    playlists: List<OnlinePlaylist>,
+    loading: Boolean,
+    onPlaylistClick: (OnlinePlaylist) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("推荐歌单", color = MaterialTheme.colorScheme.onSurface, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.weight(1f))
+            Text(if (loading) "正在更新" else "为你精选", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+        }
+        if (playlists.isEmpty()) {
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = .55f)).padding(15.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Default.QueueMusic, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(25.dp))
+                Spacer(Modifier.width(10.dp))
+                Text(if (loading) "正在整理推荐歌单…" else "暂时没有推荐歌单，稍后刷新试试。", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+            }
+        } else {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(end = 4.dp)) {
+                items(playlists, key = { it.source + "_" + it.id }) { playlist ->
+                    Column(
+                        Modifier.width(148.dp).clip(RoundedCornerShape(16.dp))
+                            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
+                            .background(MaterialTheme.colorScheme.surface.copy(alpha = .58f))
+                            .clickable { onPlaylistClick(playlist) }.padding(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(7.dp)
+                    ) {
+                        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(12.dp))) {
+                            OnlinePlaylistCover(playlist.coverUrl, Modifier.fillMaxSize(), MaterialTheme.colorScheme.primary)
+                            Box(Modifier.align(Alignment.BottomEnd).padding(7.dp)
+                                .background(Color.Black.copy(alpha = .56f), CircleShape).padding(5.dp)) {
+                                Icon(Icons.Default.PlayArrow, null, tint = Color.White, modifier = Modifier.size(17.dp))
+                            }
+                        }
+                        Text(playlist.title, color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, minLines = 2)
+                        Text("${playlist.trackCount} 首 · ${playlist.creator.ifBlank { playlist.source }}",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun OnlinePlaylistCover(url: String, modifier: Modifier = Modifier, fallbackTint: Color) {
     var bitmap by remember(url) { mutableStateOf<Bitmap?>(null) }
     LaunchedEffect(url) {
@@ -1927,33 +1967,34 @@ private fun CatalogTrackSection(
     tracks: List<Track>,
     onPlay: (Track, List<Track>) -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(title, color = MaterialTheme.colorScheme.onSurface, fontSize = 19.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.weight(1f))
             Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
         }
         if (tracks.isEmpty()) {
-            Text("暂时无法获取榜单内容；请检查网络或网易云账号状态。", color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 12.sp, modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(14.dp)).padding(15.dp))
+            Text("榜单暂时不可用，请检查网络或网易云账号状态。",
+                color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp,
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp))
+                    .padding(14.dp))
         } else {
-            tracks.take(8).forEachIndexed { index, track ->
-                Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp))
-                        .background(MaterialTheme.colorScheme.surface)
-                        .clickable { onPlay(track, tracks) }
-                        .padding(horizontal = 12.dp, vertical = 9.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text((index + 1).toString().padStart(2, '0'), color = MaterialTheme.colorScheme.primary,
-                        fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(30.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(track.title, color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(11.dp), contentPadding = PaddingValues(end = 4.dp)) {
+                items(tracks.take(12), key = { it.id }) { track ->
+                    Column(
+                        Modifier.width(132.dp).clip(RoundedCornerShape(15.dp))
+                            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(15.dp))
+                            .background(MaterialTheme.colorScheme.surface.copy(alpha = .56f))
+                            .clickable { onPlay(track, tracks) }.padding(7.dp),
+                        verticalArrangement = Arrangement.spacedBy(7.dp)
+                    ) {
+                        OnlinePlaylistCover(track.artworkUrl.orEmpty(), Modifier.fillMaxWidth().aspectRatio(1f), MaterialTheme.colorScheme.primary)
+                        Text(track.title, color = MaterialTheme.colorScheme.onSurface, fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold, maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis)
                         Text(track.artist, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    Icon(Icons.Default.PlayArrow, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
