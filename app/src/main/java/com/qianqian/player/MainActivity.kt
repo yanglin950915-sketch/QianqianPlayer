@@ -124,7 +124,16 @@ class MainActivity : ComponentActivity() {
                         withContext(Dispatchers.IO) {
                             OnlineMusicRepository.resolveQueue(
                                 queue, neteaseCookies, bilibiliCookies,
-                                preferredAudioQuality = getSharedPreferences("qianqian_player", MODE_PRIVATE).getString("audio_quality", "exhigh") ?: "exhigh",
+                                preferredAudioQuality = run {
+                                    val cm = getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+                                    val network = cm.activeNetwork
+                                    val caps = network?.let { cm.getNetworkCapabilities(it) }
+                                    val wifi = caps?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) == true
+                                    getSharedPreferences("qianqian_player", MODE_PRIVATE).getString(
+                                        if (wifi) "wifi_audio_quality" else "mobile_audio_quality",
+                                        getSharedPreferences("qianqian_player", MODE_PRIVATE).getString("audio_quality", "exhigh")
+                                    ) ?: "exhigh"
+                                },
                                 preferredBiliQuality = getSharedPreferences("qianqian_player", MODE_PRIVATE).getString("bili_audio_quality", "80") ?: "80"
                             )
                         }
@@ -312,6 +321,11 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     var preferredAudioQuality by remember { mutableStateOf(playerPrefs.getString("audio_quality", "exhigh") ?: "exhigh") }
     var preferredBiliQuality by remember { mutableStateOf(playerPrefs.getString("bili_audio_quality", "80") ?: "80") }
     var bluetoothAutoPlay by remember { mutableStateOf(playerPrefs.getBoolean("bluetooth_auto_play", false)) }
+    var wifiAudioQuality by remember { mutableStateOf(playerPrefs.getString("wifi_audio_quality", "exhigh") ?: "exhigh") }
+    var mobileAudioQuality by remember { mutableStateOf(playerPrefs.getString("mobile_audio_quality", "higher") ?: "higher") }
+    var downloadOnlyWifi by remember { mutableStateOf(playerPrefs.getBoolean("download_only_wifi", false)) }
+    var lyricFontSizeSp by remember { mutableIntStateOf(playerPrefs.getInt("lyric_font_size", 17).coerceIn(13, 28)) }
+    var lyricLineSpacingDp by remember { mutableIntStateOf(playerPrefs.getInt("lyric_line_spacing", 8).coerceIn(0, 24)) }
     var queueOpen by remember { mutableStateOf(false) }
     var queueTracks by remember { mutableStateOf(emptyList<Track>()) }
     var currentTrackId by remember { mutableLongStateOf(-1L) }
@@ -410,6 +424,14 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
         if (mediaUri == null || mediaUri.scheme !in setOf("http", "https")) {
             android.widget.Toast.makeText(context, "当前播放内容不是可下载的在线音频", android.widget.Toast.LENGTH_SHORT).show()
             return
+        }
+        if (playerPrefs.getBoolean("download_only_wifi", false)) {
+            val cm = context.getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+            val caps = cm.activeNetwork?.let { cm.getNetworkCapabilities(it) }
+            if (caps?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) != true) {
+                android.widget.Toast.makeText(context, "已开启仅 Wi-Fi 下载，请连接 Wi-Fi 后重试", android.widget.Toast.LENGTH_LONG).show()
+                return
+            }
         }
         val treeText = playerPrefs.getString("download_tree_uri", null)
         if (treeText.isNullOrBlank()) {
@@ -892,6 +914,8 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     repeatMode = repeatMode,
                     spectrum = spectrumBars,
                     lyricLines = lyrics.map { it.text },
+                    lyricFontSizeSp = lyricFontSizeSp,
+                    lyricLineSpacingDp = lyricLineSpacingDp,
                     activeLyricIndex = activeIndex,
                     localTrackCount = tracks.size,
                     onPlay = { track, list ->
@@ -1220,7 +1244,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                             "播放体验与设备" -> { settingsSection = 3; settingsOpen = true }
                                             "音效与均衡器" -> { settingsSection = 1; settingsOpen = true }
                                             "账号与授权", "曲库与音乐来源" -> { settingsSection = 2; settingsOpen = true }
-                                            "歌词与字幕" -> lyricsOpen = true
+                                            "歌词与字幕" -> { settingsSection = 4; settingsOpen = true }
                                             "皮肤与界面" -> themeDialogOpen = true
                                             "播放统计" -> historyOpen = true
                                             else -> {
@@ -1753,7 +1777,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     ) {
                         IconButton(onClick = { settingsOpen = false }) { Icon(Icons.Default.ArrowBack, "返回", tint = appColors.onSurface) }
                         Column(Modifier.weight(1f)) {
-                            Text(mapOf(0 to "播放与定时", 1 to "音效与均衡器", 2 to "账号与音乐来源", 3 to "播放体验与设备")[settingsSection] ?: "设置", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = appColors.onSurface)
+                            Text(mapOf(0 to "播放与定时", 1 to "音效与均衡器", 2 to "账号与音乐来源", 3 to "播放体验与设备", 4 to "歌词与字幕")[settingsSection] ?: "设置", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = appColors.onSurface)
                             Text("设置详情", fontSize = 11.sp, color = appColors.onSurfaceVariant)
                         }
                     }
@@ -1835,7 +1859,37 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                         }, label = { Text(label, fontSize = 10.sp) })
                                     }
                                 }
-                                Text("音质会按所选档位优先请求；若账号权限或曲目不支持，会自动向下回退。QQ 音乐目前由平台接口返回可用音源。", color = appColors.onSurfaceVariant, fontSize = 10.sp)
+                                Text("音质会按网络类型分别选择；若账号权限或曲目不支持，会自动向下回退。QQ 音乐目前由平台接口返回可用音源。", color = appColors.onSurfaceVariant, fontSize = 10.sp)
+                                Text("Wi-Fi 在线音质", color = appColors.onSurfaceVariant, fontSize = 12.sp)
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    listOf("exhigh" to "超高", "higher" to "较高", "standard" to "标准", "lower" to "流畅").forEach { (value, label) ->
+                                        FilterChip(selected = wifiAudioQuality == value, onClick = {
+                                            wifiAudioQuality = value
+                                            playerPrefs.edit().putString("wifi_audio_quality", value).apply()
+                                        }, label = { Text(label, fontSize = 10.sp) })
+                                    }
+                                }
+                                Text("移动网络在线音质", color = appColors.onSurfaceVariant, fontSize = 12.sp)
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    listOf("exhigh" to "超高", "higher" to "较高", "standard" to "标准", "lower" to "流畅").forEach { (value, label) ->
+                                        FilterChip(selected = mobileAudioQuality == value, onClick = {
+                                            mobileAudioQuality = value
+                                            playerPrefs.edit().putString("mobile_audio_quality", value).apply()
+                                        }, label = { Text(label, fontSize = 10.sp) })
+                                    }
+                                }
+                                HorizontalDivider()
+                                Text("下载网络策略", fontWeight = FontWeight.Bold, color = appColors.onSurface)
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text("仅在 Wi-Fi 下下载", color = appColors.onSurface)
+                                        Text("开启后，移动网络下会阻止当前歌曲下载。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
+                                    }
+                                    Switch(checked = downloadOnlyWifi, onCheckedChange = {
+                                        downloadOnlyWifi = it
+                                        playerPrefs.edit().putBoolean("download_only_wifi", it).apply()
+                                    })
+                                }
                                 HorizontalDivider()
                                 Text("蓝牙与车载", fontWeight = FontWeight.Bold, color = appColors.onSurface)
                                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1858,6 +1912,23 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                 HorizontalDivider()
                                 Text("蓝牙外接歌词", fontWeight = FontWeight.Bold, color = appColors.onSurface)
                                 Text("播放器会向系统媒体会话提供歌曲标题、歌手和专辑信息。标准蓝牙车机通常不支持歌词字段；歌词显示需要车机厂商协议支持，无法由播放器单方面保证。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
+                            }
+                            if (settingsSection == 4) {
+                                Text("歌词显示", fontWeight = FontWeight.Bold, color = appColors.onSurface)
+                                Text("当前歌词字号 · ${lyricFontSizeSp} sp", color = appColors.onSurfaceVariant, fontSize = 12.sp)
+                                Slider(value = lyricFontSizeSp.toFloat(), onValueChange = {
+                                    lyricFontSizeSp = it.toInt()
+                                    playerPrefs.edit().putInt("lyric_font_size", lyricFontSizeSp).apply()
+                                }, valueRange = 13f..28f, steps = 14)
+                                Text("歌词行距 · ${lyricLineSpacingDp} dp", color = appColors.onSurfaceVariant, fontSize = 12.sp)
+                                Slider(value = lyricLineSpacingDp.toFloat(), onValueChange = {
+                                    lyricLineSpacingDp = it.toInt()
+                                    playerPrefs.edit().putInt("lyric_line_spacing", lyricLineSpacingDp).apply()
+                                }, valueRange = 0f..24f, steps = 11)
+                                HorizontalDivider()
+                                Text("歌词来源与同步", fontWeight = FontWeight.Bold, color = appColors.onSurface)
+                                Text("歌词来源选择、单曲时间偏移和歌词重新匹配可在播放页的歌词面板中操作；每首歌曲的偏移会单独保存。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
+                                Text("悬浮歌词与车机歌词取决于系统悬浮窗授权和车机协议，本版本不会显示无法保证生效的开关。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
                             }
                             if (settingsSection == 1) {
                             Text("千千静听 · 10 段图形均衡器", fontWeight = FontWeight.Bold, color = appColors.onSurface)
