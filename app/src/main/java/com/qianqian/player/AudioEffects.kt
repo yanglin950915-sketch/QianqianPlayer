@@ -46,7 +46,7 @@ class AudioEffects(sessionId: Int) : AutoCloseable {
     }
     fun setBandLevel(index: Int, level: Int) {
         val range = bandRange()
-        equalizer?.setBandLevel(index.toShort(), level.coerceIn(range))
+        equalizer?.setBandLevel(index.toShort(), level.coerceIn(range).toShort())
     }
     fun setBassStrength(value: Int) { bass?.setStrength(value.coerceIn(0, 1000).toShort()) }
     fun setVirtualizerStrength(value: Int) { virtualizer?.setStrength(value.coerceIn(0, 1000).toShort()) }
