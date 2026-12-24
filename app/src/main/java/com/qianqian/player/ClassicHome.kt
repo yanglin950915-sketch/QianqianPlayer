@@ -108,18 +108,18 @@ internal fun ClassicHomeScreen(
     val shellBrush = if (darkMode) listOf(Color(0xFF0C131A), Color(0xFF111C26), Color(0xFF0D1720)) else listOf(Color(0xFFE9EEF2), Color(0xFFE2E9EF), Color(0xFFF1F4F7))
     val topBarBrush = if (darkMode) listOf(Color(0xFF263746), Color(0xFF1D2B38), Color(0xFF17232E)) else listOf(Color(0xFFFFFFFF), Color(0xFFF7F9FB), Color(0xFFE8EEF3))
     val panelBrush = if (darkMode) listOf(Color(0xFF1B2935), Color(0xFF172430), Color(0xFF14202A)) else listOf(Color(0xFFFCFDFE), Color(0xFFF6F9FB), Color(0xFFEAF0F4))
-    val panelSurface = if (darkMode) Color(0xFF172430) else Color(0xFFF9FBFC)
+    val panelSurface = if (darkMode) Color(0xFF192733) else Color(0xFFF7F9FB)
     val panelText = if (darkMode) Color(0xFFE7EEF4) else Color(0xFF24394B)
     val panelMuted = if (darkMode) Color(0xFFA7B6C2) else Color(0xFF718291)
     val sidebarSurface = if (darkMode) Color(0xFF1B2B38) else Color(0xFFE7EDF2)
-    val rowHeaderSurface = if (darkMode) Color(0xFF243746) else Color(0xFFE2EAF0)
+    val rowHeaderSurface = if (darkMode) Color(0xFF293D4C) else Color(0xFFDCE6ED)
     val rowSurfaceA = if (darkMode) Color(0xFF15212B) else Color(0xFFFBFCFD)
     val rowSurfaceB = if (darkMode) Color(0xFF192733) else Color(0xFFF1F5F8)
-    val selectedSurface = if (darkMode) Color(0xFF29485F) else Color(0xFFDCEAF4)
+    val selectedSurface = if (darkMode) Color(0xFF2B506B) else Color(0xFFD5E5F0)
     val borderTone = if (darkMode) Color(0xFF344B5D) else Color(0xFFBCCAD5)
     val lyricInactive = if (darkMode) Color(0xFFA0AFBB) else Color(0xFF8795A1)
 
-    val displaySurface = if (darkMode) Color(0xFF101820) else Color(0xFFF2F5F7)
+    val displaySurface = if (darkMode) Color(0xFF111D27) else Color(0xFFEEF3F6)
     Column(
         modifier.fillMaxSize()
             .background(Brush.verticalGradient(shellBrush))
@@ -127,18 +127,13 @@ internal fun ClassicHomeScreen(
         verticalArrangement = Arrangement.spacedBy(9.dp)
     ) {
         Row(
-            Modifier.fillMaxWidth().height(34.dp)
-                .background(Brush.verticalGradient(topBarBrush), RoundedCornerShape(16.dp))
-                .padding(horizontal = 10.dp),
+            Modifier.fillMaxWidth().height(30.dp)
+                .padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(Icons.Default.Headphones, contentDescription = "千千静听经典耳机图标", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(21.dp))
-            Spacer(Modifier.width(4.dp))
-            Text("千千静听·复刻版", color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.weight(1f))
-            WindowToggle("列表", playlistVisible) { playlistVisible = !playlistVisible }
-            WindowToggle("歌词", lyricsVisible) { lyricsVisible = !lyricsVisible }
-            WindowToggle("均衡器") { onEqualizer() }
+            Icon(Icons.Default.Headphones, contentDescription = "千千静听经典耳机图标", tint = SkinBlue, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(5.dp))
+            Text("千千静听·复刻版", color = panelText, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         }
 
         Column(
@@ -202,16 +197,21 @@ internal fun ClassicHomeScreen(
                 ClassicButton(if (shuffleEnabled) Icons.Default.ShuffleOn else Icons.Default.Shuffle, "随机播放", active = shuffleEnabled) { onShuffle() }
                 ClassicButton(if (repeatMode == 1) Icons.Default.RepeatOne else Icons.Default.Repeat, "循环模式", active = repeatMode != 0) { onRepeat() }
             }
-            Row(Modifier.fillMaxWidth().height(25.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.VolumeUp, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(17.dp))
-                Text("音量", color = MaterialTheme.colorScheme.onSurface, fontSize = 9.sp)
+            Row(Modifier.fillMaxWidth().height(29.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.VolumeUp, null, tint = panelText, modifier = Modifier.size(16.dp))
+                Text("音量", color = panelText, fontSize = 9.sp)
                 Slider(
                     value = volumeValue, onValueChange = { volumeValue = it; onControl("volume:" + it) },
-                    modifier = Modifier.width(115.dp).height(19.dp),
+                    modifier = Modifier.weight(1f).widthIn(min = 54.dp, max = 105.dp).height(19.dp),
                     colors = SliderDefaults.colors(thumbColor = SkinBlue, activeTrackColor = SkinBlue, inactiveTrackColor = if (darkMode) Color(0xFF405463) else Color(0xFFCBD6DE))
                 )
-                Spacer(Modifier.weight(1f))
-                IconButton(onClick = onDownload, modifier = Modifier.size(25.dp)) { Icon(Icons.Default.Download, "下载当前在线歌曲", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(17.dp)) }
+                Spacer(Modifier.width(3.dp))
+                WindowToggle("列表", playlistVisible) { playlistVisible = !playlistVisible }
+                WindowToggle("歌词", lyricsVisible) { lyricsVisible = !lyricsVisible }
+                WindowToggle("均衡器") { onEqualizer() }
+                IconButton(onClick = onDownload, modifier = Modifier.size(25.dp)) {
+                    Icon(Icons.Default.Download, "下载当前在线歌曲", tint = panelText, modifier = Modifier.size(17.dp))
+                }
             }
         }
 
