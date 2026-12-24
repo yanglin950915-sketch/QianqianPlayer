@@ -437,7 +437,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
         }
     }
     // Artwork is resolved together with the automatic lyric lookup so a track never needs a manual cover search.
-    LaunchedEffect(currentTrackId) {
+    LaunchedEffect(currentTrackId, currentTitle, currentArtist, queueTracks) {
         lyrics = emptyList()
         enhancedLyrics = emptyList()
         plainLyricsText = ""
@@ -700,7 +700,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                     }
                     Spacer(Modifier.height(10.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                        listOf(OnlineMusicRepository.PROVIDER_NETEASE, OnlineMusicRepository.PROVIDER_QQ, OnlineMusicRepository.PROVIDER_DEEZER).forEach { provider ->
+                        listOf(OnlineMusicRepository.PROVIDER_NETEASE, OnlineMusicRepository.PROVIDER_QQ, OnlineMusicRepository.PROVIDER_BILIBILI).forEach { provider ->
                             FilterChip(selected = onlineProvider == provider, onClick = {
                                 onlineProvider = provider
                                 onlineResults = emptyList()
@@ -709,14 +709,14 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                         }
                     }
                     Spacer(Modifier.height(10.dp))
-                    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFF244766)), shape = RoundedCornerShape(14.dp)) {
-                        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text("音乐探索", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                                Text("当前来源：" + onlineProvider + " · 搜索歌曲、歌手与专辑", color = Color(0xFFD7E5F2), fontSize = 11.sp)
-                            }
-                            Icon(Icons.Default.GraphicEq, null, tint = Color(0xFFFFC184), modifier = Modifier.size(38.dp))
+                    Row(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(12.dp)).padding(horizontal = 13.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.GraphicEq, null, tint = Color(0xFFE8752B), modifier = Modifier.size(24.dp))
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(onlineProvider + " 曲库", color = Navy, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            Text("搜索歌曲、UP主或视频标题", color = Color.Gray, fontSize = 10.sp)
                         }
+                        Text(if (onlineProvider == OnlineMusicRepository.PROVIDER_BILIBILI) "视频音轨" else "在线音乐", color = Color(0xFFB86A27), fontSize = 10.sp)
                     }
                     if (onlineFeatured.isNotEmpty() || onlineFeaturedLoading) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -779,8 +779,8 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                         Column(Modifier.fillMaxWidth().weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                             Icon(Icons.Default.LibraryMusic, null, tint = Color(0xFF9AABBA), modifier = Modifier.size(48.dp))
                             Spacer(Modifier.height(8.dp))
-                            Text("选择音乐平台，开始发现歌曲", color = Navy, fontWeight = FontWeight.SemiBold)
-                            Text("网易云音乐 · QQ音乐 · Deezer", color = Color.Gray, fontSize = 11.sp)
+                            Text("选择平台并搜索内容", color = Navy, fontWeight = FontWeight.SemiBold)
+                            Text("哔哩哔哩为公开视频音轨，受版权与地区限制", color = Color.Gray, fontSize = 11.sp)
                         }
                     } else {
                         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 12.dp)) {
@@ -938,14 +938,6 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                     Row(Modifier.fillMaxWidth().background(Color(0xFFF4F6F8), RoundedCornerShape(6.dp)).clickable { lyricsOpen = true }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.Subtitles, null, tint = Color(0xFFB86A27)); Spacer(Modifier.width(14.dp)); Text("歌词设置", Modifier.weight(1f), color = Color(0xFF263440), fontWeight = FontWeight.SemiBold); Icon(Icons.Default.ChevronRight, null, tint = Color.Gray)
                     }
-                }
-            }
-            if (mainTab != 0 && currentTitle != "欢迎使用千千静听") {
-                Row(Modifier.fillMaxWidth().background(Color.White).clickable { mainTab = 0; fullPlayerOpen = true }.padding(horizontal = 14.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Album, null, tint = Color(0xFFB86A27), modifier = Modifier.size(32.dp)); Spacer(Modifier.width(10.dp))
-                    Column(Modifier.weight(1f)) { Text(currentTitle, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Color(0xFF263440)); Text(currentArtist, maxLines = 1, color = Color.Gray, fontSize = 11.sp) }
-                    IconButton(onClick = { onControl("play") }) { Icon(if (isPlaying()) Icons.Default.Pause else Icons.Default.PlayArrow, "播放/暂停", tint = Color(0xFFB86A27)) }
-                    IconButton(onClick = { onControl("next") }) { Icon(Icons.Default.SkipNext, "下一首") }
                 }
             }
             Row(
