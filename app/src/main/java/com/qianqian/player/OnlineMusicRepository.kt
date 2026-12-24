@@ -63,13 +63,17 @@ object OnlineMusicRepository {
     ): List<Track> =
         withContext(Dispatchers.IO) {
             val resolved = queue.toMutableList()
+            val resolvedOnlineIds = mutableSetOf<Long>()
             val netease = queue.filter { it.source == PROVIDER_NETEASE && !it.sourceId.isNullOrBlank() }
             if (netease.isNotEmpty()) {
                 val urls = runCatching { NeteaseApi.resolvePlaybackUrls(netease.mapNotNull { it.sourceId }, neteaseCookies) }.getOrDefault(emptyMap())
                 netease.forEach { track ->
                     urls[track.sourceId]?.let { url ->
                         val index = resolved.indexOfFirst { it.id == track.id }
-                        if (index >= 0) resolved[index] = track.copy(uri = Uri.parse(url))
+                        if (index >= 0) {
+                            resolved[index] = track.copy(uri = Uri.parse(url))
+                            resolvedOnlineIds += track.id
+                        }
                     }
                 }
             }
@@ -94,6 +98,12 @@ object OnlineMusicRepository {
                         if (index >= 0) resolved[index] = track.copy(uri = Uri.parse(url))
                     }
                 }
+            }
+            val onlineTracks = queue.filter { it.source in setOf(PROVIDER_NETEASE, PROVIDER_QQ, PROVIDER_BILIBILI) }
+            val unresolved = onlineTracks.filterNot { it.id in resolvedOnlineIds }
+            if (unresolved.isNotEmpty()) {
+                val providers = unresolved.map { it.source }.distinct().joinToString("、")
+                throw IllegalStateException("在线音源解析失败：${providers} 有 ${unresolved.size} 首歌曲未取得可播放音频地址。请检查账号权限、歌曲版权或平台接口状态。")
             }
             resolved
         }
