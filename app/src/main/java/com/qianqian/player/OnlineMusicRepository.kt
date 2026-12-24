@@ -48,6 +48,94 @@ object OnlineMusicRepository {
             }
         }
 
+    suspend fun userPlaylists(provider: String, cookies: Map<String, String>): List<OnlinePlaylist> =
+        withContext(Dispatchers.IO) {
+            when (provider) {
+                PROVIDER_NETEASE -> NeteaseApi.userPlaylists(cookies)
+                PROVIDER_BILIBILI -> bilibiliFavoriteFolders(cookies)
+                else -> emptyList()
+            }
+        }
+
+    private fun bilibiliFavoriteFolders(cookies: Map<String, String>): List<OnlinePlaylist> {
+        val mid = cookies["DedeUserID"]?.toLongOrNull()
+            ?: throw IllegalStateException("无法读取哔哩哔哩用户 ID，请重新登录")
+        val url = URL("https://api.bilibili.com/x/v3/fav/folder/created/list-all?up_mid=$mid&jsonp=jsonp")
+        val connection = (url.openConnection() as HttpURLConnection).apply {
+            connectTimeout = 10000
+            readTimeout = 15000
+            setRequestProperty("User-Agent", "Mozilla/5.0")
+            setRequestProperty("Referer", "https://www.bilibili.com/")
+            setRequestProperty("Cookie", cookies.entries.joinToString("; ") { "${it.key}=${it.value}" })
+        }
+        return try {
+            val root = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+            if (root.optInt("code", -1) != 0) throw IllegalStateException(root.optString("message").ifBlank { "读取哔哩哔哩收藏夹失败" })
+            val list = root.optJSONObject("data")?.optJSONArray("list") ?: return emptyList()
+            buildList {
+                for (i in 0 until list.length()) {
+                    val item = list.optJSONObject(i) ?: continue
+                    val id = item.optLong("id", 0L)
+                    val title = item.optString("title")
+                    if (id <= 0L || title.isBlank()) continue
+                    add(OnlinePlaylist(
+                        id = id.toString(), title = title,
+                        creator = item.optString("username").ifBlank { "我的收藏夹" },
+                        coverUrl = item.optString("cover").replaceFirst("http://", "https://"),
+                        trackCount = item.optInt("media_count", 0),
+                        source = PROVIDER_BILIBILI
+                    ))
+                }
+            }
+        } finally { connection.disconnect() }
+    }
+
+    private fun bilibiliFavoriteTracks(playlist: OnlinePlaylist, cookies: Map<String, String>): List<Track> {
+        val result = mutableListOf<Track>()
+        var page = 1
+        val pageSize = 20
+        while (page <= 20) {
+            val url = URL("https://api.bilibili.com/x/v3/fav/resource/list?media_id=${enc(playlist.id)}&pn=$page&ps=$pageSize&keyword=&order=mtime&type=0&tid=0&platform=web")
+            val connection = (url.openConnection() as HttpURLConnection).apply {
+                connectTimeout = 10000
+                readTimeout = 15000
+                setRequestProperty("User-Agent", "Mozilla/5.0")
+                setRequestProperty("Referer", "https://www.bilibili.com/")
+                setRequestProperty("Cookie", cookies.entries.joinToString("; ") { "${it.key}=${it.value}" })
+            }
+            val root = try { JSONObject(connection.inputStream.bufferedReader().use { it.readText() }) }
+                finally { connection.disconnect() }
+            if (root.optInt("code", -1) != 0) {
+                throw IllegalStateException(root.optString("message").ifBlank { "读取哔哩哔哩收藏夹内容失败" })
+            }
+            val data = root.optJSONObject("data") ?: break
+            val medias = data.optJSONArray("medias") ?: break
+            for (i in 0 until medias.length()) {
+                val item = medias.optJSONObject(i) ?: continue
+                val bvid = item.optString("bvid")
+                val title = item.optString("title")
+                if (bvid.isBlank() || title.isBlank() || item.optBoolean("is_favorite", false) && item.optInt("attr", 0) == 9) continue
+                val upper = item.optJSONObject("upper")
+                val cover = item.optString("cover").replaceFirst("http://", "https://")
+                result += Track(
+                    id = -3_000_000_000_000L - bvid.hashCode().toLong().let { kotlin.math.abs(it) },
+                    title = title,
+                    artist = upper?.optString("name").orEmpty().ifBlank { "哔哩哔哩创作者" },
+                    album = playlist.title,
+                    folder = "在线歌单 · 哔哩哔哩",
+                    duration = item.optLong("duration", 0L) * 1000L,
+                    uri = Uri.parse("https://www.bilibili.com/video/$bvid"),
+                    artworkUrl = cover,
+                    source = PROVIDER_BILIBILI,
+                    sourceId = bvid
+                )
+            }
+            if (medias.length() < pageSize || data.optInt("has_more", 0) == 0) break
+            page++
+        }
+        return result
+    }
+
     suspend fun radarTracks(cookies: Map<String, String> = emptyMap()): List<Track> =
         withContext(Dispatchers.IO) { NeteaseApi.radarTracks(cookies) }
 
@@ -61,6 +149,7 @@ object OnlineMusicRepository {
         withContext(Dispatchers.IO) {
             when (playlist.source) {
                 PROVIDER_NETEASE -> NeteaseApi.playlistTracks(playlist.id, cookies)
+                PROVIDER_BILIBILI -> bilibiliFavoriteTracks(playlist, cookies)
                 else -> emptyList()
             }
         }
