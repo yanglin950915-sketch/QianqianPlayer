@@ -122,7 +122,11 @@ class MainActivity : ComponentActivity() {
                     // Resolve each provider with its own credentials.
                     val resolution = runCatching {
                         withContext(Dispatchers.IO) {
-                            OnlineMusicRepository.resolveQueue(queue, neteaseCookies, bilibiliCookies)
+                            OnlineMusicRepository.resolveQueue(
+                                queue, neteaseCookies, bilibiliCookies,
+                                preferredAudioQuality = prefs.getString("audio_quality", "exhigh") ?: "exhigh",
+                                preferredBiliQuality = prefs.getString("bili_audio_quality", "80") ?: "80"
+                            )
                         }
                     }
                     val resolvedQueue = resolution.getOrElse { error ->
@@ -161,14 +165,63 @@ class MainActivity : ComponentActivity() {
                     activeController.play()
                 }
             },
-            onControl = { action -> when { action == "play" -> if (controller?.isPlaying == true) controller?.pause() else controller?.play(); action == "stop" -> controller?.stop(); action.startsWith("volume:") -> action.substringAfter(":").toFloatOrNull()?.coerceIn(0f, 1f)?.let { value ->
-                controller?.volume = value
-                getSharedPreferences("qianqian_player", MODE_PRIVATE).edit().putFloat("player_volume", value).apply()
-            }; action == "next" -> controller?.seekToNextMediaItem(); action == "prev" -> controller?.seekToPreviousMediaItem() } },
+            onControl = { action ->
+                val prefs = getSharedPreferences("qianqian_player", MODE_PRIVATE)
+                val fadeEnabled = prefs.getBoolean("playback_fade_enabled", true)
+                val fadeMs = prefs.getInt("playback_fade_duration", 700).toLong().coerceIn(200L, 3000L)
+                when {
+                    action == "play" -> {
+                        val active = controller
+                        if (active?.isPlaying == true) {
+                            lifecycleScope.launch {
+                                if (fadeEnabled) fadeVolume(0f, fadeMs)
+                                active.pause()
+                                active.volume = 1f
+                            }
+                        } else if (active != null) {
+                            active.volume = if (fadeEnabled) 0f else 1f
+                            active.play()
+                            if (fadeEnabled) lifecycleScope.launch { fadeVolume(1f, fadeMs) }
+                        }
+                    }
+                    action == "stop" -> {
+                        val active = controller
+                        if (active != null) lifecycleScope.launch {
+                            if (fadeEnabled && active.isPlaying) fadeVolume(0f, fadeMs)
+                            active.stop()
+                            active.volume = 1f
+                        }
+                    }
+                    action.startsWith("volume:") -> action.substringAfter(":").toFloatOrNull()?.coerceIn(0f, 1f)?.let { value ->
+                        controller?.volume = value
+                        prefs.edit().putFloat("player_volume", value).apply()
+                    }
+                    action == "next" || action == "prev" -> {
+                        val active = controller
+                        if (active != null && fadeEnabled && active.isPlaying) lifecycleScope.launch {
+                            fadeVolume(0f, fadeMs / 2)
+                            if (action == "next") active.seekToNextMediaItem() else active.seekToPreviousMediaItem()
+                            fadeVolume(1f, fadeMs / 2)
+                        } else if (action == "next") active?.seekToNextMediaItem() else active?.seekToPreviousMediaItem()
+                    }
+                }
+            },
             isPlaying = { controller?.isPlaying == true },
             player = { controller },
             onRequestVisualizerPermission = { visualizerPermission.launch(Manifest.permission.RECORD_AUDIO) }
         ) }
+    }
+    private suspend fun fadeVolume(target: Float, durationMs: Long) {
+        val active = controller ?: return
+        val start = active.volume
+        val steps = (durationMs / 24L).coerceIn(1L, 120L).toInt()
+        val interval = (durationMs / steps).coerceAtLeast(1L)
+        repeat(steps) { index ->
+            delay(interval)
+            val fraction = (index + 1f) / steps
+            active.volume = (start + (target - start) * fraction).coerceIn(0f, 1f)
+        }
+        active.volume = target.coerceIn(0f, 1f)
     }
     private fun applyEdgeToEdgeSystemBars() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -249,6 +302,11 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     var shuffleEnabled by remember { mutableStateOf(false) }
     var repeatMode by remember { mutableIntStateOf(Player.REPEAT_MODE_OFF) }
     var playbackSpeed by remember { mutableFloatStateOf(playerPrefs.getFloat("playback_speed", 1f).coerceIn(0.5f, 2f)) }
+    var playbackFadeEnabled by remember { mutableStateOf(playerPrefs.getBoolean("playback_fade_enabled", true)) }
+    var playbackFadeDuration by remember { mutableIntStateOf(playerPrefs.getInt("playback_fade_duration", 700).coerceIn(200, 3000)) }
+    var preferredAudioQuality by remember { mutableStateOf(playerPrefs.getString("audio_quality", "exhigh") ?: "exhigh") }
+    var preferredBiliQuality by remember { mutableStateOf(playerPrefs.getString("bili_audio_quality", "80") ?: "80") }
+    var bluetoothAutoPlay by remember { mutableStateOf(playerPrefs.getBoolean("bluetooth_auto_play", false)) }
     var queueOpen by remember { mutableStateOf(false) }
     var queueTracks by remember { mutableStateOf(emptyList<Track>()) }
     var currentTrackId by remember { mutableLongStateOf(-1L) }
@@ -1103,6 +1161,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             if (mainTab == 4) {
                 val settingsItems = listOf(
                     Triple("播放与定时", "播放模式、睡眠定时、播放行为", Icons.Default.PlayCircle),
+                    Triple("播放体验与设备", "淡入淡出、音质、蓝牙与车载", Icons.Default.Bluetooth),
                     Triple("音效与均衡器", "十段均衡器、预设、低音增强、环绕声", Icons.Default.Equalizer),
                     Triple("歌词与字幕", "歌词来源、同步偏移、翻译、歌词显示", Icons.Default.Subtitles),
                     Triple("曲库与音乐来源", "在线曲库、音乐平台、搜索与来源管理", Icons.Default.LibraryMusic),
@@ -1152,6 +1211,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                                 updateAvailable = false
                                                 settingsInfoOpen = true
                                             }
+                                            "播放体验与设备" -> { settingsSection = 3; settingsOpen = true }
                                             "音效与均衡器" -> { settingsSection = 1; settingsOpen = true }
                                             "账号与授权", "曲库与音乐来源" -> { settingsSection = 2; settingsOpen = true }
                                             "歌词与字幕" -> lyricsOpen = true
@@ -1689,7 +1749,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     titleContentColor = appColors.onSurface,
                     textContentColor = appColors.onSurface,
                     onDismissRequest = { settingsOpen = false },
-                    title = { Text(listOf("播放与定时", "音效与均衡器", "账号与音乐来源").getOrElse(settingsSection) { "设置" }) },
+                    title = { Text(mapOf(0 to "播放与定时", 1 to "音效与均衡器", 2 to "账号与音乐来源", 3 to "播放体验与设备")[settingsSection] ?: "设置") },
                     text = {
                         Column(Modifier.fillMaxWidth().heightIn(max = 430.dp).verticalScroll(rememberScrollState())) {
                             if (settingsSection == 0) {
@@ -1729,6 +1789,67 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                 }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text("取消", fontSize = 11.sp) }
                             }
                             HorizontalDivider()
+                            }
+                            if (settingsSection == 3) {
+                                Text("播放淡入淡出", fontWeight = FontWeight.Bold, color = appColors.onSurface)
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text("播放淡入淡出", color = appColors.onSurface)
+                                        Text("播放、暂停、切歌时柔和过渡，避免突然起停。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
+                                    }
+                                    Switch(checked = playbackFadeEnabled, onCheckedChange = {
+                                        playbackFadeEnabled = it
+                                        playerPrefs.edit().putBoolean("playback_fade_enabled", it).apply()
+                                    })
+                                }
+                                Text("过渡时长 · ${playbackFadeDuration} ms", color = appColors.onSurfaceVariant, fontSize = 12.sp)
+                                Slider(value = playbackFadeDuration.toFloat(), onValueChange = {
+                                    playbackFadeDuration = it.toInt()
+                                    playerPrefs.edit().putInt("playback_fade_duration", playbackFadeDuration).apply()
+                                }, valueRange = 200f..3000f, enabled = playbackFadeEnabled)
+                                HorizontalDivider()
+                                Text("在线音质优先级", fontWeight = FontWeight.Bold, color = appColors.onSurface)
+                                Text("网易云音乐", color = appColors.onSurfaceVariant, fontSize = 12.sp)
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    listOf("exhigh" to "超高", "higher" to "较高", "standard" to "标准", "lower" to "流畅").forEach { (value, label) ->
+                                        FilterChip(selected = preferredAudioQuality == value, onClick = {
+                                            preferredAudioQuality = value
+                                            playerPrefs.edit().putString("audio_quality", value).apply()
+                                        }, label = { Text(label, fontSize = 10.sp) })
+                                    }
+                                }
+                                Text("B站音质", color = appColors.onSurfaceVariant, fontSize = 12.sp)
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    listOf("80" to "高音质", "64" to "较高", "32" to "标准", "16" to "流畅").forEach { (value, label) ->
+                                        FilterChip(selected = preferredBiliQuality == value, onClick = {
+                                            preferredBiliQuality = value
+                                            playerPrefs.edit().putString("bili_audio_quality", value).apply()
+                                        }, label = { Text(label, fontSize = 10.sp) })
+                                    }
+                                }
+                                Text("音质会按所选档位优先请求；若账号权限或曲目不支持，会自动向下回退。QQ 音乐目前由平台接口返回可用音源。", color = appColors.onSurfaceVariant, fontSize = 10.sp)
+                                HorizontalDivider()
+                                Text("蓝牙与车载", fontWeight = FontWeight.Bold, color = appColors.onSurface)
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text("蓝牙音频设备连接自动播放", color = appColors.onSurface)
+                                        Text("包括车载蓝牙和蓝牙耳机；连接后若队列中有歌曲则自动播放。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
+                                    }
+                                    Switch(checked = bluetoothAutoPlay, onCheckedChange = {
+                                        bluetoothAutoPlay = it
+                                        playerPrefs.edit().putBoolean("bluetooth_auto_play", it).apply()
+                                    })
+                                }
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text("耳机/蓝牙断开自动暂停", color = appColors.onSurface)
+                                        Text("由 Android 音频设备状态处理，避免拔出耳机后继续外放。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
+                                    }
+                                    Icon(Icons.Default.CheckCircle, null, tint = Color(0xFF27834A))
+                                }
+                                HorizontalDivider()
+                                Text("蓝牙外接歌词", fontWeight = FontWeight.Bold, color = appColors.onSurface)
+                                Text("播放器会向系统媒体会话提供歌曲标题、歌手和专辑信息。标准蓝牙车机通常不支持歌词字段；歌词显示需要车机厂商协议支持，无法由播放器单方面保证。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
                             }
                             if (settingsSection == 1) {
                             Text("千千静听 · 10 段图形均衡器", fontWeight = FontWeight.Bold, color = appColors.onSurface)
