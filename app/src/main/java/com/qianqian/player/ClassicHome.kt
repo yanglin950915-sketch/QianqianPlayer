@@ -26,6 +26,7 @@ private val V7Ink = Color(0xFF24384B)
 
 @Composable
 internal fun ClassicHomeScreen(
+    modifier: Modifier = Modifier,
     tracks: List<Track>,
     currentTitle: String,
     currentArtist: String,
@@ -46,7 +47,7 @@ internal fun ClassicHomeScreen(
     onQueue: () -> Unit,
     onEqualizer: () -> Unit
 ) {
-    Column(Modifier.fillMaxSize().background(V7Panel)) {
+    Column(modifier.fillMaxSize().background(V7Panel)) {
         Row(
             Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFF426987), V7Frame))).padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
