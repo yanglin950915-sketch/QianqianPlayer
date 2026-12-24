@@ -78,7 +78,8 @@ internal fun ClassicHomeScreen(
     onAddToPlaylist: (Long, String) -> Unit,
     onRemoveFromPlaylist: (Long, String) -> Unit,
     onRemoveManyFromPlaylist: (List<Long>, String) -> Unit,
-    onRemoveFromLibrary: (List<Long>) -> Unit
+    onRemoveFromLibrary: (List<Long>) -> Unit,
+    onDownload: () -> Unit
 ) {
     var playlistVisible by remember { mutableStateOf(true) }
     var lyricsVisible by remember { mutableStateOf(true) }
@@ -117,7 +118,7 @@ internal fun ClassicHomeScreen(
                 .border(1.dp, SkinEdge).padding(horizontal = 5.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Image(painter = painterResource(id = R.drawable.ic_qianqian_logo), contentDescription = "千千静听矢量图标", modifier = Modifier.size(19.dp))
+            Icon(Icons.Default.Headphones, contentDescription = "千千静听经典耳机图标", tint = SkinInk, modifier = Modifier.size(21.dp))
             Spacer(Modifier.width(4.dp))
             Text("千千静听·复刻版", color = SkinInk, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.weight(1f))
@@ -210,6 +211,7 @@ internal fun ClassicHomeScreen(
                     colors = SliderDefaults.colors(thumbColor = SkinBlue, activeTrackColor = SkinBlue, inactiveTrackColor = Color(0xFF9DB8D2))
                 )
                 Spacer(Modifier.weight(1f))
+                IconButton(onClick = onDownload, modifier = Modifier.size(25.dp)) { Icon(Icons.Default.Download, "下载当前在线歌曲", tint = SkinInk, modifier = Modifier.size(17.dp)) }
             }
         }
 
