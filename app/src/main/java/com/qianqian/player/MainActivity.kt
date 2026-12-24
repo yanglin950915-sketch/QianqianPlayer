@@ -91,6 +91,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
     var queueTracks by remember { mutableStateOf(emptyList<Track>()) }
     var currentTrackId by remember { mutableLongStateOf(-1L) }
     var lyrics by remember { mutableStateOf(emptyList<LrcLine>()) }
+    var enhancedLyrics by remember { mutableStateOf(emptyList<EnhancedLyricLine>()) }
     var lyricsOpen by remember { mutableStateOf(false) }
     var onlineLyrics by remember { mutableStateOf(emptyList<OnlineLyric>()) }
     var lyricsLoading by remember { mutableStateOf(false) }
@@ -117,23 +118,25 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
         if (uri != null && currentTrackId >= 0L) {
             runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
             context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putString("track_$currentTrackId", uri.toString()).apply()
-            lyrics = runCatching { context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { LrcParser.parse(it.readText()) }.orEmpty() }.getOrDefault(emptyList())
+            val raw = runCatching { context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty() }.getOrDefault("")
+            lyrics = LrcParser.parse(raw)
+            enhancedLyrics = EnhancedLrcParser.parse(raw)
             lyricsOpen = true
         }
     }
     LaunchedEffect(currentTrackId) {
         lyrics = emptyList()
+        enhancedLyrics = emptyList()
         translatedLines = emptyList()
         if (currentTrackId >= 0L) {
             val prefs = context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE)
             lyricsOffsetMs = prefs.getLong("offset_$currentTrackId", 0L)
             val local = prefs.getString("track_$currentTrackId", null)
             val cachedOnline = prefs.getString("online_$currentTrackId", null)
-            lyrics = when {
-                local != null -> runCatching { context.contentResolver.openInputStream(android.net.Uri.parse(local))?.bufferedReader(Charsets.UTF_8)?.use { LrcParser.parse(it.readText()) }.orEmpty() }.getOrDefault(emptyList())
-                cachedOnline != null -> LrcParser.parse(cachedOnline)
-                else -> emptyList()
-            }
+            val localRaw = local?.let { runCatching { context.contentResolver.openInputStream(android.net.Uri.parse(it))?.bufferedReader(Charsets.UTF_8)?.use { reader -> reader.readText() } }.getOrNull() }
+            val raw = localRaw ?: cachedOnline
+            lyrics = raw?.let { LrcParser.parse(it) }.orEmpty()
+            enhancedLyrics = raw?.let { EnhancedLrcParser.parse(it) }.orEmpty()
         }
     }
     LaunchedEffect(player) {
@@ -306,7 +309,23 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                                 LazyColumn(modifier = Modifier.heightIn(max = 420.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                                     items(lyrics.size) { index ->
                                         Column(Modifier.fillMaxWidth().padding(vertical = 7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                            Text(lyrics[index].text, color = if (index == activeLyric) Blue else Color.Gray, fontSize = if (index == activeLyric) 18.sp else 14.sp, fontWeight = if (index == activeLyric) FontWeight.Bold else FontWeight.Normal, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                                            val wordLine = enhancedLyrics.getOrNull(index)
+                                            if (wordLine != null && wordLine.words.size > 1) {
+                                                Text(
+                                                    text = androidx.compose.ui.text.buildAnnotatedString {
+                                                        wordLine.words.forEach { word ->
+                                                            pushStyle(androidx.compose.ui.text.SpanStyle(color = if (position >= word.startMs + lyricsOffsetMs) Blue else Color.Gray))
+                                                            append(word.text)
+                                                            pop()
+                                                        }
+                                                    },
+                                                    fontSize = if (index == activeLyric) 18.sp else 14.sp,
+                                                    fontWeight = if (index == activeLyric) FontWeight.Bold else FontWeight.Normal,
+                                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                                                )
+                                            } else {
+                                                Text(lyrics[index].text, color = if (index == activeLyric) Blue else Color.Gray, fontSize = if (index == activeLyric) 18.sp else 14.sp, fontWeight = if (index == activeLyric) FontWeight.Bold else FontWeight.Normal, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                                            }
                                             translatedLines.getOrNull(index)?.takeIf { it.isNotBlank() }?.let { Text(it, color = Color(0xFF8A929C), fontSize = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
                                         }
                                     }
