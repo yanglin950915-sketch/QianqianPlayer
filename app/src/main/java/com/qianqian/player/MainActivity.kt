@@ -109,6 +109,8 @@ class MainActivity : ComponentActivity() {
                 val savedQueue = org.json.JSONArray().apply { queue.forEach { put(it.id) } }
                 getSharedPreferences("qianqian_player", MODE_PRIVATE).edit()
                     .putString("last_queue_ids", savedQueue.toString())
+                    .putString("last_queue_tracks", writeCatalogTracks(queue))
+                    .putLong("last_track_id", track.id)
                     .putInt("last_queue_index", selectedIndex)
                     .apply()
                 lifecycleScope.launch {
@@ -173,6 +175,13 @@ class MainActivity : ComponentActivity() {
                             .setMediaMetadata(metadata.build()).build()
                     }
                     val playbackPrefs = getSharedPreferences("qianqian_player", MODE_PRIVATE)
+                    // Persist online provider IDs and the resolved queue, not just local MediaStore IDs.
+                    playbackPrefs.edit()
+                        .putString("last_queue_tracks", writeCatalogTracks(playableQueue))
+                        .putString("last_queue_ids", org.json.JSONArray().apply { playableQueue.forEach { put(it.id) } }.toString())
+                        .putLong("last_track_id", playableQueue[playableIndex].id)
+                        .putInt("last_queue_index", playableIndex)
+                        .apply()
                     val fadeEnabled = playbackPrefs.getBoolean("playback_fade_enabled", true)
                     val fadeDuration = playbackPrefs.getInt("playback_fade_duration", 700).toLong().coerceIn(200L, 3000L)
                     activeController.volume = if (fadeEnabled) 0f else 1f
@@ -819,8 +828,11 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 if (matched != null) {
                     val matchedRaw = matched.syncedLyrics ?: matched.plainLyrics.orEmpty()
                     if (matchedRaw.isNotBlank()) {
-                        LyricsCache(context).put(currentTrackId, matchedRaw, "auto")
-                        prefs.edit().putString("online_$currentTrackId", matchedRaw).apply()
+                        LyricsCache(context).put(currentTrackId, matchedRaw, matched.source)
+                        prefs.edit()
+                            .putString("online_$currentTrackId", matchedRaw)
+                            .putString("source_$currentTrackId", matched.source)
+                            .apply()
                         lyrics = LrcParser.parse(matchedRaw)
                         enhancedLyrics = EnhancedLrcParser.parse(matchedRaw)
                         plainLyricsText = if (lyrics.isEmpty()) matchedRaw else ""
@@ -838,20 +850,25 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             playbackRestoreAttempted = true
             val savedId = playerPrefs.getLong("last_track_id", -1L)
             val savedPosition = playerPrefs.getLong("last_position_ms", 0L)
-            val savedTrack = tracks.firstOrNull { it.id == savedId }
+            val serializedQueue = readCatalogTracks(playerPrefs, "last_queue_tracks")
+            val savedTrack = serializedQueue.firstOrNull { it.id == savedId }
+                ?: tracks.firstOrNull { it.id == savedId }
             if (savedTrack != null) {
                 val queueIds = runCatching {
                     val array = org.json.JSONArray(playerPrefs.getString("last_queue_ids", "[]"))
                     (0 until array.length()).map { array.getLong(it) }
                 }.getOrDefault(emptyList())
-                val restoredQueue = queueIds.mapNotNull { id -> tracks.firstOrNull { it.id == id } }
-                    .distinctBy { it.id }.ifEmpty { listOf(savedTrack) }
+                val restoredQueue = if (serializedQueue.isNotEmpty()) serializedQueue.distinctBy { it.id } else {
+                    queueIds.mapNotNull { id -> tracks.firstOrNull { it.id == id } }
+                        .distinctBy { it.id }.ifEmpty { listOf(savedTrack) }
+                }
                 val restoreTrack = restoredQueue.firstOrNull { it.id == savedId } ?: savedTrack
                 for (attempt in 0 until 40) {
                     if (player() != null) break
                     delay(250)
                 }
                 if (player() != null && player()?.mediaItemCount == 0) {
+                    queueTracks = restoredQueue
                     onPlay(restoreTrack, restoredQueue)
                     delay(450)
                     val safePosition = savedPosition.coerceAtMost((restoreTrack.duration - 1000L).coerceAtLeast(0L))
@@ -1487,11 +1504,11 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                 Spacer(Modifier.width(8.dp))
                                 Box {
                                     TextButton(onClick = { lyricsSourceMenu = true }) {
-                                        Text(when (lyricsSource) { "local" -> "本地歌词"; "LRCLIB" -> "LRCLIB"; "酷狗音乐" -> "酷狗音乐"; "AMLL TTML（网易云/QQ 聚合）" -> "AMLL TTML"; else -> "自动选择" })
+                                        Text(when (lyricsSource) { "local" -> "本地歌词"; "LRCLIB" -> "LRCLIB"; "网易云音乐" -> "网易云音乐"; "酷狗音乐" -> "酷狗音乐"; "AMLL TTML（网易云/QQ 聚合）" -> "AMLL TTML"; else -> "自动选择" })
                                         Icon(Icons.Default.ArrowDropDown, null)
                                     }
                                     DropdownMenu(expanded = lyricsSourceMenu, onDismissRequest = { lyricsSourceMenu = false }) {
-                                        listOf("auto" to "自动选择", "local" to "本地歌词", "LRCLIB" to "LRCLIB", "AMLL TTML（网易云/QQ 聚合）" to "AMLL TTML", "酷狗音乐" to "酷狗音乐").forEach { (value, label) ->
+                                        listOf("auto" to "自动选择", "local" to "本地歌词", "网易云音乐" to "网易云音乐", "LRCLIB" to "LRCLIB", "AMLL TTML（网易云/QQ 聚合）" to "AMLL TTML", "酷狗音乐" to "酷狗音乐").forEach { (value, label) ->
                                             DropdownMenuItem(text = { Text(label) }, onClick = {
                                                 lyricsSource = value
                                                 lyricsSourceMenu = false
@@ -1650,9 +1667,10 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                         enhancedLyrics = EnhancedLrcParser.parse(raw)
                                         plainLyricsText = if (lyrics.isEmpty()) raw else ""
                                         context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putString("online_$currentTrackId", raw).apply()
-                                        LyricsCache(context).put(currentTrackId, raw, "LRCLIB")
-                                        lyricsSource = "LRCLIB"
-                                        context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putString("source_$currentTrackId", "LRCLIB").apply()
+                                        val matchedSource = match?.source ?: "LRCLIB"
+                                        LyricsCache(context).put(currentTrackId, raw, matchedSource)
+                                        lyricsSource = matchedSource
+                                        context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putString("source_$currentTrackId", matchedSource).apply()
                                         lyricsOffsetMs = 0L
                                         lyricsMessage = if (match?.syncedLyrics != null) "已自动匹配并缓存同步歌词" else "已匹配普通歌词（无逐句时间戳）"
                                     } else {
