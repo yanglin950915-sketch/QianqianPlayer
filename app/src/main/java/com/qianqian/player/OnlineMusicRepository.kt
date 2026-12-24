@@ -11,6 +11,7 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import java.security.MessageDigest
 
 data class OnlinePlaylist(
     val id: String,
@@ -155,11 +156,15 @@ object OnlineMusicRepository {
         } finally { connection.disconnect() }
     }
 
+    @Volatile private var biliWbiMixinKey: String? = null
+    @Volatile private var biliWbiKeyFetchedAt: Long = 0L
+
     private fun resolveBilibiliAudio(bvid: String, cookies: Map<String, String>): String? {
         fun requestJson(url: String): JSONObject? {
             val connection = (URL(url).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 9000
                 readTimeout = 12000
+                instanceFollowRedirects = false
                 setRequestProperty("User-Agent", "Mozilla/5.0 QianqianPlayer/1.0")
                 setRequestProperty("Referer", "https://www.bilibili.com/")
                 if (cookies.isNotEmpty()) setRequestProperty("Cookie", cookies.entries.joinToString("; ") { it.key + "=" + it.value })
@@ -169,15 +174,63 @@ object OnlineMusicRepository {
                 else JSONObject(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
             } finally { connection.disconnect() }
         }
-        val view = requestJson("https://api.bilibili.com/x/web-interface/view?bvid=" + enc(bvid)) ?: return null
+
+        fun mixinKey(): String {
+            val now = System.currentTimeMillis()
+            biliWbiMixinKey?.takeIf { now - biliWbiKeyFetchedAt < 10 * 60 * 1000L }?.let { return it }
+            synchronized(this) {
+                val checkedAt = System.currentTimeMillis()
+                biliWbiMixinKey?.takeIf { checkedAt - biliWbiKeyFetchedAt < 10 * 60 * 1000L }?.let { return it }
+                val nav = requestJson("https://api.bilibili.com/x/web-interface/nav")
+                    ?: throw IllegalStateException("B站 WBI 密钥获取失败")
+                if (nav.optInt("code", -1) != 0) throw IllegalStateException("B站 WBI 密钥接口返回异常")
+                val wbi = nav.optJSONObject("data")?.optJSONObject("wbi_img")
+                    ?: throw IllegalStateException("B站未返回 WBI 密钥")
+                val img = wbi.optString("img_url").substringAfterLast('/').substringBefore('.')
+                val sub = wbi.optString("sub_url").substringAfterLast('/').substringBefore('.')
+                val raw = img + sub
+                val order = intArrayOf(46,47,18,2,53,8,23,32,15,50,10,31,58,3,45,35,27,43,5,49,33,9,42,19,29,28,14,39,12,38,41,13,37,48,7,16,24,55,40,61,26,17,0,1,60,51,30,4,22,25,54,21,56,62,6,63,57,20,34,52,59,11,36,44)
+                if (raw.length < 64) throw IllegalStateException("B站 WBI 密钥长度异常")
+                val mixed = buildString { order.forEach { append(raw[it]) } }.take(32)
+                biliWbiMixinKey = mixed
+                biliWbiKeyFetchedAt = checkedAt
+                return mixed
+            }
+        }
+
+        fun signedUrl(path: String, params: Map<String, String>): String {
+            val signed = params.mapValues { (_, value) -> value.replace(Regex("[!'()*]"), "") }.toMutableMap()
+            signed["wts"] = (System.currentTimeMillis() / 1000L).toString()
+            val sorted = signed.toSortedMap()
+            val query = sorted.entries.joinToString("&") { (key, value) -> enc(key) + "=" + enc(value) }
+            val digest = MessageDigest.getInstance("MD5").digest((query + mixinKey()).toByteArray(Charsets.UTF_8))
+                .joinToString("") { "%02x".format(it) }
+            return "https://api.bilibili.com$path?$query&w_rid=$digest"
+        }
+
+        val view = requestJson(signedUrl("/x/web-interface/wbi/view", mapOf("bvid" to bvid))) ?: return null
         if (view.optInt("code", -1) != 0) return null
         val cid = view.optJSONObject("data")?.optLong("cid", 0L) ?: 0L
         if (cid <= 0L) return null
-        val play = requestJson("https://api.bilibili.com/x/player/playurl?bvid=" + enc(bvid) + "&cid=$cid&qn=80&fnval=16&fourk=1") ?: return null
-        if (play.optInt("code", -1) != 0) return null
-        val audio = play.optJSONObject("data")?.optJSONObject("dash")?.optJSONArray("audio") ?: return null
-        val best = (0 until audio.length()).mapNotNull { audio.optJSONObject(it) }.maxByOrNull { it.optLong("bandwidth", 0L) } ?: return null
-        return best.optString("baseUrl").ifBlank { best.optString("base_url") }.takeIf { it.startsWith("https://") }
+
+        // The old unsigned x/player/playurl endpoint is rejected by current Web API
+        // protections. Use the WBI endpoint and retry a lower quality when DASH is empty.
+        val qualityCandidates = listOf(80, 64, 32, 16)
+        for (quality in qualityCandidates) {
+            val playUrl = signedUrl(
+                "/x/player/wbi/playurl",
+                mapOf("bvid" to bvid, "cid" to cid.toString(), "qn" to quality.toString(),
+                    "fnval" to "16", "fnver" to "0", "fourk" to "1", "otype" to "json")
+            )
+            val play = requestJson(playUrl) ?: continue
+            if (play.optInt("code", -1) != 0) continue
+            val audio = play.optJSONObject("data")?.optJSONObject("dash")?.optJSONArray("audio") ?: continue
+            val best = (0 until audio.length()).mapNotNull { audio.optJSONObject(it) }
+                .filter { it.optString("baseUrl").startsWith("https://") || it.optString("base_url").startsWith("https://") }
+                .maxByOrNull { it.optLong("bandwidth", 0L) } ?: continue
+            return best.optString("baseUrl").ifBlank { best.optString("base_url") }
+        }
+        return null
     }
 
     private fun searchQQ(query: String): List<Track> {
