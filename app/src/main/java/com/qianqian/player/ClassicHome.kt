@@ -105,10 +105,10 @@ internal fun ClassicHomeScreen(
     }
     val anim = rememberInfiniteTransition(label = "tt-spectrum")
     val pulse by anim.animateFloat(.7f, 1f, infiniteRepeatable(tween(520), RepeatMode.Reverse), label = "pulse")
-    val shellBrush = if (darkMode) listOf(Color(0xFF110D09), Color(0xFF1C140E), Color(0xFF15100B)) else listOf(Color(0xFFFFF4E8), Color(0xFFFBEBD9), Color(0xFFFFF8F0))
+    val shellBrush = if (darkMode) listOf(Color(0xFF15100C), Color(0xFF19130E), Color(0xFF15100C)) else listOf(Color(0xFFFFF8F0), Color(0xFFFFFBF6), Color(0xFFFFF8F0))
     val topBarBrush = if (darkMode) listOf(Color(0xFF3A2415), Color(0xFF2A1B10), Color(0xFF21160E)) else listOf(Color(0xFFFFFCF7), Color(0xFFFFF5EA), Color(0xFFF5E4D1))
-    val panelBrush = if (darkMode) listOf(Color(0xFF281B11), Color(0xFF21170F), Color(0xFF1B130D)) else listOf(Color(0xFFFFFEFB), Color(0xFFFFF7EF), Color(0xFFF8EBDD))
-    val panelSurface = if (darkMode) Color(0xFF211810) else Color(0xFFFFFCF8)
+    val panelBrush = if (darkMode) listOf(Color(0xFF211810), Color(0xFF1E160F), Color(0xFF211810)) else listOf(Color(0xFFFFFCF8), Color(0xFFFFFAF4), Color(0xFFFFFCF8))
+    val panelSurface = if (darkMode) Color(0xFF1B140E) else Color(0xFFFFFBF6)
     val panelText = if (darkMode) Color(0xFFF6E9DC) else Color(0xFF392719)
     val panelMuted = if (darkMode) Color(0xFFC7B5A4) else Color(0xFF806B58)
     val sidebarSurface = if (darkMode) Color(0xFF281B12) else Color(0xFFF4E3D0)
@@ -138,12 +138,12 @@ internal fun ClassicHomeScreen(
 
         Column(
             Modifier.fillMaxWidth().border(1.dp, borderTone, RoundedCornerShape(22.dp))
-                .background(Brush.verticalGradient(panelBrush), RoundedCornerShape(22.dp))
+                .background(panelSurface.copy(alpha = if (darkMode) .88f else .92f), RoundedCornerShape(22.dp))
                 .padding(10.dp)
         ) {
             Row(
                 Modifier.fillMaxWidth().height(23.dp)
-                    .background(if (darkMode) Color(0xFF4A2C19) else Color(0xFFF8EBDD), RoundedCornerShape(10.dp))
+                    .border(1.dp, borderTone.copy(alpha = .72f), RoundedCornerShape(10.dp))
                     .padding(horizontal = 7.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -164,7 +164,7 @@ internal fun ClassicHomeScreen(
                         Icon(Icons.Default.Album, null, tint = SkinBlue, modifier = Modifier.size(34.dp))
                     }
                 }
-                Box(Modifier.weight(1f).fillMaxHeight().background(displaySurface, RoundedCornerShape(12.dp)).padding(5.dp)) {
+                Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(12.dp)).border(1.dp, borderTone.copy(alpha = .72f), RoundedCornerShape(12.dp)).background(displaySurface.copy(alpha = .52f), RoundedCornerShape(12.dp)).padding(5.dp)) {
                     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.Bottom) {
                         val values = if (spectrum.isEmpty()) List(36) { i -> .12f + ((i * 29 + 13) % 65) / 100f } else List(36) { i -> spectrum.getOrElse(i % spectrum.size) { .15f } }
                         values.forEach { raw ->
@@ -186,7 +186,7 @@ internal fun ClassicHomeScreen(
             }
             Row(
                 Modifier.fillMaxWidth().height(42.dp)
-                    .background(if (darkMode) Color(0xFF3A281A) else Color(0xFFF4E3D0), RoundedCornerShape(16.dp)),
+                    .border(1.dp, borderTone.copy(alpha = .78f), RoundedCornerShape(16.dp)),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
@@ -223,7 +223,7 @@ internal fun ClassicHomeScreen(
                 PanelCaption(activePlaylist, "共 ${tracks.size} 首")
                 Row(
                     Modifier.fillMaxWidth().height(36.dp)
-                        .background(if (darkMode) Color(0xFF3A281A) else Color(0xFFF4E3D0), RoundedCornerShape(12.dp))
+                        .border(1.dp, borderTone.copy(alpha = .72f), RoundedCornerShape(12.dp))
                         .padding(horizontal = 3.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -243,8 +243,8 @@ internal fun ClassicHomeScreen(
                 if (query.isNotEmpty()) {
                     OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth().height(47.dp), singleLine = true, placeholder = { Text("查找歌曲、歌手或专辑", fontSize = 11.sp) })
                 }
-                Row(Modifier.weight(1f).fillMaxWidth().background(displaySurface, RoundedCornerShape(14.dp))) {
-                    LazyColumn(Modifier.width(92.dp).fillMaxHeight().background(sidebarSurface)) {
+                Row(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(14.dp)).border(1.dp, borderTone.copy(alpha = .82f), RoundedCornerShape(14.dp)).background(displaySurface.copy(alpha = .42f), RoundedCornerShape(14.dp))) {
+                    LazyColumn(Modifier.width(92.dp).fillMaxHeight().background(sidebarSurface.copy(alpha = .42f)).border(1.dp, borderTone.copy(alpha = .48f), RoundedCornerShape(topStart = 12.dp, bottomStart = 12.dp))) {
                         items(playlistNames) { name ->
                             val selected = activePlaylist == name
                             val count = when (name) {
@@ -263,7 +263,7 @@ internal fun ClassicHomeScreen(
                         }
                     }
                     Column(Modifier.weight(1f).fillMaxHeight()) {
-                        Row(Modifier.fillMaxWidth().height(30.dp).background(rowHeaderSurface, RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp)).padding(horizontal = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.fillMaxWidth().height(30.dp).border(1.dp, borderTone.copy(alpha = .62f), RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp)).padding(horizontal = 9.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text("#", Modifier.width(25.dp), color = panelMuted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
                             Text("歌曲信息", Modifier.weight(1f), color = panelMuted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
                             Text("时长", color = panelMuted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
@@ -388,7 +388,7 @@ internal fun ClassicHomeScreen(
             )
         }
         if (manageMode && selectedIds.isNotEmpty()) {
-            Row(Modifier.fillMaxWidth().background(if (darkMode) Color(0xFF4A2C19) else Color(0xFFF1DDC8), RoundedCornerShape(12.dp)).padding(horizontal = 8.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().border(1.dp, borderTone, RoundedCornerShape(12.dp)).padding(horizontal = 8.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("已选 ${selectedIds.size} 首", color = panelText, fontSize = 10.sp, modifier = Modifier.weight(1f))
                 TextButton(onClick = {
                     if (activePlaylist == "本地音乐") onRemoveFromLibrary(selectedIds.toList())
@@ -405,7 +405,9 @@ internal fun ClassicHomeScreen(
             ) {
                 PanelCaption("歌词秀", if (activeLyricIndex < 0) "自动匹配中" else "${activeLyricIndex + 1} / ${lyricLines.size}")
                 Box(
-                    Modifier.fillMaxSize() .background(displaySurface, RoundedCornerShape(14.dp))
+                    Modifier.fillMaxSize().clip(RoundedCornerShape(14.dp))
+                        .border(1.dp, borderTone.copy(alpha = .78f), RoundedCornerShape(14.dp))
+                        .background(displaySurface.copy(alpha = .42f), RoundedCornerShape(14.dp))
                         .clickable { onLyrics() }.padding(horizontal = 8.dp, vertical = 2.dp)
                 ) {
                     if (lyricLines.isEmpty()) {
