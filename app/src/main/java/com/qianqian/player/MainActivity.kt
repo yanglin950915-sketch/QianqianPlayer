@@ -30,6 +30,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import kotlinx.coroutines.delay
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
@@ -53,20 +55,35 @@ class MainActivity : ComponentActivity() {
         setContent { PlayerHome(
             onPlay = { track, queue -> controller?.setMediaItems(queue.map { MediaItem.fromUri(it.uri) }, queue.indexOf(track), 0L); controller?.prepare(); controller?.play() },
             onControl = { action -> when(action) { "play" -> if (controller?.isPlaying == true) controller?.pause() else controller?.play(); "next" -> controller?.seekToNextMediaItem(); "prev" -> controller?.seekToPreviousMediaItem() } },
-            isPlaying = { controller?.isPlaying == true }
+            isPlaying = { controller?.isPlaying == true },
+            player = { controller }
         ) }
     }
     override fun onDestroy() { MediaController.releaseFuture(controllerFuture ?: return); controller = null; super.onDestroy() }
 }
 
 @Composable
-private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String) -> Unit, isPlaying: () -> Boolean) {
+private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String) -> Unit, isPlaying: () -> Boolean, player: () -> Player?) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var tracks by remember { mutableStateOf(emptyList<Track>()) }
     var currentTitle by remember { mutableStateOf("欢迎使用千千静听") }
     var currentArtist by remember { mutableStateOf("扫描本地音乐，开始播放") }
     var selectedTab by remember { mutableIntStateOf(0) }
+    var position by remember { mutableLongStateOf(0L) }
+    var duration by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(player) {
+        while (true) {
+            val active = player()
+            if (active != null) {
+                position = active.currentPosition.coerceAtLeast(0L)
+                duration = active.duration.takeIf { it > 0L } ?: 0L
+            }
+            delay(400)
+        }
+    }
     LaunchedEffect(Unit) {
+        val audioPermission = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE
+        if (ContextCompat.checkSelfPermission(context, audioPermission) != PackageManager.PERMISSION_GRANTED) return@LaunchedEffect
         val collection = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
         val projection = arrayOf(MediaStore.Audio.Media._ID, MediaStore.Audio.Media.TITLE, MediaStore.Audio.Media.ARTIST, MediaStore.Audio.Media.ALBUM, MediaStore.Audio.Media.DURATION)
         val found = mutableListOf<Track>()
@@ -96,7 +113,19 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                     Column(Modifier.weight(1f)) {
                         Text(currentTitle, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Text(currentArtist, color = Color(0xFFD5E6FA), fontSize = 13.sp, maxLines = 1)
-                        Spacer(Modifier.height(8.dp)); Text("00:00  ━━━━━━━━━  00:00", color = Color(0xFFD5E6FA), fontSize = 10.sp)
+                        Spacer(Modifier.height(4.dp))
+                        Slider(
+                            value = if (duration > 0L) (position.toFloat() / duration.toFloat()).coerceIn(0f, 1f) else 0f,
+                            onValueChange = { position = (it * duration).toLong() },
+                            onValueChangeFinished = { player()?.seekTo(position) },
+                            enabled = duration > 0L,
+                            modifier = Modifier.fillMaxWidth().height(26.dp),
+                            colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Color.White, inactiveTrackColor = Color(0xFF8EADD0))
+                        )
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(formatDuration(position), color = Color(0xFFD5E6FA), fontSize = 10.sp)
+                            Text(formatDuration(duration), color = Color(0xFFD5E6FA), fontSize = 10.sp)
+                        }
                     }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
