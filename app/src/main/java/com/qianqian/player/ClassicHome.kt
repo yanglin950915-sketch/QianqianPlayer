@@ -268,30 +268,82 @@ internal fun ClassicHomeScreen(
                             Text("歌曲信息", Modifier.weight(1f), color = panelMuted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
                             Text("时长", color = panelMuted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
                         }
-                        LazyColumn(Modifier.fillMaxSize()) {
+                        LazyColumn(
+                            Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(vertical = 3.dp)
+                        ) {
                             itemsIndexed(shown, key = { _, track -> track.id }) { index, track ->
                                 val selected = track.id == currentTrackId
                                 Row(
                                     Modifier.fillMaxWidth()
-                                        .background(if (selected) selectedSurface else if (index % 2 == 0) rowSurfaceA else rowSurfaceB)
+                                        .background(if (selected) selectedSurface else panelSurface)
                                         .clickable {
                                             if (manageMode) selectedIds = if (track.id in selectedIds) selectedIds - track.id else selectedIds + track.id
                                             else onPlay(track, shown)
-                                        }.padding(horizontal = 8.dp, vertical = 7.dp),
+                                        }
+                                        .padding(horizontal = 9.dp, vertical = 5.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     if (manageMode) {
-                                        Checkbox(checked = track.id in selectedIds, onCheckedChange = { checked -> selectedIds = if (checked) selectedIds + track.id else selectedIds - track.id }, modifier = Modifier.size(27.dp))
-                                    } else Text("${index + 1}".padStart(2, '0'), Modifier.width(25.dp), color = if (selected) SkinBlue else panelMuted, fontSize = 10.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
-                                    Column(Modifier.weight(1f)) {
-                                        Text(track.title, color = if (selected) SkinBlue else panelText, fontSize = 11.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        Text(track.artist.ifBlank { "未知艺术家" }, color = if (selected && darkMode) Color(0xFFD4E2EE) else panelMuted, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Checkbox(
+                                            checked = track.id in selectedIds,
+                                            onCheckedChange = { checked -> selectedIds = if (checked) selectedIds + track.id else selectedIds - track.id },
+                                            modifier = Modifier.size(29.dp)
+                                        )
+                                    } else {
+                                        Box(
+                                            Modifier.width(3.dp).height(32.dp)
+                                                .background(if (selected) SkinBlue else Color.Transparent, RoundedCornerShape(3.dp))
+                                        )
+                                        Spacer(Modifier.width(6.dp))
+                                        Box(
+                                            Modifier.size(34.dp)
+                                                .background(
+                                                    if (selected) SkinBlue.copy(alpha = if (darkMode) .25f else .13f)
+                                                    else if (darkMode) Color(0xFF243746) else Color(0xFFEAF0F4),
+                                                    RoundedCornerShape(9.dp)
+                                                ),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                if (selected && isPlaying) Icons.Default.GraphicEq else Icons.Default.MusicNote,
+                                                contentDescription = null,
+                                                tint = if (selected) SkinBlue else panelMuted,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                        Spacer(Modifier.width(9.dp))
                                     }
-                                    IconButton(onClick = { onToggleFavorite(track.id) }, modifier = Modifier.size(25.dp)) {
-                                        Icon(if (track.id in favoriteIds) Icons.Default.Favorite else Icons.Default.FavoriteBorder, "收藏", tint = if (track.id in favoriteIds) SkinBlue else panelMuted, modifier = Modifier.size(14.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text(
+                                            track.title,
+                                            color = if (selected) SkinBlue else panelText,
+                                            fontSize = 11.sp,
+                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            listOf(track.artist.ifBlank { "未知艺术家" }, track.album.takeIf { it.isNotBlank() && it != "未知专辑" })
+                                                .filterNotNull().joinToString("  ·  "),
+                                            color = panelMuted,
+                                            fontSize = 9.sp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    IconButton(onClick = { onToggleFavorite(track.id) }, modifier = Modifier.size(27.dp)) {
+                                        Icon(
+                                            if (track.id in favoriteIds) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                                            "收藏",
+                                            tint = if (track.id in favoriteIds) SkinBlue else panelMuted,
+                                            modifier = Modifier.size(14.dp)
+                                        )
                                     }
                                     Box {
-                                        IconButton(onClick = { actionTrack = track }, modifier = Modifier.size(25.dp)) { Icon(Icons.Default.MoreVert, "更多操作", tint = panelMuted, modifier = Modifier.size(15.dp)) }
+                                        IconButton(onClick = { actionTrack = track }, modifier = Modifier.size(27.dp)) {
+                                            Icon(Icons.Default.MoreVert, "更多操作", tint = panelMuted, modifier = Modifier.size(15.dp))
+                                        }
                                         DropdownMenu(expanded = actionTrack?.id == track.id, onDismissRequest = { actionTrack = null }) {
                                             playlistNames.filter { it !in listOf("本地音乐", "我喜欢的音乐") }.forEach { name ->
                                                 DropdownMenuItem(text = { Text("添加到：$name") }, onClick = { onAddToPlaylist(track.id, name); actionTrack = null })
@@ -302,6 +354,13 @@ internal fun ClassicHomeScreen(
                                         }
                                     }
                                     Text(formatClassic(track.duration), color = panelMuted, fontSize = 9.sp)
+                                }
+                                if (index < shown.lastIndex) {
+                                    HorizontalDivider(
+                                        modifier = Modifier.padding(start = if (manageMode) 43.dp else 52.dp, end = 9.dp),
+                                        thickness = .6.dp,
+                                        color = borderTone.copy(alpha = if (darkMode) .42f else .58f)
+                                    )
                                 }
                             }
                         }
