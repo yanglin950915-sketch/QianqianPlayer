@@ -56,12 +56,16 @@ object OnlineMusicRepository {
         }
 
     /** Resolve stream URLs in batches so an online search queue can play and skip without per-row requests. */
-    suspend fun resolveQueue(queue: List<Track>, cookies: Map<String, String> = emptyMap()): List<Track> =
+    suspend fun resolveQueue(
+        queue: List<Track>,
+        neteaseCookies: Map<String, String> = emptyMap(),
+        bilibiliCookies: Map<String, String> = emptyMap()
+    ): List<Track> =
         withContext(Dispatchers.IO) {
             val resolved = queue.toMutableList()
             val netease = queue.filter { it.source == PROVIDER_NETEASE && !it.sourceId.isNullOrBlank() }
             if (netease.isNotEmpty()) {
-                val urls = runCatching { NeteaseApi.resolvePlaybackUrls(netease.mapNotNull { it.sourceId }, cookies) }.getOrDefault(emptyMap())
+                val urls = runCatching { NeteaseApi.resolvePlaybackUrls(netease.mapNotNull { it.sourceId }, neteaseCookies) }.getOrDefault(emptyMap())
                 netease.forEach { track ->
                     urls[track.sourceId]?.let { url ->
                         val index = resolved.indexOfFirst { it.id == track.id }
@@ -82,7 +86,7 @@ object OnlineMusicRepository {
             val bilibili = queue.filter { it.source == PROVIDER_BILIBILI && !it.sourceId.isNullOrBlank() }
             if (bilibili.isNotEmpty()) {
                 val urls = bilibili.mapNotNull { track ->
-                    track.sourceId?.let { bvid -> runCatching { resolveBilibiliAudio(bvid, cookies) }.getOrNull()?.let { bvid to it } }
+                    track.sourceId?.let { bvid -> runCatching { resolveBilibiliAudio(bvid, bilibiliCookies) }.getOrNull()?.let { bvid to it } }
                 }.toMap()
                 bilibili.forEach { track ->
                     urls[track.sourceId]?.let { url ->
@@ -209,7 +213,16 @@ object OnlineMusicRepository {
     private fun resolveQQUrls(songMids: List<String>): Map<String, String> {
         val ids = JSONArray(songMids.distinct())
         val types = JSONArray().apply { repeat(songMids.distinct().size) { put(0) } }
-        val param = JSONObject().put("guid", "10000").put("songmid", ids).put("songtype", types)
+        // QQ Music's vkey endpoint expects a filename for every songmid.
+        // Without it, midurlinfo is commonly returned with an empty purl.
+        val filenames = JSONArray().apply {
+            songMids.distinct().forEach { put("M500" + it + ".mp3") }
+        }
+        val param = JSONObject()
+            .put("guid", System.currentTimeMillis().toString().takeLast(10))
+            .put("songmid", ids)
+            .put("songtype", types)
+            .put("filename", filenames)
             .put("uin", "0").put("loginflag", 1).put("platform", "20")
         val payload = JSONObject().put("comm", JSONObject().put("ct", 24).put("cv", 0))
             .put("req", JSONObject().put("module", "vkey.GetVkeyServer").put("method", "CgiGetVkey").put("param", param))
