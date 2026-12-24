@@ -147,7 +147,7 @@ internal fun ClassicHomeScreen(
                 Text(formatClassic(duration), color = SkinInk, fontSize = 9.sp, modifier = Modifier.width(37.dp))
             }
             Row(
-                Modifier.fillMaxWidth().height(43.dp)
+                Modifier.fillMaxWidth().height(38.dp)
                     .background(Brush.verticalGradient(listOf(Color.White, Color(0xFFB6D0EA), Color(0xFF8DADD0))))
                     .border(1.dp, Color(0xFF9CB9D7)),
                 verticalAlignment = Alignment.CenterVertically,
@@ -169,9 +169,6 @@ internal fun ClassicHomeScreen(
                     colors = SliderDefaults.colors(thumbColor = SkinBlue, activeTrackColor = SkinBlue, inactiveTrackColor = Color(0xFF9DB8D2))
                 )
                 Spacer(Modifier.weight(1f))
-                Text("播放列表", Modifier.clickable { playlistVisible = !playlistVisible }.padding(horizontal = 5.dp), color = SkinInk, fontSize = 9.sp)
-                Text("歌词秀", Modifier.clickable { lyricsVisible = !lyricsVisible }.padding(horizontal = 5.dp), color = SkinInk, fontSize = 9.sp)
-                Text("队列", Modifier.clickable { onQueue() }.padding(horizontal = 5.dp), color = SkinInk, fontSize = 9.sp)
             }
         }
 
@@ -292,12 +289,12 @@ private fun ClassicButton(
     active: Boolean = false,
     onClick: () -> Unit
 ) {
-    val size = if (large) 36.dp else 31.dp
+    val size = if (large) 32.dp else 27.dp
     IconButton(onClick = onClick, modifier = Modifier.size(size).shadow(2.dp, CircleShape)
         .background(Brush.verticalGradient(if (active) listOf(Color(0xFFEAF5FF), Color(0xFF79A8D5), Color(0xFFD5E8FA))
             else listOf(Color.White, Color(0xFF9DBBDD), Color(0xFFEAF4FF))), CircleShape)
         .border(1.dp, Color(0xFF6F95BB), CircleShape)) {
-        Icon(icon, label, tint = SkinInk, modifier = Modifier.size(if (large) 23.dp else 19.dp))
+        Icon(icon, label, tint = SkinInk, modifier = Modifier.size(if (large) 20.dp else 16.dp))
     }
 }
 
