@@ -1282,7 +1282,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                             if (settingsSection == 2) {
                             Text("第三方平台账号", fontWeight = FontWeight.Bold, color = Navy)
                             listOf("netease" to "网易云音乐", "bilibili" to "哔哩哔哩").forEach { (provider, label) ->
-                                val account = PlatformAuthStore.state(context, provider)
+                                val account = remember(accountRefresh, provider) { PlatformAuthStore.state(context, provider) }
                                 Column(
                                     Modifier.fillMaxWidth().padding(vertical = 7.dp)
                                         .background(Color.White, RoundedCornerShape(10.dp)).padding(10.dp)
