@@ -255,6 +255,64 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
         player()?.setPlaybackParameters(PlaybackParameters(playbackSpeed, 1f))
     }
     val scope = rememberCoroutineScope()
+    var downloadMessage by remember { mutableStateOf("") }
+    val downloadTreePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) {
+            runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }
+            playerPrefs.edit().putString("download_tree_uri", uri.toString()).apply()
+            downloadMessage = "下载目录已设置"
+            android.widget.Toast.makeText(context, downloadMessage, android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
+    fun downloadCurrentTrack() {
+        val mediaUri = player()?.currentMediaItem?.localConfiguration?.uri
+        if (mediaUri == null || mediaUri.scheme !in setOf("http", "https")) {
+            android.widget.Toast.makeText(context, "当前播放内容不是可下载的在线音频", android.widget.Toast.LENGTH_SHORT).show()
+            return
+        }
+        val treeText = playerPrefs.getString("download_tree_uri", null)
+        if (treeText.isNullOrBlank()) {
+            android.widget.Toast.makeText(context, "请先在设置 > 下载与存储中选择下载目录", android.widget.Toast.LENGTH_LONG).show()
+            return
+        }
+        val title = currentTitle
+        val artist = currentArtist
+        val source = queueTracks.firstOrNull { it.id == currentTrackId }?.source.orEmpty()
+        scope.launch {
+            val result = runCatching {
+                withContext(Dispatchers.IO) {
+                    val tree = android.net.Uri.parse(treeText)
+                    val root = android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, android.provider.DocumentsContract.getTreeDocumentId(tree))
+                    val extension = mediaUri.lastPathSegment?.substringAfterLast('.', "")?.takeIf { it.matches(Regex("[A-Za-z0-9]{2,5}")) } ?: "mp3"
+                    val safeName = (title + " - " + artist).replace(Regex("[\\\\/:*?\"<>|]"), "_").take(100)
+                    val target = android.provider.DocumentsContract.createDocument(contentResolver, root, if (extension.equals("mp4", true)) "audio/mp4" else "audio/mpeg", "$safeName.$extension") ?: error("无法在所选目录创建文件")
+                    try {
+                        val connection = (java.net.URL(mediaUri.toString()).openConnection() as java.net.HttpURLConnection).apply {
+                            connectTimeout = 15000
+                            readTimeout = 30000
+                            instanceFollowRedirects = true
+                            setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 17) AppleWebKit/537.36 Chrome/124.0 Mobile Safari/537.36")
+                            when {
+                                source.contains("哔哩") -> setRequestProperty("Referer", "https://www.bilibili.com/")
+                                source.contains("网易云") -> setRequestProperty("Referer", "https://music.163.com/")
+                                source.contains("QQ") -> setRequestProperty("Referer", "https://y.qq.com/")
+                            }
+                        }
+                        try {
+                            val status = connection.responseCode
+                            if (status !in 200..299) error("下载请求失败：HTTP $status")
+                            contentResolver.openOutputStream(target, "w")?.use { output -> connection.inputStream.use { input -> input.copyTo(output) } } ?: error("无法写入下载文件")
+                        } finally { connection.disconnect() }
+                    } catch (error: Exception) {
+                        runCatching { android.provider.DocumentsContract.deleteDocument(contentResolver, target) }
+                        throw error
+                    }
+                    target
+                }
+            }
+            android.widget.Toast.makeText(context, result.fold({ "下载完成，已保存到所选目录" }, { "下载失败：" + (it.message ?: "网络错误") }), android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
     LaunchedEffect(mainTab, onlineProvider) {
         if (mainTab == 2) {
             onlineFeaturedLoading = true
@@ -482,7 +540,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
             currentArtwork = null
             val preferredArtwork = queueTracks.firstOrNull { it.id == currentTrackId }?.artworkUrl
             currentArtwork = runCatching {
-                ArtworkRepository.load(context, currentTrackId, currentTitle, currentArtist, preferredArtwork)
+                ArtworkRepository.load(context, currentTrackId, currentTitle, currentArtist, preferredArtwork, queueTracks.firstOrNull { it.id == currentTrackId }?.uri?.takeIf { it.scheme == "content" })
             }.getOrNull()
             val prefs = context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE)
             lyricsOffsetMs = prefs.getLong("offset_$currentTrackId", 0L)
@@ -721,18 +779,19 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                     onRemoveFromLibrary = { ids ->
                         savePlaylistSnapshot(playlistSnapshot.copy(hiddenLocalIds = playlistSnapshot.hiddenLocalIds + ids, favorites = playlistSnapshot.favorites - ids, playlists = playlistSnapshot.playlists.mapValues { (_, values) -> values - ids }))
                         tracks = tracks.filterNot { it.id in ids }
-                    }
+                    },
+                    onDownload = { downloadCurrentTrack() }
                 )
             }
             
             if (mainTab == 2) {
-                Column(Modifier.weight(1f).fillMaxWidth().background(Paper).padding(horizontal = 14.dp, vertical = 10.dp)) {
+                Column(Modifier.weight(1f).fillMaxWidth().background(Color(0xFFF4F6FA)).padding(horizontal = 16.dp, vertical = 12.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("发现音乐", color = Navy, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                            Text("多平台曲库 · 搜索 · 歌单探索", color = Color.Gray, fontSize = 11.sp)
+                            Text("发现音乐", color = Color(0xFF17283C), fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+                            Text("为你发现好音乐", color = Color(0xFF718096), fontSize = 12.sp)
                         }
-                        Icon(Icons.Default.LibraryMusic, null, tint = Color(0xFFE8752B), modifier = Modifier.size(28.dp))
+                        Icon(Icons.Default.GraphicEq, null, tint = Color(0xFFE8752B), modifier = Modifier.size(30.dp))
                     }
                     Spacer(Modifier.height(10.dp))
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 2.dp)) {
@@ -745,14 +804,14 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                         }
                     }
                     Spacer(Modifier.height(10.dp))
-                    Row(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(12.dp)).padding(horizontal = 13.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF263F5D), Color(0xFF527EA7))), RoundedCornerShape(18.dp)).padding(horizontal = 16.dp, vertical = 15.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.GraphicEq, null, tint = Color(0xFFE8752B), modifier = Modifier.size(24.dp))
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(onlineProvider + " 曲库", color = Navy, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                            Text("搜索歌曲、UP主或视频标题", color = Color.Gray, fontSize = 10.sp)
+                            Text(onlineProvider + " · 音乐探索", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                            Text("搜索歌曲、歌手、UP 主与视频标题", color = Color(0xFFD9E5F1), fontSize = 11.sp)
                         }
-                        Text(if (onlineProvider == OnlineMusicRepository.PROVIDER_BILIBILI) "视频音轨" else "在线音乐", color = Color(0xFFB86A27), fontSize = 10.sp)
+                        Text(if (onlineProvider == OnlineMusicRepository.PROVIDER_BILIBILI) "视频音轨" else "在线音乐", color = Color.White, fontSize = 10.sp)
                     }
                     if (onlineFeatured.isNotEmpty() || onlineFeaturedLoading) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -914,6 +973,12 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                                     .clickable {
                                         when (item.first) {
                                             "播放与定时" -> { settingsSection = 0; settingsOpen = true }
+                                            "下载与存储" -> {
+                                                settingsInfoAction = "下载与存储"
+                                                val selected = playerPrefs.getString("download_tree_uri", null)
+                                                settingsMessage = "在线歌曲下载会保存到你选择的目录。当前目录：" + if (selected.isNullOrBlank()) "尚未设置" else "已设置"
+                                                settingsInfoOpen = true
+                                            }
                                             "音效与均衡器" -> { settingsSection = 1; settingsOpen = true }
                                             "账号与授权", "曲库与音乐来源" -> { settingsSection = 2; settingsOpen = true }
                                             "歌词与字幕" -> lyricsOpen = true
@@ -1069,7 +1134,16 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                                 shape = RoundedCornerShape(8.dp)
                             ) {
                                 Column(Modifier.fillMaxWidth().padding(8.dp)) {
-                                    Text("歌词时间微调", color = Color(0xFF203F60), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                    Text("歌词时间微调 · 实时预览", color = Color(0xFF203F60), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                    Text("当前偏移：\${if (lyricsOffsetMs >= 0) "+" else ""}\${lyricsOffsetMs} ms", color = Color(0xFF203F60), fontSize = 12.sp)
+                                    Slider(
+                                        value = (lyricsOffsetMs / 1000f).coerceIn(-10f, 10f),
+                                        onValueChange = { value ->
+                                            lyricsOffsetMs = (value * 1000f).toLong()
+                                            context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putLong("offset_$currentTrackId", lyricsOffsetMs).apply()
+                                        },
+                                        valueRange = -10f..10f
+                                    )
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                                         TextButton(onClick = {
                                             lyricsOffsetMs -= 500L
@@ -1252,10 +1326,14 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                     confirmButton = {
                         when (settingsInfoAction) {
                             "备份与恢复" -> TextButton(onClick = { settingsInfoOpen = false; backupLauncher.launch("QianqianPlayer-backup.json") }) { Text("导出备份") }
-                            "下载与存储" -> TextButton(onClick = {
-                                runCatching { context.cacheDir.deleteRecursively(); context.externalCacheDir?.deleteRecursively() }
-                                settingsMessage = "临时缓存已清理，不会删除本地音乐或歌单。"
-                            }) { Text("清理缓存") }
+                            "下载与存储" -> Row {
+                                TextButton(onClick = { settingsInfoOpen = false; downloadTreePicker.launch(null) }) { Text("选择下载目录") }
+                                TextButton(onClick = { playerPrefs.edit().remove("download_tree_uri").apply(); settingsMessage = "已清除下载目录设置" }) { Text("清除目录") }
+                                TextButton(onClick = {
+                                    runCatching { context.cacheDir.deleteRecursively(); context.externalCacheDir?.deleteRecursively() }
+                                    settingsMessage = "临时缓存已清理，不会删除下载目录中的音乐。"
+                                }) { Text("清理缓存") }
+                            }
                             else -> TextButton(onClick = { settingsInfoOpen = false }) { Text("知道了") }
                         }
                     },
@@ -1340,7 +1418,6 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                             }
                             HorizontalDivider()
                             Text(if (sleepDeadlineMs > 0L) "睡眠定时：剩余 ${sleepRemainingMinutes} 分钟" else "睡眠定时器：未启用", color = Color.Gray, fontSize = 12.sp)
-                            TextButton(onClick = { settingsOpen = false; lyricsOpen = true }) { Text("同步歌词设置与来源") }
                             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                                 listOf(15, 30, 45, 60, 90).forEach { minutes ->
                                     TextButton(onClick = {
@@ -1612,7 +1689,10 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                                 TextButton(onClick = { queueOpen = true }) { Icon(Icons.Default.QueueMusic, null); Spacer(Modifier.width(4.dp)); Text("播放队列") }
                                 TextButton(onClick = { lyricsOpen = true }) { Icon(Icons.Default.Lyrics, null); Spacer(Modifier.width(4.dp)); Text("完整歌词") }
                             }
-                            Text("歌词预览", fontWeight = FontWeight.Bold, color = Navy)
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text("歌词预览", modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold, color = Navy)
+                                TextButton(onClick = { lyricsOpen = true }) { Text("调整偏移") }
+                            }
                             lyrics.getOrNull(lyrics.indexOfLast { it.timeMs + lyricsOffsetMs <= position })?.let { line ->
                                 Text(line.text, color = Blue, fontSize = 15.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                             } ?: Text("暂无同步歌词", color = Color.Gray, fontSize = 12.sp)
