@@ -3,19 +3,20 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- Keep the complete mark inside Android adaptive-icon safe zone (center 54, bounds 27..81). -->
     <path
         android:fillColor="@android:color/transparent"
-        android:pathData="M16,56 L16,45 C16,27.9 29.9,14 47,14 C64.1,14 78,27.9 78,45 L78,56"
+        android:pathData="M34,56 L34,48 C34,37 43,28 54,28 C65,28 74,37 74,48 L74,56"
         android:strokeColor="#242424"
         android:strokeLineCap="round"
-        android:strokeWidth="8" />
-    <path android:fillColor="#171717" android:pathData="M10,48 C10,43.6 13.6,40 18,40 L25,40 L25,72 L18,72 C13.6,72 10,68.4 10,64 Z" />
-    <path android:fillColor="#171717" android:pathData="M69,40 L76,40 C80.4,40 84,43.6 84,48 L84,64 C84,68.4 80.4,72 76,72 L69,72 Z" />
+        android:strokeWidth="6.5" />
+    <path android:fillColor="#171717" android:pathData="M28,49 C28,45.7 30.7,43 34,43 L39,43 L39,69 L34,69 C30.7,69 28,66.3 28,63 Z" />
+    <path android:fillColor="#171717" android:pathData="M69,43 L74,43 C77.3,43 80,45.7 80,49 L80,63 C80,66.3 77.3,69 74,69 L69,69 Z" />
     <path
         android:fillColor="@android:color/transparent"
-        android:pathData="M22,56 L32,56 L39,40 L49,72 L59,38 L68,56 L77,56"
+        android:pathData="M36,56 L43,56 L48,46 L54,66 L60,46 L65,56 L73,56"
         android:strokeColor="#FFFFFF"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:strokeWidth="6" />
+        android:strokeWidth="4.5" />
 </vector>
