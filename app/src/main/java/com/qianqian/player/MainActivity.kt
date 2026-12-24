@@ -258,6 +258,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
         tracks = found
     }
     MaterialTheme(colorScheme = lightColorScheme(primary = Blue, background = Paper, surface = Color.White)) {
+        val appColors = MaterialTheme.colorScheme
         Column(Modifier.fillMaxSize().background(Paper).windowInsetsPadding(WindowInsets.safeDrawing)) {
             if (mainTab == 0) {
                 val activeIndex = lyrics.indexOfLast { it.timeMs + lyricsOffsetMs <= position }
@@ -439,9 +440,9 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
             if (lyricsOpen) {
                 val activeLyric = lyrics.indexOfLast { it.timeMs + lyricsOffsetMs <= position }
                 AlertDialog(
-                    containerColor = Color(0xFFDCEAF8),
-                    titleContentColor = Color(0xFF203F60),
-                    textContentColor = Color(0xFF203F60),
+                    containerColor = appColors.surface,
+                    titleContentColor = appColors.onSurface,
+                    textContentColor = appColors.onSurface,
                     onDismissRequest = { lyricsOpen = false },
                     title = { Text("同步歌词") },
                     text = {
@@ -538,8 +539,8 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                                     OutlinedTextField(value = translationTarget, onValueChange = {
                                         translationTarget = it
                                         context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putString("translation_target", it).apply()
-                                    }, modifier = Modifier.weight(1f), singleLine = true, label = { Text("目标语言代码") })
-                                    TextButton(enabled = !translationLoading && translationEndpoint.startsWith("https://"), onClick = {
+                                    }, modifier = Modifier.weight(1f).widthIn(min = 0.dp), singleLine = true, label = { Text("目标语言") })
+                                    TextButton(modifier = Modifier.widthIn(min = 76.dp), contentPadding = PaddingValues(horizontal = 6.dp), enabled = !translationLoading && translationEndpoint.startsWith("https://"), onClick = {
                                         translationLoading = true
                                         scope.launch {
                                             val result = runCatching { LyricsRepository.translate(lyrics.joinToString("\n") { it.text }, translationTarget, translationEndpoint) }
@@ -632,7 +633,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
             }
             if (skinsDialogOpen) {
                 AlertDialog(
-                    containerColor = Color(0xFFE6EDF3),
+                    containerColor = appColors.surface,
                     onDismissRequest = { skinsDialogOpen = false },
                     title = { Text("千千静听皮肤", color = Navy) },
                     text = {
@@ -750,25 +751,23 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                             }
                             if (audioEffects != null && audioEffects.bandCount > 0) {
                                 key(effectsRefresh) {
-                                    val labels = listOf("31", "62", "125", "250", "500", "1K", "2K", "4K", "8K", "16K")
+                                    val fallbackLabels = listOf("31 Hz", "62 Hz", "125 Hz", "250 Hz", "500 Hz", "1 kHz", "2 kHz", "4 kHz", "8 kHz", "16 kHz")
                                     val range = audioEffects.bandRange()
-                                    Row(Modifier.fillMaxWidth().height(188.dp).padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                         for (i in 0 until audioEffects.bandCount) {
                                             val band = i
-                                            val label = audioEffects.bandLabel(i).ifBlank { labels[(i * 9 / maxOf(1, audioEffects.bandCount - 1)).coerceIn(0, 9)] }
+                                            val label = audioEffects.bandLabel(band).ifBlank { fallbackLabels[(i * 9 / maxOf(1, audioEffects.bandCount - 1)).coerceIn(0, 9)] }
                                             var level by remember(effectsRefresh, band) { mutableFloatStateOf(audioEffects.bandLevel(band).toFloat()) }
-                                            Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween) {
-                                                Text("%+.1f".format(level / 100f), color = Color(0xFF526F8D), fontSize = 8.sp, maxLines = 1)
-                                                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                                                    Slider(
-                                                        value = level,
-                                                        onValueChange = { level = it; audioEffects.setBandLevel(band, it.toInt()) },
-                                                        valueRange = range.first.toFloat()..range.last.toFloat(),
-                                                        modifier = Modifier.requiredWidth(142.dp).height(24.dp).rotate(270f),
-                                                        colors = SliderDefaults.colors(thumbColor = Color(0xFF234B76), activeTrackColor = Color(0xFF5E8BB8), inactiveTrackColor = Color(0xFFB4C9DE))
-                                                    )
-                                                }
-                                                Text(label, color = Color(0xFF203F60), fontSize = 8.sp, maxLines = 1)
+                                            Row(Modifier.fillMaxWidth().height(34.dp), verticalAlignment = Alignment.CenterVertically) {
+                                                Text(label, modifier = Modifier.width(54.dp), color = appColors.onSurface, fontSize = 11.sp, maxLines = 1)
+                                                Slider(
+                                                    value = level,
+                                                    onValueChange = { level = it; audioEffects.setBandLevel(band, it.toInt()) },
+                                                    valueRange = range.first.toFloat()..range.last.toFloat(),
+                                                    modifier = Modifier.weight(1f).height(28.dp),
+                                                    colors = SliderDefaults.colors(thumbColor = appColors.primary, activeTrackColor = appColors.primary, inactiveTrackColor = appColors.outlineVariant)
+                                                )
+                                                Text("%+.1f".format(level / 100f), modifier = Modifier.width(42.dp), color = appColors.onSurfaceVariant, fontSize = 10.sp, textAlign = androidx.compose.ui.text.style.TextAlign.End)
                                             }
                                         }
                                     }
@@ -808,8 +807,8 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
             if (fullPlayerOpen) {
                 AlertDialog(
                     containerColor = Color(0xFFE6EDF3),
-                    titleContentColor = Color(0xFF244766),
-                    textContentColor = Color(0xFF34495A),
+                    titleContentColor = appColors.onSurface,
+                    textContentColor = appColors.onSurface,
                     onDismissRequest = { fullPlayerOpen = false },
                     title = { Text("千千静听 V7 · 正在播放") },
                     text = {
