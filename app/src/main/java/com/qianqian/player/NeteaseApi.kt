@@ -82,18 +82,18 @@ object NeteaseApi {
         deviceCookies: Map<String, String> = emptyMap()
     ): LoginResult {
         val digits = phone.filter(Char::isDigit)
-        val code = countryCode.filter(Char::isDigit).ifBlank { "86" }
-        require(code.length in 1..4 && digits.length in 4..15) { "请输入有效的国家区号和手机号" }
-        if (code == "86") require(digits.length == 11 && digits.startsWith("1")) { "中国大陆手机号应为 11 位" }
+        val countryDigits = countryCode.filter(Char::isDigit).ifBlank { "86" }
+        require(countryDigits.length in 1..4 && digits.length in 4..15) { "请输入有效的国家区号和手机号" }
+        if (countryDigits == "86") require(digits.length == 11 && digits.startsWith("1")) { "中国大陆手机号应为 11 位" }
         require(password.isNotBlank()) { "请输入密码" }
         val payload = JSONObject().put("phone", digits).put("password", md5(password)).put("rememberLogin", "true")
             .put("checkToken", checkToken.ifBlank { UUID.randomUUID().toString().replace("-", "") })
-        if (code != "86") payload.put("countrycode", code)
+        if (countryDigits != "86") payload.put("countrycode", countryDigits)
         val response = postWeApi("/weapi/w/login/cellphone", payload, deviceCookies)
-        val code = response.body.optInt("code", -1)
-        if (code != 200) {
+        val statusCode = response.body.optInt("code", -1)
+        if (statusCode != 200) {
             val message = response.body.optString("message").ifBlank { response.body.optString("msg") }
-            throw IllegalStateException("网易云登录失败（" + code + "）" + if (message.isBlank()) "；如提示风控/验证，请改用扫码登录" else "：" + message)
+            throw IllegalStateException("网易云登录失败（" + statusCode + "）" + if (message.isBlank()) "；如提示风控/验证，请改用扫码登录" else "：" + message)
         }
         val cookies = response.cookies.toMutableMap()
         if (cookies["MUSIC_U"].isNullOrBlank() && cookies["MUSIC_A"].isNullOrBlank()) {
