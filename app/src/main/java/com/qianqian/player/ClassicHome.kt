@@ -199,7 +199,7 @@ internal fun ClassicHomeScreen(
                     enabled = duration > 0L, modifier = Modifier.weight(1f).height(20.dp),
                     colors = SliderDefaults.colors(thumbColor = SkinBlue, activeTrackColor = Color(0xFF3978B5), inactiveTrackColor = Color(0xFF9CB7D2))
                 )
-                Text(formatClassic(duration), color = SkinInk, fontSize = 9.sp, modifier = Modifier.width(37.dp))
+                Text(formatClassic(duration), color = MaterialTheme.colorScheme.onSurface, fontSize = 9.sp, modifier = Modifier.width(37.dp))
             }
             Row(
                 Modifier.fillMaxWidth().height(26.dp)
@@ -216,7 +216,7 @@ internal fun ClassicHomeScreen(
                 ClassicButton(if (repeatMode == 1) Icons.Default.RepeatOne else Icons.Default.Repeat, "循环模式", active = repeatMode != 0) { onRepeat() }
             }
             Row(Modifier.fillMaxWidth().height(25.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.VolumeUp, null, tint = SkinInk, modifier = Modifier.size(17.dp))
+                Icon(Icons.Default.VolumeUp, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(17.dp))
                 Text("音量", color = SkinInk, fontSize = 9.sp)
                 Slider(
                     value = volumeValue, onValueChange = { volumeValue = it; onControl("volume:" + it) },
@@ -403,7 +403,7 @@ private fun WindowToggle(label: String, selected: Boolean = false, onClick: () -
 @Composable
 private fun PanelCaption(title: String, detail: String) {
     Row(Modifier.fillMaxWidth().height(25.dp)
-        .background(Brush.verticalGradient(if (darkMode) listOf(Color(0xFF2C3745), Color(0xFF202A36), Color(0xFF18212C)) else listOf(Color.White, Color(0xFFB5CDE5), Color(0xFFDCEBFA))))
+        .background(Brush.verticalGradient(if (MaterialTheme.colorScheme.onSurface == Color(0xFFE8E9ED)) listOf(Color(0xFF2C3745), Color(0xFF202A36), Color(0xFF18212C)) else listOf(Color.White, Color(0xFFB5CDE5), Color(0xFFDCEBFA))))
         .border(1.dp, Color(0xFF9CB9D7)).padding(horizontal = 7.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Text(title, color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, fontWeight = FontWeight.Bold)
@@ -427,7 +427,7 @@ private fun ClassicButton(
                 if (MaterialTheme.colorScheme.onSurface == Color(0xFFE8E9ED)) listOf(Color(0xFF536D88), Color(0xFF31465D), Color(0xFF26384B))
                 else listOf(Color(0xFFEAF5FF), Color(0xFF79A8D5), Color(0xFFD5E8FA))
             } else {
-                if (MaterialTheme.colorScheme.background.luminance() < 0.5f) listOf(Color(0xFF45576B), Color(0xFF2B394A), Color(0xFF202C3A))
+                if (MaterialTheme.colorScheme.onSurface == Color(0xFFE8E9ED)) listOf(Color(0xFF45576B), Color(0xFF2B394A), Color(0xFF202C3A))
                 else listOf(Color.White, Color(0xFF9DBBDD), Color(0xFFEAF4FF))
             }), CircleShape)
             .border(1.dp, Color(0xFF6F95BB), CircleShape)
