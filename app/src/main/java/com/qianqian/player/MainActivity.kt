@@ -324,6 +324,8 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     var headsetAutoPlay by remember { mutableStateOf(playerPrefs.getBoolean("bluetooth_headset_auto_play", false)) }
     var carAutoPlay by remember { mutableStateOf(playerPrefs.getBoolean("bluetooth_car_auto_play", false)) }
     var gaplessPlayback by remember { mutableStateOf(playerPrefs.getBoolean("gapless_playback", true)) }
+    var autoSkipFailedTrack by remember { mutableStateOf(playerPrefs.getBoolean("auto_skip_failed_track", true)) }
+    var streamCacheLimitMb by remember { mutableIntStateOf(playerPrefs.getInt("stream_cache_limit_mb", 512).coerceIn(128, 2048)) }
     var wifiAudioQuality by remember { mutableStateOf(playerPrefs.getString("wifi_audio_quality", "exhigh") ?: "exhigh") }
     var mobileAudioQuality by remember { mutableStateOf(playerPrefs.getString("mobile_audio_quality", "higher") ?: "higher") }
     var downloadOnlyWifi by remember { mutableStateOf(playerPrefs.getBoolean("download_only_wifi", false)) }
@@ -1652,6 +1654,12 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                             Text(settingsMessage, color = appColors.onSurface)
                             Text("已缓存大小：" + "%.2f".format(cacheBytes / 1024.0 / 1024.0) + " MB", fontWeight = FontWeight.SemiBold, color = appColors.onSurface)
                             Text("缓存仅包含应用临时文件，不包含你下载保存的歌曲。", color = appColors.onSurfaceVariant, fontSize = 12.sp)
+                            Text("在线播放缓存上限 · ${streamCacheLimitMb} MB", fontWeight = FontWeight.SemiBold, color = appColors.onSurface)
+                            Slider(value = streamCacheLimitMb.toFloat(), onValueChange = {
+                                streamCacheLimitMb = it.toInt()
+                                playerPrefs.edit().putInt("stream_cache_limit_mb", streamCacheLimitMb).apply()
+                            }, valueRange = 128f..2048f, steps = 14)
+                            Text("新上限在播放器服务下次启动时生效。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
                             HorizontalDivider()
                             Text("下载目录", fontWeight = FontWeight.SemiBold, color = appColors.onSurface)
                             Text("选择在线歌曲的保存位置。", color = appColors.onSurfaceVariant, fontSize = 12.sp)
@@ -1710,7 +1718,11 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                 OutlinedButton(onClick = { downloadTreePicker.launch(null) }, modifier = Modifier.fillMaxWidth()) { Text("选择下载目录") }
                                 OutlinedButton(onClick = { playerPrefs.edit().remove("download_tree_uri").apply(); settingsMessage = "已清除下载目录设置" }, modifier = Modifier.fillMaxWidth()) { Text("清除下载目录") }
                                 Button(onClick = {
-                                    runCatching { context.cacheDir.deleteRecursively(); context.externalCacheDir?.deleteRecursively() }
+                                    PlayerMediaCache.clear()
+                                    runCatching {
+                                        context.cacheDir.listFiles()?.filter { it.name != "stream_audio_cache" }?.forEach { it.deleteRecursively() }
+                                        context.externalCacheDir?.deleteRecursively()
+                                    }
                                     cacheBytes = 0L
                                     settingsMessage = "临时缓存已清理，不会删除下载目录中的音乐。"
                                 }, modifier = Modifier.fillMaxWidth()) { Text("清理缓存") }
@@ -1903,6 +1915,16 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                     Switch(checked = gaplessPlayback, onCheckedChange = {
                                         gaplessPlayback = it
                                         playerPrefs.edit().putBoolean("gapless_playback", it).apply()
+                                    })
+                                }
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text("播放失败自动跳过", color = appColors.onSurface)
+                                        Text("当前曲目解码或网络播放失败时，尝试继续播放队列下一首。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
+                                    }
+                                    Switch(checked = autoSkipFailedTrack, onCheckedChange = {
+                                        autoSkipFailedTrack = it
+                                        playerPrefs.edit().putBoolean("auto_skip_failed_track", it).apply()
                                     })
                                 }
                                 HorizontalDivider()
