@@ -284,8 +284,8 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
             val localRaw = local?.let { runCatching { context.contentResolver.openInputStream(android.net.Uri.parse(it))?.bufferedReader(Charsets.UTF_8)?.use { reader -> reader.readText() } }.getOrNull() }
             val raw = when (lyricsSource) {
                 "local" -> localRaw
-                "LRCLIB" -> cachedOnline
-                else -> localRaw ?: cachedOnline
+                "auto" -> localRaw ?: cachedOnline
+                else -> cachedOnline
             }
             lyrics = raw?.let { LrcParser.parse(it) }.orEmpty()
             enhancedLyrics = raw?.let { EnhancedLrcParser.parse(it) }.orEmpty()
