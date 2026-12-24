@@ -30,9 +30,20 @@ class PlaybackService : MediaSessionService() {
                 if (android.os.Build.VERSION.SDK_INT >= 31) add(AudioDeviceInfo.TYPE_BLE_HEADSET)
             }
             if (addedDevices.none { it.type in bluetoothTypes }) return
-            val enabled = getSharedPreferences("qianqian_player", MODE_PRIVATE)
-                .getBoolean("bluetooth_auto_play", false)
-            if (!enabled) return
+            val prefs = getSharedPreferences("qianqian_player", MODE_PRIVATE)
+            val headsetEnabled = prefs.getBoolean("bluetooth_headset_auto_play", prefs.getBoolean("bluetooth_auto_play", false))
+            val carEnabled = prefs.getBoolean("bluetooth_car_auto_play", false)
+            val shouldPlay = addedDevices.any { device ->
+                val isBluetooth = device.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
+                    device.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||
+                    (android.os.Build.VERSION.SDK_INT >= 31 && device.type == AudioDeviceInfo.TYPE_BLE_HEADSET)
+                if (!isBluetooth) false else {
+                    val name = device.productName?.toString()?.lowercase().orEmpty()
+                    val looksLikeCar = listOf("car", "auto", "车载", "汽车", "honda", "toyota", "bmw", "benz", "audi", "tesla", "byd", "xiaomi").any { it in name }
+                    if (looksLikeCar) carEnabled else headsetEnabled
+                }
+            }
+            if (!shouldPlay) return
             mediaSession?.player?.let { active ->
                 if (active.mediaItemCount > 0) active.play()
             }
