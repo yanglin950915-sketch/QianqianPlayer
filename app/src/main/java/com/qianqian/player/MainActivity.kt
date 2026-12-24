@@ -83,9 +83,6 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String) -> Unit, isPlaying: () -> Boolean, player: () -> Player?, onRequestVisualizerPermission: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    BackHandler(enabled = mainTab != 0 || selectedGroup != null) {
-        if (selectedGroup != null) selectedGroup = null else mainTab = 0
-    }
     var tracks by remember { mutableStateOf(emptyList<Track>()) }
     var currentTitle by remember { mutableStateOf("欢迎使用千千静听") }
     var currentArtist by remember { mutableStateOf("扫描本地音乐，开始播放") }
@@ -98,6 +95,9 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
     var onlineLoading by remember { mutableStateOf(false) }
     var onlineMessage by remember { mutableStateOf("搜索 Apple Music 曲库，当前提供 30 秒试听") }
     var selectedGroup by remember { mutableStateOf<String?>(null) }
+    BackHandler(enabled = mainTab != 0 || selectedGroup != null) {
+        if (selectedGroup != null) selectedGroup = null else mainTab = 0
+    }
     var position by remember { mutableLongStateOf(0L) }
     var duration by remember { mutableLongStateOf(0L) }
     var shuffleEnabled by remember { mutableStateOf(false) }
