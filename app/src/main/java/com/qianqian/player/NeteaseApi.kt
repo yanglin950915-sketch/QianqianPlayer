@@ -19,23 +19,44 @@ object NeteaseApi {
     private const val ORIGIN = "https://music.163.com"
     private const val PRESET_KEY = "0CoJUm6Qyw8W8jud"
     private const val IV = "0102030405060708"
+    private const val EAPI_KEY = "e82ckenh8dichen8"
+    private const val EAPI_MARK = "36cd479b6b5"
+    private const val DEVICE_COOKIE = "deviceId"
+    private const val PC_APP_VERSION = "3.1.17.204416"
+    private const val PC_OS_VERSION = "Microsoft-Windows-10-Professional-build-19045-64bit"
     private const val PUBLIC_KEY = "MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDgtQn2JZ34ZC28NWYpAUd98iZ37BUrX/aKzmFbt7clFSs6sXqHauqKWqdtLkF2KexO40H1YTX8z2lSgBBOAxLsvaklV8k4cBFK9snQXE9/DDaFt6Rr7iVZMldczhC0JNgTz+SHXT6CBHuX3e9SdB1Ua44oncaTWz7OBGLbCiK45wIDAQAB"
     private val random = SecureRandom()
     private const val UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0.0.0 Safari/537.36"
 
     data class LoginResult(val cookies: Map<String, String>, val accountName: String)
-    data class QrSession(val key: String, val cookies: Map<String, String>)
+    data class QrSession(val key: String, val cookies: Map<String, String>, val deviceId: String)
 
     fun createQrSession(): QrSession {
-        val response = postWeApi("/weapi/login/qrcode/unikey", JSONObject().put("type", 1).put("noCheckToken", true), emptyMap())
-        val key = response.body.optString("unikey").ifBlank { throw IllegalStateException("网易云二维码生成失败") }
-        return QrSession(key, response.cookies)
+        val deviceId = buildString(52) {
+            val alphabet = "0123456789ABCDEF"
+            repeat(52) { append(alphabet[random.nextInt(alphabet.length)]) }
+        }
+        val deviceCookies = mapOf(
+            "os" to "pc", "appver" to PC_APP_VERSION, "osver" to PC_OS_VERSION,
+            "channel" to "netease", DEVICE_COOKIE to deviceId, "versioncode" to "140",
+            "resolution" to "1920x1080"
+        )
+        val now = System.currentTimeMillis()
+        val header = JSONObject(deviceCookies).put("mobilename", "").put("buildver", (now / 1000L).toString())
+            .put("__csrf", "").put("requestId", now.toString() + "_" + (now % 1000L).toString().padStart(4, '0'))
+        val response = postEApi("/eapi/login/qrcode/unikey", JSONObject().put("type", 3).put("header", header), deviceCookies)
+        val key = response.body.optString("unikey").ifBlank { throw IllegalStateException("网易云客户端二维码生成失败") }
+        return QrSession(key, deviceCookies + response.cookies, deviceId)
     }
 
     fun checkQrSession(session: QrSession): Pair<QrSession, Int> {
-        val response = postWeApi(
-            "/weapi/login/qrcode/client/login",
-            JSONObject().put("key", session.key).put("type", 1).put("noCheckToken", true),
+        val now = System.currentTimeMillis()
+        val header = JSONObject(session.cookies.filterKeys { it != "MUSIC_U" && it != "MUSIC_A" })
+            .put("mobilename", "").put("buildver", (now / 1000L).toString())
+            .put("__csrf", "").put("requestId", now.toString() + "_" + (now % 1000L).toString().padStart(4, '0'))
+        val response = postEApi(
+            "/eapi/login/qrcode/client/login",
+            JSONObject().put("key", session.key).put("type", 3).put("header", header),
             session.cookies
         )
         val cookies = session.cookies.toMutableMap().apply { putAll(response.cookies) }
@@ -43,7 +64,8 @@ object NeteaseApi {
             val keys = obj.keys()
             while (keys.hasNext()) { val key = keys.next(); cookies[key] = obj.optString(key) }
         }
-        return QrSession(session.key, cookies) to response.body.optInt("code", -1)
+        val cleanCookies = cookies.filterKeys { it !in setOf("os", "appver", "osver", "channel", DEVICE_COOKIE, "versioncode", "resolution") }
+        return QrSession(session.key, cleanCookies + session.cookies.filterKeys { it in setOf("os", "appver", "osver", "channel", DEVICE_COOKIE, "versioncode", "resolution") }, session.deviceId) to response.body.optInt("code", -1)
     }
 
     fun loginWithPhonePassword(phone: String, password: String): LoginResult {
@@ -120,6 +142,43 @@ object NeteaseApi {
     }
 
     private data class HttpResult(val body: JSONObject, val cookies: Map<String, String>)
+
+    private fun postEApi(path: String, payload: JSONObject, cookies: Map<String, String>): HttpResult {
+        val json = payload.toString()
+        val apiPath = path.replaceFirst("/eapi", "/api")
+        val digest = md5("nobody" + apiPath + "use" + json + "md5forencrypt")
+        val message = apiPath + "-" + EAPI_MARK + "-" + json + "-" + EAPI_MARK + "-" + digest
+        val cipher = Cipher.getInstance("AES/ECB/PKCS5Padding")
+        cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(EAPI_KEY.toByteArray(Charsets.UTF_8), "AES"))
+        val encrypted = cipher.doFinal(message.toByteArray(Charsets.UTF_8)).joinToString("") { "%02X".format(it) }
+        val body = "params=" + enc(encrypted)
+        val connection = (URL("https://interface.music.163.com" + path).openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = 10000
+            readTimeout = 15000
+            doOutput = true
+            setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWebKit/537.36 Chrome/91.0.4472.164 Safari/537.36 NeteaseMusicDesktop/" + PC_APP_VERSION)
+            setRequestProperty("Referer", ORIGIN + "/")
+            setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
+            setRequestProperty("Accept", "*/*")
+            if (cookies.isNotEmpty()) setRequestProperty("Cookie", cookies.entries.joinToString("; ") { it.key + "=" + it.value })
+        }
+        return try {
+            connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val raw = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            if (status !in 200..299) throw IllegalStateException("网易云客户端登录接口 HTTP " + status)
+            val parsed = runCatching { JSONObject(raw) }.getOrElse { throw IllegalStateException("网易云客户端登录响应无法解析") }
+            val responseCookies = linkedMapOf<String, String>()
+            connection.headerFields.entries.filter { it.key.equals("Set-Cookie", true) }.flatMap { it.value.orEmpty() }.forEach { item ->
+                val pair = item.substringBefore(';')
+                val split = pair.indexOf('=')
+                if (split > 0) responseCookies[pair.substring(0, split)] = pair.substring(split + 1)
+            }
+            HttpResult(parsed, responseCookies)
+        } finally { connection.disconnect() }
+    }
 
     private fun postWeApi(path: String, payload: JSONObject, cookies: Map<String, String>): HttpResult {
         val encrypted = encryptWeApi(payload.toString())
