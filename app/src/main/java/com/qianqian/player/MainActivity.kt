@@ -514,7 +514,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
         while (true) {
             val active = player()
             if (active != null) {
-                audioSessionId = (active as? MediaController)?.getAudioSessionId()?.coerceAtLeast(0) ?: 0
+                audioSessionId = playerPrefs.getInt("audio_session_id", 0).coerceAtLeast(0)
                 position = active.currentPosition.coerceAtLeast(0L)
                 duration = active.duration.takeIf { it > 0L } ?: 0L
                 active.currentMediaItem?.mediaId?.toLongOrNull()?.let { mediaId ->
