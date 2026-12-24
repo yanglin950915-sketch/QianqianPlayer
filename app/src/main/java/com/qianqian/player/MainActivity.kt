@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import kotlinx.coroutines.delay
 import androidx.media3.session.MediaController
@@ -53,7 +54,16 @@ class MainActivity : ComponentActivity() {
         controllerFuture = MediaController.Builder(this, SessionToken(this, ComponentName(this, PlaybackService::class.java))).buildAsync()
         controllerFuture?.addListener({ runCatching { controller = controllerFuture?.get() } }, ContextCompat.getMainExecutor(this))
         setContent { PlayerHome(
-            onPlay = { track, queue -> controller?.setMediaItems(queue.map { MediaItem.fromUri(it.uri) }, queue.indexOf(track), 0L); controller?.prepare(); controller?.play() },
+            onPlay = { track, queue ->
+                val items = queue.map { item ->
+                    MediaItem.Builder().setUri(item.uri).setMediaMetadata(
+                        MediaMetadata.Builder().setTitle(item.title).setArtist(item.artist).build()
+                    ).build()
+                }
+                controller?.setMediaItems(items, queue.indexOf(track).coerceAtLeast(0), 0L)
+                controller?.prepare()
+                controller?.play()
+            },
             onControl = { action -> when(action) { "play" -> if (controller?.isPlaying == true) controller?.pause() else controller?.play(); "next" -> controller?.seekToNextMediaItem(); "prev" -> controller?.seekToPreviousMediaItem() } },
             isPlaying = { controller?.isPlaying == true },
             player = { controller }
@@ -72,12 +82,22 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
     var selectedGroup by remember { mutableStateOf<String?>(null) }
     var position by remember { mutableLongStateOf(0L) }
     var duration by remember { mutableLongStateOf(0L) }
+    var shuffleEnabled by remember { mutableStateOf(false) }
+    var repeatMode by remember { mutableIntStateOf(Player.REPEAT_MODE_OFF) }
+    var queueOpen by remember { mutableStateOf(false) }
+    var queueTracks by remember { mutableStateOf(emptyList<Track>()) }
     LaunchedEffect(player) {
         while (true) {
             val active = player()
             if (active != null) {
                 position = active.currentPosition.coerceAtLeast(0L)
                 duration = active.duration.takeIf { it > 0L } ?: 0L
+                shuffleEnabled = active.shuffleModeEnabled
+                repeatMode = active.repeatMode
+                active.currentMediaItem?.mediaMetadata?.let { metadata ->
+                    metadata.title?.toString()?.takeIf { it.isNotBlank() }?.let { currentTitle = it }
+                    metadata.artist?.toString()?.takeIf { it.isNotBlank() }?.let { currentArtist = it }
+                }
             }
             delay(400)
         }
@@ -136,9 +156,23 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                     }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = { player()?.shuffleModeEnabled = !shuffleEnabled }) {
+                        Icon(Icons.Default.Shuffle, "随机播放", tint = if (shuffleEnabled) Color(0xFFFFD36A) else Color.White)
+                    }
                     IconButton(onClick = { onControl("prev") }) { Icon(Icons.Default.SkipPrevious, null, tint = Color.White, modifier = Modifier.size(32.dp)) }
                     IconButton(onClick = { onControl("play") }, modifier = Modifier.size(52.dp).background(Color.White, RoundedCornerShape(50))) { Icon(if (isPlaying()) Icons.Default.Pause else Icons.Default.PlayArrow, null, tint = Navy, modifier = Modifier.size(34.dp)) }
                     IconButton(onClick = { onControl("next") }) { Icon(Icons.Default.SkipNext, null, tint = Color.White, modifier = Modifier.size(32.dp)) }
+                    IconButton(onClick = {
+                        player()?.repeatMode = when (repeatMode) {
+                            Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
+                            Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
+                            else -> Player.REPEAT_MODE_OFF
+                        }
+                    }) {
+                        Icon(Icons.Default.Repeat, "循环模式", tint = if (repeatMode == Player.REPEAT_MODE_OFF) Color.White else Color(0xFFFFD36A))
+                        if (repeatMode == Player.REPEAT_MODE_ONE) Text("1", color = Color(0xFFFFD36A), fontSize = 9.sp)
+                    }
+                    IconButton(onClick = { queueOpen = true }) { Icon(Icons.Default.QueueMusic, "播放队列", tint = Color.White) }
                 }
             }
             TabRow(selectedTabIndex = selectedTab, containerColor = Color.White) {
@@ -185,7 +219,12 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
             } else {
                 LazyColumn(contentPadding = PaddingValues(bottom = 18.dp)) {
                     items(visibleTracks, key = { it.id }) { track ->
-                        Row(Modifier.fillMaxWidth().clickable { currentTitle = track.title; currentArtist = track.artist; onPlay(track, visibleTracks) }.padding(horizontal = 18.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.fillMaxWidth().clickable {
+                            currentTitle = track.title
+                            currentArtist = track.artist
+                            queueTracks = visibleTracks
+                            onPlay(track, visibleTracks)
+                        }.padding(horizontal = 18.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.size(42.dp).background(Color(0xFFE1EAF5), RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) { Icon(Icons.Default.MusicNote, null, tint = Blue) }
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) { Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium, color = Color(0xFF202B38)); Text("${track.artist} · ${track.album}", maxLines = 1, overflow = TextOverflow.Ellipsis, color = Color.Gray, fontSize = 12.sp) }
@@ -194,6 +233,36 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                         HorizontalDivider(color = Color(0xFFE8EDF3), thickness = 0.6.dp)
                     }
                 }
+            }
+            if (queueOpen) {
+                AlertDialog(
+                    onDismissRequest = { queueOpen = false },
+                    title = { Text("播放队列（${queueTracks.size} 首）") },
+                    text = {
+                        LazyColumn(modifier = Modifier.heightIn(max = 420.dp)) {
+                            items(queueTracks, key = { it.id }) { queued ->
+                                Row(
+                                    Modifier.fillMaxWidth().clickable {
+                                        currentTitle = queued.title
+                                        currentArtist = queued.artist
+                                        onPlay(queued, queueTracks)
+                                        queueOpen = false
+                                    }.padding(vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(Icons.Default.MusicNote, null, tint = Blue)
+                                    Spacer(Modifier.width(10.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text(queued.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(queued.artist, color = Color.Gray, fontSize = 12.sp)
+                                    }
+                                    Text(formatDuration(queued.duration), color = Color.Gray, fontSize = 11.sp)
+                                }
+                            }
+                        }
+                    },
+                    confirmButton = { TextButton(onClick = { queueOpen = false }) { Text("关闭") } }
+                )
             }
         }
     }
