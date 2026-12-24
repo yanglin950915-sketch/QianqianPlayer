@@ -255,6 +255,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                         }
                     },
                     onLyrics = { lyricsOpen = true },
+                    onFullPlayer = { fullPlayerOpen = true },
                     onQueue = { queueOpen = true },
                     onEqualizer = { settingsSection = 1; settingsOpen = true }
                 )
