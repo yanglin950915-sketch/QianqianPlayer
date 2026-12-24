@@ -385,6 +385,9 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             mainTab = 0
         }
     }
+    LaunchedEffect(Unit) {
+        DownloadQueueManager.restoreAfterAppLaunch(context)
+    }
     var effectsEnabled by remember { mutableStateOf(playerPrefs.getBoolean("effects_enabled", true)) }
     var bassStrength by remember { mutableFloatStateOf(playerPrefs.getInt("bass_strength", 350).toFloat()) }
     var virtualizerStrength by remember { mutableFloatStateOf(playerPrefs.getInt("virtualizer_strength", 250).toFloat()) }
