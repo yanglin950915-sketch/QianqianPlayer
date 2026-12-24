@@ -190,9 +190,10 @@ class PlatformLoginActivity : ComponentActivity() {
                         801 -> status.text = "等待扫码…"
                         802 -> status.text = "已扫码，请在网易云音乐 App 确认登录"
                         803 -> {
-                            if (!session.cookies["MUSIC_U"].isNullOrBlank() || !session.cookies["MUSIC_A"].isNullOrBlank()) {
+                            val accountCookies = NeteaseApi.exportQrLoginCookies(session)
+                            if (!accountCookies["MUSIC_U"].isNullOrBlank() || !accountCookies["MUSIC_A"].isNullOrBlank()) {
                                 status.text = "登录成功，正在返回账号信息…"
-                                returnCookies(session.cookies)
+                                returnCookies(accountCookies)
                                 return@launch
                             } else {
                                 status.text = "已确认登录，但平台未返回完整凭据，请刷新二维码重试"
