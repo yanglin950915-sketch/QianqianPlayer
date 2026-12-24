@@ -213,22 +213,63 @@ object OnlineMusicRepository {
         val cid = view.optJSONObject("data")?.optLong("cid", 0L) ?: 0L
         if (cid <= 0L) return null
 
-        // The old unsigned x/player/playurl endpoint is rejected by current Web API
-        // protections. Use the WBI endpoint and retry a lower quality when DASH is empty.
+        // Request the full DASH capability set first. Some videos expose audio only
+        // after a lower quality retry; other public videos expose only progressive durl.
+        fun audioFrom(play: JSONObject): String? {
+            if (play.optInt("code", -1) != 0) return null
+            val data = play.optJSONObject("data") ?: return null
+            val audio = data.optJSONObject("dash")?.optJSONArray("audio")
+            val dashUrl = (0 until (audio?.length() ?: 0))
+                .mapNotNull { audio?.optJSONObject(it) }
+                .mapNotNull { item ->
+                    val primary = item.optString("baseUrl").ifBlank { item.optString("base_url") }
+                    val backups = item.optJSONArray("backupUrl") ?: item.optJSONArray("backup_url")
+                    (listOf(primary) + (0 until (backups?.length() ?: 0)).mapNotNull { backups?.optString(it) })
+                        .firstOrNull { it.startsWith("https://") || it.startsWith("http://") }
+                        ?.let { it to item.optLong("bandwidth", 0L) }
+                }
+                .maxByOrNull { it.second }?.first
+            if (!dashUrl.isNullOrBlank()) return dashUrl
+
+            // A number of videos return a progressive MP4 stream instead of DASH.
+            // Media3 can play the muxed stream as audio even though it also contains video.
+            val durl = data.optJSONArray("durl")
+            for (i in 0 until (durl?.length() ?: 0)) {
+                val item = durl?.optJSONObject(i) ?: continue
+                val primary = item.optString("url")
+                if (primary.startsWith("https://") || primary.startsWith("http://")) return primary
+                val backups = item.optJSONArray("backup_url") ?: item.optJSONArray("backupUrl")
+                for (j in 0 until (backups?.length() ?: 0)) {
+                    val backup = backups?.optString(j).orEmpty()
+                    if (backup.startsWith("https://") || backup.startsWith("http://")) return backup
+                }
+            }
+            return null
+        }
+
         val qualityCandidates = listOf(80, 64, 32, 16)
+        val endpoints = listOf("/x/player/wbi/playurl", "/x/player/playurl")
         for (quality in qualityCandidates) {
-            val playUrl = signedUrl(
-                "/x/player/wbi/playurl",
-                mapOf("bvid" to bvid, "cid" to cid.toString(), "qn" to quality.toString(),
-                    "fnval" to "16", "fnver" to "0", "fourk" to "1", "otype" to "json")
-            )
-            val play = requestJson(playUrl) ?: continue
-            if (play.optInt("code", -1) != 0) continue
-            val audio = play.optJSONObject("data")?.optJSONObject("dash")?.optJSONArray("audio") ?: continue
-            val best = (0 until audio.length()).mapNotNull { audio.optJSONObject(it) }
-                .filter { it.optString("baseUrl").startsWith("https://") || it.optString("base_url").startsWith("https://") }
-                .maxByOrNull { it.optLong("bandwidth", 0L) } ?: continue
-            return best.optString("baseUrl").ifBlank { best.optString("base_url") }
+            for (endpoint in endpoints) {
+                val params = mapOf(
+                    "bvid" to bvid, "cid" to cid.toString(), "qn" to quality.toString(),
+                    "fnval" to "4048", "fnver" to "0", "fourk" to "1",
+                    "otype" to "json", "platform" to "web"
+                )
+                val play = requestJson(signedUrl(endpoint, params)) ?: continue
+                audioFrom(play)?.let { return it }
+            }
+        }
+
+        // Last-resort compatibility request: ask for progressive MP4 explicitly.
+        val fallbackParams = mapOf(
+            "bvid" to bvid, "cid" to cid.toString(), "qn" to "16",
+            "fnval" to "0", "fnver" to "0", "fourk" to "0",
+            "otype" to "json", "platform" to "html5"
+        )
+        for (endpoint in endpoints) {
+            val play = requestJson(signedUrl(endpoint, fallbackParams)) ?: continue
+            audioFrom(play)?.let { return it }
         }
         return null
     }
