@@ -97,11 +97,19 @@ class MainActivity : ComponentActivity() {
                     val neteaseCookies = PlatformAuthStore.cookies(this@MainActivity, "netease")
                     val bilibiliCookies = PlatformAuthStore.cookies(this@MainActivity, "bilibili")
                     // Resolve each provider with its own credentials.
-                    val playableQueue = runCatching {
+                    val resolution = runCatching {
                         withContext(Dispatchers.IO) {
                             OnlineMusicRepository.resolveQueue(queue, neteaseCookies, bilibiliCookies)
                         }
-                    }.getOrDefault(queue)
+                    }
+                    val playableQueue = resolution.getOrElse { error ->
+                        android.widget.Toast.makeText(
+                            this@MainActivity,
+                            error.message ?: "在线音源解析失败，未取得可播放地址",
+                            android.widget.Toast.LENGTH_LONG
+                        ).show()
+                        return@launch
+                    }
                     val items = playableQueue.map { item ->
                         MediaItem.Builder().setMediaId(item.id.toString()).setUri(item.uri).setMediaMetadata(
                             MediaMetadata.Builder().setTitle(item.title).setArtist(item.artist).setAlbumTitle(item.album).build()
