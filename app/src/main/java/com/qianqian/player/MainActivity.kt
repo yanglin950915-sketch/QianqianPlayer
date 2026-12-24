@@ -817,11 +817,18 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 )
             }
             
+
             if (mainTab == 2) {
-                Column(Modifier.weight(1f).fillMaxWidth().background(Color(0xFFF4F6FA)).padding(horizontal = 16.dp, vertical = 10.dp)) {
+                Column(Modifier.weight(1f).fillMaxWidth().background(Color(0xFFF7F8FA)).padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    // Explore-style pinned search input; discovery/source content scrolls underneath.
                     OutlinedTextField(
-                        value = onlineQuery, onValueChange = { onlineQuery = it }, modifier = Modifier.fillMaxWidth().heightIn(min = 58.dp),
-                        singleLine = true, shape = RoundedCornerShape(18.dp), placeholder = { Text("搜索歌曲、歌手或专辑") }, leadingIcon = { Icon(Icons.Default.Search, null) },
+                        value = onlineQuery,
+                        onValueChange = { onlineQuery = it },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
+                        singleLine = true,
+                        shape = RoundedCornerShape(16.dp),
+                        placeholder = { Text("搜索歌曲、歌手或专辑") },
+                        leadingIcon = { Icon(Icons.Default.Search, null) },
                         trailingIcon = {
                             TextButton(enabled = onlineQuery.isNotBlank() && !onlineLoading, onClick = {
                                 onlineLoading = true
@@ -840,103 +847,135 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                             }) { Text("搜索") }
                         }
                     )
-                    Spacer(Modifier.height(12.dp))
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text("发现音乐", color = Color(0xFF17283C), fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
-                            Text("为你发现好音乐", color = Color(0xFF718096), fontSize = 12.sp)
-                        }
-                        Icon(Icons.Default.GraphicEq, null, tint = Color(0xFFE8752B), modifier = Modifier.size(30.dp))
-                    }
                     Spacer(Modifier.height(10.dp))
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 2.dp)) {
-                        items(listOf(OnlineMusicRepository.PROVIDER_NETEASE, OnlineMusicRepository.PROVIDER_QQ, OnlineMusicRepository.PROVIDER_BILIBILI)) { provider ->
-                            FilterChip(selected = onlineProvider == provider, onClick = {
-                                onlineProvider = provider
-                                onlineResults = emptyList()
-                                onlineMessage = "搜索" + provider + "曲库"
-                            }, label = { Text(provider, fontSize = 11.sp) })
+                    LazyColumn(
+                        modifier = Modifier.fillMaxWidth().weight(1f),
+                        contentPadding = PaddingValues(bottom = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        item {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text("发现音乐", color = Color(0xFF17283C), fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                                    Text("探索音乐与精选内容", color = Color(0xFF7A8795), fontSize = 12.sp)
+                                }
+                                Icon(Icons.Default.GraphicEq, null, tint = Color(0xFFE8752B), modifier = Modifier.size(28.dp))
+                            }
                         }
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    Row(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF263F5D), Color(0xFF527EA7))), RoundedCornerShape(18.dp)).padding(horizontal = 16.dp, vertical = 15.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.GraphicEq, null, tint = Color(0xFFE8752B), modifier = Modifier.size(24.dp))
-                        Spacer(Modifier.width(10.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(onlineProvider + " · 音乐探索", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                            Text("搜索歌曲、歌手、UP 主与视频标题", color = Color(0xFFD9E5F1), fontSize = 11.sp)
-                        }
-                        Text(if (onlineProvider == OnlineMusicRepository.PROVIDER_BILIBILI) "视频音轨" else "在线音乐", color = Color.White, fontSize = 10.sp)
-                    }
-                    if (onlineFeatured.isNotEmpty() || onlineFeaturedLoading) {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Text("精选歌单", color = Navy, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                            Spacer(Modifier.weight(1f))
-                            if (onlineFeaturedLoading) CircularProgressIndicator(modifier = Modifier.size(15.dp), strokeWidth = 2.dp)
-                        }
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 8.dp)) {
-                            items(onlineFeatured, key = { it.source + ":" + it.id }) { playlist ->
-                                Card(
-                                    Modifier.width(152.dp).height(112.dp).clickable {
-                                        onlineLoading = true
-                                        onlineMessage = "正在载入歌单：" + playlist.title
-                                        scope.launch {
-                                            val result = runCatching {
-                                                OnlineMusicRepository.playlistTracks(playlist, PlatformAuthStore.cookies(context, "netease"))
-                                            }
-                                            onlineResults = result.getOrDefault(emptyList())
-                                            onlineMessage = result.exceptionOrNull()?.message ?: "歌单《" + playlist.title + "》 · " + onlineResults.size + " 首"
-                                            onlineLoading = false
-                                        }
-                                    },
-                                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                                    shape = RoundedCornerShape(10.dp)
-                                ) {
-                                    Column(Modifier.fillMaxSize().padding(9.dp), verticalArrangement = Arrangement.SpaceBetween) {
-                                        Icon(Icons.Default.Album, null, tint = Color(0xFFE8752B), modifier = Modifier.size(24.dp))
-                                        Text(playlist.title, color = Navy, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                        Text(playlist.trackCount.toString() + " 首 · " + playlist.creator, color = Color.Gray, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    }
+                        item {
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                items(listOf(OnlineMusicRepository.PROVIDER_NETEASE, OnlineMusicRepository.PROVIDER_QQ, OnlineMusicRepository.PROVIDER_BILIBILI)) { provider ->
+                                    FilterChip(
+                                        selected = onlineProvider == provider,
+                                        onClick = {
+                                            onlineProvider = provider
+                                            onlineResults = emptyList()
+                                            onlineMessage = "搜索" + provider + "曲库"
+                                        },
+                                        label = { Text(provider, fontSize = 12.sp) }
+                                    )
                                 }
                             }
                         }
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    Spacer(Modifier.height(7.dp))
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(onlineMessage, modifier = Modifier.weight(1f), color = Color.Gray, fontSize = 11.sp)
-                        if (onlineLoading) CircularProgressIndicator(modifier = Modifier.size(17.dp), strokeWidth = 2.dp)
-                    }
-                    if (onlineResults.isEmpty() && !onlineLoading) {
-                        Column(Modifier.fillMaxWidth().weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                            Icon(Icons.Default.LibraryMusic, null, tint = Color(0xFF9AABBA), modifier = Modifier.size(48.dp))
-                            Spacer(Modifier.height(8.dp))
-                            Text("选择平台并搜索内容", color = Navy, fontWeight = FontWeight.SemiBold)
-                            Text("哔哩哔哩为公开视频音轨，受版权与地区限制", color = Color.Gray, fontSize = 11.sp)
+                        item {
+                            Row(
+                                Modifier.fillMaxWidth().background(Color(0xFFEAF0F6), RoundedCornerShape(12.dp)).padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(Icons.Default.Info, null, tint = Color(0xFF58718A), modifier = Modifier.size(19.dp))
+                                Spacer(Modifier.width(9.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(onlineProvider + " 曲库", color = Color(0xFF29445F), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                    Text(
+                                        if (onlineProvider == OnlineMusicRepository.PROVIDER_BILIBILI) "公开视频音轨搜索，播放受版权与地区限制"
+                                        else "搜索歌曲、歌手与专辑；部分内容需平台账号授权",
+                                        color = Color(0xFF718096), fontSize = 10.sp
+                                    )
+                                }
+                            }
                         }
-                    } else {
-                        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 12.dp)) {
+                        if (onlineResults.isEmpty()) {
+                            if (onlineFeatured.isNotEmpty() || onlineFeaturedLoading) {
+                                item {
+                                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                        Text("精选歌单", color = Color(0xFF263D54), fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                                        Spacer(Modifier.weight(1f))
+                                        if (onlineFeaturedLoading) CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                                    }
+                                }
+                                items(onlineFeatured, key = { it.source + ":" + it.id }) { playlist ->
+                                    Card(
+                                        Modifier.fillMaxWidth().clickable {
+                                            onlineLoading = true
+                                            onlineMessage = "正在载入歌单：" + playlist.title
+                                            scope.launch {
+                                                val result = runCatching {
+                                                    OnlineMusicRepository.playlistTracks(playlist, PlatformAuthStore.cookies(context, "netease"))
+                                                }
+                                                onlineResults = result.getOrDefault(emptyList())
+                                                onlineMessage = result.exceptionOrNull()?.message ?: "歌单《" + playlist.title + "》 · " + onlineResults.size + " 首"
+                                                onlineLoading = false
+                                            }
+                                        },
+                                        colors = CardDefaults.cardColors(containerColor = Color.White),
+                                        shape = RoundedCornerShape(14.dp)
+                                    ) {
+                                        Row(Modifier.fillMaxWidth().padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            Box(Modifier.size(62.dp).background(Color(0xFFE9EEF4), RoundedCornerShape(11.dp)), contentAlignment = Alignment.Center) {
+                                                Icon(Icons.Default.Album, null, tint = Color(0xFFB86A27), modifier = Modifier.size(32.dp))
+                                            }
+                                            Spacer(Modifier.width(12.dp))
+                                            Column(Modifier.weight(1f)) {
+                                                Text(playlist.title, color = Color(0xFF263D54), fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                                Spacer(Modifier.height(4.dp))
+                                                Text(playlist.trackCount.toString() + " 首 · " + playlist.creator, color = Color.Gray, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            }
+                                            Icon(Icons.Default.ChevronRight, null, tint = Color.Gray)
+                                        }
+                                    }
+                                }
+                            } else if (!onlineFeaturedLoading) {
+                                item {
+                                    Column(Modifier.fillMaxWidth().padding(vertical = 30.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Icon(Icons.Default.LibraryMusic, null, tint = Color(0xFF9AABBA), modifier = Modifier.size(44.dp))
+                                        Spacer(Modifier.height(8.dp))
+                                        Text("搜索或浏览在线音乐", color = Color(0xFF34495E), fontWeight = FontWeight.SemiBold)
+                                        Text("输入关键词，或选择上方平台", color = Color.Gray, fontSize = 11.sp)
+                                    }
+                                }
+                            }
+                        } else {
+                            item {
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    Text("搜索结果", color = Color(0xFF263D54), fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                                    Spacer(Modifier.weight(1f))
+                                    Text(onlineMessage, color = Color.Gray, fontSize = 10.sp)
+                                }
+                            }
                             items(onlineResults, key = { it.id }) { track ->
-                                Row(Modifier.fillMaxWidth().padding(vertical = 5.dp).background(Color.White, RoundedCornerShape(14.dp)).clickable {
-                                    currentTitle = track.title
-                                    currentArtist = track.artist
-                                    currentTrackId = track.id
-                                    queueTracks = onlineResults
-                                    onPlay(track, onlineResults)
-                                    mainTab = 0
-                                }.padding(horizontal = 12.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Row(
+                                    Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(13.dp)).clickable {
+                                        currentTitle = track.title
+                                        currentArtist = track.artist
+                                        currentTrackId = track.id
+                                        queueTracks = onlineResults
+                                        onPlay(track, onlineResults)
+                                        mainTab = 0
+                                    }.padding(horizontal = 12.dp, vertical = 11.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
                                     Icon(if (track.artworkUrl != null) Icons.Default.Album else Icons.Default.MusicNote, null, tint = Color(0xFFB86A27), modifier = Modifier.size(42.dp).background(Color(0xFFF1F4F8), RoundedCornerShape(10.dp)).padding(8.dp))
                                     Spacer(Modifier.width(10.dp))
                                     Column(Modifier.weight(1f)) {
-                                        Text(track.title, color = Navy, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(track.title, color = Color(0xFF263D54), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         Text(track.artist + " · " + track.album, color = Color.Gray, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         Text(track.source + " · " + if (track.artworkUrl != null) "已匹配封面" else "播放时自动匹配封面", color = Color(0xFFB86A27), fontSize = 9.sp)
                                     }
                                     Icon(Icons.Default.PlayCircle, "播放", tint = Color(0xFFE8752B))
                                 }
-                                Spacer(Modifier.height(3.dp))
                             }
                         }
+                        if (onlineLoading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
                     }
                 }
             }
