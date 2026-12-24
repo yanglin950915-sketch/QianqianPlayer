@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -86,6 +87,24 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
     var repeatMode by remember { mutableIntStateOf(Player.REPEAT_MODE_OFF) }
     var queueOpen by remember { mutableStateOf(false) }
     var queueTracks by remember { mutableStateOf(emptyList<Track>()) }
+    var currentTrackId by remember { mutableLongStateOf(-1L) }
+    var lyrics by remember { mutableStateOf(emptyList<LrcLine>()) }
+    var lyricsOpen by remember { mutableStateOf(false) }
+    val lyricPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null && currentTrackId >= 0L) {
+            runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+            context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putString("track_$currentTrackId", uri.toString()).apply()
+            lyrics = runCatching { context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { LrcParser.parse(it.readText()) }.orEmpty() }.getOrDefault(emptyList())
+            lyricsOpen = true
+        }
+    }
+    LaunchedEffect(currentTrackId) {
+        lyrics = emptyList()
+        if (currentTrackId >= 0L) {
+            val saved = context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).getString("track_$currentTrackId", null)
+            if (saved != null) lyrics = runCatching { context.contentResolver.openInputStream(android.net.Uri.parse(saved))?.bufferedReader(Charsets.UTF_8)?.use { LrcParser.parse(it.readText()) }.orEmpty() }.getOrDefault(emptyList())
+        }
+    }
     LaunchedEffect(player) {
         while (true) {
             val active = player()
@@ -131,7 +150,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                     Icon(Icons.Default.GraphicEq, null, tint = Color.White, modifier = Modifier.size(28.dp))
                     Spacer(Modifier.width(10.dp))
                     Column { Text("千千静听", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold); Text("TTPLAYER · ANDROID", color = Color(0xFFD5E6FA), fontSize = 10.sp, letterSpacing = 2.sp) }
-                    Spacer(Modifier.weight(1f)); IconButton(onClick = {}) { Icon(Icons.Default.MoreVert, null, tint = Color.White) }
+                    Spacer(Modifier.weight(1f)); IconButton(onClick = { lyricsOpen = true }) { Icon(Icons.Default.Lyrics, "歌词", tint = Color.White) }; IconButton(onClick = {}) { Icon(Icons.Default.MoreVert, null, tint = Color.White) }
                 }
                 Spacer(Modifier.height(20.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -222,6 +241,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                         Row(Modifier.fillMaxWidth().clickable {
                             currentTitle = track.title
                             currentArtist = track.artist
+                            currentTrackId = track.id
                             queueTracks = visibleTracks
                             onPlay(track, visibleTracks)
                         }.padding(horizontal = 18.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -234,7 +254,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                     }
                 }
             }
-            if (queueOpen) {
+            if (lyricsOpen) {\n                val activeLyric = lyrics.indexOfLast { it.timeMs <= position }\n                AlertDialog(\n                    onDismissRequest = { lyricsOpen = false },\n                    title = { Text("同步歌词") },\n                    text = {\n                        Column {\n                            if (lyrics.isEmpty()) {\n                                Text("这首歌曲还没有歌词。导入同名或对应的 .lrc 文件即可显示逐行同步歌词。", color = Color.Gray)\n                            } else {\n                                LazyColumn(modifier = Modifier.heightIn(max = 420.dp), horizontalAlignment = Alignment.CenterHorizontally) {\n                                    items(lyrics.size) { index ->\n                                        Text(lyrics[index].text, color = if (index == activeLyric) Blue else Color.Gray, fontSize = if (index == activeLyric) 18.sp else 14.sp, fontWeight = if (index == activeLyric) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.fillMaxWidth().padding(vertical = 9.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)\n                                    }\n                                }\n                            }\n                        }\n                    },\n                    confirmButton = { TextButton(onClick = { lyricPicker.launch(arrayOf("text/*", "application/octet-stream")) }) { Text("导入 LRC") } },\n                    dismissButton = { TextButton(onClick = { lyricsOpen = false }) { Text("关闭") } }\n                )\n            }\n            if (queueOpen) {
                 AlertDialog(
                     onDismissRequest = { queueOpen = false },
                     title = { Text("播放队列（${queueTracks.size} 首）") },
@@ -245,6 +265,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                                     Modifier.fillMaxWidth().clickable {
                                         currentTitle = queued.title
                                         currentArtist = queued.artist
+                                        currentTrackId = queued.id
                                         onPlay(queued, queueTracks)
                                         queueOpen = false
                                     }.padding(vertical = 10.dp),
