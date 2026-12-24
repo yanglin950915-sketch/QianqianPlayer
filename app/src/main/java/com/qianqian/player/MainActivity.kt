@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -988,13 +989,13 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                 }
                             }
                             item {
-                                CatalogTrackSection("热歌榜", "网易云音乐 · 云音乐热歌榜", onlineHotRank) { track, list ->
+                                CatalogTrackSection("新歌榜", "网易云音乐 · 云音乐新歌榜", onlineNewRank) { track, list ->
                                     currentTitle = track.title; currentArtist = track.artist; currentTrackId = track.id
                                     queueTracks = list; onPlay(track, list); mainTab = 0
                                 }
                             }
                             item {
-                                CatalogTrackSection("新歌榜", "网易云音乐 · 云音乐新歌榜", onlineNewRank) { track, list ->
+                                CatalogTrackSection("热歌榜", "网易云音乐 · 云音乐热歌榜", onlineHotRank) { track, list ->
                                     currentTitle = track.title; currentArtist = track.artist; currentTrackId = track.id
                                     queueTracks = list; onPlay(track, list); mainTab = 0
                                 }
@@ -1043,8 +1044,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                         currentTitle = track.title; currentArtist = track.artist; currentTrackId = track.id
                                         queueTracks = onlineResults; onPlay(track, onlineResults); mainTab = 0
                                     }.padding(horizontal = 12.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(if (track.artworkUrl != null) Icons.Default.Album else Icons.Default.MusicNote, null,
-                                        tint = appColors.primary, modifier = Modifier.size(42.dp).clip(RoundedCornerShape(10.dp)).background(appColors.surfaceVariant).padding(8.dp))
+                                    OnlinePlaylistCover(track.artworkUrl.orEmpty(), Modifier.size(46.dp), appColors.primary)
                                     Spacer(Modifier.width(10.dp))
                                     Column(Modifier.weight(1f)) {
                                         Text(track.title, color = appColors.onSurface, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
