@@ -47,7 +47,7 @@ object ArtworkRepository {
 
     private fun findArtworkUrl(title: String, artist: String): String? {
         val query = URLEncoder.encode("$title $artist", "UTF-8")
-        val connection = (URL("https://itunes.apple.com/search?term=$query&media=music&entity=song&limit=12")
+        val connection = (URL("https://api.deezer.com/search/track?q=$query&limit=20")
             .openConnection() as HttpURLConnection).apply {
             connectTimeout = 9000
             readTimeout = 12000
@@ -56,20 +56,20 @@ object ArtworkRepository {
         return try {
             if (connection.responseCode !in 200..299) return null
             val results = JSONObject(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
-                .optJSONArray("results") ?: return null
+                .optJSONArray("data") ?: return null
             val wantedTitle = normalize(title)
             val wantedArtist = normalize(artist)
             val candidates = (0 until results.length()).mapNotNull { index ->
                 val item = results.optJSONObject(index) ?: return@mapNotNull null
-                val candidateTitle = normalize(item.optString("trackName"))
-                val candidateArtist = normalize(item.optString("artistName"))
+                val candidateTitle = normalize(item.optString("title"))
+                val candidateArtist = normalize(item.optJSONObject("artist")?.optString("name").orEmpty())
                 val titleMatch = candidateTitle == wantedTitle ||
                     (wantedTitle.length >= 5 && (candidateTitle.contains(wantedTitle) || wantedTitle.contains(candidateTitle)))
                 if (!titleMatch) return@mapNotNull null
                 val artistMatch = wantedArtist.isBlank() || candidateArtist == wantedArtist ||
                     candidateArtist.contains(wantedArtist) || wantedArtist.contains(candidateArtist)
-                val url = item.optString("artworkUrl100").takeIf { it.startsWith("https://", true) } ?: return@mapNotNull null
-                (if (artistMatch) 2 else 1) to url.replace("100x100", "600x600")
+                val url = item.optJSONObject("album")?.optString("cover_xl")?.takeIf { it.startsWith("https://", true) } ?: return@mapNotNull null
+                (if (artistMatch) 2 else 1) to url
             }
             candidates.maxByOrNull { it.first }?.second
         } finally {
