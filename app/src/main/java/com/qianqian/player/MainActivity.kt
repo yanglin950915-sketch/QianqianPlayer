@@ -1441,11 +1441,11 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                                 Text(formatDuration(duration), color = Color.Gray, fontSize = 11.sp)
                             }
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceEvenly) {
-                                IconButton(onClick = onShuffle) { Icon(Icons.Default.Shuffle, "随机播放", tint = if (shuffleEnabled) Blue else Navy) }
+                                IconButton(onClick = { val next = !shuffleEnabled; shuffleEnabled = next; player()?.shuffleModeEnabled = next; playerPrefs.edit().putBoolean("shuffle_enabled", next).apply() }) { Icon(Icons.Default.Shuffle, "随机播放", tint = if (shuffleEnabled) Blue else Navy) }
                                 IconButton(onClick = { onControl("prev") }) { Icon(Icons.Default.SkipPrevious, "上一首", tint = Navy, modifier = Modifier.size(30.dp)) }
                                 IconButton(onClick = { onControl("play") }, modifier = Modifier.size(58.dp).background(Color(0xFF315F91), RoundedCornerShape(50))) { Icon(if (isPlaying()) Icons.Default.Pause else Icons.Default.PlayArrow, "播放/暂停", tint = Color.White, modifier = Modifier.size(36.dp)) }
                                 IconButton(onClick = { onControl("next") }) { Icon(Icons.Default.SkipNext, "下一首", tint = Navy, modifier = Modifier.size(30.dp)) }
-                                IconButton(onClick = onRepeat) { Icon(if (repeatMode == Player.REPEAT_MODE_ONE) Icons.Default.RepeatOne else Icons.Default.Repeat, "循环模式", tint = if (repeatMode != Player.REPEAT_MODE_OFF) Blue else Navy) }
+                                IconButton(onClick = { val next = when (repeatMode) { Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL; Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE; else -> Player.REPEAT_MODE_OFF }; repeatMode = next; player()?.repeatMode = next; playerPrefs.edit().putInt("repeat_mode", next).apply() }) { Icon(if (repeatMode == Player.REPEAT_MODE_ONE) Icons.Default.RepeatOne else Icons.Default.Repeat, "循环模式", tint = if (repeatMode != Player.REPEAT_MODE_OFF) Blue else Navy) }
                             }
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                                 TextButton(onClick = { queueOpen = true }) { Icon(Icons.Default.QueueMusic, null); Spacer(Modifier.width(4.dp)); Text("播放队列") }
