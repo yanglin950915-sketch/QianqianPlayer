@@ -30,7 +30,7 @@ internal fun ClassicHomeScreen(modifier:Modifier=Modifier,tracks:List<Track>,cur
  val shown=remember(tracks,query){tracks.filter{query.isBlank()||it.title.contains(query,true)||it.artist.contains(query,true)||it.album.contains(query,true)}}
  val anim= rememberInfiniteTransition(label="v7")
  val pulse by anim.animateFloat(.65f,1f,infiniteRepeatable(tween(750),RepeatMode.Reverse),label="bars")
- Column(modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFB5D2F0),Color(0xFFEAF5FF),Color(0xFF8EAFD3))).padding(3.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
+ Column(modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFB5D2F0),Color(0xFFEAF5FF),Color(0xFF8EAFD3)))).padding(3.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
   Row(Modifier.fillMaxWidth().height(34.dp).background(Brush.verticalGradient(listOf(Color.White,Color(0xFF9DBDE0),Color(0xFFEAF5FF))),RoundedCornerShape(8.dp)).border(1.dp,Color(0xFF6D9CCB),RoundedCornerShape(8.dp)).padding(horizontal=9.dp),verticalAlignment=Alignment.CenterVertically){
    Icon(Icons.Default.GraphicEq,null,tint=V7Blue); Text("千千静听",color=V7Ink,fontSize=17.sp,fontWeight=FontWeight.Bold); Spacer(Modifier.weight(1f))
    Text("歌词",Modifier.clickable{onLyrics()}.padding(6.dp),color=V7Ink,fontSize=11.sp); Text("列表",Modifier.clickable{onQueue()}.padding(6.dp),color=V7Ink,fontSize=11.sp)
