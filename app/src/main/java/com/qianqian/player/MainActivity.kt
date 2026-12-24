@@ -111,6 +111,7 @@ class MainActivity : ComponentActivity() {
                     .putString("last_queue_ids", savedQueue.toString())
                     .putString("last_queue_tracks", writeCatalogTracks(queue))
                     .putLong("last_track_id", track.id)
+                    .putLong("last_position_ms", 0L)
                     .putInt("last_queue_index", selectedIndex)
                     .apply()
                 lifecycleScope.launch {
@@ -911,7 +912,8 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 active.currentMediaItem?.mediaId?.toLongOrNull()?.let { mediaId ->
                     if (mediaId != currentTrackId) currentTrackId = mediaId
                 }
-                if (active.currentMediaItem != null && currentTrackId > 0L &&
+                // Online provider IDs are intentionally negative; only -1 means no active track.
+                if (active.currentMediaItem != null && currentTrackId != -1L &&
                     System.currentTimeMillis() - lastProgressSave >= 1000L) {
                     playerPrefs.edit()
                         .putLong("last_track_id", currentTrackId)
