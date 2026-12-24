@@ -3,6 +3,7 @@ package com.qianqian.player
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.media.MediaMetadataRetriever
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -18,15 +19,32 @@ object ArtworkRepository {
         trackId: Long,
         title: String,
         artist: String,
-        preferredUrl: String? = null
+        preferredUrl: String? = null,
+        localUri: android.net.Uri? = null
     ): Bitmap? = withContext(Dispatchers.IO) {
         if (title.isBlank()) return@withContext null
         val folder = File(context.cacheDir, "album_art").apply { mkdirs() }
-        val cacheFile = File(folder, "${trackId}.jpg")
+        val cacheKey = "${trackId}_${(title + "|" + artist).hashCode().toUInt().toString(16)}"
+        val cacheFile = File(folder, "$cacheKey.jpg")
         if (cacheFile.isFile && cacheFile.length() > 1024L) {
             BitmapFactory.decodeFile(cacheFile.absolutePath)?.let { return@withContext it }
         }
         if (cacheFile.exists()) cacheFile.delete()
+        if (localUri != null) {
+            val embedded = runCatching {
+                MediaMetadataRetriever().let { retriever ->
+                    try {
+                        retriever.setDataSource(context, localUri)
+                        retriever.embeddedPicture?.let { bytes ->
+                            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.also { bitmap ->
+                                cacheFile.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 92, it) }
+                            }
+                        }
+                    } finally { retriever.release() }
+                }
+            }.getOrNull()
+            if (embedded != null) return@withContext embedded
+        }
         val candidateUrls = listOfNotNull(
             preferredUrl?.takeIf { it.startsWith("https://", true) },
             runCatching { findArtworkUrl(title, artist) }.getOrNull()
