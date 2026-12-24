@@ -3,6 +3,8 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+val releaseKeystorePath = System.getenv("QIANQIAN_KEYSTORE_PATH")
+
 android {
     namespace = "com.qianqian.player"
     compileSdk = 35
@@ -12,6 +14,25 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0.0"
+    }
+    signingConfigs {
+        create("qianqianRelease") {
+            if (!releaseKeystorePath.isNullOrBlank()) {
+                storeFile = file(releaseKeystorePath)
+                storePassword = System.getenv("QIANQIAN_STORE_PASSWORD")
+                keyAlias = System.getenv("QIANQIAN_KEY_ALIAS")
+                keyPassword = System.getenv("QIANQIAN_KEY_PASSWORD")
+            }
+        }
+    }
+    buildTypes {
+        getByName("debug") {
+            if (!releaseKeystorePath.isNullOrBlank()) signingConfig = signingConfigs.getByName("qianqianRelease")
+        }
+        getByName("release") {
+            isMinifyEnabled = false
+            if (!releaseKeystorePath.isNullOrBlank()) signingConfig = signingConfigs.getByName("qianqianRelease")
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
