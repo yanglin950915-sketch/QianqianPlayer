@@ -62,6 +62,7 @@ internal fun ClassicHomeScreen(
     onSelectPlaylist: (String) -> Unit,
     onToggleFavorite: (Long) -> Unit,
     onCreatePlaylist: (String) -> Unit,
+    onRenamePlaylist: (String, String) -> Unit,
     onDeletePlaylist: (String) -> Unit,
     onAddToPlaylist: (Long, String) -> Unit,
     onRemoveFromPlaylist: (Long, String) -> Unit,
@@ -73,6 +74,8 @@ internal fun ClassicHomeScreen(
     var query by remember { mutableStateOf("") }
     var createPlaylistOpen by remember { mutableStateOf(false) }
     var newPlaylistName by remember { mutableStateOf("") }
+    var renamePlaylistOpen by remember { mutableStateOf(false) }
+    var renamePlaylistName by remember { mutableStateOf("") }
     var selectedIds by remember { mutableStateOf(setOf<Long>()) }
     var manageMode by remember { mutableStateOf(false) }
     var actionTrack by remember { mutableStateOf<Track?>(null) }
@@ -197,7 +200,10 @@ internal fun ClassicHomeScreen(
                     TextButton(onClick = { query = ""; onSelectPlaylist("本地音乐"); selectedIds = emptySet(); manageMode = false }, contentPadding = PaddingValues(horizontal = 5.dp, vertical = 0.dp)) { Text("本地音乐", fontSize = 10.sp) }
                     TextButton(onClick = { query = "" }, contentPadding = PaddingValues(horizontal = 5.dp, vertical = 0.dp)) { Text("清除搜索", fontSize = 10.sp) }
                     TextButton(onClick = { createPlaylistOpen = true }, contentPadding = PaddingValues(horizontal = 3.dp, vertical = 0.dp)) { Text("新建歌单", fontSize = 9.sp) }
-                    if (activePlaylist !in listOf("本地音乐", "我喜欢的音乐")) TextButton(onClick = { onDeletePlaylist(activePlaylist); onSelectPlaylist("本地音乐") }, contentPadding = PaddingValues(horizontal = 3.dp, vertical = 0.dp)) { Text("删除歌单", fontSize = 9.sp, color = Color(0xFFB33A32)) }
+                    if (activePlaylist !in listOf("本地音乐", "我喜欢的音乐")) {
+                        TextButton(onClick = { renamePlaylistName = activePlaylist; renamePlaylistOpen = true }, contentPadding = PaddingValues(horizontal = 3.dp, vertical = 0.dp)) { Text("重命名", fontSize = 9.sp) }
+                        TextButton(onClick = { onDeletePlaylist(activePlaylist); onSelectPlaylist("本地音乐") }, contentPadding = PaddingValues(horizontal = 3.dp, vertical = 0.dp)) { Text("删除歌单", fontSize = 9.sp, color = Color(0xFFB33A32)) }
+                    }
                     TextButton(onClick = { manageMode = !manageMode; selectedIds = emptySet() }, contentPadding = PaddingValues(horizontal = 3.dp, vertical = 0.dp)) { Text(if (manageMode) "完成" else "管理", fontSize = 9.sp) }
                     Spacer(Modifier.weight(1f))
                     IconButton(onClick = { query = if (query.isBlank()) " " else "" }, modifier = Modifier.size(25.dp)) {
@@ -281,6 +287,15 @@ internal fun ClassicHomeScreen(
                 text = { OutlinedTextField(value = newPlaylistName, onValueChange = { newPlaylistName = it }, singleLine = true, label = { Text("歌单名称") }) },
                 confirmButton = { TextButton(onClick = { onCreatePlaylist(newPlaylistName); newPlaylistName = ""; createPlaylistOpen = false }) { Text("创建") } },
                 dismissButton = { TextButton(onClick = { createPlaylistOpen = false }) { Text("取消") } }
+            )
+        }
+        if (renamePlaylistOpen) {
+            AlertDialog(
+                onDismissRequest = { renamePlaylistOpen = false },
+                title = { Text("重命名歌单") },
+                text = { OutlinedTextField(value = renamePlaylistName, onValueChange = { renamePlaylistName = it }, singleLine = true, label = { Text("新名称") }) },
+                confirmButton = { TextButton(onClick = { onRenamePlaylist(activePlaylist, renamePlaylistName); renamePlaylistOpen = false }) { Text("保存") } },
+                dismissButton = { TextButton(onClick = { renamePlaylistOpen = false }) { Text("取消") } }
             )
         }
         if (manageMode && selectedIds.isNotEmpty()) {
