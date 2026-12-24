@@ -42,6 +42,7 @@ import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.PlaybackParameters
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -103,6 +104,7 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() { MediaController.releaseFuture(controllerFuture ?: return); controller = null; super.onDestroy() }
 }
 
+@OptIn(UnstableApi::class)
 @Composable
 private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String) -> Unit, isPlaying: () -> Boolean, player: () -> Player?, onRequestVisualizerPermission: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -377,21 +379,18 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
             lyricsOpen = true
         }
     }
-    LaunchedEffect(currentTrackId, currentTitle, currentArtist) {
-        currentArtwork = null
-        if (currentTrackId != -1L && currentTitle.isNotBlank()) {
-            val preferredArtwork = queueTracks.firstOrNull { it.id == currentTrackId }?.artworkUrl
-            currentArtwork = runCatching {
-                ArtworkRepository.load(context, currentTrackId, currentTitle, currentArtist, preferredArtwork)
-            }.getOrNull()
-        }
-    }
+    // Artwork is resolved together with the automatic lyric lookup so a track never needs a manual cover search.
     LaunchedEffect(currentTrackId) {
         lyrics = emptyList()
         enhancedLyrics = emptyList()
         plainLyricsText = ""
         translatedLines = emptyList()
-        if (currentTrackId >= 0L) {
+        if (currentTrackId != -1L && currentTitle.isNotBlank()) {
+            currentArtwork = null
+            val preferredArtwork = queueTracks.firstOrNull { it.id == currentTrackId }?.artworkUrl
+            currentArtwork = runCatching {
+                ArtworkRepository.load(context, currentTrackId, currentTitle, currentArtist, preferredArtwork)
+            }.getOrNull()
             val prefs = context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE)
             lyricsOffsetMs = prefs.getLong("offset_$currentTrackId", 0L)
             translationEndpoint = prefs.getString("translation_endpoint", "") ?: ""
@@ -420,7 +419,8 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                 lyricsLoading = true
                 lyricsMessage = "正在自动匹配《${currentTitle}》的歌词…"
                 val matched = runCatching {
-                    LyricsRepository.autoMatch(currentTitle, currentArtist, duration.takeIf { it > 0L })
+                    val trackDuration = queueTracks.firstOrNull { it.id == currentTrackId }?.duration ?: duration
+                    LyricsRepository.autoMatch(currentTitle, currentArtist, trackDuration.takeIf { it > 0L })
                 }.getOrNull()
                 if (matched != null) {
                     val matchedRaw = matched.syncedLyrics ?: matched.plainLyrics.orEmpty()
@@ -476,7 +476,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
         while (true) {
             val active = player()
             if (active != null) {
-                audioSessionId = (active as? ExoPlayer)?.audioSessionId ?: 0
+                audioSessionId = runCatching { active.getAudioSessionId() }.getOrDefault(0).coerceAtLeast(0)
                 position = active.currentPosition.coerceAtLeast(0L)
                 duration = active.duration.takeIf { it > 0L } ?: 0L
                 active.currentMediaItem?.mediaId?.toLongOrNull()?.let { mediaId ->
@@ -542,7 +542,9 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                     shuffleEnabled = shuffleEnabled,
                     repeatMode = repeatMode,
                     spectrum = spectrumBars,
-                    activeLyric = lyrics.getOrNull(activeIndex)?.text,
+                    lyricLines = lyrics.map { it.text },
+                    activeLyricIndex = activeIndex,
+                    localTrackCount = tracks.size,
                     onPlay = { track, list ->
                         currentTitle = track.title
                         currentArtist = track.artist
