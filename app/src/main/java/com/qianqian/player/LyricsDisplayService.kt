@@ -20,7 +20,7 @@ import org.json.JSONArray
 
 class LyricsDisplayService : Service() {
     private val handler = Handler(Looper.getMainLooper())
-    private var overlay: TextView? = null
+    private var overlayView: TextView? = null
     private var windowManager: WindowManager? = null
     private val tick = object : Runnable {
         override fun run() {
@@ -77,7 +77,7 @@ class LyricsDisplayService : Service() {
         }
 
         if (enabledFloating && Settings.canDrawOverlays(this)) {
-            val view = overlay ?: TextView(this).apply {
+            val view = overlayView ?: TextView(this).apply {
                 textSize = 16f
                 setTextColor(Color.WHITE)
                 setShadowLayer(5f, 1f, 2f, Color.BLACK)
@@ -85,7 +85,7 @@ class LyricsDisplayService : Service() {
                 setBackgroundColor(0x99000000.toInt())
                 gravity = Gravity.CENTER
                 maxLines = 2
-                overlay = this
+                this@LyricsDisplayService.overlayView = this
             }
             view.text = lyric
             if (view.parent == null) {
@@ -110,8 +110,8 @@ class LyricsDisplayService : Service() {
     }
 
     private fun removeOverlay() {
-        overlay?.let { view -> runCatching { windowManager?.removeView(view) } }
-        overlay = null
+        overlayView?.let { view -> runCatching { windowManager?.removeView(view) } }
+        overlayView = null
     }
 
     private fun createChannel() {
