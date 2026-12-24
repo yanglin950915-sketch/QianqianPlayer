@@ -47,6 +47,9 @@ import androidx.media3.common.PlaybackParameters
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
@@ -55,7 +58,7 @@ private val Navy = Color(0xFF244766)
 private val Blue = Color(0xFFE8752B)
 private val Paper = Color(0xFFE2E8EF)
 
-data class Track(val id: Long, val title: String, val artist: String, val album: String, val folder: String, val duration: Long, val uri: android.net.Uri, val artworkUrl: String? = null, val source: String = "本地音乐")
+data class Track(val id: Long, val title: String, val artist: String, val album: String, val folder: String, val duration: Long, val uri: android.net.Uri, val artworkUrl: String? = null, val source: String = "本地音乐", val sourceId: String? = null)
 
 class MainActivity : ComponentActivity() {
     private var controller: MediaController? = null
@@ -78,19 +81,25 @@ class MainActivity : ComponentActivity() {
         }, ContextCompat.getMainExecutor(this))
         setContent { PlayerHome(
             onPlay = { track, queue ->
+                val selectedIndex = queue.indexOf(track).coerceAtLeast(0)
                 val savedQueue = org.json.JSONArray().apply { queue.forEach { put(it.id) } }
                 getSharedPreferences("qianqian_player", MODE_PRIVATE).edit()
                     .putString("last_queue_ids", savedQueue.toString())
-                    .putInt("last_queue_index", queue.indexOf(track).coerceAtLeast(0))
+                    .putInt("last_queue_index", selectedIndex)
                     .apply()
-                val items = queue.map { item ->
-                    MediaItem.Builder().setMediaId(item.id.toString()).setUri(item.uri).setMediaMetadata(
-                        MediaMetadata.Builder().setTitle(item.title).setArtist(item.artist).build()
-                    ).build()
+                lifecycleScope.launch {
+                    val playableQueue = withContext(Dispatchers.IO) {
+                        OnlineMusicRepository.resolveQueue(queue, PlatformAuthStore.cookies(this@MainActivity, "netease"))
+                    }
+                    val items = playableQueue.map { item ->
+                        MediaItem.Builder().setMediaId(item.id.toString()).setUri(item.uri).setMediaMetadata(
+                            MediaMetadata.Builder().setTitle(item.title).setArtist(item.artist).setAlbumTitle(item.album).build()
+                        ).build()
+                    }
+                    controller?.setMediaItems(items, selectedIndex.coerceIn(0, (items.size - 1).coerceAtLeast(0)), 0L)
+                    controller?.prepare()
+                    controller?.play()
                 }
-                controller?.setMediaItems(items, queue.indexOf(track).coerceAtLeast(0), 0L)
-                controller?.prepare()
-                controller?.play()
             },
             onControl = { action -> when { action == "play" -> if (controller?.isPlaying == true) controller?.pause() else controller?.play(); action == "stop" -> controller?.stop(); action.startsWith("volume:") -> action.substringAfter(":").toFloatOrNull()?.coerceIn(0f, 1f)?.let { value ->
                 controller?.volume = value
@@ -129,6 +138,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
     var settingsSection by remember { mutableIntStateOf(0) }
     var exploreQuery by remember { mutableStateOf("") }
     var onlineQuery by remember { mutableStateOf("") }
+    var onlineProvider by remember { mutableStateOf(OnlineMusicRepository.PROVIDER_NETEASE) }
     var onlineResults by remember { mutableStateOf(emptyList<Track>()) }
     var onlineLoading by remember { mutableStateOf(false) }
     var onlineMessage by remember { mutableStateOf("搜索在线音乐曲库") }
@@ -212,6 +222,9 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
     var cookieDialogOpen by remember { mutableStateOf(false) }
     var cookieImportProvider by remember { mutableStateOf("netease") }
     var cookieImportText by remember { mutableStateOf("") }
+    var neteasePasswordDialogOpen by remember { mutableStateOf(false) }
+    var neteasePhone by remember { mutableStateOf("") }
+    var neteasePassword by remember { mutableStateOf("") }
 
     fun importPlatformCookies(provider: String, cookies: Map<String, String>) {
         authBusy = true
@@ -262,6 +275,31 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                 .putExtra(PlatformLoginActivity.EXTRA_PROVIDER, provider)
                 .putExtra(PlatformLoginActivity.EXTRA_MODE, mode)
         )
+    }
+
+    fun loginNeteaseWithPassword() {
+        if (neteasePhone.isBlank() || neteasePassword.isBlank() || authBusy) return
+        authBusy = true
+        authMessage = "正在通过网易云账号接口登录…"
+        val phone = neteasePhone.trim()
+        val password = neteasePassword
+        neteasePassword = ""
+        neteasePasswordDialogOpen = false
+        scope.launch {
+            val result = runCatching {
+                withContext(Dispatchers.IO) {
+                    val login = NeteaseApi.loginWithPhonePassword(phone, password)
+                    val accountName = PlatformAuthStore.validate("netease", login.cookies)
+                    login.copy(accountName = accountName.ifBlank { login.accountName })
+                }
+            }
+            result.onSuccess { login ->
+                runCatching { PlatformAuthStore.save(context, "netease", login.cookies, login.accountName) }
+                    .onSuccess { accountRefresh++; authMessage = "网易云登录成功：" + login.accountName; neteasePhone = "" }
+                    .onFailure { authMessage = "登录凭据安全保存失败：" + it.message }
+            }.onFailure { authMessage = it.message ?: "网易云登录失败" }
+            authBusy = false
+        }
     }
     val backupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) runCatching {
@@ -633,65 +671,87 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
             }
             
             if (mainTab == 2) {
-                Column(Modifier.weight(1f).fillMaxWidth().background(Paper).padding(14.dp)) {
-                    Row(
-                        Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFF426987), Color(0xFF183B5C)))).padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(Icons.Default.Search, null, tint = Color.White)
-                        Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f).fillMaxWidth().background(Paper).padding(horizontal = 14.dp, vertical = 10.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("在线曲库", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                            Text("在线音乐搜索与试听", color = Color(0xFFD2DFEA), fontSize = 10.sp)
+                            Text("发现音乐", color = Navy, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                            Text("多平台曲库 · 搜索 · 歌单探索", color = Color.Gray, fontSize = 11.sp)
+                        }
+                        Icon(Icons.Default.LibraryMusic, null, tint = Color(0xFFE8752B), modifier = Modifier.size(28.dp))
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        listOf(OnlineMusicRepository.PROVIDER_NETEASE, OnlineMusicRepository.PROVIDER_QQ, OnlineMusicRepository.PROVIDER_DEEZER).forEach { provider ->
+                            FilterChip(selected = onlineProvider == provider, onClick = {
+                                onlineProvider = provider
+                                onlineResults = emptyList()
+                                onlineMessage = "搜索" + provider + "曲库"
+                            }, label = { Text(provider, fontSize = 11.sp) })
                         }
                     }
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(10.dp))
+                    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFF244766)), shape = RoundedCornerShape(14.dp)) {
+                        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text("音乐探索", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                                Text("当前来源：" + onlineProvider + " · 搜索歌曲、歌手与专辑", color = Color(0xFFD7E5F2), fontSize = 11.sp)
+                            }
+                            Icon(Icons.Default.GraphicEq, null, tint = Color(0xFFFFC184), modifier = Modifier.size(38.dp))
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
                     OutlinedTextField(
-                        value = onlineQuery,
-                        onValueChange = { onlineQuery = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        placeholder = { Text("输入歌曲、歌手或专辑") },
-                        leadingIcon = { Icon(Icons.Default.Search, null) },
+                        value = onlineQuery, onValueChange = { onlineQuery = it }, modifier = Modifier.fillMaxWidth(),
+                        singleLine = true, placeholder = { Text("搜索歌曲、歌手或专辑") }, leadingIcon = { Icon(Icons.Default.Search, null) },
                         trailingIcon = {
                             TextButton(enabled = onlineQuery.isNotBlank() && !onlineLoading, onClick = {
                                 onlineLoading = true
-                                onlineMessage = "正在搜索在线曲库…"
+                                onlineMessage = "正在连接" + onlineProvider + "…"
                                 scope.launch {
-                                    val result = runCatching { OnlineMusicRepository.search(onlineQuery) }
+                                    val result = runCatching {
+                                        OnlineMusicRepository.search(onlineQuery, onlineProvider, PlatformAuthStore.cookies(context, "netease"))
+                                    }
                                     onlineResults = result.getOrDefault(emptyList())
-                                    onlineMessage = result.exceptionOrNull()?.message ?: "已找到 ${onlineResults.size} 条在线试听结果（播放时长受来源平台限制）"
+                                    onlineMessage = result.exceptionOrNull()?.message ?: "找到 " + onlineResults.size + " 首歌曲"
                                     onlineLoading = false
                                 }
                             }) { Text("搜索") }
                         }
                     )
-                    Spacer(Modifier.height(8.dp))
-                    Text(onlineMessage, color = Color.Gray, fontSize = 12.sp)
-                    if (onlineLoading) LinearProgressIndicator(Modifier.fillMaxWidth())
-                    LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 12.dp)) {
-                        items(onlineResults, key = { it.id }) { track ->
-                            Row(
-                                Modifier.fillMaxWidth().clickable {
+                    Spacer(Modifier.height(7.dp))
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(onlineMessage, modifier = Modifier.weight(1f), color = Color.Gray, fontSize = 11.sp)
+                        if (onlineLoading) CircularProgressIndicator(modifier = Modifier.size(17.dp), strokeWidth = 2.dp)
+                    }
+                    if (onlineResults.isEmpty() && !onlineLoading) {
+                        Column(Modifier.fillMaxWidth().weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                            Icon(Icons.Default.LibraryMusic, null, tint = Color(0xFF9AABBA), modifier = Modifier.size(48.dp))
+                            Spacer(Modifier.height(8.dp))
+                            Text("选择音乐平台，开始发现歌曲", color = Navy, fontWeight = FontWeight.SemiBold)
+                            Text("网易云音乐 · QQ音乐 · Deezer", color = Color.Gray, fontSize = 11.sp)
+                        }
+                    } else {
+                        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 12.dp)) {
+                            items(onlineResults, key = { it.id }) { track ->
+                                Row(Modifier.fillMaxWidth().clickable {
                                     currentTitle = track.title
                                     currentArtist = track.artist
                                     currentTrackId = track.id
                                     queueTracks = onlineResults
                                     onPlay(track, onlineResults)
                                     mainTab = 0
-                                }.padding(vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(Icons.Default.MusicNote, null, tint = Color(0xFFB86A27))
-                                Spacer(Modifier.width(12.dp))
-                                Column(Modifier.weight(1f)) {
-                                    Text(track.title, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text(track.artist + " · " + track.album, color = Color.Gray, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text("${track.source} · ${if (track.artworkUrl != null) "已匹配封面" else "暂无封面"} · 试听", color = Color(0xFFB86A27), fontSize = 10.sp)
+                                }.padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(if (track.artworkUrl != null) Icons.Default.Album else Icons.Default.MusicNote, null, tint = Color(0xFFB86A27), modifier = Modifier.size(38.dp))
+                                    Spacer(Modifier.width(10.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text(track.title, color = Navy, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(track.artist + " · " + track.album, color = Color.Gray, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(track.source + " · " + if (track.artworkUrl != null) "已匹配封面" else "播放时自动匹配封面", color = Color(0xFFB86A27), fontSize = 9.sp)
+                                    }
+                                    Icon(Icons.Default.PlayCircle, "播放", tint = Color(0xFFE8752B))
                                 }
-                                Text("试听", color = Color(0xFFB86A27), fontSize = 12.sp)
+                                HorizontalDivider(color = Color(0xFFD2DCE5))
                             }
-                            HorizontalDivider()
                         }
                     }
                 }
@@ -1337,6 +1397,9 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                                         }
                                     }
                                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        if (provider == "netease") {
+                                            OutlinedButton(onClick = { neteasePasswordDialogOpen = true }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) { Text("手机号/密码", fontSize = 10.sp) }
+                                        }
                                         Button(
                                             onClick = { launchPlatformLogin(provider, "qr") },
                                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
@@ -1372,6 +1435,21 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                         }
                     },
                     confirmButton = { TextButton(onClick = { settingsOpen = false }) { Text("完成") } }
+                )
+            }
+            if (neteasePasswordDialogOpen) {
+                AlertDialog(
+                    onDismissRequest = { neteasePasswordDialogOpen = false; neteasePassword = "" },
+                    title = { Text("网易云音乐 · 手机号密码登录") },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("登录请求通过网易云 WebAPI 加密传输；密码只用于本次请求，不会保存在本机。若账号触发风控，请改用扫码登录。", color = Color.Gray, fontSize = 11.sp)
+                            OutlinedTextField(value = neteasePhone, onValueChange = { neteasePhone = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("手机号") })
+                            OutlinedTextField(value = neteasePassword, onValueChange = { neteasePassword = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("密码") }, visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation())
+                        }
+                    },
+                    confirmButton = { TextButton(enabled = neteasePhone.isNotBlank() && neteasePassword.isNotBlank() && !authBusy, onClick = { loginNeteaseWithPassword() }) { Text("登录") } },
+                    dismissButton = { TextButton(onClick = { neteasePasswordDialogOpen = false; neteasePassword = "" }) { Text("取消") } }
                 )
             }
             if (cookieDialogOpen) {
