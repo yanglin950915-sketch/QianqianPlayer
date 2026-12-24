@@ -51,6 +51,7 @@ object DownloadQueueManager {
     @Volatile private var activeCount = 0
 
     fun tasks(context: Context): List<DownloadTask> = load(context)
+    fun startPending(context: Context) { start(context.applicationContext) }
 
     fun enqueue(context: Context, tracks: List<Track>) {
         val existing = load(context).associateBy { it.id }.toMutableMap()
@@ -65,6 +66,7 @@ object DownloadQueueManager {
             }
         }
         save(context, existing.values.toList())
+        runCatching { androidx.core.content.ContextCompat.startForegroundService(context, android.content.Intent(context, DownloadQueueService::class.java)) }
         start(context.applicationContext)
     }
 
@@ -72,6 +74,7 @@ object DownloadQueueManager {
     fun resume(context: Context, id: String) {
         paused.remove(id)
         update(context, id) { it.copy(status = "queued", error = "") }
+        runCatching { androidx.core.content.ContextCompat.startForegroundService(context, android.content.Intent(context, DownloadQueueService::class.java)) }
         start(context.applicationContext)
     }
     fun cancel(context: Context, id: String) {
@@ -173,9 +176,10 @@ object DownloadQueueManager {
                     }
                 }
                 if (total > 0 && partial.length() < total) error("文件未完整下载：${partial.length()}/$total")
+                val completedBytes = partial.length()
                 publish(context, task, partial, resolved)
                 partial.delete()
-                update(context, task.id) { it.copy(status = "completed", downloadedBytes = partial.length().coerceAtLeast(it.totalBytes), error = "") }
+                update(context, task.id) { it.copy(status = "completed", downloadedBytes = completedBytes, totalBytes = completedBytes, error = "") }
             } finally {
                 connection.disconnect()
             }
