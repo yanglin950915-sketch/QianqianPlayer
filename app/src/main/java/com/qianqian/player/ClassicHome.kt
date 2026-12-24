@@ -190,24 +190,23 @@ internal fun ClassicHomeScreen(
                     colors = SliderDefaults.colors(thumbColor = SkinBlue, activeTrackColor = SkinBlue, inactiveTrackColor = borderTone.copy(alpha = .45f)))
                 Text(formatClassic(duration), color = panelMuted, fontSize = 10.sp, modifier = Modifier.width(40.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
             }
-            Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+            Spacer(Modifier.weight(.22f))
+            Row(Modifier.fillMaxWidth().height(50.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
                 ClassicButton(Icons.Default.SkipPrevious, "上一首") { onControl("prev") }
-                Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.width(14.dp))
                 ClassicButton(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, "播放/暂停", true) { onControl("play") }
-                Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.width(14.dp))
                 ClassicButton(Icons.Default.SkipNext, "下一首") { onControl("next") }
-                Spacer(Modifier.width(12.dp))
-                ClassicButton(Icons.Default.Stop, "停止") { onControl("stop") }
-                ClassicButton(if (shuffleEnabled) Icons.Default.ShuffleOn else Icons.Default.Shuffle, "随机播放", active = shuffleEnabled) { onShuffle() }
-                ClassicButton(if (repeatMode == 1) Icons.Default.RepeatOne else Icons.Default.Repeat, "循环模式", active = repeatMode != 0) { onRepeat() }
             }
-            Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().height(34.dp), verticalAlignment = Alignment.CenterVertically) {
+                ClassicButton(if (shuffleEnabled) Icons.Default.ShuffleOn else Icons.Default.Shuffle, "随机播放", active = shuffleEnabled, compact = true) { onShuffle() }
+                ClassicButton(if (repeatMode == 1) Icons.Default.RepeatOne else Icons.Default.Repeat, "循环模式", active = repeatMode != 0, compact = true) { onRepeat() }
                 Spacer(Modifier.weight(1f))
                 WindowToggle("列表", playlistVisible) { playlistVisible = !playlistVisible }
                 WindowToggle("歌词", lyricsVisible) { lyricsVisible = !lyricsVisible }
                 WindowToggle("均衡器") { onEqualizer() }
-                IconButton(onClick = onDownload, modifier = Modifier.size(44.dp)) {
-                    Icon(Icons.Default.Download, "下载当前在线歌曲", tint = panelText, modifier = Modifier.size(19.dp))
+                IconButton(onClick = onDownload, modifier = Modifier.size(34.dp)) {
+                    Icon(Icons.Default.Download, "下载当前在线歌曲", tint = panelText, modifier = Modifier.size(16.dp))
                 }
             }
         }
@@ -418,7 +417,6 @@ internal fun ClassicHomeScreen(
         }
 
         if (lyricsVisible) {
-            if (playlistVisible) Box(Modifier.fillMaxWidth().height(1.dp).background(borderTone.copy(alpha = .55f)))
             Column(
                 Modifier.weight(if (playlistVisible) .55f else 1f).fillMaxWidth()
                     .clip(RoundedCornerShape(18.dp))
@@ -464,10 +462,10 @@ internal fun ClassicHomeScreen(
 
 @Composable
 private fun WindowToggle(label: String, selected: Boolean = false, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(8.dp)
+    val shape = RoundedCornerShape(7.dp)
     Text(
         label,
-        Modifier.padding(end = 3.dp).heightIn(min = 44.dp)
+        Modifier.padding(end = 2.dp).heightIn(min = 30.dp)
             .clip(shape)
             .background(
                 if (selected) MaterialTheme.colorScheme.primary.copy(alpha = .14f)
@@ -476,9 +474,9 @@ private fun WindowToggle(label: String, selected: Boolean = false, onClick: () -
             )
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .8f), shape)
             .clickable { onClick() }
-            .padding(horizontal = 9.dp, vertical = 10.dp),
+            .padding(horizontal = 7.dp, vertical = 6.dp),
         color = MaterialTheme.colorScheme.onSurface,
-        fontSize = 9.sp
+        fontSize = 8.sp
     )
 }
 
@@ -499,9 +497,14 @@ private fun ClassicButton(
     label: String,
     large: Boolean = false,
     active: Boolean = false,
+    compact: Boolean = false,
     onClick: () -> Unit
 ) {
-    val size = if (large) 48.dp else 44.dp
+    val size = when {
+        compact -> 32.dp
+        large -> 48.dp
+        else -> 42.dp
+    }
     Box(
         modifier = Modifier.size(size)
             .background(if (active) MaterialTheme.colorScheme.primary.copy(alpha = .18f) else MaterialTheme.colorScheme.surface, CircleShape)
@@ -509,7 +512,7 @@ private fun ClassicButton(
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Icon(icon, label, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(if (large) 27.dp else 22.dp))
+        Icon(icon, label, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(when { compact -> 15.dp; large -> 27.dp; else -> 22.dp }))
     }
 }
 
