@@ -75,6 +75,11 @@ class MainActivity : ComponentActivity() {
         }, ContextCompat.getMainExecutor(this))
         setContent { PlayerHome(
             onPlay = { track, queue ->
+                val savedQueue = org.json.JSONArray().apply { queue.forEach { put(it.id) } }
+                getSharedPreferences("qianqian_player", MODE_PRIVATE).edit()
+                    .putString("last_queue_ids", savedQueue.toString())
+                    .putInt("last_queue_index", queue.indexOf(track).coerceAtLeast(0))
+                    .apply()
                 val items = queue.map { item ->
                     MediaItem.Builder().setUri(item.uri).setMediaMetadata(
                         MediaMetadata.Builder().setTitle(item.title).setArtist(item.artist).build()
@@ -319,20 +324,28 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
             val savedId = playerPrefs.getLong("last_track_id", -1L)
             val savedPosition = playerPrefs.getLong("last_position_ms", 0L)
             val savedTrack = tracks.firstOrNull { it.id == savedId }
-            if (savedTrack != null && savedPosition > 0L) {
-                repeat(40) {
-                    if (player() != null) return@repeat
+            if (savedTrack != null) {
+                val queueIds = runCatching {
+                    val array = org.json.JSONArray(playerPrefs.getString("last_queue_ids", "[]"))
+                    (0 until array.length()).map { array.getLong(it) }
+                }.getOrDefault(emptyList())
+                val restoredQueue = queueIds.mapNotNull { id -> tracks.firstOrNull { it.id == id } }
+                    .distinctBy { it.id }.ifEmpty { listOf(savedTrack) }
+                val restoreTrack = restoredQueue.firstOrNull { it.id == savedId } ?: savedTrack
+                for (attempt in 0 until 40) {
+                    if (player() != null) break
                     delay(250)
                 }
                 if (player() != null && player()?.mediaItemCount == 0) {
-                    onPlay(savedTrack, tracks)
+                    onPlay(restoreTrack, restoredQueue)
                     delay(450)
-                    player()?.seekTo(savedPosition.coerceAtMost((savedTrack.duration - 1000L).coerceAtLeast(0L)))
+                    val safePosition = savedPosition.coerceAtMost((restoreTrack.duration - 1000L).coerceAtLeast(0L))
+                    if (safePosition > 0L) player()?.seekTo(safePosition)
                     player()?.pause()
-                    currentTrackId = savedTrack.id
-                    currentTitle = savedTrack.title
-                    currentArtist = savedTrack.artist
-                    position = savedPosition
+                    currentTrackId = restoreTrack.id
+                    currentTitle = restoreTrack.title
+                    currentArtist = restoreTrack.artist
+                    position = safePosition
                 }
             }
         }
