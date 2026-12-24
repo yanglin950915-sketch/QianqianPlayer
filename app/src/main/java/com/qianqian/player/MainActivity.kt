@@ -35,6 +35,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.clip
@@ -779,9 +781,11 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 .windowInsetsPadding(WindowInsets.safeDrawing)
         ) {
             val liquidBackdrop = rememberGraphicsLayer()
-            CompositionLocalProvider(LocalLiquidGlassBackdrop provides liquidBackdrop) {
+            val liquidBackdropState = remember { LiquidGlassBackdropState(liquidBackdrop) }
+            CompositionLocalProvider(LocalLiquidGlassBackdrop provides liquidBackdropState) {
                 Column(
                     Modifier.weight(1f).fillMaxWidth()
+                        .onGloballyPositioned { liquidBackdropState.originInRoot = it.positionInRoot() }
                         .drawWithContent {
                             liquidBackdrop.record { this@drawWithContent.drawContent() }
                             drawLayer(liquidBackdrop)
