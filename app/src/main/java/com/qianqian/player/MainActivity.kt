@@ -275,7 +275,6 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                                     }
                                 }
                             }
-                            }
                             if (lyricsMessage.isNotBlank()) {
                                 Spacer(Modifier.height(8.dp))
                                 Text(lyricsMessage, color = Color.Gray, fontSize = 12.sp)
