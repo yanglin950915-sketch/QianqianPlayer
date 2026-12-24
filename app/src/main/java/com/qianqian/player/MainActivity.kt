@@ -1100,6 +1100,41 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                                     }
                                 }
                             }
+                            Card(
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                                colors = CardDefaults.cardColors(containerColor = Color(0xFFEAF3FC)),
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Column(Modifier.fillMaxWidth().padding(8.dp)) {
+                                    Text("歌词时间微调 · 实时预览", color = Color(0xFF203F60), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                    Text("当前偏移：${if (lyricsOffsetMs >= 0) "+" else ""}${lyricsOffsetMs} ms", color = Color(0xFF203F60), fontSize = 12.sp)
+                                    Slider(
+                                        value = (lyricsOffsetMs / 1000f).coerceIn(-10f, 10f),
+                                        onValueChange = { value ->
+                                            lyricsOffsetMs = (value * 1000f).toLong()
+                                            context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putLong("offset_$currentTrackId", lyricsOffsetMs).apply()
+                                        },
+                                        valueRange = -10f..10f
+                                    )
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                                        TextButton(onClick = {
+                                            lyricsOffsetMs -= 500L
+                                            context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putLong("offset_$currentTrackId", lyricsOffsetMs).apply()
+                                        }) { Text("提前 0.5 秒") }
+                                        Text(" ${if (lyricsOffsetMs >= 0) "+" else ""}${lyricsOffsetMs} ms ", color = Color(0xFF203F60), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                        TextButton(onClick = {
+                                            lyricsOffsetMs += 500L
+                                            context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putLong("offset_$currentTrackId", lyricsOffsetMs).apply()
+                                        }) { Text("延后 0.5 秒") }
+                                    }
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                                        TextButton(onClick = {
+                                            lyricsOffsetMs = 0L
+                                            context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putLong("offset_$currentTrackId", 0L).apply()
+                                        }) { Text("恢复默认") }
+                                    }
+                                }
+                            }
                             if (lyrics.isEmpty()) {
                                 Text(plainLyricsText.ifBlank { "这首歌曲还没有歌词。可以在线搜索，或导入本地 .lrc 文件。" }, color = Color.Gray)
                             } else {
@@ -1125,41 +1160,6 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                                             }
                                             translatedLines.getOrNull(index)?.takeIf { it.isNotBlank() }?.let { Text(it, color = Color(0xFF8A929C), fontSize = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
                                         }
-                                    }
-                                }
-                            }
-                            Card(
-                                modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
-                                colors = CardDefaults.cardColors(containerColor = Color(0xFFEAF3FC)),
-                                shape = RoundedCornerShape(8.dp)
-                            ) {
-                                Column(Modifier.fillMaxWidth().padding(8.dp)) {
-                                    Text("歌词时间微调 · 实时预览", color = Color(0xFF203F60), fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                                    Text("当前偏移：\${if (lyricsOffsetMs >= 0) "+" else ""}\${lyricsOffsetMs} ms", color = Color(0xFF203F60), fontSize = 12.sp)
-                                    Slider(
-                                        value = (lyricsOffsetMs / 1000f).coerceIn(-10f, 10f),
-                                        onValueChange = { value ->
-                                            lyricsOffsetMs = (value * 1000f).toLong()
-                                            context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putLong("offset_$currentTrackId", lyricsOffsetMs).apply()
-                                        },
-                                        valueRange = -10f..10f
-                                    )
-                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                                        TextButton(onClick = {
-                                            lyricsOffsetMs -= 500L
-                                            context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putLong("offset_$currentTrackId", lyricsOffsetMs).apply()
-                                        }) { Text("提前 0.5 秒") }
-                                        Text(" ${if (lyricsOffsetMs >= 0) "+" else ""}${lyricsOffsetMs} ms ", color = Color(0xFF203F60), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                        TextButton(onClick = {
-                                            lyricsOffsetMs += 500L
-                                            context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putLong("offset_$currentTrackId", lyricsOffsetMs).apply()
-                                        }) { Text("延后 0.5 秒") }
-                                    }
-                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                                        TextButton(onClick = {
-                                            lyricsOffsetMs = 0L
-                                            context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putLong("offset_$currentTrackId", 0L).apply()
-                                        }) { Text("恢复默认") }
                                     }
                                 }
                             }
