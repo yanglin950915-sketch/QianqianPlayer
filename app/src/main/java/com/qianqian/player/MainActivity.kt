@@ -1020,7 +1020,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                                 queueTracks = hotTracks; onPlay(track, hotTracks); mainTab = 0
                                             }.padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                             Text((index + 1).toString(), color = appColors.primary, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(25.dp))
-                                            OnlinePlaylistCover(track.artworkUrl.orEmpty(), Modifier.size(42.dp), appColors.primary)
+                                            TrackArtwork(track, Modifier.size(42.dp), appColors.primary)
                                             Spacer(Modifier.width(10.dp))
                                             Column(Modifier.weight(1f)) {
                                                 Text(track.title, color = appColors.onSurface, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -1044,7 +1044,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                         currentTitle = track.title; currentArtist = track.artist; currentTrackId = track.id
                                         queueTracks = onlineResults; onPlay(track, onlineResults); mainTab = 0
                                     }.padding(horizontal = 12.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    OnlinePlaylistCover(track.artworkUrl.orEmpty(), Modifier.size(46.dp), appColors.primary)
+                                    TrackArtwork(track, Modifier.size(46.dp), appColors.primary)
                                     Spacer(Modifier.width(10.dp))
                                     Column(Modifier.weight(1f)) {
                                         Text(track.title, color = appColors.onSurface, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -1932,6 +1932,28 @@ private fun CatalogPlaylistSection(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun TrackArtwork(track: Track, modifier: Modifier = Modifier, fallbackTint: Color) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var bitmap by remember(track.id) { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(track.id, track.artworkUrl, track.uri) {
+        bitmap = ArtworkRepository.load(
+            context, track.id, track.title, track.artist, track.artworkUrl,
+            track.uri.takeIf { it.scheme == "content" }
+        )
+    }
+    Box(modifier.clip(RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+        if (bitmap != null) {
+            Image(bitmap = bitmap!!.asImageBitmap(), contentDescription = "${track.title}专辑封面",
+                modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        } else if (!track.artworkUrl.isNullOrBlank()) {
+            OnlinePlaylistCover(track.artworkUrl.orEmpty(), Modifier.fillMaxSize(), fallbackTint)
+        } else {
+            Icon(Icons.Default.Album, null, tint = fallbackTint, modifier = Modifier.size(26.dp))
         }
     }
 }
