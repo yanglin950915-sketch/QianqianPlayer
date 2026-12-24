@@ -223,63 +223,43 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
     MaterialTheme(colorScheme = lightColorScheme(primary = Blue, background = Paper, surface = Color.White)) {
         Column(Modifier.fillMaxSize().background(Paper).windowInsetsPadding(WindowInsets.safeDrawing)) {
             if (mainTab == 0) {
-            Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFF315D83), Color(0xFF183B5C)))).padding(18.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.GraphicEq, null, tint = Color.White, modifier = Modifier.size(28.dp))
-                    Spacer(Modifier.width(10.dp))
-                    Column { Text("千千静听", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold); Text("TTPLAYER · ANDROID", color = Color(0xFFD5E6FA), fontSize = 10.sp, letterSpacing = 2.sp) }
-                    Spacer(Modifier.weight(1f)); IconButton(onClick = { lyricsOpen = true }) { Icon(Icons.Default.Lyrics, "歌词", tint = Color.White) }; IconButton(onClick = { settingsOpen = true }) { Icon(Icons.Default.MoreVert, "更多功能", tint = Color.White) }
-                }
-                Spacer(Modifier.height(20.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(96.dp).background(Color(0xFFDBE8F6), RoundedCornerShape(12.dp)).clickable { fullPlayerOpen = true }, contentAlignment = Alignment.Center) { Icon(Icons.Default.Album, null, tint = Navy, modifier = Modifier.size(54.dp)) }
-                    Spacer(Modifier.width(14.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(currentTitle, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Text(currentArtist, color = Color(0xFFD5E6FA), fontSize = 13.sp, maxLines = 1)
-                        Spacer(Modifier.height(4.dp))
-                        Slider(
-                            value = if (duration > 0L) (position.toFloat() / duration.toFloat()).coerceIn(0f, 1f) else 0f,
-                            onValueChange = { position = (it * duration).toLong() },
-                            onValueChangeFinished = { player()?.seekTo(position) },
-                            enabled = duration > 0L,
-                            modifier = Modifier.fillMaxWidth().height(26.dp),
-                            colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Color.White, inactiveTrackColor = Color(0xFF8EADD0))
-                        )
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(formatDuration(position), color = Color(0xFFD5E6FA), fontSize = 10.sp)
-                            Text(formatDuration(duration), color = Color(0xFFD5E6FA), fontSize = 10.sp)
-                        }
-                    }
-                }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { player()?.shuffleModeEnabled = !shuffleEnabled }) {
-                        Icon(Icons.Default.Shuffle, "随机播放", tint = if (shuffleEnabled) Color(0xFFFFD36A) else Color.White)
-                    }
-                    IconButton(onClick = { onControl("prev") }) { Icon(Icons.Default.SkipPrevious, null, tint = Color.White, modifier = Modifier.size(32.dp)) }
-                    IconButton(onClick = { onControl("play") }, modifier = Modifier.size(52.dp).background(Color.White, RoundedCornerShape(50))) { Icon(if (isPlaying()) Icons.Default.Pause else Icons.Default.PlayArrow, null, tint = Navy, modifier = Modifier.size(34.dp)) }
-                    IconButton(onClick = { onControl("next") }) { Icon(Icons.Default.SkipNext, null, tint = Color.White, modifier = Modifier.size(32.dp)) }
-                    IconButton(onClick = {
+                val activeIndex = lyrics.indexOfLast { it.timeMs + lyricsOffsetMs <= position }
+                ClassicHomeScreen(
+                    modifier = Modifier.weight(1f),
+                    tracks = if (queueTracks.isNotEmpty()) queueTracks else tracks,
+                    currentTitle = currentTitle,
+                    currentArtist = currentArtist,
+                    currentTrackId = currentTrackId,
+                    position = position,
+                    duration = duration,
+                    isPlaying = isPlaying(),
+                    shuffleEnabled = shuffleEnabled,
+                    repeatMode = repeatMode,
+                    spectrum = spectrumBars,
+                    activeLyric = lyrics.getOrNull(activeIndex)?.text,
+                    onPlay = { track, list ->
+                        currentTitle = track.title
+                        currentArtist = track.artist
+                        currentTrackId = track.id
+                        queueTracks = list
+                        onPlay(track, list)
+                    },
+                    onControl = onControl,
+                    onSeek = { position = it; player()?.seekTo(it) },
+                    onShuffle = { player()?.shuffleModeEnabled = !shuffleEnabled },
+                    onRepeat = {
                         player()?.repeatMode = when (repeatMode) {
                             Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
                             Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
                             else -> Player.REPEAT_MODE_OFF
                         }
-                    }) {
-                        Icon(Icons.Default.Repeat, "循环模式", tint = if (repeatMode == Player.REPEAT_MODE_OFF) Color.White else Color(0xFFFFD36A))
-                        if (repeatMode == Player.REPEAT_MODE_ONE) Text("1", color = Color(0xFFFFD36A), fontSize = 9.sp)
-                    }
-                    IconButton(onClick = { queueOpen = true }) { Icon(Icons.Default.QueueMusic, "播放队列", tint = Color.White) }
-                }
+                    },
+                    onLyrics = { lyricsOpen = true },
+                    onQueue = { queueOpen = true },
+                    onEqualizer = { settingsSection = 1; settingsOpen = true }
+                )
             }
-            }
-            if (mainTab == 0 && spectrumBars.isNotEmpty()) {
-                Row(Modifier.fillMaxWidth().height(30.dp).background(Color(0xFF173D73)).padding(horizontal = 22.dp), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
-                    spectrumBars.forEach { level ->
-                        Box(Modifier.weight(1f).height((4f + level * 24f).dp).background(Color(0xFF9BC8F5), RoundedCornerShape(2.dp)))
-                    }
-                }
-            }
+            
             if (mainTab == 2) {
             val grouped = when (selectedTab) {
                 1 -> tracks.groupBy { it.album.ifBlank { "未知专辑" } }.toSortedMap()
@@ -386,9 +366,19 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                     IconButton(onClick = { onControl("next") }) { Icon(Icons.Default.SkipNext, "下一首") }
                 }
             }
-            NavigationBar(containerColor = Color.White, tonalElevation = 5.dp) {
-                listOf(Triple("首页", Icons.Default.Home, 0), Triple("探索", Icons.Default.Explore, 1), Triple("媒体库", Icons.Default.LibraryMusic, 2), Triple("设置", Icons.Default.Settings, 3)).forEach { item ->
-                    NavigationBarItem(selected = mainTab == item.third, onClick = { mainTab = item.third }, icon = { Icon(item.second, contentDescription = item.first) }, label = { Text(item.first) })
+            Row(
+                Modifier.fillMaxWidth().background(Color(0xFFD2DCE5)).padding(horizontal = 5.dp, vertical = 3.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                listOf(Triple("播放", Icons.Default.GraphicEq, 0), Triple("搜索", Icons.Default.Search, 1), Triple("曲库", Icons.Default.LibraryMusic, 2), Triple("设置", Icons.Default.Settings, 3)).forEach { item ->
+                    Column(
+                        Modifier.weight(1f).clickable { mainTab = item.third }.background(if (mainTab == item.third) Color(0xFFFFE6D2) else Color.Transparent, RoundedCornerShape(4.dp)).padding(vertical = 5.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Icon(item.second, contentDescription = item.first, tint = if (mainTab == item.third) Color(0xFFE8752B) else Color(0xFF526B80), modifier = Modifier.size(20.dp))
+                        Text(item.first, color = if (mainTab == item.third) Color(0xFFB75A1F) else Color(0xFF526B80), fontSize = 10.sp, fontWeight = if (mainTab == item.third) FontWeight.Bold else FontWeight.Normal)
+                    }
                 }
             }
             if (lyricsOpen) {
