@@ -1197,7 +1197,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         )))
                         .border(1.dp, Color.White.copy(alpha = if (darkTheme) .20f else .48f), RoundedCornerShape(32.dp))
                         .padding(5.dp)
-                        .pointerInput(maxWidth) {
+                        .pointerInput(Unit) {
                             detectDragGestures(
                                 onDragStart = { point ->
                                     val slot = size.width / 3f
