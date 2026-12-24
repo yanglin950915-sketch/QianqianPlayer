@@ -2,6 +2,10 @@ package com.qianqian.player
 
 import android.app.PendingIntent
 import android.content.Intent
+import android.media.AudioDeviceCallback
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
+import android.os.Handler
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.Player
@@ -17,6 +21,23 @@ import androidx.media3.session.MediaSessionService
 @OptIn(UnstableApi::class)
 class PlaybackService : MediaSessionService() {
     private var mediaSession: MediaSession? = null
+    private var audioManager: AudioManager? = null
+    private val bluetoothOutputCallback = object : AudioDeviceCallback() {
+        override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>) {
+            val bluetoothTypes = buildSet {
+                add(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP)
+                add(AudioDeviceInfo.TYPE_BLUETOOTH_SCO)
+                if (android.os.Build.VERSION.SDK_INT >= 31) add(AudioDeviceInfo.TYPE_BLE_HEADSET)
+            }
+            if (addedDevices.none { it.type in bluetoothTypes }) return
+            val enabled = getSharedPreferences("qianqian_player", MODE_PRIVATE)
+                .getBoolean("bluetooth_auto_play", false)
+            if (!enabled) return
+            mediaSession?.player?.let { active ->
+                if (active.mediaItemCount > 0) active.play()
+            }
+        }
+    }
     override fun onCreate() {
         super.onCreate()
         val audioAttributes = AudioAttributes.Builder()
@@ -93,9 +114,13 @@ class PlaybackService : MediaSessionService() {
         mediaSession = MediaSession.Builder(this, player)
             .setSessionActivity(sessionActivity)
             .build()
+        audioManager = getSystemService(AUDIO_SERVICE) as AudioManager
+        audioManager?.registerAudioDeviceCallback(bluetoothOutputCallback, Handler(mainLooper))
     }
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
     override fun onDestroy() {
+        runCatching { audioManager?.unregisterAudioDeviceCallback(bluetoothOutputCallback) }
+        audioManager = null
         mediaSession?.run { player.release(); release() }
         mediaSession = null
         super.onDestroy()
