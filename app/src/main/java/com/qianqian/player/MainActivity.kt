@@ -37,6 +37,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -827,7 +828,6 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                             Text("曲库", color = appColors.onSurface, fontSize = 25.sp, fontWeight = FontWeight.Bold)
                             Text("发现音乐 · 搜索你喜欢的歌曲", color = appColors.onSurfaceVariant, fontSize = 12.sp)
                         }
-                        Icon(Icons.Default.GraphicEq, null, tint = appColors.primary, modifier = Modifier.size(26.dp))
                     }
                     OutlinedTextField(
                         value = onlineQuery,
@@ -1018,7 +1018,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         Modifier.fillMaxWidth().background(appColors.surface).padding(horizontal = 8.dp, vertical = 7.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        IconButton(onClick = { mainTab = 0 }) { Icon(Icons.Default.ArrowBack, "返回", tint = Navy) }
+                        IconButton(onClick = { mainTab = 0 }) { Icon(Icons.Default.ArrowBack, "返回", tint = appColors.onSurface) }
                         Column(Modifier.weight(1f)) {
                             Text("设置", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = appColors.onSurface)
                             Text("千千静听播放器设置", fontSize = 11.sp, color = appColors.onSurfaceVariant)
@@ -1038,7 +1038,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         val visibleItems = settingsItems.filter { settingsSearch.isBlank() || it.first.contains(settingsSearch, true) || it.second.contains(settingsSearch, true) }
                         items(visibleItems) { item ->
                             Row(
-                                Modifier.fillMaxWidth().padding(vertical = 3.dp).background(Color.White, RoundedCornerShape(9.dp))
+                                Modifier.fillMaxWidth().padding(vertical = 3.dp).background(appColors.surface, RoundedCornerShape(14.dp))
                                     .clickable {
                                         when (item.first) {
                                             "播放与定时" -> { settingsSection = 0; settingsOpen = true }
@@ -1085,7 +1085,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                     Text(item.first, color = appColors.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                                     Text(item.second, color = appColors.onSurfaceVariant, fontSize = 11.sp)
                                 }
-                                Icon(Icons.Default.ChevronRight, null, tint = Color.Gray)
+                                Icon(Icons.Default.ChevronRight, null, tint = appColors.onSurfaceVariant)
                             }
                         }
                     }
@@ -1113,18 +1113,38 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     }
                 }
             }
-            Row(
-                Modifier.fillMaxWidth().background(Color(0xFFD2DCE5)).padding(horizontal = 5.dp, vertical = 3.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                listOf(Triple("播放", Icons.Default.GraphicEq, 0), Triple("曲库", Icons.Default.LibraryMusic, 2)).forEach { item ->
-                    Column(
-                        Modifier.weight(1f).clickable { mainTab = item.third }.background(if (mainTab == item.third) Color(0xFFFFE6D2) else Color.Transparent, RoundedCornerShape(4.dp)).padding(vertical = 5.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Icon(item.second, contentDescription = item.first, tint = if (mainTab == item.third) Color(0xFFE8752B) else Color(0xFF526B80), modifier = Modifier.size(20.dp))
-                        Text(item.first, color = if (mainTab == item.third) Color(0xFFB75A1F) else Color(0xFF526B80), fontSize = 10.sp, fontWeight = if (mainTab == item.third) FontWeight.Bold else FontWeight.Normal)
+            Box(Modifier.fillMaxWidth().padding(horizontal = 34.dp, vertical = 7.dp), contentAlignment = Alignment.Center) {
+                Row(
+                    Modifier.fillMaxWidth().height(58.dp)
+                        .shadow(18.dp, RoundedCornerShape(32.dp))
+                        .clip(RoundedCornerShape(32.dp))
+                        .background(Brush.horizontalGradient(listOf(
+                            appColors.surface.copy(alpha = if (darkTheme) .94f else .82f),
+                            appColors.surface.copy(alpha = if (darkTheme) .88f else .72f),
+                            appColors.surface.copy(alpha = if (darkTheme) .94f else .82f)
+                        )))
+                        .border(1.dp, appColors.onSurface.copy(alpha = if (darkTheme) .12f else .16f), RoundedCornerShape(32.dp))
+                        .padding(5.dp),
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    listOf(Triple("播放", Icons.Default.GraphicEq, 0), Triple("曲库", Icons.Default.LibraryMusic, 2)).forEach { item ->
+                        val selected = mainTab == item.third
+                        Column(
+                            Modifier.weight(1f).fillMaxHeight()
+                                .clip(RoundedCornerShape(26.dp))
+                                .background(if (selected) appColors.primary.copy(alpha = if (darkTheme) .24f else .13f) else Color.Transparent)
+                                .clickable { mainTab = item.third }
+                                .padding(vertical = 5.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Icon(item.second, contentDescription = item.first,
+                                tint = if (selected) appColors.primary else appColors.onSurfaceVariant,
+                                modifier = Modifier.size(21.dp))
+                            Text(item.first, color = if (selected) appColors.primary else appColors.onSurfaceVariant,
+                                fontSize = 10.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
+                        }
                     }
                 }
             }
@@ -1443,16 +1463,16 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             }
             if (settingsOpen) {
                 AlertDialog(
-                    containerColor = Color(0xFFDCEAF8),
-                    titleContentColor = Color(0xFF203F60),
-                    textContentColor = Color(0xFF203F60),
+                    containerColor = appColors.surface,
+                    titleContentColor = appColors.onSurface,
+                    textContentColor = appColors.onSurface,
                     onDismissRequest = { settingsOpen = false },
                     title = { Text(listOf("播放与定时", "音效与均衡器", "账号与音乐来源").getOrElse(settingsSection) { "设置" }) },
                     text = {
                         Column(Modifier.fillMaxWidth().heightIn(max = 430.dp).verticalScroll(rememberScrollState())) {
                             if (settingsSection == 0) {
-                            Text("播放辅助", fontWeight = FontWeight.Bold, color = Navy)
-                            Text("播放速度 · ${"%.2f".format(playbackSpeed)}×", color = Color(0xFF203F60), fontSize = 12.sp)
+                            Text("播放辅助", fontWeight = FontWeight.Bold, color = appColors.onSurface)
+                            Text("播放速度 · ${"%.2f".format(playbackSpeed)}×", color = appColors.onSurfaceVariant, fontSize = 12.sp)
                             Slider(
                                 value = playbackSpeed,
                                 onValueChange = { value ->
