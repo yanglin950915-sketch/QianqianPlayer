@@ -289,7 +289,7 @@ internal fun ClassicHomeScreen(
                         }
                         LazyColumn(
                             Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(top = 3.dp, bottom = 76.dp)
+                            contentPadding = PaddingValues(top = 3.dp, bottom = 96.dp)
                         ) {
                             itemsIndexed(shown, key = { _, track -> track.id }) { index, track ->
                                 val selected = track.id == currentTrackId
@@ -438,7 +438,7 @@ internal fun ClassicHomeScreen(
                         LazyColumn(
                             state = lyricListState,
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(top = 5.dp, bottom = 76.dp),
+                            contentPadding = PaddingValues(top = 5.dp, bottom = 96.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             itemsIndexed(lyricLines) { index, line ->
