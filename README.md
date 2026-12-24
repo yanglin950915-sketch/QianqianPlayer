@@ -1,23 +1,31 @@
 # 千千静听 Android
 
-独立 Android 音乐播放器，目标是复刻经典千千静听 V7 的核心体验。
+独立 Android 音乐播放器，目标是还原经典千千静听 V7 的播放体验与操作习惯。
 
-## 当前基础
+## 已实现的基础功能
 - Kotlin + Jetpack Compose
-- Media3 ExoPlayer / MediaSession
-- 本地音乐 MediaStore 扫描
-- 基础播放控制与列表
+- Media3 ExoPlayer / MediaSession 后台播放
+- MediaStore 本地音乐扫描、歌曲/专辑/歌手/文件夹分类
+- 播放队列、上一首/下一首、随机播放、循环模式
+- LRC 解析、在线歌词搜索与自动匹配（LRCLIB）
+- 在线歌词缓存、逐句高亮、增强 LRC 逐字高亮
+- 歌词手动时间校准、可配置 LibreTranslate 兼容翻译服务
+- Android Equalizer / BassBoost / Virtualizer 音效、预设、频谱可视化
+- V7 风格扩展播放面板
 - GitHub Actions 自动构建 Debug APK
+
+## 在线歌词
+当前内置 LRCLIB 作为歌词来源。歌词翻译不会在后台静默上传内容；需要用户明确配置 HTTPS 的 LibreTranslate 兼容服务地址。普通纯文本歌词没有可靠时间戳，不会被当作精准同步歌词。
+
+## 第三方平台与在线曲库接入边界
+账号中心与在线音乐源采用 Provider/Adapter 架构。网易云音乐、哔哩哔哩等平台的真实登录、歌单读取和曲目播放，需要相应平台审核通过的开发者应用、授权范围、回调配置，以及安全的服务端凭证交换。应用不内置或伪造第三方 Cookie，不把平台密码写入本地，也不使用未经授权的接口绕过会员或 DRM。
+- 哔哩哔哩开放平台：<https://open.bilibili.com/doc>
+- 网易云音乐开发者/技术合作联系：<https://app.wyyunmusic.com/contact.html>
+
+在取得平台应用凭证与服务端授权适配之前，第三方账号状态会显示为未授权；不能将其视为已接通的在线音乐源。
 
 ## 构建
 `gradle :app:assembleDebug`
 
-## 开发路线
-1. V7 主界面与本地音乐库精细还原
-2. 播放列表、专辑/歌手/文件夹视图
-3. LRC 歌词解析、同步与歌词搜索
-4. 10 段均衡器、音效预设与频谱可视化
-5. 皮肤系统、横屏布局、锁屏控制
-6. 音频格式解码与标签管理
-
+## 版权
 项目为独立 Android 实现，不包含原版 Windows 程序二进制或未授权专有资源。
