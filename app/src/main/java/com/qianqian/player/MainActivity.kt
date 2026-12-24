@@ -124,7 +124,8 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
     val lyricPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null && currentTrackId >= 0L) {
             runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-            context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putString("track_$currentTrackId", uri.toString()).apply()
+            context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putString("track_$currentTrackId", uri.toString()).putString("source_$currentTrackId", "local").apply()
+            lyricsSource = "local"
             val raw = runCatching { context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty() }.getOrDefault("")
             lyrics = LrcParser.parse(raw)
             enhancedLyrics = EnhancedLrcParser.parse(raw)
@@ -441,6 +442,8 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                                                 plainLyricsText = if (parsed.isEmpty()) raw else ""
                                                 context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putString("online_$currentTrackId", raw).apply()
                                                 LyricsCache(context).put(currentTrackId, raw, "LRCLIB")
+                                                lyricsSource = "LRCLIB"
+                                                context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putString("source_$currentTrackId", "LRCLIB").apply()
                                                 lyricsOffsetMs = 0L
                                                 context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putLong("offset_$currentTrackId", 0L).apply()
                                                 translatedLines = emptyList()
@@ -466,6 +469,8 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                                         plainLyricsText = if (lyrics.isEmpty()) raw else ""
                                         context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putString("online_$currentTrackId", raw).apply()
                                         LyricsCache(context).put(currentTrackId, raw, "LRCLIB")
+                                        lyricsSource = "LRCLIB"
+                                        context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putString("source_$currentTrackId", "LRCLIB").apply()
                                         lyricsOffsetMs = 0L
                                         lyricsMessage = if (match?.syncedLyrics != null) "已自动匹配并缓存同步歌词" else "已匹配普通歌词（无逐句时间戳）"
                                     } else {
