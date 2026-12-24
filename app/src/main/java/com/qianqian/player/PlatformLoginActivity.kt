@@ -33,6 +33,9 @@ import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
 import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
 
 class PlatformLoginActivity : ComponentActivity() {
     companion object {
@@ -105,7 +108,7 @@ class PlatformLoginActivity : ComponentActivity() {
         }
         root.addView(status)
 
-        if (provider == "netease" && mode == MODE_QR) {
+        if (mode == MODE_QR) {
             val qrImage = ImageView(this).apply {
                 scaleType = ImageView.ScaleType.FIT_CENTER
                 setPadding(20, 16, 20, 16)
@@ -114,11 +117,11 @@ class PlatformLoginActivity : ComponentActivity() {
             root.addView(qrImage, LinearLayout.LayoutParams(size, size).apply { gravity = Gravity.CENTER })
             val refresh = Button(this).apply {
                 text = "刷新二维码"
-                setOnClickListener { startNeteaseQr(qrImage) }
+                setOnClickListener { if (provider == "netease") startNeteaseQr(qrImage) else startBilibiliQr(qrImage) }
             }
             root.addView(refresh)
             setContentView(root)
-            startNeteaseQr(qrImage)
+            if (provider == "netease") startNeteaseQr(qrImage) else startBilibiliQr(qrImage)
             return
         }
 
@@ -207,6 +210,83 @@ class PlatformLoginActivity : ComponentActivity() {
                 if (!isFinishing) status.text = error.message ?: "二维码登录失败，请使用手机号密码登录"
             }
         }
+    }
+
+    private data class BiliQrSession(val key: String, val url: String)
+
+    private fun startBilibiliQr(image: ImageView) {
+        qrJob?.cancel()
+        qrJob = lifecycleScope.launch {
+            status.text = "正在生成哔哩哔哩登录二维码…"
+            try {
+                var session = withContext(Dispatchers.IO) { createBiliQrSession() }
+                image.setImageBitmap(makeQrBitmap(session.url))
+                status.text = "请使用哔哩哔哩 App 扫描二维码"
+                while (isActive && !isFinishing && !returned) {
+                    delay(1800L)
+                    val result = withContext(Dispatchers.IO) { pollBiliQrSession(session.key) }
+                    when (result.first) {
+                        0 -> {
+                            val cookies = result.second
+                            if (!cookies["SESSDATA"].isNullOrBlank() && !cookies["DedeUserID"].isNullOrBlank()) {
+                                status.text = "登录成功，正在返回账号信息…"
+                                returnCookies(cookies)
+                                return@launch
+                            } else status.text = "扫码成功但未取得完整登录凭据，请刷新二维码"
+                        }
+                        86038 -> {
+                            session = withContext(Dispatchers.IO) { createBiliQrSession() }
+                            image.setImageBitmap(makeQrBitmap(session.url))
+                            status.text = "二维码已过期，已自动刷新"
+                        }
+                        86090 -> status.text = "已扫码，请在哔哩哔哩 App 确认登录"
+                        86101 -> status.text = "等待扫码…"
+                        else -> status.text = "二维码状态异常（" + result.first + "），请稍后重试"
+                    }
+                }
+            } catch (error: Exception) {
+                if (!isFinishing) status.text = error.message ?: "哔哩哔哩二维码登录失败"
+            }
+        }
+    }
+
+    private fun createBiliQrSession(): BiliQrSession {
+        val connection = (URL("https://passport.bilibili.com/x/passport-login/web/qrcode/generate").openConnection() as HttpURLConnection).apply {
+            connectTimeout = 10000
+            readTimeout = 12000
+            setRequestProperty("User-Agent", "Mozilla/5.0 Chrome/124.0.0.0 Safari/537.36")
+            setRequestProperty("Referer", "https://www.bilibili.com/")
+        }
+        return try {
+            val root = JSONObject(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
+            val data = root.optJSONObject("data") ?: throw IllegalStateException("哔哩哔哩未返回二维码数据")
+            val key = data.optString("qrcode_key")
+            val url = data.optString("url")
+            if (key.isBlank() || url.isBlank()) throw IllegalStateException("哔哩哔哩二维码参数无效")
+            BiliQrSession(key, url)
+        } finally { connection.disconnect() }
+    }
+
+    private fun pollBiliQrSession(key: String): Pair<Int, Map<String, String>> {
+        val endpoint = "https://passport.bilibili.com/x/passport-login/web/qrcode/poll?qrcode_key=" + URLEncoder.encode(key, "UTF-8")
+        val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 10000
+            readTimeout = 12000
+            setRequestProperty("User-Agent", "Mozilla/5.0 Chrome/124.0.0.0 Safari/537.36")
+            setRequestProperty("Referer", "https://www.bilibili.com/")
+        }
+        return try {
+            val root = JSONObject(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
+            val code = root.optJSONObject("data")?.optInt("code", -1) ?: -1
+            val cookies = linkedMapOf<String, String>()
+            connection.headerFields.entries.filter { it.key.equals("Set-Cookie", true) }
+                .flatMap { it.value.orEmpty() }.forEach { header ->
+                    val pair = header.substringBefore(';')
+                    val index = pair.indexOf('=')
+                    if (index > 0) cookies[pair.substring(0, index)] = pair.substring(index + 1)
+                }
+            code to cookies
+        } finally { connection.disconnect() }
     }
 
     private fun makeQrBitmap(content: String): Bitmap {
