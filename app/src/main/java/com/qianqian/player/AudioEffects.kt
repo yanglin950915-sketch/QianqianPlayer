@@ -1,0 +1,64 @@
+package com.qianqian.player
+
+import android.media.audiofx.BassBoost
+import android.media.audiofx.Equalizer
+import android.media.audiofx.Virtualizer
+import android.media.audiofx.Visualizer
+
+/**
+ * Owns Android audio effects for the active ExoPlayer audio session.
+ * The caller must invoke close() when the playback session changes or the screen is disposed.
+ */
+class AudioEffects(sessionId: Int) : AutoCloseable {
+    private val equalizer: Equalizer? = runCatching { Equalizer(0, sessionId).apply { enabled = true } }.getOrNull()
+    private val bass: BassBoost? = runCatching { BassBoost(0, sessionId).apply { enabled = true } }.getOrNull()
+    private val virtualizer: Virtualizer? = runCatching { Virtualizer(0, sessionId).apply { enabled = true } }.getOrNull()
+    private val visualizer: Visualizer? = runCatching {
+        Visualizer(sessionId).apply {
+            captureSize = Visualizer.getCaptureSizeRange()[1]
+            setDataCaptureListener(object : Visualizer.OnDataCaptureListener {
+                override fun onWaveFormDataCapture(v: Visualizer, waveform: ByteArray, samplingRate: Int) {
+                    latestWaveform = waveform.map { (it.toInt() - 128) / 128f }
+                }
+                override fun onFftDataCapture(v: Visualizer, fft: ByteArray, samplingRate: Int) {
+                    latestSpectrum = fft.drop(2).chunked(2).map { pair ->
+                        val re = pair.getOrElse(0) { 0 }.toInt()
+                        val im = pair.getOrElse(1) { 0 }.toInt()
+                        (kotlin.math.sqrt((re * re + im * im).toDouble()) / 128.0).toFloat().coerceIn(0f, 1f)
+                    }
+                }
+            }, Visualizer.getMaxCaptureRate() / 2, true, true)
+            enabled = true
+        }
+    }.getOrNull()
+
+    @Volatile var latestWaveform: List<Float> = emptyList()
+        private set
+    @Volatile var latestSpectrum: List<Float> = emptyList()
+        private set
+
+    val bandCount: Int get() = equalizer?.numberOfBands?.toInt() ?: 0
+    fun bandLabel(index: Int): String = equalizer?.getCenterFreq(index.toShort())?.div(1000)?.let { "${it} Hz" } ?: ""
+    fun bandLevel(index: Int): Int = equalizer?.getBandLevel(index.toShort())?.toInt() ?: 0
+    fun bandRange(): IntRange {
+        val range = equalizer?.bandLevelRange ?: return 0..0
+        return range[0].toInt()..range[1].toInt()
+    }
+    fun setBandLevel(index: Int, level: Int) {
+        val range = bandRange()
+        equalizer?.setBandLevel(index.toShort(), level.coerceIn(range))
+    }
+    fun setBassStrength(value: Int) { bass?.setStrength(value.coerceIn(0, 1000).toShort()) }
+    fun setVirtualizerStrength(value: Int) { virtualizer?.setStrength(value.coerceIn(0, 1000).toShort()) }
+    fun setEnabled(enabled: Boolean) {
+        equalizer?.enabled = enabled
+        bass?.enabled = enabled
+        virtualizer?.enabled = enabled
+    }
+    override fun close() {
+        runCatching { visualizer?.enabled = false; visualizer?.release() }
+        runCatching { equalizer?.release() }
+        runCatching { bass?.release() }
+        runCatching { virtualizer?.release() }
+    }
+}
