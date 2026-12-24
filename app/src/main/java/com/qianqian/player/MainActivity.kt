@@ -236,6 +236,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
     var cookieImportText by remember { mutableStateOf("") }
     var neteasePasswordDialogOpen by remember { mutableStateOf(false) }
     var neteasePhone by remember { mutableStateOf("") }
+    var neteaseCountryCode by remember { mutableStateOf("86") }
     var neteasePassword by remember { mutableStateOf("") }
 
     fun importPlatformCookies(provider: String, cookies: Map<String, String>) {
@@ -292,15 +293,21 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
     fun loginNeteaseWithPassword() {
         if (neteasePhone.isBlank() || neteasePassword.isBlank() || authBusy) return
         authBusy = true
-        authMessage = "正在通过网易云账号接口登录…"
+        authMessage = "正在获取网易云设备校验并登录…"
         val phone = neteasePhone.trim()
+        val countryCode = neteaseCountryCode.trim().removePrefix("+").ifBlank { "86" }
         val password = neteasePassword
         neteasePassword = ""
         neteasePasswordDialogOpen = false
         scope.launch {
+            val deviceSnapshot = runCatching {
+                NeteaseYdTokenProvider.getLoginSnapshot(context)
+            }.getOrDefault(NeteaseYdSnapshot("", emptyMap()))
             val result = runCatching {
                 withContext(Dispatchers.IO) {
-                    val login = NeteaseApi.loginWithPhonePassword(phone, password)
+                    val login = NeteaseApi.loginWithPhonePassword(
+                        phone, password, countryCode, deviceSnapshot.token, deviceSnapshot.deviceCookies
+                    )
                     val accountName = PlatformAuthStore.validate("netease", login.cookies)
                     login.copy(accountName = accountName.ifBlank { login.accountName })
                 }
@@ -1489,7 +1496,10 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                     text = {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("登录请求通过网易云 WebAPI 加密传输；密码只用于本次请求，不会保存在本机。若账号触发风控，请改用扫码登录。", color = Color.Gray, fontSize = 11.sp)
-                            OutlinedTextField(value = neteasePhone, onValueChange = { neteasePhone = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("手机号") })
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedTextField(value = neteaseCountryCode, onValueChange = { neteaseCountryCode = it.filter(Char::isDigit).take(4) }, modifier = Modifier.width(88.dp), singleLine = true, label = { Text("区号") })
+                                OutlinedTextField(value = neteasePhone, onValueChange = { neteasePhone = it }, modifier = Modifier.weight(1f), singleLine = true, label = { Text("手机号") })
+                            }
                             OutlinedTextField(value = neteasePassword, onValueChange = { neteasePassword = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("密码") }, visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation())
                         }
                     },
