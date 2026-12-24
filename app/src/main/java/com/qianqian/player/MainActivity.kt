@@ -173,8 +173,22 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
     var spectrumBars by remember { mutableStateOf(emptyList<Float>()) }
     var audioSessionId by remember { mutableIntStateOf(0) }
     val audioEffects = remember(audioSessionId) { audioSessionId.takeIf { it > 0 }?.let { AudioEffects(it) } }
+    fun persistEqualizerBands(fx: AudioEffects) {
+        val values = org.json.JSONArray()
+        for (index in 0 until fx.bandCount) values.put(fx.bandLevel(index))
+        playerPrefs.edit().putString("eq_band_levels", values.toString()).apply()
+    }
     androidx.compose.runtime.DisposableEffect(audioEffects) {
         onDispose { audioEffects?.close() }
+    }
+    LaunchedEffect(audioEffects) {
+        val fx = audioEffects ?: return@LaunchedEffect
+        val saved = runCatching {
+            org.json.JSONArray(playerPrefs.getString("eq_band_levels", "[]") ?: "[]")
+        }.getOrNull() ?: return@LaunchedEffect
+        for (index in 0 until minOf(fx.bandCount, saved.length())) {
+            fx.setBandLevel(index, saved.optInt(index, fx.bandLevel(index)))
+        }
     }
     LaunchedEffect(audioEffects, effectsEnabled, bassStrength, virtualizerStrength) {
         audioEffects?.let { fx ->
@@ -1068,6 +1082,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                                                 val sourceIndex = if (fx.bandCount <= 1) 0 else (i * 9f / (fx.bandCount - 1)).toInt()
                                                 fx.setBandLevel(i, values[sourceIndex] * 100)
                                             }
+                                            persistEqualizerBands(fx)
                                         }
                                         effectsRefresh++
                                     }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text(name, fontSize = 10.sp) }
@@ -1081,12 +1096,16 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                                                 val sourceIndex = if (fx.bandCount <= 1) 0 else (i * 9f / (fx.bandCount - 1)).toInt()
                                                 fx.setBandLevel(i, values[sourceIndex] * 100)
                                             }
+                                            persistEqualizerBands(fx)
                                         }
                                         effectsRefresh++
                                     }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text(name, fontSize = 10.sp) }
                                 }
                                 TextButton(onClick = {
-                                    audioEffects?.let { fx -> for (i in 0 until fx.bandCount) fx.setBandLevel(i, 0) }
+                                    audioEffects?.let { fx ->
+                                        for (i in 0 until fx.bandCount) fx.setBandLevel(i, 0)
+                                        persistEqualizerBands(fx)
+                                    }
                                     effectsRefresh++
                                 }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text("重置", fontSize = 10.sp) }
                             }
@@ -1111,7 +1130,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                                                 Text(label, modifier = Modifier.width(54.dp), color = appColors.onSurface, fontSize = 11.sp, maxLines = 1)
                                                 Slider(
                                                     value = level,
-                                                    onValueChange = { level = it; audioEffects.setBandLevel(band, it.toInt()) },
+                                                    onValueChange = { level = it; audioEffects.setBandLevel(band, it.toInt()); persistEqualizerBands(audioEffects) },
                                                     valueRange = range.first.toFloat()..range.last.toFloat(),
                                                     modifier = Modifier.weight(1f).height(28.dp),
                                                     colors = SliderDefaults.colors(thumbColor = appColors.primary, activeTrackColor = appColors.primary, inactiveTrackColor = appColors.outlineVariant)
