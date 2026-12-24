@@ -94,6 +94,12 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
     var onlineLyrics by remember { mutableStateOf(emptyList<OnlineLyric>()) }
     var lyricsLoading by remember { mutableStateOf(false) }
     var lyricsMessage by remember { mutableStateOf("") }
+    var lyricsOffsetMs by remember { mutableLongStateOf(0L) }
+    var translationEndpoint by remember { mutableStateOf("") }
+    var translationTarget by remember { mutableStateOf("zh") }
+    var translatedLines by remember { mutableStateOf(emptyList<String>()) }
+    var translationLoading by remember { mutableStateOf(false) }
+    var settingsOpen by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val lyricPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null && currentTrackId >= 0L) {
@@ -105,9 +111,17 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
     }
     LaunchedEffect(currentTrackId) {
         lyrics = emptyList()
+        translatedLines = emptyList()
         if (currentTrackId >= 0L) {
-            val saved = context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).getString("track_$currentTrackId", null)
-            if (saved != null) lyrics = runCatching { context.contentResolver.openInputStream(android.net.Uri.parse(saved))?.bufferedReader(Charsets.UTF_8)?.use { LrcParser.parse(it.readText()) }.orEmpty() }.getOrDefault(emptyList())
+            val prefs = context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE)
+            lyricsOffsetMs = prefs.getLong("offset_$currentTrackId", 0L)
+            val local = prefs.getString("track_$currentTrackId", null)
+            val cachedOnline = prefs.getString("online_$currentTrackId", null)
+            lyrics = when {
+                local != null -> runCatching { context.contentResolver.openInputStream(android.net.Uri.parse(local))?.bufferedReader(Charsets.UTF_8)?.use { LrcParser.parse(it.readText()) }.orEmpty() }.getOrDefault(emptyList())
+                cachedOnline != null -> LrcParser.parse(cachedOnline)
+                else -> emptyList()
+            }
         }
     }
     LaunchedEffect(player) {
@@ -155,7 +169,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                     Icon(Icons.Default.GraphicEq, null, tint = Color.White, modifier = Modifier.size(28.dp))
                     Spacer(Modifier.width(10.dp))
                     Column { Text("千千静听", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold); Text("TTPLAYER · ANDROID", color = Color(0xFFD5E6FA), fontSize = 10.sp, letterSpacing = 2.sp) }
-                    Spacer(Modifier.weight(1f)); IconButton(onClick = { lyricsOpen = true }) { Icon(Icons.Default.Lyrics, "歌词", tint = Color.White) }; IconButton(onClick = {}) { Icon(Icons.Default.MoreVert, null, tint = Color.White) }
+                    Spacer(Modifier.weight(1f)); IconButton(onClick = { lyricsOpen = true }) { Icon(Icons.Default.Lyrics, "歌词", tint = Color.White) }; IconButton(onClick = { settingsOpen = true }) { Icon(Icons.Default.MoreVert, "更多功能", tint = Color.White) }
                 }
                 Spacer(Modifier.height(20.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -260,7 +274,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                 }
             }
             if (lyricsOpen) {
-                val activeLyric = lyrics.indexOfLast { it.timeMs <= position }
+                val activeLyric = lyrics.indexOfLast { it.timeMs + lyricsOffsetMs <= position }
                 AlertDialog(
                     onDismissRequest = { lyricsOpen = false },
                     title = { Text("同步歌词") },
@@ -271,8 +285,37 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                             } else {
                                 LazyColumn(modifier = Modifier.heightIn(max = 420.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                                     items(lyrics.size) { index ->
-                                        Text(lyrics[index].text, color = if (index == activeLyric) Blue else Color.Gray, fontSize = if (index == activeLyric) 18.sp else 14.sp, fontWeight = if (index == activeLyric) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.fillMaxWidth().padding(vertical = 9.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                                        Column(Modifier.fillMaxWidth().padding(vertical = 7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                            Text(lyrics[index].text, color = if (index == activeLyric) Blue else Color.Gray, fontSize = if (index == activeLyric) 18.sp else 14.sp, fontWeight = if (index == activeLyric) FontWeight.Bold else FontWeight.Normal, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                                            translatedLines.getOrNull(index)?.takeIf { it.isNotBlank() }?.let { Text(it, color = Color(0xFF8A929C), fontSize = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+                                        }
                                     }
+                                }
+                            }
+                            if (lyrics.isNotEmpty()) {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                                    TextButton(onClick = {
+                                        lyricsOffsetMs -= 500L
+                                        context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putLong("offset_$currentTrackId", lyricsOffsetMs).apply()
+                                    }) { Text("提前 0.5 秒") }
+                                    Text("校准 ${if (lyricsOffsetMs >= 0) "+" else ""}${lyricsOffsetMs} ms", color = Color.Gray, fontSize = 11.sp)
+                                    TextButton(onClick = {
+                                        lyricsOffsetMs += 500L
+                                        context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putLong("offset_$currentTrackId", lyricsOffsetMs).apply()
+                                    }) { Text("延后 0.5 秒") }
+                                }
+                                OutlinedTextField(value = translationEndpoint, onValueChange = { translationEndpoint = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("LibreTranslate 服务 HTTPS 地址（可选）") })
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    OutlinedTextField(value = translationTarget, onValueChange = { translationTarget = it }, modifier = Modifier.weight(1f), singleLine = true, label = { Text("目标语言代码") })
+                                    TextButton(enabled = !translationLoading && translationEndpoint.startsWith("https://"), onClick = {
+                                        translationLoading = true
+                                        scope.launch {
+                                            val result = runCatching { LyricsRepository.translate(lyrics.joinToString("\\n") { it.text }, translationTarget, translationEndpoint) }
+                                            translatedLines = result.getOrNull()?.lines().orEmpty()
+                                            lyricsMessage = result.exceptionOrNull()?.message ?: "翻译完成"
+                                            translationLoading = false
+                                        }
+                                    }) { Text(if (translationLoading) "翻译中" else "翻译歌词") }
                                 }
                             }
                             if (lyricsMessage.isNotBlank()) {
@@ -294,7 +337,11 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                                                 val parsed = LrcParser.parse(raw)
                                                 lyrics = parsed.ifEmpty { raw.lineSequence().filter { it.isNotBlank() }.mapIndexed { index, line -> LrcLine(index * 5000L, line) }.toList() }
                                                 context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putString("online_$currentTrackId", raw).apply()
-                                                lyricsMessage = "已应用在线歌词"
+                                                LyricsCache(context).put(currentTrackId, raw, "LRCLIB")
+                                                lyricsOffsetMs = 0L
+                                                context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putLong("offset_$currentTrackId", 0L).apply()
+                                                translatedLines = emptyList()
+                                                lyricsMessage = if (item.syncedLyrics != null) "已应用并缓存同步歌词" else "已应用普通歌词（不保证逐句同步）"
                                                 onlineLyrics = emptyList()
                                             }.padding(vertical = 8.dp), color = Blue)
                                     }
@@ -308,7 +355,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                                 lyricsLoading = true
                                 lyricsMessage = "正在搜索在线歌词…"
                                 scope.launch {
-                                    val results = runCatching { LyricsRepository.search(currentTitle, currentArtist) }.getOrDefault(emptyList())
+                                    val results = runCatching { LyricsRepository.search(currentTitle, currentArtist, duration.takeIf { it > 0L }) }.getOrDefault(emptyList())
                                     onlineLyrics = results
                                     lyricsLoading = false
                                     lyricsMessage = if (results.isEmpty()) "没有找到匹配歌词，请尝试导入本地 LRC。" else "找到 " + results.size + " 条结果"
