@@ -26,28 +26,35 @@ object ArtworkRepository {
         if (cacheFile.isFile && cacheFile.length() > 1024L) {
             BitmapFactory.decodeFile(cacheFile.absolutePath)?.let { return@withContext it }
         }
-        val imageUrl = preferredUrl?.takeIf { it.startsWith("https://", true) }
-            ?: findArtworkUrl(title, artist)
-            ?: return@withContext null
-        val connection = (URL(imageUrl).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 9000
-            readTimeout = 12000
-            setRequestProperty("User-Agent", "QianqianPlayer/1.0 Android")
+        if (cacheFile.exists()) cacheFile.delete()
+        val candidateUrls = listOfNotNull(
+            preferredUrl?.takeIf { it.startsWith("https://", true) },
+            runCatching { findArtworkUrl(title, artist) }.getOrNull()
+        ).distinct()
+        for (imageUrl in candidateUrls) {
+            val bitmap = runCatching {
+                val connection = (URL(imageUrl).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 7000
+                    readTimeout = 9000
+                    setRequestProperty("User-Agent", "QianqianPlayer/1.0 Android")
+                }
+                try {
+                    if (connection.responseCode !in 200..299) return@runCatching null
+                    val bytes = connection.inputStream.use { it.readBytes() }
+                    if (bytes.isEmpty() || bytes.size > 8 * 1024 * 1024) return@runCatching null
+                    val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return@runCatching null
+                    cacheFile.writeBytes(bytes)
+                    decoded
+                } finally { connection.disconnect() }
+            }.getOrNull()
+            if (bitmap != null) return@withContext bitmap
         }
-        try {
-            if (connection.responseCode !in 200..299) return@withContext null
-            val bytes = connection.inputStream.use { it.readBytes() }
-            if (bytes.isEmpty() || bytes.size > 8 * 1024 * 1024) return@withContext null
-            cacheFile.writeBytes(bytes)
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-        } finally {
-            connection.disconnect()
-        }
+        null
     }
 
     private fun findArtworkUrl(title: String, artist: String): String? {
-        return findDeezerArtwork(title, artist)
-            ?: findQQArtwork(title, artist)
+        return runCatching { findDeezerArtwork(title, artist) }.getOrNull()
+            ?: runCatching { findQQArtwork(title, artist) }.getOrNull()
             ?: runCatching { NeteaseApi.search("$title $artist").firstOrNull()?.artworkUrl }.getOrNull()
     }
 
