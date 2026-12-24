@@ -225,7 +225,10 @@ internal fun ClassicHomeScreen(
         if (playlistVisible) {
             Column(
                 Modifier.weight(if (lyricsVisible) 1.12f else 1.55f).fillMaxWidth()
-                    .padding(horizontal = 2.dp, vertical = 3.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(panelSurface.copy(alpha = if (darkMode) .96f else .98f), RoundedCornerShape(18.dp))
+                    .border(1.4.dp, borderTone.copy(alpha = if (darkMode) .95f else .9f), RoundedCornerShape(18.dp))
+                    .padding(horizontal = 7.dp, vertical = 6.dp)
             ) {
                 PanelCaption(if (activePlaylist == "本地音乐") "音乐列表" else activePlaylist, "共 ${tracks.size} 首")
                 if (query.isNotEmpty()) {
@@ -286,7 +289,7 @@ internal fun ClassicHomeScreen(
                         }
                         LazyColumn(
                             Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(vertical = 3.dp)
+                            contentPadding = PaddingValues(top = 3.dp, bottom = 76.dp)
                         ) {
                             itemsIndexed(shown, key = { _, track -> track.id }) { index, track ->
                                 val selected = track.id == currentTrackId
@@ -418,7 +421,10 @@ internal fun ClassicHomeScreen(
         if (lyricsVisible) {
             Column(
                 Modifier.weight(if (playlistVisible) .48f else 1f).fillMaxWidth()
-                    .padding(horizontal = 2.dp, vertical = 3.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(panelSurface.copy(alpha = if (darkMode) .96f else .98f), RoundedCornerShape(18.dp))
+                    .border(1.4.dp, borderTone.copy(alpha = if (darkMode) .95f else .9f), RoundedCornerShape(18.dp))
+                    .padding(horizontal = 7.dp, vertical = 6.dp)
             ) {
                 PanelCaption("歌词秀", if (activeLyricIndex < 0) "自动匹配中" else "${activeLyricIndex + 1} / ${lyricLines.size}")
                 Box(
@@ -432,7 +438,7 @@ internal fun ClassicHomeScreen(
                         LazyColumn(
                             state = lyricListState,
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(vertical = 5.dp),
+                            contentPadding = PaddingValues(top = 5.dp, bottom = 76.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             itemsIndexed(lyricLines) { index, line ->
