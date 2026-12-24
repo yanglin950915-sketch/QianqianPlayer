@@ -976,24 +976,24 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 }
             }
             if (mainTab == 1) {
-                Column(Modifier.weight(1f).fillMaxWidth().background(Color(0xFFE2E8EF)).padding(14.dp)) {
+                Column(Modifier.weight(1f).fillMaxWidth().background(pageBackground).padding(14.dp)) {
                     Row(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFF426987), Color(0xFF183B5C)))).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.Search, null, tint = Color.White)
                         Spacer(Modifier.width(10.dp))
                         Column {
-                            Text("音乐搜索", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                            Text("音乐搜索", color = appColors.onSurface, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                             Text("搜索本地歌曲、歌手与专辑", color = Color(0xFFD2DFEA), fontSize = 10.sp)
                         }
                     }
                     Spacer(Modifier.height(12.dp))
                     OutlinedTextField(value = exploreQuery, onValueChange = { exploreQuery = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text("输入歌曲或歌手名称") }, leadingIcon = { Icon(Icons.Default.Search, null) })
                     val matches = tracks.filter { exploreQuery.isBlank() || it.title.contains(exploreQuery, true) || it.artist.contains(exploreQuery, true) || it.album.contains(exploreQuery, true) }
-                    Text("搜索结果：" + matches.size + " 首", color = Color.Gray, fontSize = 12.sp, modifier = Modifier.padding(vertical = 10.dp))
+                    Text("搜索结果：" + matches.size + " 首", color = appColors.onSurfaceVariant, fontSize = 12.sp, modifier = Modifier.padding(vertical = 10.dp))
                     LazyColumn {
                         items(matches, key = { it.id }) { track ->
                             Row(Modifier.fillMaxWidth().clickable { currentTitle = track.title; currentArtist = track.artist; currentTrackId = track.id; queueTracks = matches; onPlay(track, matches); mainTab = 0 }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Default.MusicNote, null, tint = Color(0xFFB86A27)); Spacer(Modifier.width(12.dp))
-                                Column(Modifier.weight(1f)) { Text(track.title, fontWeight = FontWeight.Medium); Text(track.artist + " · " + track.album, color = Color.Gray, fontSize = 12.sp) }
+                                Column(Modifier.weight(1f)) { Text(track.title, fontWeight = FontWeight.Medium); Text(track.artist + " · " + track.album, color = appColors.onSurfaceVariant, fontSize = 12.sp) }
                                 Text(formatDuration(track.duration), color = Color.Gray, fontSize = 11.sp)
                             }
                             HorizontalDivider()
@@ -1013,15 +1013,15 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     Triple("账号与授权", "音乐来源授权状态与账号管理", Icons.Default.AccountCircle),
                     Triple("关于千千静听", "版本信息、开源许可与更新", Icons.Default.Info)
                 )
-                Column(Modifier.weight(1f).fillMaxWidth().background(Paper)) {
+                Column(Modifier.weight(1f).fillMaxWidth().background(pageBackground)) {
                     Row(
-                        Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 8.dp, vertical = 7.dp),
+                        Modifier.fillMaxWidth().background(appColors.surface).padding(horizontal = 8.dp, vertical = 7.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         IconButton(onClick = { mainTab = 0 }) { Icon(Icons.Default.ArrowBack, "返回", tint = Navy) }
                         Column(Modifier.weight(1f)) {
-                            Text("设置", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Navy)
-                            Text("千千静听播放器设置", fontSize = 11.sp, color = Color.Gray)
+                            Text("设置", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = appColors.onSurface)
+                            Text("千千静听播放器设置", fontSize = 11.sp, color = appColors.onSurfaceVariant)
                         }
                     }
                     var settingsSearch by remember { mutableStateOf("") }
@@ -1077,7 +1077,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                     }.padding(horizontal = 13.dp, vertical = 13.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Box(Modifier.size(38.dp).background(Color(0xFFFFF0E6), RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
+                                Box(Modifier.size(38.dp).background(if (darkTheme) Color(0xFF3A2A1F) else Color(0xFFFFF0E6), RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
                                     Icon(item.third, null, tint = Blue, modifier = Modifier.size(21.dp))
                                 }
                                 Spacer(Modifier.width(12.dp))
