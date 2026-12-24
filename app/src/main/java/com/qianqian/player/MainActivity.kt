@@ -147,7 +147,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
             plainLyricsText = if (lyrics.isEmpty()) raw.orEmpty() else ""
         }
     }
-    LaunchedEffect(player) {
+    LaunchedEffect(player, audioEffects) {
         while (true) {
             val active = player()
             if (active != null) {
