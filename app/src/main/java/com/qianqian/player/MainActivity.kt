@@ -89,9 +89,14 @@ class MainActivity : ComponentActivity() {
                     .putInt("last_queue_index", selectedIndex)
                     .apply()
                 lifecycleScope.launch {
-                    val playableQueue = withContext(Dispatchers.IO) {
-                        OnlineMusicRepository.resolveQueue(queue, PlatformAuthStore.cookies(this@MainActivity, if (queue.any { it.source == OnlineMusicRepository.PROVIDER_BILIBILI }) "bilibili" else "netease"))
-                    }
+                    // Playback must remain independent from lyric lookup/provider latency.
+                    // If an online stream resolver fails, retain the original queue so local
+                    // tracks and any directly playable URLs can still start.
+                    val playableQueue = runCatching {
+                        withContext(Dispatchers.IO) {
+                            OnlineMusicRepository.resolveQueue(queue, PlatformAuthStore.cookies(this@MainActivity, if (queue.any { it.source == OnlineMusicRepository.PROVIDER_BILIBILI }) "bilibili" else "netease"))
+                        }
+                    }.getOrDefault(queue)
                     val items = playableQueue.map { item ->
                         MediaItem.Builder().setMediaId(item.id.toString()).setUri(item.uri).setMediaMetadata(
                             MediaMetadata.Builder().setTitle(item.title).setArtist(item.artist).setAlbumTitle(item.album).build()
