@@ -331,6 +331,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     var downloadOnlyWifi by remember { mutableStateOf(playerPrefs.getBoolean("download_only_wifi", false)) }
     var lyricFontSizeSp by remember { mutableIntStateOf(playerPrefs.getInt("lyric_font_size", 17).coerceIn(13, 28)) }
     var lyricLineSpacingDp by remember { mutableIntStateOf(playerPrefs.getInt("lyric_line_spacing", 8).coerceIn(0, 24)) }
+    var showLyricTranslation by remember { mutableStateOf(playerPrefs.getBoolean("show_lyric_translation", true)) }
     var queueOpen by remember { mutableStateOf(false) }
     var queueTracks by remember { mutableStateOf(emptyList<Track>()) }
     var currentTrackId by remember { mutableLongStateOf(-1L) }
@@ -918,7 +919,10 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     shuffleEnabled = shuffleEnabled,
                     repeatMode = repeatMode,
                     spectrum = spectrumBars,
-                    lyricLines = lyrics.map { it.text },
+                    lyricLines = lyrics.mapIndexed { index, line ->
+                        val translation = translatedLines.getOrNull(index)?.takeIf { showLyricTranslation && it.isNotBlank() }
+                        if (translation == null) line.text else line.text + "\n" + translation
+                    },
                     lyricFontSizeSp = lyricFontSizeSp,
                     lyricLineSpacingDp = lyricLineSpacingDp,
                     activeLyricIndex = activeIndex,
@@ -1977,6 +1981,16 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                     playerPrefs.edit().putInt("lyric_line_spacing", lyricLineSpacingDp).apply()
                                 }, valueRange = 0f..24f, steps = 11)
                                 HorizontalDivider()
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text("显示已匹配的翻译歌词", color = appColors.onSurface)
+                                        Text("仅在当前歌曲存在对应翻译时显示，不会自动生成翻译。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
+                                    }
+                                    Switch(checked = showLyricTranslation, onCheckedChange = {
+                                        showLyricTranslation = it
+                                        playerPrefs.edit().putBoolean("show_lyric_translation", it).apply()
+                                    })
+                                }
                                 Text("歌词来源与同步", fontWeight = FontWeight.Bold, color = appColors.onSurface)
                                 Text("歌词来源选择、单曲时间偏移和歌词重新匹配可在播放页的歌词面板中操作；每首歌曲的偏移会单独保存。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
                                 Text("悬浮歌词与车机歌词取决于系统悬浮窗授权和车机协议，本版本不会显示无法保证生效的开关。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
