@@ -23,6 +23,20 @@ import androidx.media3.session.MediaSessionService
 class PlaybackService : MediaSessionService() {
     private var mediaSession: MediaSession? = null
     private var audioManager: AudioManager? = null
+    private val lyricSyncHandler = Handler(android.os.Looper.getMainLooper())
+    private val lyricSync = object : Runnable {
+        override fun run() {
+            val active = mediaSession?.player
+            if (active != null) {
+                val metadata = active.mediaMetadata
+                getSharedPreferences("qianqian_lyrics", MODE_PRIVATE).edit()
+                    .putLong("display_position", active.currentPosition.coerceAtLeast(0L))
+                    .putString("display_title", metadata.title?.toString().orEmpty().ifBlank { "千千静听" })
+                    .apply()
+            }
+            lyricSyncHandler.postDelayed(this, 500L)
+        }
+    }
     private val bluetoothOutputCallback = object : AudioDeviceCallback() {
         override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>) {
             val bluetoothTypes = buildSet {
@@ -136,11 +150,13 @@ class PlaybackService : MediaSessionService() {
         mediaSession = MediaSession.Builder(this, player)
             .setSessionActivity(sessionActivity)
             .build()
+        lyricSyncHandler.post(lyricSync)
         audioManager = getSystemService(AUDIO_SERVICE) as AudioManager
         audioManager?.registerAudioDeviceCallback(bluetoothOutputCallback, Handler(mainLooper))
     }
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
     override fun onDestroy() {
+        lyricSyncHandler.removeCallbacks(lyricSync)
         runCatching { audioManager?.unregisterAudioDeviceCallback(bluetoothOutputCallback) }
         audioManager = null
         mediaSession?.run { player.release(); release() }
