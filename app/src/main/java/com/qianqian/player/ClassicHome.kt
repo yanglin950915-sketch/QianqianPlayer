@@ -32,10 +32,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val SkinEdge = Color(0xFFE1E5EA)
-private val SkinBlue = Color(0xFFB8794A)
-private val ScreenBlack = Color(0xFF121820)
-private val ScreenText = Color(0xFF28313B)
+private val SkinEdge = Color(0xFFB8C8D6)
+private val SkinBlue = Color(0xFF557C9D)
+private val ScreenBlack = Color(0xFF101820)
+private val ScreenText = Color(0xFF263B4D)
 
 @Composable
 internal fun ClassicHomeScreen(
@@ -174,19 +174,9 @@ internal fun ClassicHomeScreen(
                         val values = if (spectrum.isEmpty()) List(36) { i -> .12f + ((i * 29 + 13) % 65) / 100f } else List(36) { i -> spectrum.getOrElse(i % spectrum.size) { .15f } }
                         values.forEach { raw ->
                             Box(Modifier.weight(1f).fillMaxHeight((raw * if (isPlaying) pulse else .45f).coerceIn(.04f, 1f))
-                                .background(Brush.verticalGradient(if (darkMode) listOf(Color(0xFF39332E), Color(0xFF292723), Color(0xFF22211F)) else listOf(Color(0xFFF1E7DE), Color(0xFFE9D8C8), Color(0xFFE2D0BE)))))
+                                .background(Brush.verticalGradient(if (darkMode) listOf(Color(0xFF8BA9C1), Color(0xFF557C9D), Color(0xFF304B63)) else listOf(Color(0xFFB8D0E3), Color(0xFF7FA7C7), Color(0xFF557C9D)))))
                         }
                     }
-                }
-                Column(
-                    Modifier.width(100.dp).fillMaxHeight().background(displaySurface, RoundedCornerShape(12.dp)).padding(7.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(formatClassic(position), color = panelText, fontSize = 20.sp, fontWeight = FontWeight.Light)
-                    Text("/ " + formatClassic(duration), color = panelMuted, fontSize = 9.sp)
-                    Text(when (repeatMode) { 1 -> "单曲循环"; 2 -> "列表循环"; else -> "顺序播放" }, color = panelMuted, fontSize = 9.sp)
-                    Text("立体声 · ${if (isPlaying) "播放" else "停止"}", color = panelMuted, fontSize = 9.sp)
                 }
             }
             Row(Modifier.fillMaxWidth().height(21.dp), verticalAlignment = Alignment.CenterVertically) {
