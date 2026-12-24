@@ -277,7 +277,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                         Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFF426987), Color(0xFF183B5C)))).padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Default.CloudSearch, null, tint = Color.White)
+                        Icon(Icons.Default.Search, null, tint = Color.White)
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
                             Text("在线曲库", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
@@ -597,6 +597,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                             if (settingsSection == 0) {
                             Text("播放辅助", fontWeight = FontWeight.Bold, color = Navy)
                             Text(if (sleepDeadlineMs > 0L) "睡眠定时：剩余 ${sleepRemainingMinutes} 分钟" else "睡眠定时器：未启用", color = Color.Gray, fontSize = 12.sp)
+                            TextButton(onClick = { settingsOpen = false; lyricsOpen = true }) { Text("同步歌词设置与来源") }
                             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                                 listOf(15, 30, 45, 60, 90).forEach { minutes ->
                                     TextButton(onClick = {
