@@ -100,7 +100,6 @@ internal fun ClassicHomeScreen(
         manageMode = false
         selectedIds = emptySet()
     }
-    var volumeValue by remember { mutableFloatStateOf(1f) }
     val shown = remember(tracks, query) {
         tracks.filter { track ->
             query.isBlank() || track.title.contains(query, true) || track.artist.contains(query, true) || track.album.contains(query, true)
@@ -204,19 +203,16 @@ internal fun ClassicHomeScreen(
                 ClassicButton(if (shuffleEnabled) Icons.Default.ShuffleOn else Icons.Default.Shuffle, "随机播放", active = shuffleEnabled) { onShuffle() }
                 ClassicButton(if (repeatMode == 1) Icons.Default.RepeatOne else Icons.Default.Repeat, "循环模式", active = repeatMode != 0) { onRepeat() }
             }
-            Row(Modifier.fillMaxWidth().height(29.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.VolumeUp, null, tint = panelText, modifier = Modifier.size(16.dp))
-                Text("音量", color = panelText, fontSize = 9.sp)
-                Slider(
-                    value = volumeValue, onValueChange = { volumeValue = it; onControl("volume:" + it) },
-                    modifier = Modifier.weight(1f).widthIn(min = 54.dp, max = 105.dp).height(19.dp),
-                    colors = SliderDefaults.colors(thumbColor = SkinBlue, activeTrackColor = SkinBlue, inactiveTrackColor = if (darkMode) Color(0xFF67442B) else Color(0xFFE8C9A8))
-                )
-                Spacer(Modifier.width(3.dp))
+            Row(
+                Modifier.fillMaxWidth().height(32.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Start
+            ) {
                 WindowToggle("列表", playlistVisible) { playlistVisible = !playlistVisible }
                 WindowToggle("歌词", lyricsVisible) { lyricsVisible = !lyricsVisible }
                 WindowToggle("均衡器") { onEqualizer() }
-                IconButton(onClick = onDownload, modifier = Modifier.size(25.dp)) {
+                Spacer(Modifier.weight(1f))
+                IconButton(onClick = onDownload, modifier = Modifier.size(27.dp)) {
                     Icon(Icons.Default.Download, "下载当前在线歌曲", tint = panelText, modifier = Modifier.size(17.dp))
                 }
             }
@@ -275,12 +271,14 @@ internal fun ClassicHomeScreen(
                                         ).padding(horizontal = 5.dp, vertical = 8.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Text("新建", color = panelText, fontSize = 9.sp, maxLines = 1)
+                                        Text("新建歌单", color = panelText, fontSize = 10.sp, fontWeight = FontWeight.Medium, maxLines = 1)
                                     }
                                 }
                             }
                         }
                     }
+                    Box(Modifier.width(1.dp).fillMaxHeight().background(borderTone.copy(alpha = if (darkMode) .85f else .75f)))
+                    Spacer(Modifier.width(5.dp))
                     Column(Modifier.weight(1f).fillMaxHeight()) {
                         Row(Modifier.fillMaxWidth().height(30.dp).padding(horizontal = 9.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text("#", Modifier.width(25.dp), color = panelMuted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
@@ -464,10 +462,22 @@ internal fun ClassicHomeScreen(
 
 @Composable
 private fun WindowToggle(label: String, selected: Boolean = false, onClick: () -> Unit) {
-    Text(label, Modifier.padding(horizontal = 2.dp)
-        .background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = .14f) else Color.Transparent, RoundedCornerShape(8.dp))
-        .clickable { onClick() }.padding(horizontal = 5.dp, vertical = 3.dp),
-        color = MaterialTheme.colorScheme.onSurface, fontSize = 9.sp)
+    val shape = RoundedCornerShape(8.dp)
+    Text(
+        label,
+        Modifier.padding(end = 4.dp)
+            .clip(shape)
+            .background(
+                if (selected) MaterialTheme.colorScheme.primary.copy(alpha = .14f)
+                else MaterialTheme.colorScheme.surface.copy(alpha = .72f),
+                shape
+            )
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .8f), shape)
+            .clickable { onClick() }
+            .padding(horizontal = 8.dp, vertical = 5.dp),
+        color = MaterialTheme.colorScheme.onSurface,
+        fontSize = 9.sp
+    )
 }
 
 @Composable
