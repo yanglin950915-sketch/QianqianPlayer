@@ -73,6 +73,7 @@ internal fun ClassicHomeScreen(
     onLyricsAdjust: () -> Unit,
     onSkins: () -> Unit,
     activePlaylist: String,
+    remotePlaylistLoading: Boolean = false,
     playlistNames: List<String>,
     favoriteIds: Set<Long>,
     playlistCounts: Map<String, Int>,
