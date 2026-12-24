@@ -111,12 +111,12 @@ internal fun ClassicHomeScreen(
     val panelSurface = if (darkMode) Color(0xFF191E26) else Color.White
     val panelText = if (darkMode) Color(0xFFE9ECF1) else Color(0xFF28313B)
     val panelMuted = if (darkMode) Color(0xFFA5ADB8) else Color(0xFF7B8490)
-    val sidebarSurface = if (darkMode) Color(0xFF20252D) else Color(0xFFF0F2F5)
-    val rowHeaderSurface = if (darkMode) Color(0xFF252B34) else Color(0xFFE9EDF1)
+    val sidebarSurface = if (darkMode) Color(0xFF202B35) else Color(0xFFEEF3F7)
+    val rowHeaderSurface = if (darkMode) Color(0xFF253442) else Color(0xFFE7EEF4)
     val rowSurfaceA = if (darkMode) Color(0xFF171B22) else Color.White
     val rowSurfaceB = if (darkMode) Color(0xFF1D232C) else Color(0xFFF6F7F9)
-    val selectedSurface = if (darkMode) Color(0xFF34302B) else Color(0xFFF0E8E0)
-    val borderTone = if (darkMode) Color(0xFF343B46) else Color(0xFFE3E7EC)
+    val selectedSurface = if (darkMode) Color(0xFF2D4355) else Color(0xFFE5EFF7)
+    val borderTone = if (darkMode) Color(0xFF354B5D) else Color(0xFFC9D7E2)
     val lyricInactive = if (darkMode) Color(0xFF9BA4B0) else Color(0xFF87909B)
 
     val displaySurface = if (darkMode) Color(0xFF10141A) else Color(0xFFF8F9FA)
