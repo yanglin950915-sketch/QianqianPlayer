@@ -161,7 +161,7 @@ internal fun ClassicHomeScreen(
         }
 
         Column(Modifier.weight(.52f).fillMaxWidth().border(2.dp, Color(0xFF6F9BC8), RoundedCornerShape(6.dp)).background(Color(0xFFEAF4FF)).padding(3.dp)) {
-            Row(Modifier.fillMaxWidth().height(28.dp).background(Brush.verticalGradient(listOf(Color.White, Color(0xFFB5D0EC))).padding(horizontal = 8.dp),
+            Row(Modifier.fillMaxWidth().height(28.dp).background(Brush.verticalGradient(listOf(Color.White, Color(0xFFB5D0EC)))).padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text("歌词秀", color = V7Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
