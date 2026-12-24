@@ -870,10 +870,19 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 if (player() != null && player()?.mediaItemCount == 0) {
                     queueTracks = restoredQueue
                     onPlay(restoreTrack, restoredQueue)
-                    delay(450)
-                    val safePosition = savedPosition.coerceAtMost((restoreTrack.duration - 1000L).coerceAtLeast(0L))
-                    if (safePosition > 0L) player()?.seekTo(safePosition)
-                    player()?.pause()
+                    // Online streams must be re-resolved before seeking; a fixed short delay
+                    // races the asynchronous provider request and used to leave playback at 0.
+                    for (attempt in 0 until 180) {
+                        if (player()?.currentMediaItem?.mediaId == restoreTrack.id.toString()) break
+                        delay(100)
+                    }
+                    val restoredPlayer = player()
+                    if (restoredPlayer?.currentMediaItem?.mediaId == restoreTrack.id.toString()) {
+                        val safePosition = savedPosition.coerceAtMost((restoreTrack.duration - 1000L).coerceAtLeast(0L))
+                        if (safePosition > 0L) restoredPlayer.seekTo(safePosition)
+                        restoredPlayer.pause()
+                        position = safePosition
+                    }
                     currentTrackId = restoreTrack.id
                     currentTitle = restoreTrack.title
                     currentArtist = restoreTrack.artist
