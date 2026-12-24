@@ -14,7 +14,11 @@ data class SkinPackageInfo(
     val author: String,
     val resourceCount: Int,
     val preview: Bitmap?,
-    val previewEntry: String?
+    val previewEntry: String?,
+    val playerWindowWidth: Int = 0,
+    val playerWindowHeight: Int = 0,
+    val imageResources: List<String> = emptyList(),
+    val windowNames: List<String> = emptyList()
 )
 
 /**
@@ -52,12 +56,22 @@ object SkinPackageReader {
         val author = attribute(skinTag, "author").ifBlank { "未知作者" }
         val playerTag = Regex("<player_window\\b([^>]*)>", RegexOption.IGNORE_CASE).find(xml)?.groupValues?.get(1).orEmpty()
         val preferredImage = attribute(playerTag, "image")
-        val imageEntry = entries.keys.firstOrNull { it.equals(preferredImage, true) || it.endsWith("/$preferredImage", true) }
-            ?: entries.keys.firstOrNull { it.substringAfterLast('/').substringAfterLast('.').lowercase(Locale.ROOT) in setOf("bmp", "png", "jpg", "jpeg") }
+        val imageResources = entries.keys.filter {
+            it.substringAfterLast('.').lowercase(Locale.ROOT) in setOf("bmp", "png", "jpg", "jpeg")
+        }.sorted()
+        val imageEntry = imageResources.firstOrNull { it.equals(preferredImage, true) || it.endsWith("/$preferredImage", true) }
+            ?: imageResources.firstOrNull()
         val preview = imageEntry?.let { key ->
-            entries.entries.firstOrNull { it.key == key }?.value?.let { decodeImage(it) }
+            entries[key]?.let { decodeImage(it) }
         }
-        return SkinPackageInfo(file, name, author, entries.size, preview, imageEntry)
+        val width = attribute(playerTag, "width").toIntOrNull()?.coerceIn(0, 10000) ?: 0
+        val height = attribute(playerTag, "height").toIntOrNull()?.coerceIn(0, 10000) ?: 0
+        val windowNames = Regex("<([A-Za-z_][A-Za-z0-9_.:-]*_window)\\b", RegexOption.IGNORE_CASE)
+            .findAll(xml).map { it.groupValues[1] }.distinct().toList()
+        return SkinPackageInfo(
+            file, name, author, entries.size, preview, imageEntry,
+            width, height, imageResources, windowNames
+        )
     }
 
 
