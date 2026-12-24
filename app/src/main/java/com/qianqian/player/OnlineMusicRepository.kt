@@ -107,9 +107,9 @@ object OnlineMusicRepository {
             }
             val onlineTracks = queue.filter { it.source in setOf(PROVIDER_NETEASE, PROVIDER_QQ, PROVIDER_BILIBILI) }
             val unresolved = onlineTracks.filterNot { it.id in resolvedOnlineIds }
-            if (unresolved.isNotEmpty()) {
-                val providers = unresolved.map { it.source }.distinct().joinToString("、")
-                throw IllegalStateException("在线音源解析失败：${providers} 有 ${unresolved.size} 首歌曲未取得可播放音频地址。请检查账号权限、歌曲版权或平台接口状态。")
+            unresolved.forEach { track ->
+                val index = resolved.indexOfFirst { it.id == track.id }
+                if (index >= 0) resolved[index] = track.copy(uri = Uri.EMPTY)
             }
             resolved
         }
