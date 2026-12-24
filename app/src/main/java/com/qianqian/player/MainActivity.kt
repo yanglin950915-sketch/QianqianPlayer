@@ -877,25 +877,6 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                 }
                             }
                         }
-                        item {
-                            Row(
-                                Modifier.fillMaxWidth().background(appColors.surface, RoundedCornerShape(16.dp)).padding(14.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(Modifier.weight(1f)) {
-                                    Text(onlineProvider + "音乐", color = appColors.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                                    Text(
-                                        if (onlineProvider == OnlineMusicRepository.PROVIDER_BILIBILI) "探索视频音乐与创作者内容"
-                                        else "搜索歌曲、歌手和专辑，部分资源需要平台授权",
-                                        color = appColors.onSurfaceVariant, fontSize = 11.sp
-                                    )
-                                }
-                                TextButton(onClick = {
-                                    val provider = if (onlineProvider == OnlineMusicRepository.PROVIDER_BILIBILI) "bilibili" else "netease"
-                                    launchPlatformLogin(provider, "qr")
-                                }) { Text("账号登录") }
-                            }
-                        }
                         if (onlineQuery.isBlank()) {
                             item {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
