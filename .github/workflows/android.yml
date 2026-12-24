@@ -37,14 +37,11 @@ jobs:
         run: |
           printf '%s' "$QIANQIAN_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/qianqian-release.jks"
           test -s "$RUNNER_TEMP/qianqian-release.jks"
+          echo "QIANQIAN_KEYSTORE_PATH=$RUNNER_TEMP/qianqian-release.jks" >> "$GITHUB_ENV"
       - name: Build debug APK and unit tests
-        env:
-          QIANQIAN_KEYSTORE_PATH: ${{ runner.temp }}/qianqian-release.jks
         run: gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
       - name: Build signed release APK
         if: ${{ env.QIANQIAN_KEYSTORE_BASE64 != '' && env.QIANQIAN_STORE_PASSWORD != '' && env.QIANQIAN_KEY_ALIAS != '' && env.QIANQIAN_KEY_PASSWORD != '' }}
-        env:
-          QIANQIAN_KEYSTORE_PATH: ${{ runner.temp }}/qianqian-release.jks
         run: gradle --no-daemon :app:assembleRelease
       - name: Upload signed release APK
         if: ${{ env.QIANQIAN_KEYSTORE_BASE64 != '' && env.QIANQIAN_STORE_PASSWORD != '' && env.QIANQIAN_KEY_ALIAS != '' && env.QIANQIAN_KEY_PASSWORD != '' }}
