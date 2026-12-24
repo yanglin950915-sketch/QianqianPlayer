@@ -139,7 +139,7 @@ internal fun ClassicHomeScreen(
             WindowToggle("歌词", lyricsVisible) { lyricsVisible = !lyricsVisible }
             WindowToggle("均衡器") { onEqualizer() }
             IconButton(onClick = onSettings, modifier = Modifier.size(28.dp)) {
-                Icon(Icons.Default.Settings, "选项", tint = SkinInk, modifier = Modifier.size(17.dp))
+                Icon(Icons.Default.Settings, "选项", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(17.dp))
             }
         }
 
@@ -192,7 +192,7 @@ internal fun ClassicHomeScreen(
                 }
             }
             Row(Modifier.fillMaxWidth().height(21.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(formatClassic(position), color = SkinInk, fontSize = 9.sp, modifier = Modifier.width(37.dp))
+                Text(formatClassic(position), color = MaterialTheme.colorScheme.onSurface, fontSize = 9.sp, modifier = Modifier.width(37.dp))
                 Slider(
                     value = if (duration > 0L) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f,
                     onValueChange = { if (duration > 0L) onSeek((it * duration).toLong()) },
@@ -406,9 +406,9 @@ private fun PanelCaption(title: String, detail: String) {
         .background(Brush.verticalGradient(if (darkMode) listOf(Color(0xFF2C3745), Color(0xFF202A36), Color(0xFF18212C)) else listOf(Color.White, Color(0xFFB5CDE5), Color(0xFFDCEBFA))))
         .border(1.dp, Color(0xFF9CB9D7)).padding(horizontal = 7.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        Text(title, color = SkinInk, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Text(title, color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.weight(1f))
-        Text(detail, color = panelMuted, fontSize = 9.sp)
+        Text(detail, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 9.sp)
     }
 }
 
@@ -423,8 +423,13 @@ private fun ClassicButton(
     val size = if (large) 21.dp else 19.dp
     Box(
         modifier = Modifier.size(size)
-            .background(Brush.verticalGradient(if (active) listOf(Color(0xFFEAF5FF), Color(0xFF79A8D5), Color(0xFFD5E8FA))
-                else listOf(Color.White, Color(0xFF9DBBDD), Color(0xFFEAF4FF))), CircleShape)
+            .background(Brush.verticalGradient(if (active) {
+                if (MaterialTheme.colorScheme.background.luminance() < 0.5f) listOf(Color(0xFF536D88), Color(0xFF31465D), Color(0xFF26384B))
+                else listOf(Color(0xFFEAF5FF), Color(0xFF79A8D5), Color(0xFFD5E8FA))
+            } else {
+                if (MaterialTheme.colorScheme.background.luminance() < 0.5f) listOf(Color(0xFF45576B), Color(0xFF2B394A), Color(0xFF202C3A))
+                else listOf(Color.White, Color(0xFF9DBBDD), Color(0xFFEAF4FF))
+            }), CircleShape)
             .border(1.dp, Color(0xFF6F95BB), CircleShape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
