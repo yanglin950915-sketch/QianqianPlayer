@@ -53,7 +53,8 @@ internal fun ClassicHomeScreen(
     onQueue: () -> Unit,
     onEqualizer: () -> Unit,
     onSettings: () -> Unit,
-    onLyricsAdjust: () -> Unit
+    onLyricsAdjust: () -> Unit,
+    onSkins: () -> Unit
 ) {
     var playlistVisible by remember { mutableStateOf(true) }
     var lyricsVisible by remember { mutableStateOf(true) }
@@ -93,6 +94,7 @@ internal fun ClassicHomeScreen(
             WindowToggle("列表", playlistVisible) { playlistVisible = !playlistVisible }
             WindowToggle("歌词", lyricsVisible) { lyricsVisible = !lyricsVisible }
             WindowToggle("均衡器") { onEqualizer() }
+            WindowToggle("皮肤") { onSkins() }
             IconButton(onClick = onSettings, modifier = Modifier.size(28.dp)) {
                 Icon(Icons.Default.Settings, "选项", tint = SkinInk, modifier = Modifier.size(17.dp))
             }
