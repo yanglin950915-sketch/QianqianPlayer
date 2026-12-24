@@ -64,7 +64,14 @@ class MainActivity : ComponentActivity() {
         val p = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE
         if (ContextCompat.checkSelfPermission(this, p) != PackageManager.PERMISSION_GRANTED) permission.launch(p)
         controllerFuture = MediaController.Builder(this, SessionToken(this, ComponentName(this, PlaybackService::class.java))).buildAsync()
-        controllerFuture?.addListener({ runCatching { controller = controllerFuture?.get() } }, ContextCompat.getMainExecutor(this))
+        controllerFuture?.addListener({
+            runCatching {
+                controller = controllerFuture?.get()
+                val prefs = getSharedPreferences("qianqian_player", MODE_PRIVATE)
+                controller?.shuffleModeEnabled = prefs.getBoolean("shuffle_enabled", false)
+                controller?.repeatMode = prefs.getInt("repeat_mode", Player.REPEAT_MODE_OFF)
+            }
+        }, ContextCompat.getMainExecutor(this))
         setContent { PlayerHome(
             onPlay = { track, queue ->
                 val items = queue.map { item ->
@@ -88,6 +95,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String) -> Unit, isPlaying: () -> Boolean, player: () -> Player?, onRequestVisualizerPermission: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
+    val playerPrefs = remember(context) { context.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE) }
     var tracks by remember { mutableStateOf(emptyList<Track>()) }
     var playlistSnapshot by remember { mutableStateOf(PlaylistStore.load(context)) }
     var activePlaylist by remember { mutableStateOf("本地音乐") }
@@ -146,15 +154,22 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
     var sleepDeadlineMs by remember { mutableLongStateOf(context.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE).getLong("sleep_deadline", 0L)) }
     var sleepRemainingMinutes by remember { mutableIntStateOf(0) }
     var fullPlayerOpen by remember { mutableStateOf(false) }
-    var effectsEnabled by remember { mutableStateOf(true) }
-    var bassStrength by remember { mutableFloatStateOf(350f) }
-    var virtualizerStrength by remember { mutableFloatStateOf(250f) }
+    var effectsEnabled by remember { mutableStateOf(playerPrefs.getBoolean("effects_enabled", true)) }
+    var bassStrength by remember { mutableFloatStateOf(playerPrefs.getInt("bass_strength", 350).toFloat()) }
+    var virtualizerStrength by remember { mutableFloatStateOf(playerPrefs.getInt("virtualizer_strength", 250).toFloat()) }
     var effectsRefresh by remember { mutableIntStateOf(0) }
     var spectrumBars by remember { mutableStateOf(emptyList<Float>()) }
     var audioSessionId by remember { mutableIntStateOf(0) }
     val audioEffects = remember(audioSessionId) { audioSessionId.takeIf { it > 0 }?.let { AudioEffects(it) } }
     androidx.compose.runtime.DisposableEffect(audioEffects) {
         onDispose { audioEffects?.close() }
+    }
+    LaunchedEffect(audioEffects, effectsEnabled, bassStrength, virtualizerStrength) {
+        audioEffects?.let { fx ->
+            fx.setEnabled(effectsEnabled)
+            fx.setBassStrength(bassStrength.toInt())
+            fx.setVirtualizerStrength(virtualizerStrength.toInt())
+        }
     }
     val scope = rememberCoroutineScope()
     val backupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
@@ -359,13 +374,19 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                     },
                     onControl = onControl,
                     onSeek = { position = it; player()?.seekTo(it) },
-                    onShuffle = { player()?.shuffleModeEnabled = !shuffleEnabled },
+                    onShuffle = {
+                        val next = !shuffleEnabled
+                        player()?.shuffleModeEnabled = next
+                        playerPrefs.edit().putBoolean("shuffle_enabled", next).apply()
+                    },
                     onRepeat = {
-                        player()?.repeatMode = when (repeatMode) {
+                        val next = when (repeatMode) {
                             Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
                             Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
                             else -> Player.REPEAT_MODE_OFF
                         }
+                        player()?.repeatMode = next
+                        playerPrefs.edit().putInt("repeat_mode", next).apply()
                     },
                     onLyrics = { lyricsOpen = true },
                     onFullPlayer = { fullPlayerOpen = true },
@@ -990,7 +1011,11 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                             }
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text("均衡器开关", modifier = Modifier.weight(1f), color = Color(0xFF203F60))
-                                Switch(checked = effectsEnabled, onCheckedChange = { effectsEnabled = it; audioEffects?.setEnabled(it) })
+                                Switch(checked = effectsEnabled, onCheckedChange = {
+                                    effectsEnabled = it
+                                    playerPrefs.edit().putBoolean("effects_enabled", it).apply()
+                                    audioEffects?.setEnabled(it)
+                                })
                             }
                             if (audioEffects != null && audioEffects.bandCount > 0) {
                                 key(effectsRefresh) {
@@ -1020,9 +1045,17 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                             }
                             HorizontalDivider()
                             Text("低音增强", color = Color(0xFF203F60), fontSize = 12.sp)
-                            Slider(value = bassStrength, onValueChange = { bassStrength = it; audioEffects?.setBassStrength(it.toInt()) }, valueRange = 0f..1000f)
+                            Slider(value = bassStrength, onValueChange = {
+                                bassStrength = it
+                                playerPrefs.edit().putInt("bass_strength", it.toInt()).apply()
+                                audioEffects?.setBassStrength(it.toInt())
+                            }, valueRange = 0f..1000f)
                             Text("环绕声", color = Color(0xFF203F60), fontSize = 12.sp)
-                            Slider(value = virtualizerStrength, onValueChange = { virtualizerStrength = it; audioEffects?.setVirtualizerStrength(it.toInt()) }, valueRange = 0f..1000f)
+                            Slider(value = virtualizerStrength, onValueChange = {
+                                virtualizerStrength = it
+                                playerPrefs.edit().putInt("virtualizer_strength", it.toInt()).apply()
+                                audioEffects?.setVirtualizerStrength(it.toInt())
+                            }, valueRange = 0f..1000f)
                             HorizontalDivider()
                             }
                             if (settingsSection == 2) {
