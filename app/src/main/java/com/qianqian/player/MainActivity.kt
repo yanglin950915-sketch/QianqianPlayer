@@ -387,6 +387,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     var queueOpen by remember { mutableStateOf(false) }
     var queueTracks by remember { mutableStateOf(emptyList<Track>()) }
     var currentTrackId by remember { mutableLongStateOf(-1L) }
+    var catalogLoaded by remember { mutableStateOf(false) }
     var playbackRestoreAttempted by remember { mutableStateOf(false) }
     var lyrics by remember { mutableStateOf(emptyList<LrcLine>()) }
     var enhancedLyrics by remember { mutableStateOf(emptyList<EnhancedLyricLine>()) }
@@ -854,7 +855,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
         }
     }
     LaunchedEffect(tracks) {
-        if (!playbackRestoreAttempted && tracks.isNotEmpty()) {
+        if (!playbackRestoreAttempted && catalogLoaded) {
             playbackRestoreAttempted = true
             val savedId = playerPrefs.getLong("last_track_id", -1L)
             val savedPosition = playerPrefs.getLong("last_position_ms", 0L)
@@ -935,7 +936,10 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     }
     LaunchedEffect(Unit) {
         val audioPermission = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE
-        if (ContextCompat.checkSelfPermission(context, audioPermission) != PackageManager.PERMISSION_GRANTED) return@LaunchedEffect
+        if (ContextCompat.checkSelfPermission(context, audioPermission) != PackageManager.PERMISSION_GRANTED) {
+            catalogLoaded = true
+            return@LaunchedEffect
+        }
         val collection = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
         val projection = arrayOf(MediaStore.Audio.Media._ID, MediaStore.Audio.Media.TITLE, MediaStore.Audio.Media.ARTIST, MediaStore.Audio.Media.ALBUM, MediaStore.Audio.Media.DURATION, MediaStore.Audio.Media.DATA)
         val found = mutableListOf<Track>()
@@ -954,6 +958,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             }
         }
         tracks = found.filterNot { it.id in playlistSnapshot.hiddenLocalIds }
+        catalogLoaded = true
     }
     MaterialTheme(colorScheme = if (darkTheme) darkColorScheme(
         primary = Color(0xFFFFB15C), onPrimary = Color(0xFF321704),
