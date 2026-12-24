@@ -14,6 +14,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -80,26 +81,30 @@ fun Modifier.liquidGlassBackdropSurface(darkMode: Boolean): Modifier {
             val tintTop = if (darkMode) Color(0x66343B48) else Color(0x99FFFFFF)
             val tintBottom = if (darkMode) Color(0x44303947) else Color(0x66DCE8F3)
             drawRect(Brush.verticalGradient(listOf(tintTop, tintBottom)))
+            // Keep both rim passes rounded. A square-corner stroke clipped by the capsule
+            // creates the distracting horizontal seam visible in dark mode.
             drawRoundRect(
                 brush = Brush.verticalGradient(
                     listOf(
-                        Color.White.copy(alpha = if (darkMode) 0.48f else 0.88f),
-                        Color.White.copy(alpha = if (darkMode) 0.08f else 0.22f),
-                        Color.White.copy(alpha = if (darkMode) 0.20f else 0.42f)
+                        Color.White.copy(alpha = if (darkMode) 0.30f else 0.76f),
+                        Color.White.copy(alpha = if (darkMode) 0.04f else 0.16f),
+                        Color.White.copy(alpha = if (darkMode) 0.12f else 0.34f)
                     )
                 ),
+                cornerRadius = CornerRadius(size.height * 0.5f, size.height * 0.5f),
                 style = Stroke(width = highlightWidth)
             )
             drawRoundRect(
                 brush = Brush.verticalGradient(
-                    listOf(Color.White.copy(alpha = if (darkMode) 0.30f else 0.62f), Color.Transparent)
+                    listOf(Color.White.copy(alpha = if (darkMode) 0.22f else 0.48f), Color.Transparent)
                 ),
                 topLeft = Offset(highlightWidth, highlightWidth),
                 size = androidx.compose.ui.geometry.Size(
                     size.width - 2 * highlightWidth,
                     size.height * 0.43f
                 ),
-                style = Stroke(width = highlightWidth * 0.55f)
+                cornerRadius = CornerRadius(size.height * 0.20f, size.height * 0.20f),
+                style = Stroke(width = highlightWidth * 0.45f)
             )
             drawContent()
         }
