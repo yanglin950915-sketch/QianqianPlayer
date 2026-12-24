@@ -3,6 +3,7 @@ package com.qianqian.player
 import android.Manifest
 import android.content.ContentUris
 import android.content.ComponentName
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -40,6 +41,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
@@ -58,16 +61,26 @@ import com.google.common.util.concurrent.ListenableFuture
 private val Navy = Color(0xFF244766)
 private val Blue = Color(0xFFE8752B)
 private val Paper = Color(0xFFE2E8EF)
+private const val EXTRA_OPEN_PLAYER_SCREEN = "open_player_screen"
 
 data class Track(val id: Long, val title: String, val artist: String, val album: String, val folder: String, val duration: Long, val uri: android.net.Uri, val artworkUrl: String? = null, val source: String = "本地音乐", val sourceId: String? = null)
 
 class MainActivity : ComponentActivity() {
     private var controller: MediaController? = null
     private var controllerFuture: ListenableFuture<MediaController>? = null
+    private var openPlayerRequest by mutableIntStateOf(0)
     private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> if (granted) recreate() }
     private val visualizerPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> if (granted) recreate() }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        window.statusBarColor = android.graphics.Color.TRANSPARENT
+        window.navigationBarColor = android.graphics.Color.TRANSPARENT
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            isAppearanceLightStatusBars = true
+            isAppearanceLightNavigationBars = true
+        }
+        if (intent.getBooleanExtra(EXTRA_OPEN_PLAYER_SCREEN, false)) openPlayerRequest = 1
         val p = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE
         if (ContextCompat.checkSelfPermission(this, p) != PackageManager.PERMISSION_GRANTED) permission.launch(p)
         controllerFuture = MediaController.Builder(this, SessionToken(this, ComponentName(this, PlaybackService::class.java))).buildAsync()
@@ -81,6 +94,7 @@ class MainActivity : ComponentActivity() {
             }
         }, ContextCompat.getMainExecutor(this))
         setContent { PlayerHome(
+            openPlayerRequest = openPlayerRequest,
             onPlay = { track, queue ->
                 val selectedIndex = queue.indexOf(track).coerceAtLeast(0)
                 val savedQueue = org.json.JSONArray().apply { queue.forEach { put(it.id) } }
@@ -147,12 +161,17 @@ class MainActivity : ComponentActivity() {
             onRequestVisualizerPermission = { visualizerPermission.launch(Manifest.permission.RECORD_AUDIO) }
         ) }
     }
-    override fun onDestroy() { MediaController.releaseFuture(controllerFuture ?: return); controller = null; super.onDestroy() }
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.getBooleanExtra(EXTRA_OPEN_PLAYER_SCREEN, false)) openPlayerRequest++
+    }
+    override fun onDestroy() { controllerFuture?.let { MediaController.releaseFuture(it) }; controller = null; super.onDestroy() }
 }
 
 @OptIn(UnstableApi::class)
 @Composable
-private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String) -> Unit, isPlaying: () -> Boolean, player: () -> Player?, onRequestVisualizerPermission: () -> Unit) {
+private fun PlayerHome(openPlayerRequest: Int, onPlay: (Track, List<Track>) -> Unit, onControl: (String) -> Unit, isPlaying: () -> Boolean, player: () -> Player?, onRequestVisualizerPermission: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val playerPrefs = remember(context) { context.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE) }
     var tracks by remember { mutableStateOf(emptyList<Track>()) }
@@ -220,6 +239,12 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
     var sleepDeadlineMs by remember { mutableLongStateOf(context.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE).getLong("sleep_deadline", 0L)) }
     var sleepRemainingMinutes by remember { mutableIntStateOf(0) }
     var fullPlayerOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(openPlayerRequest) {
+        if (openPlayerRequest > 0) {
+            mainTab = 0
+            fullPlayerOpen = true
+        }
+    }
     var effectsEnabled by remember { mutableStateOf(playerPrefs.getBoolean("effects_enabled", true)) }
     var bassStrength by remember { mutableFloatStateOf(playerPrefs.getInt("bass_strength", 350).toFloat()) }
     var virtualizerStrength by remember { mutableFloatStateOf(playerPrefs.getInt("virtualizer_strength", 250).toFloat()) }
@@ -785,7 +810,29 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
             }
             
             if (mainTab == 2) {
-                Column(Modifier.weight(1f).fillMaxWidth().background(Color(0xFFF4F6FA)).padding(horizontal = 16.dp, vertical = 12.dp)) {
+                Column(Modifier.weight(1f).fillMaxWidth().background(Color(0xFFF4F6FA)).padding(horizontal = 16.dp, vertical = 10.dp)) {
+                    OutlinedTextField(
+                        value = onlineQuery, onValueChange = { onlineQuery = it }, modifier = Modifier.fillMaxWidth().heightIn(min = 58.dp),
+                        singleLine = true, shape = RoundedCornerShape(18.dp), placeholder = { Text("搜索歌曲、歌手或专辑") }, leadingIcon = { Icon(Icons.Default.Search, null) },
+                        trailingIcon = {
+                            TextButton(enabled = onlineQuery.isNotBlank() && !onlineLoading, onClick = {
+                                onlineLoading = true
+                                onlineMessage = "正在连接" + onlineProvider + "…"
+                                scope.launch {
+                                    val result = runCatching {
+                                        OnlineMusicRepository.search(
+                                            onlineQuery, onlineProvider,
+                                            PlatformAuthStore.cookies(context, if (onlineProvider == OnlineMusicRepository.PROVIDER_BILIBILI) "bilibili" else "netease")
+                                        )
+                                    }
+                                    onlineResults = result.getOrDefault(emptyList())
+                                    onlineMessage = result.exceptionOrNull()?.message ?: "找到 " + onlineResults.size + " 首歌曲"
+                                    onlineLoading = false
+                                }
+                            }) { Text("搜索") }
+                        }
+                    )
+                    Spacer(Modifier.height(12.dp))
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("发现音乐", color = Color(0xFF17283C), fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
@@ -847,27 +894,6 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                         }
                     }
                     Spacer(Modifier.height(10.dp))
-                    OutlinedTextField(
-                        value = onlineQuery, onValueChange = { onlineQuery = it }, modifier = Modifier.fillMaxWidth(),
-                        singleLine = true, placeholder = { Text("搜索歌曲、歌手或专辑") }, leadingIcon = { Icon(Icons.Default.Search, null) },
-                        trailingIcon = {
-                            TextButton(enabled = onlineQuery.isNotBlank() && !onlineLoading, onClick = {
-                                onlineLoading = true
-                                onlineMessage = "正在连接" + onlineProvider + "…"
-                                scope.launch {
-                                    val result = runCatching {
-                                        OnlineMusicRepository.search(
-                                            onlineQuery, onlineProvider,
-                                            PlatformAuthStore.cookies(context, if (onlineProvider == OnlineMusicRepository.PROVIDER_BILIBILI) "bilibili" else "netease")
-                                        )
-                                    }
-                                    onlineResults = result.getOrDefault(emptyList())
-                                    onlineMessage = result.exceptionOrNull()?.message ?: "找到 " + onlineResults.size + " 首歌曲"
-                                    onlineLoading = false
-                                }
-                            }) { Text("搜索") }
-                        }
-                    )
                     Spacer(Modifier.height(7.dp))
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(onlineMessage, modifier = Modifier.weight(1f), color = Color.Gray, fontSize = 11.sp)
@@ -883,15 +909,15 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                     } else {
                         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 12.dp)) {
                             items(onlineResults, key = { it.id }) { track ->
-                                Row(Modifier.fillMaxWidth().clickable {
+                                Row(Modifier.fillMaxWidth().padding(vertical = 5.dp).background(Color.White, RoundedCornerShape(14.dp)).clickable {
                                     currentTitle = track.title
                                     currentArtist = track.artist
                                     currentTrackId = track.id
                                     queueTracks = onlineResults
                                     onPlay(track, onlineResults)
                                     mainTab = 0
-                                }.padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(if (track.artworkUrl != null) Icons.Default.Album else Icons.Default.MusicNote, null, tint = Color(0xFFB86A27), modifier = Modifier.size(38.dp))
+                                }.padding(horizontal = 12.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(if (track.artworkUrl != null) Icons.Default.Album else Icons.Default.MusicNote, null, tint = Color(0xFFB86A27), modifier = Modifier.size(42.dp).background(Color(0xFFF1F4F8), RoundedCornerShape(10.dp)).padding(8.dp))
                                     Spacer(Modifier.width(10.dp))
                                     Column(Modifier.weight(1f)) {
                                         Text(track.title, color = Navy, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -900,7 +926,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                                     }
                                     Icon(Icons.Default.PlayCircle, "播放", tint = Color(0xFFE8752B))
                                 }
-                                HorizontalDivider(color = Color(0xFFD2DCE5))
+                                Spacer(Modifier.height(3.dp))
                             }
                         }
                     }
