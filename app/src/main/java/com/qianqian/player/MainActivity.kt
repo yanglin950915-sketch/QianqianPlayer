@@ -254,7 +254,29 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                     }
                 }
             }
-            if (lyricsOpen) {\n                val activeLyric = lyrics.indexOfLast { it.timeMs <= position }\n                AlertDialog(\n                    onDismissRequest = { lyricsOpen = false },\n                    title = { Text("同步歌词") },\n                    text = {\n                        Column {\n                            if (lyrics.isEmpty()) {\n                                Text("这首歌曲还没有歌词。导入同名或对应的 .lrc 文件即可显示逐行同步歌词。", color = Color.Gray)\n                            } else {\n                                LazyColumn(modifier = Modifier.heightIn(max = 420.dp), horizontalAlignment = Alignment.CenterHorizontally) {\n                                    items(lyrics.size) { index ->\n                                        Text(lyrics[index].text, color = if (index == activeLyric) Blue else Color.Gray, fontSize = if (index == activeLyric) 18.sp else 14.sp, fontWeight = if (index == activeLyric) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.fillMaxWidth().padding(vertical = 9.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)\n                                    }\n                                }\n                            }\n                        }\n                    },\n                    confirmButton = { TextButton(onClick = { lyricPicker.launch(arrayOf("text/*", "application/octet-stream")) }) { Text("导入 LRC") } },\n                    dismissButton = { TextButton(onClick = { lyricsOpen = false }) { Text("关闭") } }\n                )\n            }\n            if (queueOpen) {
+            if (lyricsOpen) {
+                val activeLyric = lyrics.indexOfLast { it.timeMs <= position }
+                AlertDialog(
+                    onDismissRequest = { lyricsOpen = false },
+                    title = { Text("同步歌词") },
+                    text = {
+                        Column {
+                            if (lyrics.isEmpty()) {
+                                Text("这首歌曲还没有歌词。导入同名或对应的 .lrc 文件即可显示逐行同步歌词。", color = Color.Gray)
+                            } else {
+                                LazyColumn(modifier = Modifier.heightIn(max = 420.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                    items(lyrics.size) { index ->
+                                        Text(lyrics[index].text, color = if (index == activeLyric) Blue else Color.Gray, fontSize = if (index == activeLyric) 18.sp else 14.sp, fontWeight = if (index == activeLyric) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.fillMaxWidth().padding(vertical = 9.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    confirmButton = { TextButton(onClick = { lyricPicker.launch(arrayOf("text/*", "application/octet-stream")) }) { Text("导入 LRC") } },
+                    dismissButton = { TextButton(onClick = { lyricsOpen = false }) { Text("关闭") } }
+                )
+            }
+            if (queueOpen) {
                 AlertDialog(
                     onDismissRequest = { queueOpen = false },
                     title = { Text("播放队列（${queueTracks.size} 首）") },
