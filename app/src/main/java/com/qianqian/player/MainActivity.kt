@@ -1474,7 +1474,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                 }
                             }
                             HorizontalDivider()
-                            Text(if (sleepDeadlineMs > 0L) "睡眠定时：剩余 ${sleepRemainingMinutes} 分钟" else "睡眠定时器：未启用", color = Color.Gray, fontSize = 12.sp)
+                            Text(if (sleepDeadlineMs > 0L) "睡眠定时：剩余 ${sleepRemainingMinutes} 分钟" else "睡眠定时器：未启用", color = appColors.onSurfaceVariant, fontSize = 12.sp)
                             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                                 listOf(15, 30, 45, 60, 90).forEach { minutes ->
                                     TextButton(onClick = {
@@ -1490,8 +1490,8 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                             HorizontalDivider()
                             }
                             if (settingsSection == 1) {
-                            Text("千千静听 · 10 段图形均衡器", fontWeight = FontWeight.Bold, color = Color(0xFF203F60))
-                            Text(if (audioEffects == null) "等待播放器音频会话启动后启用均衡器" else "经典竖向推子 · 实时调节播放音效", color = Color(0xFF526F8D), fontSize = 11.sp)
+                            Text("千千静听 · 10 段图形均衡器", fontWeight = FontWeight.Bold, color = appColors.onSurface)
+                            Text(if (audioEffects == null) "等待播放器音频会话启动后启用均衡器" else "经典竖向推子 · 实时调节播放音效", color = appColors.onSurfaceVariant, fontSize = 11.sp)
                             if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
                                 TextButton(onClick = onRequestVisualizerPermission) { Text("授权频谱可视化") }
                             }
@@ -1540,7 +1540,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                 }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text("重置", fontSize = 10.sp) }
                             }
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("均衡器开关", modifier = Modifier.weight(1f), color = Color(0xFF203F60))
+                                Text("均衡器开关", modifier = Modifier.weight(1f), color = appColors.onSurface)
                                 Switch(checked = effectsEnabled, onCheckedChange = {
                                     effectsEnabled = it
                                     playerPrefs.edit().putBoolean("effects_enabled", it).apply()
@@ -1571,16 +1571,16 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                     }
                                 }
                             } else {
-                                Text("当前设备暂未提供可用的均衡器频段。", color = Color.Gray, fontSize = 11.sp)
+                                Text("当前设备暂未提供可用的均衡器频段。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
                             }
                             HorizontalDivider()
-                            Text("低音增强", color = Color(0xFF203F60), fontSize = 12.sp)
+                            Text("低音增强", color = appColors.onSurface, fontSize = 12.sp)
                             Slider(value = bassStrength, onValueChange = {
                                 bassStrength = it
                                 playerPrefs.edit().putInt("bass_strength", it.toInt()).apply()
                                 audioEffects?.setBassStrength(it.toInt())
                             }, valueRange = 0f..1000f)
-                            Text("环绕声", color = Color(0xFF203F60), fontSize = 12.sp)
+                            Text("环绕声", color = appColors.onSurface, fontSize = 12.sp)
                             Slider(value = virtualizerStrength, onValueChange = {
                                 virtualizerStrength = it
                                 playerPrefs.edit().putInt("virtualizer_strength", it.toInt()).apply()
@@ -1601,7 +1601,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                             Text(label, fontWeight = FontWeight.SemiBold, color = Navy)
                                             Text(
                                                 if (account.loggedIn) "已登录 · ${account.accountName}" else "未登录",
-                                                color = if (account.loggedIn) Color(0xFF27834A) else Color.Gray,
+                                                color = if (account.loggedIn) Color(0xFF27834A) else appColors.onSurfaceVariant,
                                                 fontSize = 11.sp
                                             )
                                         }
@@ -1641,11 +1641,11 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                             }
                             Text(
                                 "扫码登录会在平台网页中显示二维码；网页登录会在应用内打开官方登录页。登录凭据经账号接口校验后，使用 Android Keystore 加密保存在本机。",
-                                color = Color.Gray, fontSize = 11.sp
+                                color = appColors.onSurfaceVariant, fontSize = 11.sp
                             )
                             Text(
                                 "当前完成账号登录与凭据保存；平台曲库搜索、歌单和完整音频播放仍需分别接通对应适配器，不会把登录成功误报为播放已接通。",
-                                color = Color.Gray, fontSize = 11.sp
+                                color = appColors.onSurfaceVariant, fontSize = 11.sp
                             )
                             }
 
@@ -1660,7 +1660,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     title = { Text("网易云音乐 · 手机号密码登录") },
                     text = {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("登录请求通过网易云 WebAPI 加密传输；密码只用于本次请求，不会保存在本机。若账号触发风控，请改用扫码登录。", color = Color.Gray, fontSize = 11.sp)
+                            Text("登录请求通过网易云 WebAPI 加密传输；密码只用于本次请求，不会保存在本机。若账号触发风控，请改用扫码登录。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedTextField(value = neteaseCountryCode, onValueChange = { neteaseCountryCode = it.filter(Char::isDigit).take(4) }, modifier = Modifier.width(88.dp), singleLine = true, label = { Text("区号") })
                                 OutlinedTextField(value = neteasePhone, onValueChange = { neteasePhone = it }, modifier = Modifier.weight(1f), singleLine = true, label = { Text("手机号") })
@@ -1678,7 +1678,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     title = { Text(if (cookieImportProvider == "netease") "导入网易云 Cookie" else "导入哔哩哔哩 Cookie") },
                     text = {
                         Column {
-                            Text("粘贴从你本人已登录的浏览器复制的 Cookie 请求头。应用会先校验账号，再加密保存。", fontSize = 12.sp, color = Color.Gray)
+                            Text("粘贴从你本人已登录的浏览器复制的 Cookie 请求头。应用会先校验账号，再加密保存。", fontSize = 12.sp, color = appColors.onSurfaceVariant)
                             Spacer(Modifier.height(8.dp))
                             OutlinedTextField(
                                 value = cookieImportText,
