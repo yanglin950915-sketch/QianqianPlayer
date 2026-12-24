@@ -490,7 +490,10 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                                         Text(account.displayName, fontWeight = FontWeight.Medium)
                                         Text(if (account.authorized) "已授权" else account.detail, color = Color.Gray, fontSize = 11.sp)
                                     }
-                                    Text("待开放平台凭证", color = Color.Gray, fontSize = 10.sp)
+                                    TextButton(onClick = {
+                                        val url = if (account.providerId == "bilibili") "https://open.bilibili.com/doc" else "https://app.wyyunmusic.com/contact.html"
+                                        runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))) }
+                                    }, contentPadding = PaddingValues(horizontal = 6.dp)) { Text("官方接入", fontSize = 11.sp) }
                                 }
                             }
                             Text("账号登录需要平台审核通过的应用凭证与回调配置；不会要求你在本应用输入平台密码。", color = Color.Gray, fontSize = 11.sp)
