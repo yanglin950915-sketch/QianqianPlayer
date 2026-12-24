@@ -172,8 +172,14 @@ class MainActivity : ComponentActivity() {
             window.isStatusBarContrastEnforced = false
             window.isNavigationBarContrastEnforced = false
         }
-        window.decorView.systemUiVisibility =
-            (android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE or android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        @Suppress("DEPRECATION")
+        run {
+            window.decorView.systemUiVisibility =
+                android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+                    android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+                    android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+        }
         WindowInsetsControllerCompat(window, window.decorView).apply {
             isAppearanceLightStatusBars = true
             isAppearanceLightNavigationBars = true
@@ -761,7 +767,8 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
         Column(
             Modifier.fillMaxSize()
                 .drawBehind {
-                    val pageHeight = (size.height - 78.dp.toPx()).coerceAtLeast(0f)
+                    // Keep the complete floating navigation footprint clear of the page backdrop.
+                    val pageHeight = (size.height - 112.dp.toPx()).coerceAtLeast(0f)
                     drawRect(pageBackground, size = androidx.compose.ui.geometry.Size(size.width, pageHeight))
                 }
                 .windowInsetsPadding(WindowInsets.safeDrawing)
@@ -1191,11 +1198,11 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         .shadow(16.dp, RoundedCornerShape(32.dp), clip = false)
                         .clip(RoundedCornerShape(32.dp))
                         .background(Brush.verticalGradient(listOf(
-                            Color.White.copy(alpha = if (darkTheme) .12f else .30f),
-                            appColors.surface.copy(alpha = if (darkTheme) .08f else .18f),
-                            appColors.surface.copy(alpha = if (darkTheme) .04f else .10f)
+                            Color.White.copy(alpha = if (darkTheme) .18f else .36f),
+                            appColors.surface.copy(alpha = if (darkTheme) .07f else .12f),
+                            Color.Transparent
                         )))
-                        .border(1.dp, Color.White.copy(alpha = if (darkTheme) .20f else .48f), RoundedCornerShape(32.dp))
+                        .border(1.dp, Color.White.copy(alpha = if (darkTheme) .28f else .58f), RoundedCornerShape(32.dp))
                         .padding(5.dp)
                         .pointerInput(Unit) {
                             detectDragGestures(
