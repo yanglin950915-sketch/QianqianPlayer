@@ -1611,7 +1611,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 )
             }
             if (settingsInfoOpen) {
-                Column(Modifier.fillMaxSize().background(pageBackground)) {
+                Column(Modifier.fillMaxSize().background(pageBackground).statusBarsPadding()) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         IconButton(onClick = { settingsInfoOpen = false }) { Icon(Icons.Default.ArrowBack, "返回", tint = appColors.onSurface) }
                         Column(Modifier.weight(1f)) {
@@ -1746,7 +1746,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 )
             }
             if (settingsOpen) {
-                Column(Modifier.fillMaxSize().background(pageBackground)) {
+                Column(Modifier.fillMaxSize().background(pageBackground).statusBarsPadding()) {
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
