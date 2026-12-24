@@ -218,7 +218,9 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
             }.getOrDefault(emptyList())
             lyricsSource = prefs.getString("source_$currentTrackId", "auto") ?: "auto"
             val local = prefs.getString("track_$currentTrackId", null)
-            val cachedOnline = LyricsCache(context).get(currentTrackId, "LRCLIB") ?: prefs.getString("online_$currentTrackId", null)
+            val cachedOnline = LyricsCache(context).get(currentTrackId, lyricsSource)
+                ?: LyricsCache(context).get(currentTrackId, "LRCLIB")
+                ?: prefs.getString("online_$currentTrackId", null)
             val localRaw = local?.let { runCatching { context.contentResolver.openInputStream(android.net.Uri.parse(it))?.bufferedReader(Charsets.UTF_8)?.use { reader -> reader.readText() } }.getOrNull() }
             val raw = when (lyricsSource) {
                 "local" -> localRaw
@@ -580,7 +582,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                                         Icon(Icons.Default.ArrowDropDown, null)
                                     }
                                     DropdownMenu(expanded = lyricsSourceMenu, onDismissRequest = { lyricsSourceMenu = false }) {
-                                        listOf("auto" to "自动选择", "local" to "本地歌词", "LRCLIB" to "LRCLIB 在线").forEach { (value, label) ->
+                                        listOf("auto" to "自动选择", "local" to "本地歌词", "LRCLIB" to "LRCLIB", "AMLL TTML（网易云/QQ 聚合）" to "AMLL TTML", "酷狗音乐" to "酷狗音乐").forEach { (value, label) ->
                                             DropdownMenuItem(text = { Text(label) }, onClick = {
                                                 lyricsSource = value
                                                 lyricsSourceMenu = false
@@ -588,8 +590,10 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                                                 prefs.edit().putString("source_$currentTrackId", value).apply()
                                                 val localUri = prefs.getString("track_$currentTrackId", null)
                                                 val localRaw = localUri?.let { uri -> runCatching { context.contentResolver.openInputStream(android.net.Uri.parse(uri))?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } }.getOrNull() }
-                                                val onlineRaw = LyricsCache(context).get(currentTrackId, "LRCLIB") ?: prefs.getString("online_$currentTrackId", null)
-                                                val selectedRaw = when (value) { "local" -> localRaw; "LRCLIB" -> onlineRaw; else -> localRaw ?: onlineRaw }
+                                                val onlineRaw = LyricsCache(context).get(currentTrackId, value)
+                                                    ?: LyricsCache(context).get(currentTrackId, "LRCLIB")
+                                                    ?: prefs.getString("online_$currentTrackId", null)
+                                                val selectedRaw = when (value) { "local" -> localRaw; "auto" -> localRaw ?: onlineRaw; else -> onlineRaw }
                                                 lyrics = selectedRaw?.let { LrcParser.parse(it) }.orEmpty()
                                                 enhancedLyrics = selectedRaw?.let { EnhancedLrcParser.parse(it) }.orEmpty()
                                                 plainLyricsText = if (lyrics.isEmpty()) selectedRaw.orEmpty() else ""
@@ -701,9 +705,9 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                                                 enhancedLyrics = EnhancedLrcParser.parse(raw)
                                                 plainLyricsText = if (parsed.isEmpty()) raw else ""
                                                 context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putString("online_$currentTrackId", raw).apply()
-                                                LyricsCache(context).put(currentTrackId, raw, "LRCLIB")
-                                                lyricsSource = "LRCLIB"
-                                                context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putString("source_$currentTrackId", "LRCLIB").apply()
+                                                LyricsCache(context).put(currentTrackId, raw, item.source)
+                                                lyricsSource = item.source
+                                                context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putString("source_$currentTrackId", item.source).apply()
                                                 lyricsOffsetMs = 0L
                                                 context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putLong("offset_$currentTrackId", 0L).apply()
                                                 translatedLines = emptyList()
