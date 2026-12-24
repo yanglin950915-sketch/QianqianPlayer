@@ -196,15 +196,20 @@ object NeteaseApi {
         }
     }
 
-    fun resolvePlaybackUrls(ids: List<String>, cookieMap: Map<String, String>): Map<String, String> {
+    fun resolvePlaybackUrls(
+        ids: List<String>,
+        cookieMap: Map<String, String>,
+        preferredQuality: String = "exhigh"
+    ): Map<String, String> {
         if (ids.isEmpty()) return emptyMap()
 
-        // Do not assume "standard" is playable for every account/song. NeriPlayer's
-        // resolver uses a descending quality strategy; mirror that behavior here while
-        // keeping the request batch-oriented to avoid one API call per queue row.
+        // Start at the user's preferred quality and fall back only when a track/account
+        // cannot provide it. This keeps the choice meaningful without breaking queues.
         val distinctIds = ids.distinct()
         val resolved = linkedMapOf<String, String>()
-        val qualityFallbackOrder = listOf("exhigh", "higher", "standard", "lower")
+        val qualityOrder = listOf("exhigh", "higher", "standard", "lower")
+        val selectedQuality = preferredQuality.takeIf { it in qualityOrder } ?: "exhigh"
+        val qualityFallbackOrder = qualityOrder.drop(qualityOrder.indexOf(selectedQuality))
 
         for (quality in qualityFallbackOrder) {
             val pendingIds = distinctIds.filterNot { it in resolved }
