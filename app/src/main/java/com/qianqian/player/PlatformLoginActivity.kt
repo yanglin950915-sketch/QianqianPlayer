@@ -100,7 +100,6 @@ class PlatformLoginActivity : ComponentActivity() {
             loadsImagesAutomatically = true
             javaScriptCanOpenWindowsAutomatically = false
             setSupportMultipleWindows(false)
-            userAgentString = WebView(this@PlatformLoginActivity).settings.userAgentString
         }
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
