@@ -1073,7 +1073,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             }
             if (mainTab == 1) {
                 Column(Modifier.weight(1f).fillMaxWidth().background(pageBackground).padding(14.dp)) {
-                    Row(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFFF29A3D), Color(0xFF294B65)))).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFFF29A3D), Color(0xFFA94F12)))).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.Search, null, tint = Color.White)
                         Spacer(Modifier.width(10.dp))
                         Column {
@@ -1190,7 +1190,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             }
             if (mainTab == 3) {
                 Column(Modifier.weight(1f).fillMaxWidth().background(pageBackground).verticalScroll(rememberScrollState()).padding(14.dp)) {
-                    Row(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFFF29A3D), Color(0xFF294B65)))).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFFF29A3D), Color(0xFFA94F12)))).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.Settings, null, tint = Color.White)
                         Spacer(Modifier.width(10.dp))
                         Column {
