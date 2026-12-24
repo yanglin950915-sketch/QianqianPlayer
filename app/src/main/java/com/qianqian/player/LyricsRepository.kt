@@ -61,7 +61,7 @@ object LyricsRepository {
                 titlePenalty + artistPenalty
             }
         return buildList {
-            for (item in candidates.take(3)) {
+            for (item in candidates.take(2)) {
                 val id = item.optLong("id")
                 if (id <= 0L) continue
                 val lyricRoot = runCatching {
@@ -87,11 +87,11 @@ object LyricsRepository {
     /** AMLL TTML DB aggregates reviewed lyrics indexed by NetEase, QQ Music and other IDs. */
     private fun searchAmll(title: String, artist: String): List<OnlineLyric> {
         val query = "https://api.amll.dev/v1/lyrics/search?musicName=" + enc(title) +
-            "&artistName=" + enc(artist) + "&page=1&pageSize=8"
+            "&artistName=" + enc(artist) + "&page=1&pageSize=3"
         val root = JSONObject(requestText(query))
         val items = root.optJSONObject("data")?.optJSONArray("items") ?: JSONArray()
         return buildList {
-            for (i in 0 until minOf(items.length(), 3)) {
+            for (i in 0 until minOf(items.length(), 2)) {
                 val item = items.optJSONObject(i) ?: continue
                 val id = item.optLong("id")
                 if (id <= 0L) continue
@@ -117,7 +117,7 @@ object LyricsRepository {
         val root = JSONObject(requestText("https://lyrics.kugou.com/search?ver=1&man=yes&client=pc&keyword=" + keyword))
         val candidates = root.optJSONArray("candidates") ?: JSONArray()
         return buildList {
-            for (i in 0 until minOf(candidates.length(), 3)) {
+            for (i in 0 until minOf(candidates.length(), 2)) {
                 val item = candidates.optJSONObject(i) ?: continue
                 val id = item.optString("id")
                 val key = item.optString("accesskey")
@@ -140,8 +140,8 @@ object LyricsRepository {
     private fun requestText(url: String): String {
         val connection = URL(url).openConnection() as HttpURLConnection
         connection.requestMethod = "GET"
-        connection.connectTimeout = 4500
-        connection.readTimeout = 5500
+        connection.connectTimeout = 3500
+        connection.readTimeout = 4500
         connection.setRequestProperty("User-Agent", "Mozilla/5.0 QianqianPlayer/1.0")
         return try {
             if (connection.responseCode !in 200..299) "" else connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
