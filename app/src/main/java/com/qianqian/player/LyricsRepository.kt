@@ -6,7 +6,10 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 data class OnlineLyric(
     val title: String,
@@ -24,10 +27,15 @@ object LyricsRepository {
             add("artist_name=" + enc(artist))
             if (durationMs != null && durationMs > 0) add("duration=" + (durationMs / 1000.0).toString())
         }.joinToString("&")
-        val lrclib = runCatching { requestArray("https://lrclib.net/api/search?$params", title, artist) }.getOrDefault(emptyList())
-        val amll = runCatching { searchAmll(title, artist) }.getOrDefault(emptyList())
-        val kugou = runCatching { searchKugou(title, artist) }.getOrDefault(emptyList())
-        (lrclib + amll + kugou).distinctBy { listOf(it.source, it.title, it.artist, it.syncedLyrics ?: it.plainLyrics) }
+        // Query lyric providers independently and in parallel. A slow/unavailable provider
+        // must never hold up the other sources or the player's playback flow.
+        val results = coroutineScope {
+            val lrclib = async { withTimeoutOrNull(15_000L) { runCatching { requestArray("https://lrclib.net/api/search?$params", title, artist) }.getOrDefault(emptyList()) } ?: emptyList() }
+            val amll = async { withTimeoutOrNull(15_000L) { runCatching { searchAmll(title, artist) }.getOrDefault(emptyList()) } ?: emptyList() }
+            val kugou = async { withTimeoutOrNull(15_000L) { runCatching { searchKugou(title, artist) }.getOrDefault(emptyList()) } ?: emptyList() }
+            lrclib.await() + amll.await() + kugou.await()
+        }
+        results.distinctBy { listOf(it.source, it.title, it.artist, it.syncedLyrics ?: it.plainLyrics) }
             .sortedWith(compareBy<OnlineLyric> { item ->
                 if (durationMs != null && item.durationSeconds != null) kotlin.math.abs(item.durationSeconds * 1000.0 - durationMs) else Double.MAX_VALUE
             }.thenByDescending { it.syncedLyrics != null })
