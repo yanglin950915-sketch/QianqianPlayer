@@ -52,6 +52,16 @@ object DownloadQueueManager {
 
     fun tasks(context: Context): List<DownloadTask> = load(context)
     fun startPending(context: Context) { start(context.applicationContext) }
+    fun restoreAfterAppLaunch(context: Context) {
+        val recovered = load(context).map { task ->
+            if (task.status == "downloading" || task.status == "resolving") task.copy(status = "queued") else task
+        }
+        save(context, recovered)
+        if (recovered.any { it.status == "queued" }) {
+            runCatching { androidx.core.content.ContextCompat.startForegroundService(context, android.content.Intent(context, DownloadQueueService::class.java)) }
+            start(context.applicationContext)
+        }
+    }
 
     fun enqueue(context: Context, tracks: List<Track>) {
         val existing = load(context).associateBy { it.id }.toMutableMap()
