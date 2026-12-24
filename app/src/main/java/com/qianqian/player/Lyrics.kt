@@ -3,13 +3,13 @@ package com.qianqian.player
 data class LrcLine(val timeMs: Long, val text: String)
 
 object LrcParser {
-    private val timestamp = Regex("""\\[(\\d{1,2}):(\\d{2})(?:[.:](\\d{1,3}))?]""")
-    private val offset = Regex("""\\[offset:([+-]?\\d+)]""", RegexOption.IGNORE_CASE)
+    private val timestamp = Regex("""\[(\d{1,2}):(\d{2})(?:[.:](\d{1,3}))?]""")
+    private val offset = Regex("""\[offset:([+-]?\d+)]""", RegexOption.IGNORE_CASE)
 
     fun parse(source: String): List<LrcLine> {
         val offsetMs = offset.find(source)?.groupValues?.get(1)?.toLongOrNull() ?: 0L
         return source.lineSequence().flatMap { raw ->
-            val line = raw.removePrefix("\\uFEFF").trim()
+            val line = raw.removePrefix("\uFEFF").trim()
             val matches = timestamp.findAll(line).toList()
             if (matches.isEmpty()) emptySequence()
             else {
