@@ -89,6 +89,17 @@ class MainActivity : ComponentActivity() {
 private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String) -> Unit, isPlaying: () -> Boolean, player: () -> Player?, onRequestVisualizerPermission: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var tracks by remember { mutableStateOf(emptyList<Track>()) }
+    var playlistSnapshot by remember { mutableStateOf(PlaylistStore.load(context)) }
+    var activePlaylist by remember { mutableStateOf("本地音乐") }
+    fun savePlaylistSnapshot(next: PlaylistSnapshot) {
+        playlistSnapshot = next
+        PlaylistStore.save(context, next)
+    }
+    val visiblePlaylistTracks = when (activePlaylist) {
+        "我喜欢的音乐" -> tracks.filter { it.id in playlistSnapshot.favorites }
+        "本地音乐" -> tracks
+        else -> tracks.filter { it.id in playlistSnapshot.playlists[activePlaylist].orEmpty() }
+    }
     var currentTitle by remember { mutableStateOf("欢迎使用千千静听") }
     var currentArtist by remember { mutableStateOf("扫描本地音乐，开始播放") }
     var selectedTab by remember { mutableIntStateOf(0) }
@@ -257,7 +268,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                 found += Track(key, c.getString(title) ?: "未知歌曲", c.getString(artist) ?: "未知歌手", c.getString(album) ?: "未知专辑", folderName, c.getLong(duration), ContentUris.withAppendedId(collection, key))
             }
         }
-        tracks = found
+        tracks = found.filterNot { it.id in playlistSnapshot.hiddenLocalIds }
     }
     MaterialTheme(colorScheme = lightColorScheme(primary = Blue, background = Paper, surface = Color.White)) {
         val appColors = MaterialTheme.colorScheme
@@ -266,7 +277,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                 val activeIndex = lyrics.indexOfLast { it.timeMs + lyricsOffsetMs <= position }
                 ClassicHomeScreen(
                     modifier = Modifier.weight(1f),
-                    tracks = if (queueTracks.isNotEmpty()) queueTracks else tracks,
+                    tracks = visiblePlaylistTracks,
                     currentTitle = currentTitle,
                     currentArtist = currentArtist,
                     currentTrackId = currentTrackId,
@@ -300,7 +311,41 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                     onEqualizer = { settingsSection = 1; settingsOpen = true },
                     onSettings = { mainTab = 4 },
                     onLyricsAdjust = { lyricsOpen = true },
-                    onSkins = { skinsDialogOpen = true }
+                    onSkins = { skinsDialogOpen = true },
+                    activePlaylist = activePlaylist,
+                    playlistNames = listOf("本地音乐", "我喜欢的音乐") + playlistSnapshot.playlists.keys.toList(),
+                    favoriteIds = playlistSnapshot.favorites,
+                    onSelectPlaylist = { activePlaylist = it },
+                    onToggleFavorite = { id ->
+                        val next = playlistSnapshot.copy(favorites = if (id in playlistSnapshot.favorites) playlistSnapshot.favorites - id else playlistSnapshot.favorites + id)
+                        savePlaylistSnapshot(next)
+                    },
+                    onCreatePlaylist = { name ->
+                        val clean = name.trim()
+                        if (clean.isNotEmpty() && clean !in listOf("本地音乐", "我喜欢的音乐")) savePlaylistSnapshot(playlistSnapshot.copy(playlists = playlistSnapshot.playlists + (clean to emptyList())))
+                    },
+                    onDeletePlaylist = { name ->
+                        savePlaylistSnapshot(playlistSnapshot.copy(playlists = playlistSnapshot.playlists - name))
+                        if (activePlaylist == name) activePlaylist = "本地音乐"
+                    },
+                    onAddToPlaylist = { id, name ->
+                        val old = playlistSnapshot.playlists[name].orEmpty()
+                        savePlaylistSnapshot(playlistSnapshot.copy(playlists = playlistSnapshot.playlists + (name to (old + id).distinct())))
+                    },
+                    onRemoveFromPlaylist = { id, name ->
+                        when (name) {
+                            "我喜欢的音乐" -> savePlaylistSnapshot(playlistSnapshot.copy(favorites = playlistSnapshot.favorites - id))
+                            "本地音乐" -> {
+                                savePlaylistSnapshot(playlistSnapshot.copy(hiddenLocalIds = playlistSnapshot.hiddenLocalIds + id, favorites = playlistSnapshot.favorites - id, playlists = playlistSnapshot.playlists.mapValues { it.value - id }))
+                                tracks = tracks.filterNot { it.id == id }
+                            }
+                            else -> savePlaylistSnapshot(playlistSnapshot.copy(playlists = playlistSnapshot.playlists + (name to playlistSnapshot.playlists[name].orEmpty().filterNot { it == id })))
+                        }
+                    },
+                    onRemoveFromLibrary = { ids ->
+                        savePlaylistSnapshot(playlistSnapshot.copy(hiddenLocalIds = playlistSnapshot.hiddenLocalIds + ids, favorites = playlistSnapshot.favorites - ids, playlists = playlistSnapshot.playlists.mapValues { (_, values) -> values - ids }))
+                        tracks = tracks.filterNot { it.id in ids }
+                    }
                 )
             }
             
