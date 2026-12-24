@@ -105,9 +105,20 @@ object LyricsRepository {
         return paragraph.findAll(ttml).mapNotNull { match ->
             val begin = beginPattern.find(match.groupValues[1])?.groupValues?.get(1) ?: return@mapNotNull null
             val ms = parseTtmlTime(begin) ?: return@mapNotNull null
-            val html = match.groupValues[2].replace(Regex("<br\\s*/?>", RegexOption.IGNORE_CASE), "\n")
-            val line = android.text.Html.fromHtml(html, android.text.Html.FROM_HTML_MODE_LEGACY).toString()
-                .replace(Regex("\\s+"), " ").trim()
+            val inner = match.groupValues[2]
+            val spanPattern = Regex("<span\\b([^>]*)>(.*?)</span>", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
+            val wordParts = spanPattern.findAll(inner).mapNotNull { span ->
+                val wordBegin = beginPattern.find(span.groupValues[1])?.groupValues?.get(1) ?: return@mapNotNull null
+                val wordMs = parseTtmlTime(wordBegin) ?: return@mapNotNull null
+                val wordText = android.text.Html.fromHtml(span.groupValues[2], android.text.Html.FROM_HTML_MODE_LEGACY).toString()
+                    .replace(Regex("\\s+"), " ").trim()
+                if (wordText.isBlank()) null else "<%02d:%05.2f>%s".format(java.util.Locale.US, wordMs / 60000, (wordMs % 60000) / 1000.0, wordText)
+            }.toList()
+            val line = if (wordParts.size > 1) wordParts.joinToString("") else {
+                val html = inner.replace(Regex("<br\\s*/?>", RegexOption.IGNORE_CASE), "\n")
+                android.text.Html.fromHtml(html, android.text.Html.FROM_HTML_MODE_LEGACY).toString()
+                    .replace(Regex("\\s+"), " ").trim()
+            }
             if (line.isBlank()) null else "[%02d:%05.2f]%s".format(java.util.Locale.US, ms / 60000, (ms % 60000) / 1000.0, line)
         }.joinToString("\n")
     }
