@@ -18,6 +18,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
@@ -140,6 +141,8 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
     var onlineQuery by remember { mutableStateOf("") }
     var onlineProvider by remember { mutableStateOf(OnlineMusicRepository.PROVIDER_NETEASE) }
     var onlineResults by remember { mutableStateOf(emptyList<Track>()) }
+    var onlineFeatured by remember { mutableStateOf(emptyList<OnlinePlaylist>()) }
+    var onlineFeaturedLoading by remember { mutableStateOf(false) }
     var onlineLoading by remember { mutableStateOf(false) }
     var onlineMessage by remember { mutableStateOf("搜索在线音乐曲库") }
     var selectedGroup by remember { mutableStateOf<String?>(null) }
@@ -216,6 +219,15 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
         player()?.setPlaybackParameters(PlaybackParameters(playbackSpeed, 1f))
     }
     val scope = rememberCoroutineScope()
+    LaunchedEffect(mainTab, onlineProvider) {
+        if (mainTab == 2) {
+            onlineFeaturedLoading = true
+            onlineFeatured = withContext(Dispatchers.IO) {
+                OnlineMusicRepository.featuredPlaylists(onlineProvider, PlatformAuthStore.cookies(context, "netease"))
+            }
+            onlineFeaturedLoading = false
+        }
+    }
     var accountRefresh by remember { mutableIntStateOf(0) }
     var authBusy by remember { mutableStateOf(false) }
     var authMessage by remember { mutableStateOf("") }
@@ -697,6 +709,39 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                                 Text("当前来源：" + onlineProvider + " · 搜索歌曲、歌手与专辑", color = Color(0xFFD7E5F2), fontSize = 11.sp)
                             }
                             Icon(Icons.Default.GraphicEq, null, tint = Color(0xFFFFC184), modifier = Modifier.size(38.dp))
+                        }
+                    }
+                    if (onlineFeatured.isNotEmpty() || onlineFeaturedLoading) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text("精选歌单", color = Navy, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.weight(1f))
+                            if (onlineFeaturedLoading) CircularProgressIndicator(modifier = Modifier.size(15.dp), strokeWidth = 2.dp)
+                        }
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 8.dp)) {
+                            items(onlineFeatured, key = { it.source + ":" + it.id }) { playlist ->
+                                Card(
+                                    Modifier.width(152.dp).height(112.dp).clickable {
+                                        onlineLoading = true
+                                        onlineMessage = "正在载入歌单：" + playlist.title
+                                        scope.launch {
+                                            val result = runCatching {
+                                                OnlineMusicRepository.playlistTracks(playlist, PlatformAuthStore.cookies(context, "netease"))
+                                            }
+                                            onlineResults = result.getOrDefault(emptyList())
+                                            onlineMessage = result.exceptionOrNull()?.message ?: "歌单《" + playlist.title + "》 · " + onlineResults.size + " 首"
+                                            onlineLoading = false
+                                        }
+                                    },
+                                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                                    shape = RoundedCornerShape(10.dp)
+                                ) {
+                                    Column(Modifier.fillMaxSize().padding(9.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                                        Icon(Icons.Default.Album, null, tint = Color(0xFFE8752B), modifier = Modifier.size(24.dp))
+                                        Text(playlist.title, color = Navy, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                        Text(playlist.trackCount.toString() + " 首 · " + playlist.creator, color = Color.Gray, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    }
+                                }
+                            }
                         }
                     }
                     Spacer(Modifier.height(10.dp))
