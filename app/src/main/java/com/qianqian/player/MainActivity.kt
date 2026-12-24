@@ -7,10 +7,13 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
+import android.graphics.Bitmap
+import java.io.File
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -27,6 +30,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -120,6 +124,9 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
     var translatedLines by remember { mutableStateOf(emptyList<String>()) }
     var translationLoading by remember { mutableStateOf(false) }
     var settingsOpen by remember { mutableStateOf(false) }
+    var skinsDialogOpen by remember { mutableStateOf(false) }
+    var importedSkins by remember { mutableStateOf(emptyList<SkinPackageInfo>()) }
+    var skinImportMessage by remember { mutableStateOf("支持导入千千静听 .skn / ZIP 皮肤包") }
     var sleepDeadlineMs by remember { mutableLongStateOf(context.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE).getLong("sleep_deadline", 0L)) }
     var sleepRemainingMinutes by remember { mutableIntStateOf(0) }
     var fullPlayerOpen by remember { mutableStateOf(false) }
@@ -147,6 +154,27 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
             sleepRemainingMinutes = 0
             sleepDeadlineMs = 0L
         }
+    }
+    val skinPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            runCatching {
+                val folder = File(context.filesDir, "skins").apply { mkdirs() }
+                val file = File(folder, "skin_${System.currentTimeMillis()}.skn")
+                context.contentResolver.openInputStream(uri)?.use { input -> file.outputStream().use { output -> input.copyTo(output) } }
+                    ?: error("无法读取所选文件")
+                SkinPackageReader.inspect(file)
+            }.onSuccess { info ->
+                importedSkins = (importedSkins.filterNot { it.file.absolutePath == info.file.absolutePath } + info)
+                skinImportMessage = "已导入：${info.name}"
+            }.onFailure { error ->
+                skinImportMessage = error.message ?: "皮肤包读取失败"
+            }
+        }
+    }
+    LaunchedEffect(Unit) {
+        val folder = File(context.filesDir, "skins")
+        importedSkins = folder.listFiles()?.filter { it.isFile && (it.extension.equals("skn", true) || it.extension.equals("zip", true)) }
+            ?.mapNotNull { file -> runCatching { SkinPackageReader.inspect(file) }.getOrNull() }.orEmpty()
     }
     val lyricPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null && currentTrackId >= 0L) {
@@ -267,7 +295,8 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                     onQueue = { queueOpen = true },
                     onEqualizer = { settingsSection = 1; settingsOpen = true },
                     onSettings = { settingsSection = 0; settingsOpen = true },
-                    onLyricsAdjust = { lyricsOpen = true }
+                    onLyricsAdjust = { lyricsOpen = true },
+                    onSkins = { skinsDialogOpen = true }
                 )
             }
             
@@ -583,6 +612,38 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                         }
                     },
                     dismissButton = { TextButton(onClick = { lyricsOpen = false }) { Text("关闭") } }
+                )
+            }
+            if (skinsDialogOpen) {
+                AlertDialog(
+                    containerColor = Color(0xFFE6EDF3),
+                    onDismissRequest = { skinsDialogOpen = false },
+                    title = { Text("千千静听皮肤", color = Navy) },
+                    text = {
+                        Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState())) {
+                            Text(skinImportMessage, color = Color.Gray, fontSize = 12.sp)
+                            Spacer(Modifier.height(8.dp))
+                            if (importedSkins.isEmpty()) {
+                                Text("尚未导入皮肤。选择原版 .skn 或 ZIP 文件后，会读取 Skin.xml、皮肤作者和窗口图片预览。", color = Navy)
+                            }
+                            importedSkins.forEach { skin ->
+                                Card(Modifier.fillMaxWidth().padding(vertical = 5.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                                    Column(Modifier.padding(10.dp)) {
+                                        if (skin.preview != null) {
+                                            Image(bitmap = skin.preview.asImageBitmap(), contentDescription = "${skin.name} 皮肤预览",
+                                                modifier = Modifier.fillMaxWidth().heightIn(max = 170.dp))
+                                        }
+                                        Text(skin.name, color = Navy, fontWeight = FontWeight.Bold)
+                                        Text("作者：${skin.author} · ${skin.resourceCount} 个资源", color = Color.Gray, fontSize = 11.sp)
+                                        Text("文件：${skin.file.name}", color = Color.Gray, fontSize = 10.sp)
+                                    }
+                                }
+                            }
+                            Text("说明：当前阶段已接入 .skn 容器读取和资源预览；原版多窗口控件坐标、按钮状态图和皮肤渲染适配仍在开发中，尚未将预览冒充为已完整换肤。", color = Color(0xFF6C7782), fontSize = 11.sp)
+                        }
+                    },
+                    confirmButton = { TextButton(onClick = { skinPicker.launch(arrayOf("*/*")) }) { Text("导入皮肤") } },
+                    dismissButton = { TextButton(onClick = { skinsDialogOpen = false }) { Text("关闭") } }
                 )
             }
             if (settingsOpen) {
