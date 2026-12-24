@@ -190,13 +190,12 @@ internal fun ClassicHomeScreen(
                     colors = SliderDefaults.colors(thumbColor = SkinBlue, activeTrackColor = SkinBlue, inactiveTrackColor = borderTone.copy(alpha = .45f)))
                 Text(formatClassic(duration), color = panelMuted, fontSize = 10.sp, modifier = Modifier.width(40.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
             }
-            Spacer(Modifier.weight(.22f))
             Row(Modifier.fillMaxWidth().height(50.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                ClassicButton(Icons.Default.SkipPrevious, "上一首") { onControl("prev") }
+                ClassicButton(Icons.Default.SkipPrevious, "上一首", large = true) { onControl("prev") }
                 Spacer(Modifier.width(14.dp))
-                ClassicButton(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, "播放/暂停", true) { onControl("play") }
+                ClassicButton(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, "播放/暂停", large = true) { onControl("play") }
                 Spacer(Modifier.width(14.dp))
-                ClassicButton(Icons.Default.SkipNext, "下一首") { onControl("next") }
+                ClassicButton(Icons.Default.SkipNext, "下一首", large = true) { onControl("next") }
             }
             Row(Modifier.fillMaxWidth().height(34.dp), verticalAlignment = Alignment.CenterVertically) {
                 ClassicButton(if (shuffleEnabled) Icons.Default.ShuffleOn else Icons.Default.Shuffle, "随机播放", active = shuffleEnabled, compact = true) { onShuffle() }
@@ -265,19 +264,20 @@ internal fun ClassicHomeScreen(
                                 }
                                 if (name == "我喜欢的音乐") {
                                     Row(
-                                        Modifier.fillMaxWidth().combinedClickable(
+                                        Modifier.fillMaxWidth().heightIn(min = 36.dp).combinedClickable(
                                             onClick = { createPlaylistOpen = true },
                                             onLongClick = { createPlaylistOpen = true }
-                                        ).padding(horizontal = 5.dp, vertical = 8.dp),
+                                        ).padding(start = 5.dp, end = 3.dp, top = 8.dp, bottom = 8.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Text("新建歌单", color = panelText, fontSize = 9.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+                                        Spacer(Modifier.width(7.dp))
+                                        Text("新建歌单", color = panelText, fontSize = 10.sp, fontWeight = FontWeight.Medium, maxLines = 1)
                                     }
                                 }
                             }
                         }
                     }
-                    Box(Modifier.width(1.dp).fillMaxHeight().background(borderTone.copy(alpha = if (darkMode) .85f else .75f)))
+                    Box(Modifier.width(1.dp).fillMaxHeight().padding(vertical = 5.dp).background(borderTone.copy(alpha = if (darkMode) .85f else .75f)))
                     Spacer(Modifier.width(5.dp))
                     Column(Modifier.weight(1f).fillMaxHeight()) {
                         Row(Modifier.fillMaxWidth().height(30.dp).padding(horizontal = 9.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -503,7 +503,7 @@ private fun ClassicButton(
     val size = when {
         compact -> 32.dp
         large -> 48.dp
-        else -> 42.dp
+        else -> 46.dp
     }
     Box(
         modifier = Modifier.size(size)
@@ -512,7 +512,7 @@ private fun ClassicButton(
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Icon(icon, label, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(when { compact -> 15.dp; large -> 27.dp; else -> 22.dp }))
+        Icon(icon, label, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(when { compact -> 15.dp; large -> 24.dp; else -> 22.dp }))
     }
 }
 
