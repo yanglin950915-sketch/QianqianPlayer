@@ -1093,7 +1093,9 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     Text("搜索结果：" + matches.size + " 首", color = appColors.onSurfaceVariant, fontSize = 12.sp, modifier = Modifier.padding(vertical = 10.dp))
                     LazyColumn {
                         items(matches, key = { it.id }) { track ->
-                            Row(Modifier.fillMaxWidth().clickable { currentTitle = track.title; currentArtist = track.artist; currentTrackId = track.id; queueTracks = matches; onPlay(track, matches); mainTab = 0 }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(14.dp)).background(appColors.surface)
+                                .clickable { currentTitle = track.title; currentArtist = track.artist; currentTrackId = track.id; queueTracks = matches; onPlay(track, matches); mainTab = 0 }
+                                .padding(horizontal = 12.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Default.MusicNote, null, tint = appColors.primary); Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f)) { Text(track.title, fontWeight = FontWeight.Medium); Text(track.artist + " · " + track.album, color = appColors.onSurfaceVariant, fontSize = 12.sp) }
                                 Text(formatDuration(track.duration), color = appColors.onSurfaceVariant, fontSize = 11.sp)
@@ -1371,7 +1373,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                                 Text(
                                                     text = androidx.compose.ui.text.buildAnnotatedString {
                                                         wordLine.words.forEach { word ->
-                                                            pushStyle(androidx.compose.ui.text.SpanStyle(color = if (position >= word.startMs + lyricsOffsetMs) Blue else Color.Gray))
+                                                            pushStyle(androidx.compose.ui.text.SpanStyle(color = if (position >= word.startMs + lyricsOffsetMs) appColors.primary else appColors.onSurfaceVariant))
                                                             append(word.text)
                                                             pop()
                                                         }
@@ -1381,9 +1383,9 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                                     textAlign = androidx.compose.ui.text.style.TextAlign.Center
                                                 )
                                             } else {
-                                                Text(lyrics[index].text, color = if (index == activeLyric) Blue else Color.Gray, fontSize = if (index == activeLyric) 18.sp else 14.sp, fontWeight = if (index == activeLyric) FontWeight.Bold else FontWeight.Normal, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                                                Text(lyrics[index].text, color = if (index == activeLyric) appColors.primary else appColors.onSurfaceVariant, fontSize = if (index == activeLyric) 18.sp else 14.sp, fontWeight = if (index == activeLyric) FontWeight.Bold else FontWeight.Normal, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                                             }
-                                            translatedLines.getOrNull(index)?.takeIf { it.isNotBlank() }?.let { Text(it, color = Color(0xFF8A929C), fontSize = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+                                            translatedLines.getOrNull(index)?.takeIf { it.isNotBlank() }?.let { Text(it, color = appColors.onSurfaceVariant, fontSize = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
                                         }
                                     }
                                 }
