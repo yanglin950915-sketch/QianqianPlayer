@@ -125,6 +125,40 @@ object NeteaseApi {
         }
     }
 
+    /** Logged-in user's own and collected playlists for the playback sidebar. */
+    fun userPlaylists(cookieMap: Map<String, String>): List<OnlinePlaylist> {
+        require(cookieMap["MUSIC_U"].isNullOrBlank().not() || cookieMap["MUSIC_A"].isNullOrBlank().not()) {
+            "请先登录网易云音乐账号"
+        }
+        val account = postWeApi("/weapi/nuser/account/get", JSONObject(), cookieMap).body
+        val uid = account.optJSONObject("profile")?.optLong("userId", 0L)
+            ?.takeIf { it > 0L }
+            ?: account.optJSONObject("account")?.optLong("id", 0L)?.takeIf { it > 0L }
+            ?: throw IllegalStateException("无法读取网易云账号信息，请重新登录")
+        val response = postWeApi(
+            "/weapi/user/playlist",
+            JSONObject().put("uid", uid).put("limit", 200).put("offset", 0).put("includeVideo", true),
+            cookieMap
+        ).body
+        val items = response.optJSONArray("playlist") ?: return emptyList()
+        return buildList {
+            for (i in 0 until items.length()) {
+                val item = items.optJSONObject(i) ?: continue
+                val id = item.optLong("id", 0L)
+                val title = item.optString("name")
+                if (id <= 0L || title.isBlank()) continue
+                add(OnlinePlaylist(
+                    id = id.toString(),
+                    title = title,
+                    creator = item.optJSONObject("creator")?.optString("nickname").orEmpty(),
+                    coverUrl = item.optString("coverImgUrl").ifBlank { item.optString("picUrl") }.replaceFirst("http://", "https://"),
+                    trackCount = item.optInt("trackCount", 0),
+                    source = OnlineMusicRepository.PROVIDER_NETEASE
+                ))
+            }
+        }
+    }
+
     // 首页榜单与雷达使用网易云公开歌单 ID，保留平台原始歌曲 ID 供后续音频解析。
     fun radarTracks(cookieMap: Map<String, String> = emptyMap()): List<Track> =
         playlistTracks("3136952023", cookieMap).map { it.copy(folder = "网易云音乐 · 雷达") }
