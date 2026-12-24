@@ -125,6 +125,16 @@ object NeteaseApi {
         }
     }
 
+    // 首页榜单与雷达使用网易云公开歌单 ID，保留平台原始歌曲 ID 供后续音频解析。
+    fun radarTracks(cookieMap: Map<String, String> = emptyMap()): List<Track> =
+        playlistTracks("3136952023", cookieMap).map { it.copy(folder = "网易云音乐 · 雷达") }
+
+    fun hotRankTracks(cookieMap: Map<String, String> = emptyMap()): List<Track> =
+        playlistTracks("3778678", cookieMap).map { it.copy(folder = "网易云音乐 · 热歌榜") }
+
+    fun newRankTracks(cookieMap: Map<String, String> = emptyMap()): List<Track> =
+        playlistTracks("3779629", cookieMap).map { it.copy(folder = "网易云音乐 · 新歌榜") }
+
     fun playlistTracks(playlistId: String, cookieMap: Map<String, String> = emptyMap()): List<Track> {
         val response = postWeApi("/weapi/v6/playlist/detail", JSONObject().put("id", playlistId).put("n", 100).put("s", 8), cookieMap).body
         val songs = response.optJSONObject("playlist")?.optJSONArray("tracks") ?: return emptyList()
