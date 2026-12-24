@@ -165,9 +165,12 @@ class MainActivity : ComponentActivity() {
                         return@launch
                     }
                     val items = playableQueue.map { item ->
-                        MediaItem.Builder().setMediaId(item.id.toString()).setUri(item.uri).setMediaMetadata(
-                            MediaMetadata.Builder().setTitle(item.title).setArtist(item.artist).setAlbumTitle(item.album).build()
-                        ).build()
+                        val metadata = MediaMetadata.Builder()
+                            .setTitle(item.title).setArtist(item.artist).setAlbumTitle(item.album)
+                        item.artworkUrl?.takeIf { it.startsWith("http://", true) || it.startsWith("https://", true) }
+                            ?.let { metadata.setArtworkUri(android.net.Uri.parse(it)) }
+                        MediaItem.Builder().setMediaId(item.id.toString()).setUri(item.uri)
+                            .setMediaMetadata(metadata.build()).build()
                     }
                     val playbackPrefs = getSharedPreferences("qianqian_player", MODE_PRIVATE)
                     val fadeEnabled = playbackPrefs.getBoolean("playback_fade_enabled", true)
@@ -176,6 +179,33 @@ class MainActivity : ComponentActivity() {
                     activeController.setMediaItems(items, playableIndex.coerceIn(0, (items.size - 1).coerceAtLeast(0)), 0L)
                     activeController.prepare()
                     activeController.play()
+                    // Load the selected track's artwork after playback starts, then publish
+                    // the bitmap in MediaSession metadata for Android's notification/lock screen.
+                    lifecycleScope.launch {
+                        val selectedTrack = playableQueue.getOrNull(playableIndex) ?: return@launch
+                        val bitmap = runCatching {
+                            withContext(Dispatchers.IO) {
+                                ArtworkRepository.load(
+                                    this@MainActivity, selectedTrack.id, selectedTrack.title,
+                                    selectedTrack.artist, selectedTrack.artworkUrl,
+                                    selectedTrack.uri.takeIf { it.scheme == "content" }
+                                )
+                            }
+                        }.getOrNull() ?: return@launch
+                        if (activeController.currentMediaItem?.mediaId != selectedTrack.id.toString()) return@launch
+                        val bytes = java.io.ByteArrayOutputStream().use { output ->
+                            bitmap.compress(Bitmap.CompressFormat.JPEG, 90, output)
+                            output.toByteArray()
+                        }
+                        val currentItem = activeController.currentMediaItem ?: return@launch
+                        val updatedMetadata = currentItem.mediaMetadata.buildUpon()
+                            .setArtworkData(bytes, MediaMetadata.PICTURE_TYPE_FRONT_COVER)
+                            .build()
+                        activeController.replaceMediaItem(
+                            activeController.currentMediaItemIndex,
+                            currentItem.buildUpon().setMediaMetadata(updatedMetadata).build()
+                        )
+                    }
                     if (fadeEnabled) fadeVolume(1f, fadeDuration)
                 }
             },
@@ -331,6 +361,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     var headsetAutoPlay by remember { mutableStateOf(playerPrefs.getBoolean("bluetooth_headset_auto_play", false)) }
     var carAutoPlay by remember { mutableStateOf(playerPrefs.getBoolean("bluetooth_car_auto_play", false)) }
     var gaplessPlayback by remember { mutableStateOf(playerPrefs.getBoolean("gapless_playback", true)) }
+    var mixWithOtherApps by remember { mutableStateOf(playerPrefs.getBoolean("mix_with_other_apps", false)) }
     var autoSkipFailedTrack by remember { mutableStateOf(playerPrefs.getBoolean("auto_skip_failed_track", true)) }
     var streamCacheLimitMb by remember { mutableIntStateOf(playerPrefs.getInt("stream_cache_limit_mb", 512).coerceIn(128, 2048)) }
     var wifiAudioQuality by remember { mutableStateOf(playerPrefs.getString("wifi_audio_quality", "exhigh") ?: "exhigh") }
@@ -2031,6 +2062,24 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                     Switch(checked = downloadOnlyWifi, onCheckedChange = {
                                         downloadOnlyWifi = it
                                         playerPrefs.edit().putBoolean("download_only_wifi", it).apply()
+                                    })
+                                }
+                                HorizontalDivider()
+                                Text("音频焦点", fontWeight = FontWeight.Bold, color = appColors.onSurface)
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text("允许与其他应用同时播放", color = appColors.onSurface)
+                                        Text("开启后不主动抢占系统音频焦点，可与其他播放器、游戏或应用同时出声；部分应用仍可能自行暂停。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
+                                    }
+                                    Switch(checked = mixWithOtherApps, onCheckedChange = { enabled ->
+                                        mixWithOtherApps = enabled
+                                        playerPrefs.edit().putBoolean("mix_with_other_apps", enabled).apply()
+                                        runCatching {
+                                            context.startService(
+                                                Intent(context, PlaybackService::class.java)
+                                                    .setAction(PlaybackService.ACTION_UPDATE_AUDIO_FOCUS)
+                                            )
+                                        }
                                     })
                                 }
                                 HorizontalDivider()
