@@ -400,7 +400,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                listOf(Triple("播放", Icons.Default.GraphicEq, 0), Triple("搜索", Icons.Default.Search, 1), Triple("曲库", Icons.Default.LibraryMusic, 2), Triple("设置", Icons.Default.Settings, 3)).forEach { item ->
+                listOf(Triple("播放", Icons.Default.GraphicEq, 0), Triple("曲库", Icons.Default.LibraryMusic, 2)).forEach { item ->
                     Column(
                         Modifier.weight(1f).clickable { mainTab = item.third }.background(if (mainTab == item.third) Color(0xFFFFE6D2) else Color.Transparent, RoundedCornerShape(4.dp)).padding(vertical = 5.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
