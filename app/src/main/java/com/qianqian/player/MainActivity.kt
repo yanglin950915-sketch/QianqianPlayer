@@ -110,6 +110,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
     var translationLoading by remember { mutableStateOf(false) }
     var settingsOpen by remember { mutableStateOf(false) }
     var sleepDeadlineMs by remember { mutableLongStateOf(context.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE).getLong("sleep_deadline", 0L)) }
+    var sleepRemainingMinutes by remember { mutableIntStateOf(0) }
     var fullPlayerOpen by remember { mutableStateOf(false) }
     var effectsEnabled by remember { mutableStateOf(true) }
     var bassStrength by remember { mutableFloatStateOf(350f) }
@@ -124,9 +125,15 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
     val scope = rememberCoroutineScope()
     LaunchedEffect(sleepDeadlineMs) {
         if (sleepDeadlineMs > 0L) {
-            while (System.currentTimeMillis() < sleepDeadlineMs) delay(1000)
+            while (true) {
+                val remainingMs = sleepDeadlineMs - System.currentTimeMillis()
+                if (remainingMs <= 0L) break
+                sleepRemainingMinutes = ((remainingMs + 59_999L) / 60_000L).toInt()
+                delay(1000)
+            }
             player()?.pause()
             context.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE).edit().remove("sleep_deadline").apply()
+            sleepRemainingMinutes = 0
             sleepDeadlineMs = 0L
         }
     }
@@ -511,7 +518,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                     text = {
                         Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState())) {
                             Text("播放辅助", fontWeight = FontWeight.Bold, color = Navy)
-                            Text(if (sleepDeadlineMs > 0L) "睡眠定时：剩余 ${((sleepDeadlineMs - System.currentTimeMillis()).coerceAtLeast(0L) / 60000L) + 1L} 分钟" else "睡眠定时器：未启用", color = Color.Gray, fontSize = 12.sp)
+                            Text(if (sleepDeadlineMs > 0L) "睡眠定时：剩余 ${sleepRemainingMinutes} 分钟" else "睡眠定时器：未启用", color = Color.Gray, fontSize = 12.sp)
                             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                                 listOf(15, 30, 45, 60, 90).forEach { minutes ->
                                     TextButton(onClick = {
