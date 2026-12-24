@@ -783,19 +783,18 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             }
         }
         Column(
+            // Paint the page all the way behind both system bars. Only the content is inset;
+            // the bottom navigation area stays transparent behind the floating glass capsule.
             Modifier.fillMaxSize()
-                .drawBehind {
-                    // Keep the complete floating navigation footprint clear of the page backdrop.
-                    val pageHeight = (size.height - 112.dp.toPx()).coerceAtLeast(0f)
-                    drawRect(pageBackground, size = androidx.compose.ui.geometry.Size(size.width, pageHeight))
-                }
-                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .background(pageBackground)
+                .windowInsetsPadding(WindowInsets.navigationBars)
         ) {
             val liquidBackdrop = rememberGraphicsLayer()
             val liquidBackdropState = remember { LiquidGlassBackdropState(liquidBackdrop) }
             CompositionLocalProvider(LocalLiquidGlassBackdrop provides liquidBackdropState) {
                 Column(
                     Modifier.weight(1f).fillMaxWidth()
+                        .statusBarsPadding()
                         .onGloballyPositioned { liquidBackdropState.originInRoot = it.positionInRoot() }
                         .drawWithContent {
                             liquidBackdrop.record { this@drawWithContent.drawContent() }
