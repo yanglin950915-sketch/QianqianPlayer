@@ -27,6 +27,6 @@ object LrcParser {
                     LrcLine((minutes * 60_000L + seconds * 1_000L + millis + offsetMs).coerceAtLeast(0L), lyric)
                 }
             }
-        }.sortedBy { it.timeMs }
+        }.sortedBy { it.timeMs }.toList()
     }
 }
