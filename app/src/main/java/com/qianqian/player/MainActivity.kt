@@ -281,13 +281,20 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     var tracks by remember { mutableStateOf(emptyList<Track>()) }
     var playlistSnapshot by remember { mutableStateOf(PlaylistStore.load(context)) }
     var activePlaylist by remember { mutableStateOf("本地音乐") }
+    var remotePlaylists by remember { mutableStateOf(emptyList<OnlinePlaylist>()) }
+    var remotePlaylistTracks by remember { mutableStateOf(emptyList<Track>()) }
+    var remotePlaylistLoading by remember { mutableStateOf(false) }
+    fun remotePlaylistLabel(playlist: OnlinePlaylist): String =
+        (if (playlist.source == OnlineMusicRepository.PROVIDER_BILIBILI) "哔哩哔哩 · " else "网易云 · ") + playlist.title
     fun savePlaylistSnapshot(next: PlaylistSnapshot) {
         playlistSnapshot = next
         PlaylistStore.save(context, next)
     }
-    val visiblePlaylistTracks = when (activePlaylist) {
-        "我喜欢的音乐" -> tracks.filter { it.id in playlistSnapshot.favorites }
-        "本地音乐" -> tracks
+    val selectedRemotePlaylist = remotePlaylists.firstOrNull { remotePlaylistLabel(it) == activePlaylist }
+    val visiblePlaylistTracks = when {
+        selectedRemotePlaylist != null -> remotePlaylistTracks
+        activePlaylist == "我喜欢的音乐" -> tracks.filter { it.id in playlistSnapshot.favorites }
+        activePlaylist == "本地音乐" -> tracks
         else -> tracks.filter { it.id in playlistSnapshot.playlists[activePlaylist].orEmpty() }
     }
     var currentTitle by remember { mutableStateOf("欢迎使用千千静听") }
@@ -526,6 +533,29 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
         }
     }
     var accountRefresh by remember { mutableIntStateOf(0) }
+    LaunchedEffect(accountRefresh) {
+        remotePlaylists = emptyList()
+        val providers = listOf(
+            "netease" to OnlineMusicRepository.PROVIDER_NETEASE,
+            "bilibili" to OnlineMusicRepository.PROVIDER_BILIBILI
+        )
+        val loaded = mutableListOf<OnlinePlaylist>()
+        for ((providerId, displayName) in providers) {
+            if (PlatformAuthStore.state(context, providerId).loggedIn) {
+                val result = runCatching {
+                    withContext(Dispatchers.IO) {
+                        OnlineMusicRepository.userPlaylists(displayName, PlatformAuthStore.cookies(context, providerId))
+                    }
+                }
+                result.onSuccess { loaded += it }
+            }
+        }
+        remotePlaylists = loaded
+        if (selectedRemotePlaylist != null && loaded.none { remotePlaylistLabel(it) == activePlaylist }) {
+            activePlaylist = "本地音乐"
+            remotePlaylistTracks = emptyList()
+        }
+    }
     var authBusy by remember { mutableStateOf(false) }
     var authMessage by remember { mutableStateOf("") }
     var cookieDialogOpen by remember { mutableStateOf(false) }
@@ -953,10 +983,37 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     onLyricsAdjust = { lyricsOpen = true },
                     onSkins = { themeDialogOpen = true },
                     activePlaylist = activePlaylist,
-                    playlistNames = listOf("本地音乐", "我喜欢的音乐") + playlistSnapshot.playlists.keys.toList(),
+                    playlistNames = listOf("本地音乐", "我喜欢的音乐") + playlistSnapshot.playlists.keys.toList() +
+                        remotePlaylists.groupBy { it.source }.toSortedMap().flatMap { (provider, playlists) ->
+                            listOf("##" + provider) + playlists.map { remotePlaylistLabel(it) }
+                        },
                     favoriteIds = playlistSnapshot.favorites,
-                    playlistCounts = playlistSnapshot.playlists.mapValues { it.value.size },
-                    onSelectPlaylist = { activePlaylist = it },
+                    playlistCounts = playlistSnapshot.playlists.mapValues { it.value.size } +
+                        remotePlaylists.associate { remotePlaylistLabel(it) to it.trackCount },
+                    onSelectPlaylist = { name ->
+                        val remote = remotePlaylists.firstOrNull { remotePlaylistLabel(it) == name }
+                        if (remote != null) {
+                            activePlaylist = name
+                            remotePlaylistTracks = emptyList()
+                            remotePlaylistLoading = true
+                            scope.launch {
+                                val providerId = if (remote.source == OnlineMusicRepository.PROVIDER_BILIBILI) "bilibili" else "netease"
+                                val result = runCatching {
+                                    withContext(Dispatchers.IO) {
+                                        OnlineMusicRepository.playlistTracks(remote, PlatformAuthStore.cookies(context, providerId))
+                                    }
+                                }
+                                remotePlaylistTracks = result.getOrDefault(emptyList())
+                                remotePlaylistLoading = false
+                                result.exceptionOrNull()?.let {
+                                    android.widget.Toast.makeText(context, "歌单加载失败：${it.message}", android.widget.Toast.LENGTH_LONG).show()
+                                }
+                            }
+                        } else {
+                            activePlaylist = name
+                            remotePlaylistTracks = emptyList()
+                        }
+                    },
                     onToggleFavorite = { id ->
                         val next = playlistSnapshot.copy(favorites = if (id in playlistSnapshot.favorites) playlistSnapshot.favorites - id else playlistSnapshot.favorites + id)
                         savePlaylistSnapshot(next)
