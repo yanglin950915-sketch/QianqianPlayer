@@ -95,8 +95,8 @@ internal fun ClassicHomeScreen(
                 colors = SliderDefaults.colors(thumbColor = V7Orange, activeTrackColor = V7Orange, inactiveTrackColor = Color(0xFF91A4B6))
             )
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(formatDuration(position), color = V7Ink, fontSize = 10.sp)
-                Text(formatDuration(duration), color = V7Ink, fontSize = 10.sp)
+                Text(classicFormatDuration(position), color = V7Ink, fontSize = 10.sp)
+                Text(classicFormatDuration(duration), color = V7Ink, fontSize = 10.sp)
             }
         }
         Row(
@@ -146,7 +146,7 @@ internal fun ClassicHomeScreen(
                             Text(track.title, color = if (selected) V7Orange else V7Ink, fontSize = 12.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(track.artist, color = Color(0xFF7B8C9B), fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
-                        Text(formatDuration(track.duration), color = Color(0xFF7B8C9B), fontSize = 10.sp)
+                        Text(classicFormatDuration(track.duration), color = Color(0xFF7B8C9B), fontSize = 10.sp)
                     }
                     HorizontalDivider(color = Color(0xFFE5EAF0), thickness = 0.6.dp)
                 }
@@ -164,3 +164,5 @@ internal fun ClassicHomeScreen(
         }
     }
 }
+
+private fun classicFormatDuration(ms: Long): String { val seconds = ms / 1000L; return "%d:%02d".format(seconds / 60L, seconds % 60L) }
