@@ -53,7 +53,7 @@ private val Navy = Color(0xFF244766)
 private val Blue = Color(0xFFE8752B)
 private val Paper = Color(0xFFE2E8EF)
 
-data class Track(val id: Long, val title: String, val artist: String, val album: String, val folder: String, val duration: Long, val uri: android.net.Uri)
+data class Track(val id: Long, val title: String, val artist: String, val album: String, val folder: String, val duration: Long, val uri: android.net.Uri, val artworkUrl: String? = null, val source: String = "本地音乐")
 
 class MainActivity : ComponentActivity() {
     private var controller: MediaController? = null
@@ -403,6 +403,29 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
             lyrics = raw?.let { LrcParser.parse(it) }.orEmpty()
             enhancedLyrics = raw?.let { EnhancedLrcParser.parse(it) }.orEmpty()
             plainLyricsText = if (lyrics.isEmpty()) raw.orEmpty() else ""
+
+            // Auto-match lyrics only after local and cached lyrics have missed.
+            if (lyricsSource == "auto" && raw.isNullOrBlank() && currentTitle.isNotBlank()) {
+                lyricsLoading = true
+                lyricsMessage = "正在自动匹配《${currentTitle}》的歌词…"
+                val matched = runCatching {
+                    LyricsRepository.autoMatch(currentTitle, currentArtist, duration.takeIf { it > 0L })
+                }.getOrNull()
+                if (matched != null) {
+                    val matchedRaw = matched.syncedLyrics ?: matched.plainLyrics.orEmpty()
+                    if (matchedRaw.isNotBlank()) {
+                        LyricsCache(context).put(currentTrackId, matchedRaw, "auto")
+                        prefs.edit().putString("online_$currentTrackId", matchedRaw).apply()
+                        lyrics = LrcParser.parse(matchedRaw)
+                        enhancedLyrics = EnhancedLrcParser.parse(matchedRaw)
+                        plainLyricsText = if (lyrics.isEmpty()) matchedRaw else ""
+                        lyricsMessage = "已自动匹配 · ${matched.source}"
+                    }
+                } else {
+                    lyricsMessage = "暂未匹配到歌词，可稍后重试或手动选择来源"
+                }
+                lyricsLoading = false
+            }
         }
     }
     LaunchedEffect(tracks) {
@@ -604,7 +627,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
                             Text("在线曲库", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                            Text("在线搜索 · Apple Music 试听", color = Color(0xFFD2DFEA), fontSize = 10.sp)
+                            Text("Apple Music · Deezer · 多来源试听曲库", color = Color(0xFFD2DFEA), fontSize = 10.sp)
                         }
                     }
                     Spacer(Modifier.height(12.dp))
@@ -622,7 +645,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                                 scope.launch {
                                     val result = runCatching { OnlineMusicRepository.search(onlineQuery) }
                                     onlineResults = result.getOrDefault(emptyList())
-                                    onlineMessage = result.exceptionOrNull()?.message ?: "找到 ${onlineResults.size} 条试听结果"
+                                    onlineMessage = result.exceptionOrNull()?.message ?: "已汇总 Apple Music、Deezer：${onlineResults.size} 条结果（试听时长受平台限制）"
                                     onlineLoading = false
                                 }
                             }) { Text("搜索") }
@@ -649,7 +672,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                                 Column(Modifier.weight(1f)) {
                                     Text(track.title, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Text(track.artist + " · " + track.album, color = Color.Gray, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text("Apple Music 30 秒试听", color = Color(0xFFB86A27), fontSize = 10.sp)
+                                    Text("${track.source} · ${if (track.artworkUrl != null) "已匹配封面" else "暂无封面"} · 试听", color = Color(0xFFB86A27), fontSize = 10.sp)
                                 }
                                 Text("试听", color = Color(0xFFB86A27), fontSize = 12.sp)
                             }
