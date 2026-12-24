@@ -23,6 +23,10 @@ class PlaybackService : MediaSessionService() {
             .build()
         val httpDataSourceFactory = DefaultHttpDataSource.Factory()
             .setUserAgent("Mozilla/5.0 QianqianPlayer/1.0 Android")
+            // Music CDNs may redirect between hosts or HTTP/HTTPS before returning the stream.
+            .setAllowCrossProtocolRedirects(true)
+            .setConnectTimeoutMs(15000)
+            .setReadTimeoutMs(30000)
         val neteaseCookie = PlatformAuthStore.cookies(this, "netease")
             .entries.joinToString("; ") { it.key + "=" + it.value }
         val bilibiliCookie = PlatformAuthStore.cookies(this, "bilibili")
