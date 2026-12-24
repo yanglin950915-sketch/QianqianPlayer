@@ -61,14 +61,14 @@ import com.google.common.util.concurrent.ListenableFuture
 private val Navy = Color(0xFF244766)
 private val Blue = Color(0xFFE8752B)
 private val Paper = Color(0xFFE2E8EF)
-private const val EXTRA_OPEN_PLAYER_SCREEN = "open_player_screen"
+private const val EXTRA_OPEN_HOME = "open_player_home"
 
 data class Track(val id: Long, val title: String, val artist: String, val album: String, val folder: String, val duration: Long, val uri: android.net.Uri, val artworkUrl: String? = null, val source: String = "本地音乐", val sourceId: String? = null)
 
 class MainActivity : ComponentActivity() {
     private var controller: MediaController? = null
     private var controllerFuture: ListenableFuture<MediaController>? = null
-    private var openPlayerRequest by mutableIntStateOf(0)
+    private var openHomeRequest by mutableIntStateOf(0)
     private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> if (granted) recreate() }
     private val visualizerPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> if (granted) recreate() }
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -80,7 +80,7 @@ class MainActivity : ComponentActivity() {
             isAppearanceLightStatusBars = true
             isAppearanceLightNavigationBars = true
         }
-        if (intent.getBooleanExtra(EXTRA_OPEN_PLAYER_SCREEN, false)) openPlayerRequest = 1
+        if (intent.getBooleanExtra(EXTRA_OPEN_HOME, false)) openHomeRequest = 1
         val p = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE
         if (ContextCompat.checkSelfPermission(this, p) != PackageManager.PERMISSION_GRANTED) permission.launch(p)
         controllerFuture = MediaController.Builder(this, SessionToken(this, ComponentName(this, PlaybackService::class.java))).buildAsync()
@@ -94,7 +94,7 @@ class MainActivity : ComponentActivity() {
             }
         }, ContextCompat.getMainExecutor(this))
         setContent { PlayerHome(
-            openPlayerRequest = openPlayerRequest,
+            openHomeRequest = openHomeRequest,
             onPlay = { track, queue ->
                 val selectedIndex = queue.indexOf(track).coerceAtLeast(0)
                 val savedQueue = org.json.JSONArray().apply { queue.forEach { put(it.id) } }
@@ -164,14 +164,14 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        if (intent.getBooleanExtra(EXTRA_OPEN_PLAYER_SCREEN, false)) openPlayerRequest++
+        if (intent.getBooleanExtra(EXTRA_OPEN_HOME, false)) openHomeRequest++
     }
     override fun onDestroy() { controllerFuture?.let { MediaController.releaseFuture(it) }; controller = null; super.onDestroy() }
 }
 
 @OptIn(UnstableApi::class)
 @Composable
-private fun PlayerHome(openPlayerRequest: Int, onPlay: (Track, List<Track>) -> Unit, onControl: (String) -> Unit, isPlaying: () -> Boolean, player: () -> Player?, onRequestVisualizerPermission: () -> Unit) {
+private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Unit, onControl: (String) -> Unit, isPlaying: () -> Boolean, player: () -> Player?, onRequestVisualizerPermission: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val playerPrefs = remember(context) { context.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE) }
     var tracks by remember { mutableStateOf(emptyList<Track>()) }
@@ -238,11 +238,9 @@ private fun PlayerHome(openPlayerRequest: Int, onPlay: (Track, List<Track>) -> U
     var skinImportMessage by remember { mutableStateOf("支持导入千千静听 .skn / ZIP 皮肤包") }
     var sleepDeadlineMs by remember { mutableLongStateOf(context.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE).getLong("sleep_deadline", 0L)) }
     var sleepRemainingMinutes by remember { mutableIntStateOf(0) }
-    var fullPlayerOpen by remember { mutableStateOf(false) }
-    LaunchedEffect(openPlayerRequest) {
-        if (openPlayerRequest > 0) {
+    LaunchedEffect(openHomeRequest) {
+        if (openHomeRequest > 0) {
             mainTab = 0
-            fullPlayerOpen = true
         }
     }
     var effectsEnabled by remember { mutableStateOf(playerPrefs.getBoolean("effects_enabled", true)) }
@@ -745,7 +743,6 @@ private fun PlayerHome(openPlayerRequest: Int, onPlay: (Track, List<Track>) -> U
                         playerPrefs.edit().putInt("repeat_mode", next).apply()
                     },
                     onLyrics = { lyricsOpen = true },
-                    onFullPlayer = { fullPlayerOpen = true },
                     onQueue = { queueOpen = true },
                     onEqualizer = { settingsSection = 1; settingsOpen = true },
                     onSettings = { mainTab = 4 },
@@ -1672,60 +1669,6 @@ private fun PlayerHome(openPlayerRequest: Int, onPlay: (Track, List<Track>) -> U
                     dismissButton = {
                         TextButton(onClick = { cookieDialogOpen = false }) { Text("取消") }
                     }
-                )
-            }
-            if (fullPlayerOpen) {
-                AlertDialog(
-                    containerColor = Color(0xFFE6EDF3),
-                    titleContentColor = appColors.onSurface,
-                    textContentColor = appColors.onSurface,
-                    onDismissRequest = { fullPlayerOpen = false },
-                    title = { Text("千千静听 V7 · 正在播放") },
-                    text = {
-                        Column(Modifier.fillMaxWidth().background(Color(0xFFF0F2F5), RoundedCornerShape(12.dp)).padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            if (currentArtwork != null) {
-                                Image(
-                                    bitmap = currentArtwork!!.asImageBitmap(),
-                                    contentDescription = "当前歌曲专辑封面",
-                                    modifier = Modifier.size(208.dp).background(Color(0xFFDCE5F0), RoundedCornerShape(12.dp)),
-                                    contentScale = ContentScale.Crop
-                                )
-                            } else {
-                                Box(Modifier.size(208.dp).background(Brush.linearGradient(listOf(Color(0xFFDCE5F0), Color(0xFF9EB5CF))), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
-                                    Icon(Icons.Default.Album, null, tint = Color(0xFF315A83), modifier = Modifier.size(112.dp))
-                                }
-                            }
-                            Spacer(Modifier.height(12.dp))
-                            Text(currentTitle, fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1F3349), maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                            Text(currentArtist, fontSize = 13.sp, color = Color(0xFF65788D))
-                            Text(queueTracks.firstOrNull { it.id == currentTrackId }?.album.orEmpty(), fontSize = 11.sp, color = Color(0xFF8795A5), maxLines = 1)
-                            Slider(value = if (duration > 0L) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f, onValueChange = { position = (it * duration).toLong() }, onValueChangeFinished = { player()?.seekTo(position) }, enabled = duration > 0L)
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(formatDuration(position), color = Color.Gray, fontSize = 11.sp)
-                                Text(formatDuration(duration), color = Color.Gray, fontSize = 11.sp)
-                            }
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceEvenly) {
-                                IconButton(onClick = { val next = !shuffleEnabled; shuffleEnabled = next; player()?.shuffleModeEnabled = next; playerPrefs.edit().putBoolean("shuffle_enabled", next).apply() }) { Icon(Icons.Default.Shuffle, "随机播放", tint = if (shuffleEnabled) Blue else Navy) }
-                                IconButton(onClick = { onControl("prev") }) { Icon(Icons.Default.SkipPrevious, "上一首", tint = Navy, modifier = Modifier.size(30.dp)) }
-                                IconButton(onClick = { onControl("play") }, modifier = Modifier.size(58.dp).background(Color(0xFF315F91), RoundedCornerShape(50))) { Icon(if (isPlaying()) Icons.Default.Pause else Icons.Default.PlayArrow, "播放/暂停", tint = Color.White, modifier = Modifier.size(36.dp)) }
-                                IconButton(onClick = { onControl("next") }) { Icon(Icons.Default.SkipNext, "下一首", tint = Navy, modifier = Modifier.size(30.dp)) }
-                                IconButton(onClick = { val next = when (repeatMode) { Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL; Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE; else -> Player.REPEAT_MODE_OFF }; repeatMode = next; player()?.repeatMode = next; playerPrefs.edit().putInt("repeat_mode", next).apply() }) { Icon(if (repeatMode == Player.REPEAT_MODE_ONE) Icons.Default.RepeatOne else Icons.Default.Repeat, "循环模式", tint = if (repeatMode != Player.REPEAT_MODE_OFF) Blue else Navy) }
-                            }
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                                TextButton(onClick = { queueOpen = true }) { Icon(Icons.Default.QueueMusic, null); Spacer(Modifier.width(4.dp)); Text("播放队列") }
-                                TextButton(onClick = { lyricsOpen = true }) { Icon(Icons.Default.Lyrics, null); Spacer(Modifier.width(4.dp)); Text("完整歌词") }
-                            }
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Text("歌词预览", modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold, color = Navy)
-                                TextButton(onClick = { lyricsOpen = true }) { Text("调整偏移") }
-                            }
-                            lyrics.getOrNull(lyrics.indexOfLast { it.timeMs + lyricsOffsetMs <= position })?.let { line ->
-                                Text(line.text, color = Blue, fontSize = 15.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                            } ?: Text("暂无同步歌词", color = Color.Gray, fontSize = 12.sp)
-                        }
-                    },
-                    confirmButton = { TextButton(onClick = { lyricsOpen = true; fullPlayerOpen = false }) { Text("打开完整歌词") } },
-                    dismissButton = { TextButton(onClick = { fullPlayerOpen = false }) { Text("关闭") } }
                 )
             }
             if (queueOpen) {
