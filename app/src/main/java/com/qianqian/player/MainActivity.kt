@@ -886,11 +886,10 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         delay(100)
                     }
                     val restoredPlayer = player()
+                    val safePosition = savedPosition.coerceAtMost((restoreTrack.duration - 1000L).coerceAtLeast(0L))
                     if (restoredPlayer?.currentMediaItem?.mediaId == restoreTrack.id.toString()) {
-                        val safePosition = savedPosition.coerceAtMost((restoreTrack.duration - 1000L).coerceAtLeast(0L))
                         if (safePosition > 0L) restoredPlayer.seekTo(safePosition)
                         restoredPlayer.pause()
-                        position = safePosition
                     }
                     currentTrackId = restoreTrack.id
                     currentTitle = restoreTrack.title
