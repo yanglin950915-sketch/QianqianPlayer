@@ -1589,16 +1589,16 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                             HorizontalDivider()
                             }
                             if (settingsSection == 2) {
-                            Text("第三方平台账号", fontWeight = FontWeight.Bold, color = Navy)
+                            Text("第三方平台账号", fontWeight = FontWeight.Bold, color = appColors.onSurface)
                             listOf("netease" to "网易云音乐", "bilibili" to "哔哩哔哩").forEach { (provider, label) ->
                                 val account = remember(accountRefresh, provider) { PlatformAuthStore.state(context, provider) }
                                 Column(
                                     Modifier.fillMaxWidth().padding(vertical = 7.dp)
-                                        .background(Color.White, RoundedCornerShape(10.dp)).padding(10.dp)
+                                        .background(appColors.surfaceVariant, RoundedCornerShape(14.dp)).padding(10.dp)
                                 ) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Column(Modifier.weight(1f)) {
-                                            Text(label, fontWeight = FontWeight.SemiBold, color = Navy)
+                                            Text(label, fontWeight = FontWeight.SemiBold, color = appColors.onSurface)
                                             Text(
                                                 if (account.loggedIn) "已登录 · ${account.accountName}" else "未登录",
                                                 color = if (account.loggedIn) Color(0xFF27834A) else appColors.onSurfaceVariant,
@@ -1637,7 +1637,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                             }
                             if (authBusy) LinearProgressIndicator(Modifier.fillMaxWidth())
                             if (authMessage.isNotBlank()) {
-                                Text(authMessage, color = Navy, fontSize = 11.sp, modifier = Modifier.padding(vertical = 4.dp))
+                                Text(authMessage, color = appColors.onSurface, fontSize = 11.sp, modifier = Modifier.padding(vertical = 4.dp))
                             }
                             Text(
                                 "扫码登录会在平台网页中显示二维码；网页登录会在应用内打开官方登录页。登录凭据经账号接口校验后，使用 Android Keystore 加密保存在本机。",
