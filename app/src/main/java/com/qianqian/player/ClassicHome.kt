@@ -48,12 +48,12 @@ internal fun ClassicHomeScreen(modifier:Modifier=Modifier,tracks:List<Track>,cur
     }
    }
    Slider(value=if(duration>0)(position.toFloat()/duration).coerceIn(0f,1f) else 0f,onValueChange={if(duration>0)onSeek((it*duration).toLong())},enabled=duration>0,modifier=Modifier.fillMaxWidth().height(22.dp),colors=SliderDefaults.colors(thumbColor=V7Blue,activeTrackColor=V7Blue,inactiveTrackColor=Color(0xFF9CB8D5)))
-   Row(Modifier.fillMaxWidth().height(48.dp).background(Brush.verticalGradient(listOf(Color.White,Color(0xFF8EB5E2),Color(0xFFEAF5FF))),horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically){
+   Row(Modifier.fillMaxWidth().height(48.dp).background(Brush.verticalGradient(listOf(Color.White,Color(0xFF8EB5E2),Color(0xFFEAF5FF)))),horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically){
     V7Button(Icons.Default.Pause,"播放/暂停"){onControl("play")}; V7Button(Icons.Default.Stop,"停止"){onControl("pause")}; V7Button(Icons.Default.SkipPrevious,"上一首"){onControl("prev")}; V7Button(Icons.Default.SkipNext,"下一首"){onControl("next")}; V7Button(Icons.Default.VolumeUp,"音量"){onFullPlayer()}; V7Button(Icons.Default.Repeat,"循环"){onRepeat()}
    }
   }
   Column(Modifier.weight(1.05f).fillMaxWidth().border(2.dp,Color(0xFF6F9BC8),RoundedCornerShape(6.dp)).background(Color(0xFFEAF4FF)).padding(3.dp)){
-   Row(Modifier.fillMaxWidth().height(30.dp).background(Brush.verticalGradient(listOf(Color.White,Color(0xFFB5D0EC))).padding(horizontal=8.dp),verticalAlignment=Alignment.CenterVertically){
+   Row(Modifier.fillMaxWidth().height(30.dp).background(Brush.verticalGradient(listOf(Color.White,Color(0xFFB5D0EC)))).padding(horizontal=8.dp),verticalAlignment=Alignment.CenterVertically){
     Text("播放列表",color=V7Ink,fontSize=16.sp,fontWeight=FontWeight.Bold); Spacer(Modifier.weight(1f)); Text("共 ${tracks.size} 首",color=V7Ink,fontSize=10.sp)
     IconButton(onClick={searching=!searching},modifier=Modifier.size(26.dp)){Icon(Icons.Default.Search,"搜索",tint=V7Blue)}
    }
@@ -70,7 +70,7 @@ internal fun ClassicHomeScreen(modifier:Modifier=Modifier,tracks:List<Track>,cur
    }
   }
   Column(Modifier.weight(.52f).fillMaxWidth().border(2.dp,Color(0xFF6F9BC8),RoundedCornerShape(6.dp)).background(Color(0xFFEAF4FF)).padding(3.dp)){
-   Row(Modifier.fillMaxWidth().height(28.dp).background(Brush.verticalGradient(listOf(Color.White,Color(0xFFB5D0EC))).padding(horizontal=8.dp),verticalAlignment=Alignment.CenterVertically){Text("歌词秀",color=V7Ink,fontSize=15.sp,fontWeight=FontWeight.Bold);Spacer(Modifier.weight(1f));Text("×",color=V7Blue,Modifier.clickable{onLyrics()})}
+   Row(Modifier.fillMaxWidth().height(28.dp).background(Brush.verticalGradient(listOf(Color.White,Color(0xFFB5D0EC)))).padding(horizontal=8.dp),verticalAlignment=Alignment.CenterVertically){Text("歌词秀",color=V7Ink,fontSize=15.sp,fontWeight=FontWeight.Bold);Spacer(Modifier.weight(1f));Text("×",color=V7Blue,Modifier.clickable{onLyrics()})}
    Box(Modifier.fillMaxSize().background(Color.Black).border(2.dp,Color(0xFF7EA6D0)),contentAlignment=Alignment.Center){Text(activeLyric.orEmpty(),color=Color(0xFFD9E9FA),fontSize=16.sp,maxLines=2)}
   }
  }
