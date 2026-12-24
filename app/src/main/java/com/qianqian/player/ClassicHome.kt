@@ -65,6 +65,7 @@ internal fun ClassicHomeScreen(
     onDeletePlaylist: (String) -> Unit,
     onAddToPlaylist: (Long, String) -> Unit,
     onRemoveFromPlaylist: (Long, String) -> Unit,
+    onRemoveManyFromPlaylist: (List<Long>, String) -> Unit,
     onRemoveFromLibrary: (List<Long>) -> Unit
 ) {
     var playlistVisible by remember { mutableStateOf(true) }
@@ -287,7 +288,7 @@ internal fun ClassicHomeScreen(
                 Text("已选 ${selectedIds.size} 首", color = Color.White, fontSize = 10.sp, modifier = Modifier.weight(1f))
                 TextButton(onClick = {
                     if (activePlaylist == "本地音乐") onRemoveFromLibrary(selectedIds.toList())
-                    else selectedIds.forEach { onRemoveFromPlaylist(it, activePlaylist) }
+                    else onRemoveManyFromPlaylist(selectedIds.toList(), activePlaylist)
                     selectedIds = emptySet()
                 }) { Text(if (activePlaylist == "本地音乐") "从曲库移除" else "从歌单移除", color = Color.White, fontSize = 10.sp) }
             }
