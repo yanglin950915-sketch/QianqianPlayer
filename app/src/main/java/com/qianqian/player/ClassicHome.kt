@@ -190,7 +190,7 @@ internal fun ClassicHomeScreen(
                     colors = SliderDefaults.colors(thumbColor = SkinBlue, activeTrackColor = SkinBlue, inactiveTrackColor = borderTone.copy(alpha = .45f)))
                 Text(formatClassic(duration), color = panelMuted, fontSize = 10.sp, modifier = Modifier.width(40.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
             }
-            Row(Modifier.fillMaxWidth().height(54.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            Row(Modifier.fillMaxWidth().height(54.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(
                     onClick = {
                         if (shuffleEnabled) {
@@ -202,7 +202,7 @@ internal fun ClassicHomeScreen(
                             onShuffle()
                         }
                     },
-                    modifier = Modifier.size(34.dp)
+                    modifier = Modifier.weight(1f).fillMaxHeight()
                 ) {
                     Icon(
                         when {
@@ -212,16 +212,20 @@ internal fun ClassicHomeScreen(
                         },
                         "随机/循环模式",
                         tint = if (shuffleEnabled || repeatMode != 0) SkinBlue else panelText,
-                        modifier = Modifier.size(19.dp)
+                        modifier = Modifier.size(21.dp)
                     )
                 }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    ClassicButton(Icons.Default.SkipPrevious, "上一首", large = true) { onControl("prev") }
-                    ClassicButton(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, "播放/暂停", large = true) { onControl("play") }
-                    ClassicButton(Icons.Default.SkipNext, "下一首", large = true) { onControl("next") }
+                IconButton(onClick = { onControl("prev") }, modifier = Modifier.weight(1f).fillMaxHeight()) {
+                    Icon(Icons.Default.SkipPrevious, "上一首", tint = panelText, modifier = Modifier.size(28.dp))
                 }
-                IconButton(onClick = onDownload, modifier = Modifier.size(34.dp)) {
-                    Icon(Icons.Default.Download, "下载当前在线歌曲", tint = panelText, modifier = Modifier.size(19.dp))
+                IconButton(onClick = { onControl("play") }, modifier = Modifier.weight(1f).fillMaxHeight()) {
+                    Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, "播放/暂停", tint = panelText, modifier = Modifier.size(30.dp))
+                }
+                IconButton(onClick = { onControl("next") }, modifier = Modifier.weight(1f).fillMaxHeight()) {
+                    Icon(Icons.Default.SkipNext, "下一首", tint = panelText, modifier = Modifier.size(28.dp))
+                }
+                IconButton(onClick = onDownload, modifier = Modifier.weight(1f).fillMaxHeight()) {
+                    Icon(Icons.Default.Download, "下载当前在线歌曲", tint = panelText, modifier = Modifier.size(21.dp))
                 }
             }
             Row(Modifier.fillMaxWidth().height(34.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -464,7 +468,7 @@ internal fun ClassicHomeScreen(
                             itemsIndexed(lyricLines) { index, line ->
                                 val active = index == activeLyricIndex
                                 Text(
-                                    text = (if (active) "▶  " else "") + line,
+                                    text = line,
                                     modifier = Modifier.fillMaxWidth().padding(vertical = if (active) 5.dp else 3.dp),
                                     color = if (active) SkinBlue else lyricInactive,
                                     fontSize = if (active) 17.sp else 13.sp,
@@ -487,7 +491,7 @@ private fun WindowToggle(label: String, selected: Boolean = false, onClick: () -
     val shape = RoundedCornerShape(7.dp)
     Text(
         label,
-        Modifier.padding(end = 2.dp).heightIn(min = 30.dp)
+        Modifier.padding(horizontal = 3.dp).height(30.dp)
             .clip(shape)
             .background(
                 if (selected) MaterialTheme.colorScheme.primary.copy(alpha = .14f)
@@ -496,9 +500,10 @@ private fun WindowToggle(label: String, selected: Boolean = false, onClick: () -
             )
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .8f), shape)
             .clickable { onClick() }
-            .padding(horizontal = 7.dp, vertical = 6.dp),
+            .padding(horizontal = 10.dp, vertical = 6.dp),
         color = MaterialTheme.colorScheme.onSurface,
-        fontSize = 8.sp
+        fontSize = 8.sp,
+        textAlign = androidx.compose.ui.text.style.TextAlign.Center
     )
 }
 
