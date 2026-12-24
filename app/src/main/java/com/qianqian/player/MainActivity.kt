@@ -42,9 +42,9 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 
-private val Navy = Color(0xFF263D50)
-private val Blue = Color(0xFF2D75C7)
-private val Paper = Color(0xFFF2F5F9)
+private val Navy = Color(0xFF244766)
+private val Blue = Color(0xFFE8752B)
+private val Paper = Color(0xFFE2E8EF)
 
 data class Track(val id: Long, val title: String, val artist: String, val album: String, val folder: String, val duration: Long, val uri: android.net.Uri)
 
@@ -223,7 +223,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
     MaterialTheme(colorScheme = lightColorScheme(primary = Blue, background = Paper, surface = Color.White)) {
         Column(Modifier.fillMaxSize().background(Paper).windowInsetsPadding(WindowInsets.safeDrawing)) {
             if (mainTab == 0) {
-            Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFF34495A), Color(0xFF1D2B36)))).padding(18.dp)) {
+            Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFF315D83), Color(0xFF183B5C)))).padding(18.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.GraphicEq, null, tint = Color.White, modifier = Modifier.size(28.dp))
                     Spacer(Modifier.width(10.dp))
