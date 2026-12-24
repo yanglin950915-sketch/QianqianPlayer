@@ -331,8 +331,8 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     var translatedLines by remember { mutableStateOf(emptyList<String>()) }
     var translationLoading by remember { mutableStateOf(false) }
     var settingsOpen by remember { mutableStateOf(false) }
-    BackHandler(enabled = settingsOpen || settingsInfoOpen) { if (settingsInfoOpen) settingsInfoOpen = false else settingsOpen = false }
     var settingsInfoOpen by remember { mutableStateOf(false) }
+    BackHandler(enabled = settingsOpen || settingsInfoOpen) { if (settingsInfoOpen) settingsInfoOpen = false else settingsOpen = false }
     var settingsMessage by remember { mutableStateOf("") }
     var settingsInfoAction by remember { mutableStateOf("") }
     var cacheBytes by remember { mutableLongStateOf(0L) }
