@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -54,22 +55,30 @@ internal fun ClassicHomeScreen(
     onEqualizer: () -> Unit,
     onSettings: () -> Unit,
     onLyricsAdjust: () -> Unit,
-    onSkins: () -> Unit
+    onSkins: () -> Unit,
+    activePlaylist: String,
+    playlistNames: List<String>,
+    favoriteIds: Set<Long>,
+    onSelectPlaylist: (String) -> Unit,
+    onToggleFavorite: (Long) -> Unit,
+    onCreatePlaylist: (String) -> Unit,
+    onDeletePlaylist: (String) -> Unit,
+    onAddToPlaylist: (Long, String) -> Unit,
+    onRemoveFromPlaylist: (Long, String) -> Unit,
+    onRemoveFromLibrary: (List<Long>) -> Unit
 ) {
     var playlistVisible by remember { mutableStateOf(true) }
     var lyricsVisible by remember { mutableStateOf(true) }
     var query by remember { mutableStateOf("") }
-    var selectedFolder by remember { mutableStateOf("全部") }
+    var createPlaylistOpen by remember { mutableStateOf(false) }
+    var newPlaylistName by remember { mutableStateOf("") }
+    var selectedIds by remember { mutableStateOf(setOf<Long>()) }
+    var manageMode by remember { mutableStateOf(false) }
+    var actionTrack by remember { mutableStateOf<Track?>(null) }
     var volumeValue by remember { mutableFloatStateOf(1f) }
-    val folders = remember(tracks) {
-        listOf("全部" to tracks.size) + tracks.groupingBy {
-            it.folder.substringAfterLast('/').ifBlank { "音乐" }
-        }.eachCount().toList().sortedBy { it.first }
-    }
-    val shown = remember(tracks, query, selectedFolder) {
+    val shown = remember(tracks, query) {
         tracks.filter { track ->
-            (selectedFolder == "全部" || track.folder.substringAfterLast('/').ifBlank { "音乐" } == selectedFolder) &&
-                (query.isBlank() || track.title.contains(query, true) || track.artist.contains(query, true) || track.album.contains(query, true))
+            query.isBlank() || track.title.contains(query, true) || track.artist.contains(query, true) || track.album.contains(query, true)
         }
     }
     val anim = rememberInfiniteTransition(label = "tt-spectrum")
@@ -177,15 +186,18 @@ internal fun ClassicHomeScreen(
                 Modifier.weight(if (lyricsVisible) 1.12f else 1.55f).fillMaxWidth()
                     .border(1.dp, SkinEdge).background(Color(0xFFDCEAF8)).padding(3.dp)
             ) {
-                PanelCaption("播放列表", "共 ${tracks.size} 首")
+                PanelCaption(activePlaylist, "共 ${tracks.size} 首")
                 Row(
                     Modifier.fillMaxWidth().height(29.dp)
                         .background(Brush.verticalGradient(listOf(Color(0xFFF8FCFF), Color(0xFFB5CDE5), Color(0xFFDCEBFA))))
                         .padding(horizontal = 3.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    TextButton(onClick = { query = ""; selectedFolder = "全部" }, contentPadding = PaddingValues(horizontal = 5.dp, vertical = 0.dp)) { Text("全部", fontSize = 10.sp) }
+                    TextButton(onClick = { query = ""; onSelectPlaylist("本地音乐"); selectedIds = emptySet(); manageMode = false }, contentPadding = PaddingValues(horizontal = 5.dp, vertical = 0.dp)) { Text("本地音乐", fontSize = 10.sp) }
                     TextButton(onClick = { query = "" }, contentPadding = PaddingValues(horizontal = 5.dp, vertical = 0.dp)) { Text("清除搜索", fontSize = 10.sp) }
+                    TextButton(onClick = { createPlaylistOpen = true }, contentPadding = PaddingValues(horizontal = 3.dp, vertical = 0.dp)) { Text("新建歌单", fontSize = 9.sp) }
+                    if (activePlaylist !in listOf("本地音乐", "我喜欢的音乐")) TextButton(onClick = { onDeletePlaylist(activePlaylist); onSelectPlaylist("本地音乐") }, contentPadding = PaddingValues(horizontal = 3.dp, vertical = 0.dp)) { Text("删除歌单", fontSize = 9.sp, color = Color(0xFFB33A32)) }
+                    TextButton(onClick = { manageMode = !manageMode; selectedIds = emptySet() }, contentPadding = PaddingValues(horizontal = 3.dp, vertical = 0.dp)) { Text(if (manageMode) "完成" else "管理", fontSize = 9.sp) }
                     Spacer(Modifier.weight(1f))
                     IconButton(onClick = { query = if (query.isBlank()) " " else "" }, modifier = Modifier.size(25.dp)) {
                         Icon(Icons.Default.Search, "搜索", tint = SkinInk, modifier = Modifier.size(16.dp))
@@ -195,15 +207,21 @@ internal fun ClassicHomeScreen(
                     OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth().height(47.dp), singleLine = true, placeholder = { Text("查找歌曲、歌手或专辑", fontSize = 11.sp) })
                 }
                 Row(Modifier.weight(1f).fillMaxWidth().background(ScreenBlack)) {
-                    LazyColumn(Modifier.width(91.dp).fillMaxHeight().background(Color(0xFF101B29))) {
-                        itemsIndexed(folders) { _, item ->
-                            val selected = selectedFolder == item.first
+                    LazyColumn(Modifier.width(105.dp).fillMaxHeight().background(Color(0xFF101B29))) {
+                        items(playlistNames) { name ->
+                            val selected = activePlaylist == name
+                            val count = when (name) {
+                                "本地音乐" -> tracks.size
+                                "我喜欢的音乐" -> favoriteIds.size
+                                else -> 0
+                            }
                             Column(
                                 Modifier.fillMaxWidth().background(if (selected) Color(0xFF28547F) else Color.Transparent)
-                                    .clickable { selectedFolder = item.first }.padding(horizontal = 6.dp, vertical = 7.dp)
+                                    .clickable { onSelectPlaylist(name); selectedIds = emptySet(); manageMode = false }
+                                    .padding(horizontal = 6.dp, vertical = 9.dp)
                             ) {
-                                Text(item.first, color = if (selected) Color.White else Color(0xFFD3DFEC), fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text("${item.second} 首", color = Color(0xFF8298B1), fontSize = 8.sp)
+                                Text(name, color = if (selected) Color.White else Color(0xFFD3DFEC), fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Text(if (name == "本地音乐") "$count 首" else if (name == "我喜欢的音乐") "$count 首" else "自建歌单", color = Color(0xFF8298B1), fontSize = 8.sp)
                             }
                         }
                     }
@@ -219,13 +237,32 @@ internal fun ClassicHomeScreen(
                                 Row(
                                     Modifier.fillMaxWidth()
                                         .background(if (selected) Color(0xFF285B91) else if (index % 2 == 0) Color(0xFF0B121B) else Color(0xFF101923))
-                                        .clickable { onPlay(track, shown) }.padding(horizontal = 5.dp, vertical = 6.dp),
+                                        .clickable {
+                                            if (manageMode) selectedIds = if (track.id in selectedIds) selectedIds - track.id else selectedIds + track.id
+                                            else onPlay(track, shown)
+                                        }.padding(horizontal = 4.dp, vertical = 5.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text("${index + 1}", Modifier.width(28.dp), color = Color(0xFF8196AC), fontSize = 9.sp)
+                                    if (manageMode) {
+                                        Checkbox(checked = track.id in selectedIds, onCheckedChange = { checked -> selectedIds = if (checked) selectedIds + track.id else selectedIds - track.id }, modifier = Modifier.size(27.dp))
+                                    } else Text("${index + 1}", Modifier.width(23.dp), color = Color(0xFF8196AC), fontSize = 9.sp)
                                     Column(Modifier.weight(1f)) {
                                         Text(track.title, color = if (selected) Color.White else ScreenText, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         Text(track.artist, color = if (selected) Color(0xFFD6E8FA) else Color(0xFF8499AF), fontSize = 8.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    }
+                                    IconButton(onClick = { onToggleFavorite(track.id) }, modifier = Modifier.size(25.dp)) {
+                                        Icon(if (track.id in favoriteIds) Icons.Default.Favorite else Icons.Default.FavoriteBorder, "收藏", tint = if (track.id in favoriteIds) Color(0xFFFF7184) else Color(0xFF8298B1), modifier = Modifier.size(14.dp))
+                                    }
+                                    Box {
+                                        IconButton(onClick = { actionTrack = track }, modifier = Modifier.size(25.dp)) { Icon(Icons.Default.MoreVert, "更多操作", tint = Color(0xFF9AAFC4), modifier = Modifier.size(15.dp)) }
+                                        DropdownMenu(expanded = actionTrack?.id == track.id, onDismissRequest = { actionTrack = null }) {
+                                            playlistNames.filter { it !in listOf("本地音乐", "我喜欢的音乐") }.forEach { name ->
+                                                DropdownMenuItem(text = { Text("添加到：$name") }, onClick = { onAddToPlaylist(track.id, name); actionTrack = null })
+                                            }
+                                            DropdownMenuItem(text = { Text(if (activePlaylist == "本地音乐") "从本地音乐移除" else "从当前歌单移除") }, onClick = {
+                                                onRemoveFromPlaylist(track.id, activePlaylist); actionTrack = null
+                                            })
+                                        }
                                     }
                                     Text(formatClassic(track.duration), color = Color(0xFF9AAFC4), fontSize = 9.sp)
                                 }
@@ -233,6 +270,26 @@ internal fun ClassicHomeScreen(
                         }
                     }
                 }
+            }
+        }
+
+        if (createPlaylistOpen) {
+            AlertDialog(
+                onDismissRequest = { createPlaylistOpen = false },
+                title = { Text("新建歌单") },
+                text = { OutlinedTextField(value = newPlaylistName, onValueChange = { newPlaylistName = it }, singleLine = true, label = { Text("歌单名称") }) },
+                confirmButton = { TextButton(onClick = { onCreatePlaylist(newPlaylistName); newPlaylistName = ""; createPlaylistOpen = false }) { Text("创建") } },
+                dismissButton = { TextButton(onClick = { createPlaylistOpen = false }) { Text("取消") } }
+            )
+        }
+        if (manageMode && selectedIds.isNotEmpty()) {
+            Row(Modifier.fillMaxWidth().background(Color(0xFF263D55)).padding(horizontal = 8.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("已选 ${selectedIds.size} 首", color = Color.White, fontSize = 10.sp, modifier = Modifier.weight(1f))
+                TextButton(onClick = {
+                    if (activePlaylist == "本地音乐") onRemoveFromLibrary(selectedIds.toList())
+                    else selectedIds.forEach { onRemoveFromPlaylist(it, activePlaylist) }
+                    selectedIds = emptySet()
+                }) { Text(if (activePlaylist == "本地音乐") "从曲库移除" else "从歌单移除", color = Color.White, fontSize = 10.sp) }
             }
         }
 
