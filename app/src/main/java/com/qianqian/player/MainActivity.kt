@@ -373,14 +373,32 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                         Row {
                             TextButton(onClick = {
                                 lyricsLoading = true
-                                lyricsMessage = "正在搜索在线歌词…"
+                                lyricsMessage = "正在自动匹配歌词…"
+                                scope.launch {
+                                    val match = runCatching { LyricsRepository.autoMatch(currentTitle, currentArtist, duration.takeIf { it > 0L }) }.getOrNull()
+                                    val raw = match?.syncedLyrics ?: match?.plainLyrics
+                                    if (raw != null) {
+                                        lyrics = LrcParser.parse(raw)
+                                        context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putString("online_$currentTrackId", raw).apply()
+                                        LyricsCache(context).put(currentTrackId, raw, "LRCLIB")
+                                        lyricsOffsetMs = 0L
+                                        lyricsMessage = if (match.syncedLyrics != null) "已自动匹配并缓存同步歌词" else "已匹配普通歌词（无逐句时间戳）"
+                                    } else {
+                                        lyricsMessage = "未找到合适歌词，请手动搜索或导入 LRC。"
+                                    }
+                                    lyricsLoading = false
+                                }
+                            }) { Text("自动匹配") }
+                            TextButton(onClick = {
+                                lyricsLoading = true
+                                lyricsMessage = "正在搜索 LRCLIB 歌词源…"
                                 scope.launch {
                                     val results = runCatching { LyricsRepository.search(currentTitle, currentArtist, duration.takeIf { it > 0L }) }.getOrDefault(emptyList())
                                     onlineLyrics = results
                                     lyricsLoading = false
-                                    lyricsMessage = if (results.isEmpty()) "没有找到匹配歌词，请尝试导入本地 LRC。" else "找到 " + results.size + " 条结果"
+                                    lyricsMessage = if (results.isEmpty()) "没有找到匹配歌词，请尝试导入本地 LRC。" else "LRCLIB 找到 " + results.size + " 条结果"
                                 }
-                            }) { Text("在线搜索") }
+                            }) { Text("来源：LRCLIB") }
                             TextButton(onClick = { lyricPicker.launch(arrayOf("*/*")) }) { Text("导入 LRC") }
                         }
                     },
