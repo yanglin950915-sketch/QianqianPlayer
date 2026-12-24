@@ -140,6 +140,12 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
         if (currentTrackId >= 0L) {
             val prefs = context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE)
             lyricsOffsetMs = prefs.getLong("offset_$currentTrackId", 0L)
+            translationEndpoint = prefs.getString("translation_endpoint", "") ?: ""
+            translationTarget = prefs.getString("translation_target", "zh") ?: "zh"
+            translatedLines = runCatching {
+                val saved = org.json.JSONArray(prefs.getString("translation_$currentTrackId", "[]") ?: "[]")
+                List(saved.length()) { index -> saved.optString(index) }
+            }.getOrDefault(emptyList())
             lyricsSource = prefs.getString("source_$currentTrackId", "auto") ?: "auto"
             val local = prefs.getString("track_$currentTrackId", null)
             val cachedOnline = LyricsCache(context).get(currentTrackId, "LRCLIB") ?: prefs.getString("online_$currentTrackId", null)
@@ -388,14 +394,25 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                                         context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putLong("offset_$currentTrackId", lyricsOffsetMs).apply()
                                     }) { Text("延后 0.5 秒") }
                                 }
-                                OutlinedTextField(value = translationEndpoint, onValueChange = { translationEndpoint = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("LibreTranslate 服务 HTTPS 地址（可选）") })
+                                OutlinedTextField(value = translationEndpoint, onValueChange = {
+                                    translationEndpoint = it
+                                    context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putString("translation_endpoint", it).apply()
+                                }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("LibreTranslate 服务 HTTPS 地址（可选）") })
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    OutlinedTextField(value = translationTarget, onValueChange = { translationTarget = it }, modifier = Modifier.weight(1f), singleLine = true, label = { Text("目标语言代码") })
+                                    OutlinedTextField(value = translationTarget, onValueChange = {
+                                        translationTarget = it
+                                        context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putString("translation_target", it).apply()
+                                    }, modifier = Modifier.weight(1f), singleLine = true, label = { Text("目标语言代码") })
                                     TextButton(enabled = !translationLoading && translationEndpoint.startsWith("https://"), onClick = {
                                         translationLoading = true
                                         scope.launch {
                                             val result = runCatching { LyricsRepository.translate(lyrics.joinToString("\n") { it.text }, translationTarget, translationEndpoint) }
                                             translatedLines = result.getOrNull()?.lines().orEmpty()
+                                            if (result.isSuccess) {
+                                                val saved = org.json.JSONArray()
+                                                translatedLines.forEach { saved.put(it) }
+                                                context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putString("translation_$currentTrackId", saved.toString()).apply()
+                                            }
                                             lyricsMessage = result.exceptionOrNull()?.message ?: "翻译完成"
                                             translationLoading = false
                                         }
