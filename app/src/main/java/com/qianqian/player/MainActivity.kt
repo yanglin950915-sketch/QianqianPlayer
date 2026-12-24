@@ -1118,12 +1118,11 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 )
                 Column(Modifier.weight(1f).fillMaxWidth().background(pageBackground)) {
                     Row(
-                        Modifier.fillMaxWidth().background(appColors.surface).padding(horizontal = 8.dp, vertical = 7.dp),
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 9.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        IconButton(onClick = { mainTab = 0 }) { Icon(Icons.Default.ArrowBack, "返回", tint = appColors.onSurface) }
-                        Column(Modifier.weight(1f)) {
-                            Text("设置", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = appColors.onSurface)
+                        Column {
+                            Text("设置", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = appColors.onSurface)
                             Text("千千静听播放器设置", fontSize = 11.sp, color = appColors.onSurfaceVariant)
                         }
                     }
