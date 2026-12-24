@@ -69,14 +69,16 @@ object OnlineMusicRepository {
     suspend fun resolveQueue(
         queue: List<Track>,
         neteaseCookies: Map<String, String> = emptyMap(),
-        bilibiliCookies: Map<String, String> = emptyMap()
+        bilibiliCookies: Map<String, String> = emptyMap(),
+        preferredAudioQuality: String = "exhigh",
+        preferredBiliQuality: String = "80"
     ): List<Track> =
         withContext(Dispatchers.IO) {
             val resolved = queue.toMutableList()
             val resolvedOnlineIds = mutableSetOf<Long>()
             val netease = queue.filter { it.source == PROVIDER_NETEASE && !it.sourceId.isNullOrBlank() }
             if (netease.isNotEmpty()) {
-                val urls = runCatching { NeteaseApi.resolvePlaybackUrls(netease.mapNotNull { it.sourceId }, neteaseCookies) }.getOrDefault(emptyMap())
+                val urls = runCatching { NeteaseApi.resolvePlaybackUrls(netease.mapNotNull { it.sourceId }, neteaseCookies, preferredAudioQuality) }.getOrDefault(emptyMap())
                 netease.forEach { track ->
                     urls[track.sourceId]?.let { url ->
                         val index = resolved.indexOfFirst { it.id == track.id }
@@ -103,7 +105,7 @@ object OnlineMusicRepository {
             val bilibili = queue.filter { it.source == PROVIDER_BILIBILI && !it.sourceId.isNullOrBlank() }
             if (bilibili.isNotEmpty()) {
                 val urls = bilibili.mapNotNull { track ->
-                    track.sourceId?.let { bvid -> runCatching { resolveBilibiliAudio(bvid, bilibiliCookies) }.getOrNull()?.let { bvid to it } }
+                    track.sourceId?.let { bvid -> runCatching { resolveBilibiliAudio(bvid, bilibiliCookies, preferredBiliQuality) }.getOrNull()?.let { bvid to it } }
                 }.toMap()
                 bilibili.forEach { track ->
                     urls[track.sourceId]?.let { url ->
@@ -168,7 +170,7 @@ object OnlineMusicRepository {
     @Volatile private var biliWbiMixinKey: String? = null
     @Volatile private var biliWbiKeyFetchedAt: Long = 0L
 
-    private fun resolveBilibiliAudio(bvid: String, cookies: Map<String, String>): String? {
+    private fun resolveBilibiliAudio(bvid: String, cookies: Map<String, String>, preferredQuality: String): String? {
         fun requestJson(url: String): JSONObject? {
             val connection = (URL(url).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 9000
@@ -256,7 +258,9 @@ object OnlineMusicRepository {
             return null
         }
 
-        val qualityCandidates = listOf(80, 64, 32, 16)
+        val qualityOrder = listOf(80, 64, 32, 16)
+        val selectedQuality = preferredQuality.toIntOrNull()?.takeIf { it in qualityOrder } ?: 80
+        val qualityCandidates = qualityOrder.drop(qualityOrder.indexOf(selectedQuality))
         val endpoints = listOf("/x/player/wbi/playurl", "/x/player/playurl")
         for (quality in qualityCandidates) {
             for (endpoint in endpoints) {
