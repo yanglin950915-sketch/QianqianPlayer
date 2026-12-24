@@ -49,9 +49,6 @@ fun Modifier.liquidGlassBackdropSurface(darkMode: Boolean): Modifier {
     val capsuleShape = remember { RoundedCornerShape(32.dp) }
     val position = remember { mutableStateOf(Offset.Zero) }
     val glassLayer = rememberGraphicsLayer()
-    val lensShader = remember {
-        if (Build.VERSION.SDK_INT >= 33) runCatching { LiquidGlassLensShader() }.getOrNull() else null
-    }
 
     return this
         .onGloballyPositioned { coordinates -> position.value = coordinates.positionInRoot() }
@@ -61,12 +58,7 @@ fun Modifier.liquidGlassBackdropSurface(darkMode: Boolean): Modifier {
             if (source != null) {
                 val sceneOffset = position.value - source.originInRoot
                 val effect = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    val nativeEffect = if (Build.VERSION.SDK_INT >= 33 && lensShader != null) {
-                        runCatching { lensShader.createEffect(size.width, size.height, blurRadius) }.getOrNull()
-                    } else null
-                    nativeEffect ?: RenderEffect.createBlurEffect(
-                        blurRadius, blurRadius, Shader.TileMode.CLAMP
-                    )
+                    RenderEffect.createBlurEffect(blurRadius, blurRadius, Shader.TileMode.CLAMP)
                 } else null
 
                 glassLayer.renderEffect = effect?.asComposeRenderEffect()
@@ -81,31 +73,8 @@ fun Modifier.liquidGlassBackdropSurface(darkMode: Boolean): Modifier {
             val tintTop = if (darkMode) Color(0x66343B48) else Color(0x99FFFFFF)
             val tintBottom = if (darkMode) Color(0x44303947) else Color(0x66DCE8F3)
             drawRect(Brush.verticalGradient(listOf(tintTop, tintBottom)))
-            // Keep both rim passes rounded. A square-corner stroke clipped by the capsule
-            // creates the distracting horizontal seam visible in dark mode.
-            drawRoundRect(
-                brush = Brush.verticalGradient(
-                    listOf(
-                        Color.White.copy(alpha = if (darkMode) 0.30f else 0.76f),
-                        Color.White.copy(alpha = if (darkMode) 0.04f else 0.16f),
-                        Color.White.copy(alpha = if (darkMode) 0.12f else 0.34f)
-                    )
-                ),
-                cornerRadius = CornerRadius(size.height * 0.5f, size.height * 0.5f),
-                style = Stroke(width = highlightWidth)
-            )
-            drawRoundRect(
-                brush = Brush.verticalGradient(
-                    listOf(Color.White.copy(alpha = if (darkMode) 0.22f else 0.48f), Color.Transparent)
-                ),
-                topLeft = Offset(highlightWidth, highlightWidth),
-                size = androidx.compose.ui.geometry.Size(
-                    size.width - 2 * highlightWidth,
-                    size.height * 0.43f
-                ),
-                cornerRadius = CornerRadius(size.height * 0.20f, size.height * 0.20f),
-                style = Stroke(width = highlightWidth * 0.45f)
-            )
+            // No bright rim strokes: they produced a persistent horizontal white seam
+            // on some displays. The tinted live backdrop and host outline define the capsule.
             drawContent()
         }
 }
