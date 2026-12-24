@@ -994,7 +994,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                             Row(Modifier.fillMaxWidth().clickable { currentTitle = track.title; currentArtist = track.artist; currentTrackId = track.id; queueTracks = matches; onPlay(track, matches); mainTab = 0 }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Default.MusicNote, null, tint = Color(0xFFB86A27)); Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f)) { Text(track.title, fontWeight = FontWeight.Medium); Text(track.artist + " · " + track.album, color = appColors.onSurfaceVariant, fontSize = 12.sp) }
-                                Text(formatDuration(track.duration), color = Color.Gray, fontSize = 11.sp)
+                                Text(formatDuration(track.duration), color = appColors.onSurfaceVariant, fontSize = 11.sp)
                             }
                             HorizontalDivider()
                         }
@@ -1082,8 +1082,8 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                 }
                                 Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f)) {
-                                    Text(item.first, color = Navy, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                                    Text(item.second, color = Color.Gray, fontSize = 11.sp)
+                                    Text(item.first, color = appColors.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                                    Text(item.second, color = appColors.onSurfaceVariant, fontSize = 11.sp)
                                 }
                                 Icon(Icons.Default.ChevronRight, null, tint = Color.Gray)
                             }
