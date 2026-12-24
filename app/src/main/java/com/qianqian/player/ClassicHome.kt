@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -22,6 +23,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -48,7 +50,9 @@ internal fun ClassicHomeScreen(
     shuffleEnabled: Boolean,
     repeatMode: Int,
     spectrum: List<Float>,
-    activeLyric: String?,
+    lyricLines: List<String>,
+    activeLyricIndex: Int,
+    localTrackCount: Int,
     onPlay: (Track, List<Track>) -> Unit,
     onControl: (String) -> Unit,
     onSeek: (Long) -> Unit,
@@ -64,6 +68,7 @@ internal fun ClassicHomeScreen(
     activePlaylist: String,
     playlistNames: List<String>,
     favoriteIds: Set<Long>,
+    playlistCounts: Map<String, Int>,
     onSelectPlaylist: (String) -> Unit,
     onToggleFavorite: (Long) -> Unit,
     onCreatePlaylist: (String) -> Unit,
@@ -90,6 +95,12 @@ internal fun ClassicHomeScreen(
             query.isBlank() || track.title.contains(query, true) || track.artist.contains(query, true) || track.album.contains(query, true)
         }
     }
+    val lyricListState = rememberLazyListState()
+    LaunchedEffect(activeLyricIndex, lyricsVisible, playlistVisible) {
+        if (activeLyricIndex >= 0 && activeLyricIndex < lyricLines.size) {
+            lyricListState.animateScrollToItem(activeLyricIndex)
+        }
+    }
     val anim = rememberInfiniteTransition(label = "tt-spectrum")
     val pulse by anim.animateFloat(.7f, 1f, infiniteRepeatable(tween(520), RepeatMode.Reverse), label = "pulse")
 
@@ -105,14 +116,13 @@ internal fun ClassicHomeScreen(
                 .border(1.dp, SkinEdge).padding(horizontal = 5.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(Icons.Default.GraphicEq, null, tint = SkinBlue, modifier = Modifier.size(19.dp))
+            Image(painter = painterResource(id = R.drawable.ic_qianqian_logo), contentDescription = "千千静听矢量图标", modifier = Modifier.size(19.dp))
             Spacer(Modifier.width(4.dp))
-            Text("千千静听", color = SkinInk, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            Text("千千静听·复刻版", color = SkinInk, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.weight(1f))
             WindowToggle("列表", playlistVisible) { playlistVisible = !playlistVisible }
             WindowToggle("歌词", lyricsVisible) { lyricsVisible = !lyricsVisible }
             WindowToggle("均衡器") { onEqualizer() }
-            WindowToggle("皮肤") { onSkins() }
             IconButton(onClick = onSettings, modifier = Modifier.size(28.dp)) {
                 Icon(Icons.Default.Settings, "选项", tint = SkinInk, modifier = Modifier.size(17.dp))
             }
@@ -235,9 +245,9 @@ internal fun ClassicHomeScreen(
                         items(playlistNames) { name ->
                             val selected = activePlaylist == name
                             val count = when (name) {
-                                "本地音乐" -> tracks.size
+                                "本地音乐" -> localTrackCount
                                 "我喜欢的音乐" -> favoriteIds.size
-                                else -> 0
+                                else -> playlistCounts[name] ?: 0
                             }
                             Column(
                                 Modifier.fillMaxWidth().background(if (selected) Color(0xFF28547F) else Color.Transparent)
@@ -331,17 +341,35 @@ internal fun ClassicHomeScreen(
                 Modifier.weight(if (playlistVisible) .48f else 1f).fillMaxWidth()
                     .border(1.dp, SkinEdge).background(Color(0xFFDCEAF8)).padding(3.dp)
             ) {
-                PanelCaption("歌词秀", if (activeLyric.isNullOrBlank()) "等待歌词" else "同步播放")
+                PanelCaption("歌词秀", if (activeLyricIndex < 0) "自动匹配中" else "${activeLyricIndex + 1} / ${lyricLines.size}")
                 Box(
                     Modifier.fillMaxSize().background(ScreenBlack).border(1.dp, Color(0xFF52769B))
-                        .clickable { onLyrics() },
-                    contentAlignment = Alignment.Center
+                        .clickable { onLyrics() }.padding(horizontal = 8.dp, vertical = 2.dp)
                 ) {
-                    Text(activeLyric?.takeIf { it.isNotBlank() } ?: "千千静听 · 歌词秀",
-                        color = if (activeLyric.isNullOrBlank()) Color(0xFF829BB6) else Color(0xFFB9D8F5),
-                        fontSize = if (activeLyric.isNullOrBlank()) 12.sp else 16.sp,
-                        fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    if (lyricLines.isEmpty()) {
+                        Text("正在自动匹配歌词…", modifier = Modifier.align(Alignment.Center), color = Color(0xFF829BB6), fontSize = 12.sp)
+                    } else {
+                        LazyColumn(
+                            state = lyricListState,
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(vertical = 5.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            itemsIndexed(lyricLines) { index, line ->
+                                val active = index == activeLyricIndex
+                                Text(
+                                    text = (if (active) "▶  " else "") + line,
+                                    modifier = Modifier.fillMaxWidth().padding(vertical = if (active) 4.dp else 2.dp),
+                                    color = if (active) Color(0xFFFFC56D) else Color(0xFF9FB5CC),
+                                    fontSize = if (active) 15.sp else 12.sp,
+                                    fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
