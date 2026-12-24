@@ -438,14 +438,14 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
             if (lyricsOpen) {
                 val activeLyric = lyrics.indexOfLast { it.timeMs + lyricsOffsetMs <= position }
                 AlertDialog(
-                    containerColor = Color(0xFFE6EDF3),
-                    titleContentColor = Color(0xFF244766),
-                    textContentColor = Color(0xFF34495A),
+                    containerColor = Color(0xFFFFF7F0),
+                    titleContentColor = Color(0xFFB75A1F),
+                    textContentColor = Color(0xFF3E332B),
                     onDismissRequest = { lyricsOpen = false },
                     title = { Text("同步歌词") },
                     text = {
-                        Column {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.fillMaxWidth().heightIn(max = 430.dp).verticalScroll(rememberScrollState())) {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Text("歌词来源", color = Navy, fontWeight = FontWeight.Medium)
                                 Spacer(Modifier.width(8.dp))
                                 Box {
@@ -658,13 +658,13 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
             }
             if (settingsOpen) {
                 AlertDialog(
-                    containerColor = Color(0xFFE6EDF3),
-                    titleContentColor = Color(0xFF244766),
-                    textContentColor = Color(0xFF34495A),
+                    containerColor = Color(0xFFFFF7F0),
+                    titleContentColor = Color(0xFFB75A1F),
+                    textContentColor = Color(0xFF3E332B),
                     onDismissRequest = { settingsOpen = false },
                     title = { Text(listOf("播放与定时", "音效与均衡器", "账号与音乐来源").getOrElse(settingsSection) { "设置" }) },
                     text = {
-                        Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState())) {
+                        Column(Modifier.fillMaxWidth().heightIn(max = 430.dp).verticalScroll(rememberScrollState())) {
                             if (settingsSection == 0) {
                             Text("播放辅助", fontWeight = FontWeight.Bold, color = Navy)
                             Text(if (sleepDeadlineMs > 0L) "睡眠定时：剩余 ${sleepRemainingMinutes} 分钟" else "睡眠定时器：未启用", color = Color.Gray, fontSize = 12.sp)
@@ -689,7 +689,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                             if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
                                 TextButton(onClick = onRequestVisualizerPermission) { Text("授权频谱可视化") }
                             }
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
                                 listOf("默认", "流行", "摇滚", "古典", "低音").forEach { preset ->
                                     TextButton(onClick = {
                                         val values = when (preset) {
