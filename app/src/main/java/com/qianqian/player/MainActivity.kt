@@ -221,7 +221,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
         tracks = found
     }
     MaterialTheme(colorScheme = lightColorScheme(primary = Blue, background = Paper, surface = Color.White)) {
-        Column(Modifier.fillMaxSize().background(Paper)) {
+        Column(Modifier.fillMaxSize().background(Paper).windowInsetsPadding(WindowInsets.safeDrawing)) {
             if (mainTab == 0) {
             Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFF34495A), Color(0xFF1D2B36)))).padding(18.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
