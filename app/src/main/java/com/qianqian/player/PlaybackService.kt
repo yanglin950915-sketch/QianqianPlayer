@@ -23,6 +23,7 @@ import androidx.media3.session.MediaSessionService
 class PlaybackService : MediaSessionService() {
     private var mediaSession: MediaSession? = null
     private var audioManager: AudioManager? = null
+    private var exoPlayer: ExoPlayer? = null
     private val lyricSyncHandler = Handler(android.os.Looper.getMainLooper())
     private val lyricSync = object : Runnable {
         override fun run() {
@@ -108,11 +109,13 @@ class PlaybackService : MediaSessionService() {
             .setCache(PlayerMediaCache.get(this))
             .setUpstreamDataSourceFactory(providerAwareFactory)
             .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+        val mixWithOtherApps = getSharedPreferences("qianqian_player", MODE_PRIVATE).getBoolean("mix_with_other_apps", false)
         val player = ExoPlayer.Builder(this)
             .setMediaSourceFactory(androidx.media3.exoplayer.source.DefaultMediaSourceFactory(this).setDataSourceFactory(cacheFactory))
             .setHandleAudioBecomingNoisy(true)
-            .setAudioAttributes(audioAttributes, true)
+            .setAudioAttributes(audioAttributes, !mixWithOtherApps)
             .build()
+        exoPlayer = player
         player.setPauseAtEndOfMediaItems(
             !getSharedPreferences("qianqian_player", MODE_PRIVATE).getBoolean("gapless_playback", true)
         )
@@ -155,12 +158,26 @@ class PlaybackService : MediaSessionService() {
         audioManager?.registerAudioDeviceCallback(bluetoothOutputCallback, Handler(mainLooper))
     }
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_UPDATE_AUDIO_FOCUS) {
+            val mix = getSharedPreferences("qianqian_player", MODE_PRIVATE)
+                .getBoolean("mix_with_other_apps", false)
+            val attributes = AudioAttributes.Builder()
+                .setUsage(C.USAGE_MEDIA)
+                .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+                .build()
+            exoPlayer?.setAudioAttributes(attributes, !mix)
+        }
+        return super.onStartCommand(intent, flags, startId)
+    }
     override fun onDestroy() {
         lyricSyncHandler.removeCallbacks(lyricSync)
         runCatching { audioManager?.unregisterAudioDeviceCallback(bluetoothOutputCallback) }
         audioManager = null
         mediaSession?.run { player.release(); release() }
         mediaSession = null
+        exoPlayer = null
         super.onDestroy()
     }
+    companion object { const val ACTION_UPDATE_AUDIO_FOCUS = "com.qianqian.player.UPDATE_AUDIO_FOCUS" }
 }
