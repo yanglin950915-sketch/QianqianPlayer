@@ -7,6 +7,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 
@@ -21,9 +22,36 @@ class PlaybackService : MediaSessionService() {
             .build()
         val httpDataSourceFactory = DefaultHttpDataSource.Factory()
             .setUserAgent("Mozilla/5.0 QianqianPlayer/1.0 Android")
-            .setDefaultRequestProperties(mapOf("Referer" to "https://www.bilibili.com/"))
+        val neteaseCookie = PlatformAuthStore.cookies(this, "netease")
+            .entries.joinToString("; ") { it.key + "=" + it.value }
+        val bilibiliCookie = PlatformAuthStore.cookies(this, "bilibili")
+            .entries.joinToString("; ") { it.key + "=" + it.value }
+        val upstreamFactory = DefaultDataSource.Factory(this, httpDataSourceFactory)
+        // Online providers reject requests without their own Referer. Attach headers
+        // according to the resolved CDN host instead of using Bilibili headers globally.
+        val providerAwareFactory = ResolvingDataSource.Factory(upstreamFactory) { dataSpec ->
+            val host = dataSpec.uri.host.orEmpty().lowercase()
+            val headers = when {
+                host.contains("bilivideo") || host.contains("hdslb") || host.endsWith("bilibili.com") ->
+                    buildMap {
+                        put("Referer", "https://www.bilibili.com/")
+                        if (bilibiliCookie.isNotBlank()) put("Cookie", bilibiliCookie)
+                    }
+                host.contains("music.163.com") || host.contains("music.126.net") || host.endsWith("126.net") ->
+                    buildMap {
+                        put("Referer", "https://music.163.com/")
+                        if (neteaseCookie.isNotBlank()) put("Cookie", neteaseCookie)
+                    }
+                host.contains("qq.com") || host.contains("y.qq.com") ->
+                    mapOf("Referer" to "https://y.qq.com/")
+                else -> emptyMap()
+            }
+            dataSpec.buildUpon()
+                .setHttpRequestHeaders(dataSpec.httpRequestHeaders + headers)
+                .build()
+        }
         val player = ExoPlayer.Builder(this)
-            .setMediaSourceFactory(androidx.media3.exoplayer.source.DefaultMediaSourceFactory(this).setDataSourceFactory(DefaultDataSource.Factory(this, httpDataSourceFactory)))
+            .setMediaSourceFactory(androidx.media3.exoplayer.source.DefaultMediaSourceFactory(this).setDataSourceFactory(providerAwareFactory))
             .setHandleAudioBecomingNoisy(true)
             .setAudioAttributes(audioAttributes, true)
             .build()
