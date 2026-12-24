@@ -30,15 +30,58 @@ object LyricsRepository {
         // Query lyric providers independently and in parallel. A slow/unavailable provider
         // must never hold up the other sources or the player's playback flow.
         val results = coroutineScope {
-            val lrclib = async { withTimeoutOrNull(15_000L) { runCatching { requestArray("https://lrclib.net/api/search?$params", title, artist) }.getOrDefault(emptyList()) } ?: emptyList() }
-            val amll = async { withTimeoutOrNull(15_000L) { runCatching { searchAmll(title, artist) }.getOrDefault(emptyList()) } ?: emptyList() }
-            val kugou = async { withTimeoutOrNull(15_000L) { runCatching { searchKugou(title, artist) }.getOrDefault(emptyList()) } ?: emptyList() }
-            lrclib.await() + amll.await() + kugou.await()
+            // Independent providers run concurrently with short per-source deadlines.
+            // NetEase is a first-class source; AMLL remains a supplementary aggregate.
+            val lrclib = async { withTimeoutOrNull(7_000L) { runCatching { requestArray("https://lrclib.net/api/search?$params", title, artist) }.getOrDefault(emptyList()) } ?: emptyList() }
+            val netease = async { withTimeoutOrNull(7_000L) { runCatching { searchNetease(title, artist) }.getOrDefault(emptyList()) } ?: emptyList() }
+            val amll = async { withTimeoutOrNull(7_000L) { runCatching { searchAmll(title, artist) }.getOrDefault(emptyList()) } ?: emptyList() }
+            val kugou = async { withTimeoutOrNull(7_000L) { runCatching { searchKugou(title, artist) }.getOrDefault(emptyList()) } ?: emptyList() }
+            lrclib.await() + netease.await() + amll.await() + kugou.await()
         }
         results.distinctBy { listOf(it.source, it.title, it.artist, it.syncedLyrics ?: it.plainLyrics) }
             .sortedWith(compareBy<OnlineLyric> { item ->
                 if (durationMs != null && item.durationSeconds != null) kotlin.math.abs(item.durationSeconds * 1000.0 - durationMs) else Double.MAX_VALUE
             }.thenByDescending { it.syncedLyrics != null })
+    }
+
+    /** Direct NetEase Music lyric search, separate from the AMLL aggregate source. */
+    private fun searchNetease(title: String, artist: String): List<OnlineLyric> {
+        val keyword = enc(listOf(title, artist).filter { it.isNotBlank() }.joinToString(" "))
+        val searchUrl = "https://music.163.com/api/search/get/web?s=$keyword&type=1&limit=5"
+        val root = JSONObject(requestText(searchUrl))
+        val songs = root.optJSONObject("result")?.optJSONArray("songs") ?: JSONArray()
+        val candidates = (0 until minOf(songs.length(), 5)).mapNotNull { songs.optJSONObject(it) }
+            .sortedBy { item ->
+                val name = item.optString("name")
+                val artists = item.optJSONArray("artists") ?: item.optJSONArray("ar") ?: JSONArray()
+                val singer = (0 until artists.length()).mapNotNull { artists.optJSONObject(it)?.optString("name") }
+                    .joinToString("/")
+                val titlePenalty = if (name.equals(title, true)) 0 else if (name.contains(title, true) || title.contains(name, true)) 1 else 3
+                val artistPenalty = if (artist.isBlank() || singer.contains(artist, true) || artist.contains(singer, true)) 0 else 2
+                titlePenalty + artistPenalty
+            }
+        return buildList {
+            for (item in candidates.take(3)) {
+                val id = item.optLong("id")
+                if (id <= 0L) continue
+                val lyricRoot = runCatching {
+                    JSONObject(requestText("https://music.163.com/api/song/lyric?id=$id&lv=1&kv=1&tv=-1"))
+                }.getOrNull() ?: continue
+                val lrc = lyricRoot.optJSONObject("lrc")?.optString("lyric").orEmpty()
+                val plain = lyricRoot.optJSONObject("romalrc")?.optString("lyric")
+                    ?.takeIf { it.isNotBlank() && it != "null" }
+                if (lrc.isBlank() && plain.isNullOrBlank()) continue
+                val artists = item.optJSONArray("artists") ?: item.optJSONArray("ar") ?: JSONArray()
+                val singer = (0 until artists.length()).mapNotNull { artists.optJSONObject(it)?.optString("name") }
+                    .filter { it.isNotBlank() }.joinToString("/")
+                add(OnlineLyric(
+                    item.optString("name", title), singer.ifBlank { artist },
+                    lrc.takeIf { it.isNotBlank() && it != "null" }, plain,
+                    item.optLong("duration", item.optLong("dt", 0L)).takeIf { it > 0L }?.div(1000.0),
+                    "网易云音乐"
+                ))
+            }
+        }
     }
 
     /** AMLL TTML DB aggregates reviewed lyrics indexed by NetEase, QQ Music and other IDs. */
@@ -48,7 +91,7 @@ object LyricsRepository {
         val root = JSONObject(requestText(query))
         val items = root.optJSONObject("data")?.optJSONArray("items") ?: JSONArray()
         return buildList {
-            for (i in 0 until minOf(items.length(), 8)) {
+            for (i in 0 until minOf(items.length(), 3)) {
                 val item = items.optJSONObject(i) ?: continue
                 val id = item.optLong("id")
                 if (id <= 0L) continue
@@ -74,7 +117,7 @@ object LyricsRepository {
         val root = JSONObject(requestText("https://lyrics.kugou.com/search?ver=1&man=yes&client=pc&keyword=" + keyword))
         val candidates = root.optJSONArray("candidates") ?: JSONArray()
         return buildList {
-            for (i in 0 until minOf(candidates.length(), 5)) {
+            for (i in 0 until minOf(candidates.length(), 3)) {
                 val item = candidates.optJSONObject(i) ?: continue
                 val id = item.optString("id")
                 val key = item.optString("accesskey")
@@ -97,8 +140,8 @@ object LyricsRepository {
     private fun requestText(url: String): String {
         val connection = URL(url).openConnection() as HttpURLConnection
         connection.requestMethod = "GET"
-        connection.connectTimeout = 9000
-        connection.readTimeout = 12000
+        connection.connectTimeout = 4500
+        connection.readTimeout = 5500
         connection.setRequestProperty("User-Agent", "Mozilla/5.0 QianqianPlayer/1.0")
         return try {
             if (connection.responseCode !in 200..299) "" else connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
@@ -156,8 +199,8 @@ object LyricsRepository {
     private fun requestArray(url: String, title: String, artist: String): List<OnlineLyric> {
         val connection = URL(url).openConnection() as HttpURLConnection
         connection.requestMethod = "GET"
-        connection.connectTimeout = 10000
-        connection.readTimeout = 12000
+        connection.connectTimeout = 4500
+        connection.readTimeout = 5500
         connection.setRequestProperty("User-Agent", "QianqianPlayer/1.0 (Android)")
         try {
             if (connection.responseCode !in 200..299) return emptyList()
