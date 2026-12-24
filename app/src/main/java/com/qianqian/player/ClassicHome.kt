@@ -190,23 +190,45 @@ internal fun ClassicHomeScreen(
                     colors = SliderDefaults.colors(thumbColor = SkinBlue, activeTrackColor = SkinBlue, inactiveTrackColor = borderTone.copy(alpha = .45f)))
                 Text(formatClassic(duration), color = panelMuted, fontSize = 10.sp, modifier = Modifier.width(40.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
             }
-            Row(Modifier.fillMaxWidth().height(50.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                ClassicButton(Icons.Default.SkipPrevious, "上一首", large = true) { onControl("prev") }
-                Spacer(Modifier.width(14.dp))
-                ClassicButton(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, "播放/暂停", large = true) { onControl("play") }
-                Spacer(Modifier.width(14.dp))
-                ClassicButton(Icons.Default.SkipNext, "下一首", large = true) { onControl("next") }
+            Row(Modifier.fillMaxWidth().height(54.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                IconButton(
+                    onClick = {
+                        if (shuffleEnabled) {
+                            onShuffle()
+                            onRepeat()
+                        } else if (repeatMode != 0) {
+                            onRepeat()
+                        } else {
+                            onShuffle()
+                        }
+                    },
+                    modifier = Modifier.size(34.dp)
+                ) {
+                    Icon(
+                        when {
+                            shuffleEnabled -> Icons.Default.ShuffleOn
+                            repeatMode == 1 -> Icons.Default.RepeatOne
+                            else -> Icons.Default.Repeat
+                        },
+                        "随机/循环模式",
+                        tint = if (shuffleEnabled || repeatMode != 0) SkinBlue else panelText,
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ClassicButton(Icons.Default.SkipPrevious, "上一首", large = true) { onControl("prev") }
+                    ClassicButton(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, "播放/暂停", large = true) { onControl("play") }
+                    ClassicButton(Icons.Default.SkipNext, "下一首", large = true) { onControl("next") }
+                }
+                IconButton(onClick = onDownload, modifier = Modifier.size(34.dp)) {
+                    Icon(Icons.Default.Download, "下载当前在线歌曲", tint = panelText, modifier = Modifier.size(19.dp))
+                }
             }
             Row(Modifier.fillMaxWidth().height(34.dp), verticalAlignment = Alignment.CenterVertically) {
-                ClassicButton(if (shuffleEnabled) Icons.Default.ShuffleOn else Icons.Default.Shuffle, "随机播放", active = shuffleEnabled, compact = true) { onShuffle() }
-                ClassicButton(if (repeatMode == 1) Icons.Default.RepeatOne else Icons.Default.Repeat, "循环模式", active = repeatMode != 0, compact = true) { onRepeat() }
                 Spacer(Modifier.weight(1f))
                 WindowToggle("列表", playlistVisible) { playlistVisible = !playlistVisible }
                 WindowToggle("歌词", lyricsVisible) { lyricsVisible = !lyricsVisible }
                 WindowToggle("均衡器") { onEqualizer() }
-                IconButton(onClick = onDownload, modifier = Modifier.size(34.dp)) {
-                    Icon(Icons.Default.Download, "下载当前在线歌曲", tint = panelText, modifier = Modifier.size(16.dp))
-                }
             }
         }
 
@@ -502,17 +524,21 @@ private fun ClassicButton(
 ) {
     val size = when {
         compact -> 32.dp
-        large -> 48.dp
+        large -> 50.dp
         else -> 46.dp
     }
-    Box(
-        modifier = Modifier.size(size)
+    val buttonModifier = if (large) {
+        Modifier.size(size)
+    } else {
+        Modifier.size(size)
             .background(if (active) MaterialTheme.colorScheme.primary.copy(alpha = .18f) else MaterialTheme.colorScheme.surface, CircleShape)
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
-            .clickable(onClick = onClick),
+    }
+    Box(
+        modifier = buttonModifier.clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Icon(icon, label, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(when { compact -> 15.dp; large -> 24.dp; else -> 22.dp }))
+        Icon(icon, label, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(when { compact -> 15.dp; large -> 28.dp; else -> 22.dp }))
     }
 }
 
