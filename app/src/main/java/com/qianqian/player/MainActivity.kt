@@ -109,6 +109,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
     var translatedLines by remember { mutableStateOf(emptyList<String>()) }
     var translationLoading by remember { mutableStateOf(false) }
     var settingsOpen by remember { mutableStateOf(false) }
+    var sleepDeadlineMs by remember { mutableLongStateOf(context.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE).getLong("sleep_deadline", 0L)) }
     var fullPlayerOpen by remember { mutableStateOf(false) }
     var effectsEnabled by remember { mutableStateOf(true) }
     var bassStrength by remember { mutableFloatStateOf(350f) }
@@ -121,6 +122,14 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
         onDispose { audioEffects?.close() }
     }
     val scope = rememberCoroutineScope()
+    LaunchedEffect(sleepDeadlineMs) {
+        if (sleepDeadlineMs > 0L) {
+            while (System.currentTimeMillis() < sleepDeadlineMs) delay(1000)
+            player()?.pause()
+            context.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE).edit().remove("sleep_deadline").apply()
+            sleepDeadlineMs = 0L
+        }
+    }
     val lyricPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null && currentTrackId >= 0L) {
             runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
@@ -501,6 +510,21 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                     title = { Text("千千静听 · 功能中心") },
                     text = {
                         Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState())) {
+                            Text("播放辅助", fontWeight = FontWeight.Bold, color = Navy)
+                            Text(if (sleepDeadlineMs > 0L) "睡眠定时：剩余 ${((sleepDeadlineMs - System.currentTimeMillis()).coerceAtLeast(0L) / 60000L) + 1L} 分钟" else "睡眠定时器：未启用", color = Color.Gray, fontSize = 12.sp)
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                listOf(15, 30, 45, 60, 90).forEach { minutes ->
+                                    TextButton(onClick = {
+                                        sleepDeadlineMs = System.currentTimeMillis() + minutes * 60_000L
+                                        context.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE).edit().putLong("sleep_deadline", sleepDeadlineMs).apply()
+                                    }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text("${minutes}分", fontSize = 11.sp) }
+                                }
+                                TextButton(onClick = {
+                                    sleepDeadlineMs = 0L
+                                    context.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE).edit().remove("sleep_deadline").apply()
+                                }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text("取消", fontSize = 11.sp) }
+                            }
+                            HorizontalDivider()
                             Text("音效与均衡器", fontWeight = FontWeight.Bold, color = Navy)
                             Text(if (audioEffects == null) "等待播放器音频会话启动后启用音效" else "Android 系统音效引擎已连接", color = Color.Gray, fontSize = 12.sp)
                             if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
