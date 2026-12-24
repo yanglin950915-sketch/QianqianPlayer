@@ -45,7 +45,6 @@ fun Modifier.liquidGlassBackdropSurface(darkMode: Boolean): Modifier {
     val backdrop = LocalLiquidGlassBackdrop.current
     val density = LocalDensity.current
     val blurRadius = with(density) { 19.dp.toPx() }
-    val highlightWidth = with(density) { 1.15.dp.toPx() }
     val capsuleShape = remember { RoundedCornerShape(32.dp) }
     val position = remember { mutableStateOf(Offset.Zero) }
     val glassLayer = rememberGraphicsLayer()
@@ -70,8 +69,8 @@ fun Modifier.liquidGlassBackdropSurface(darkMode: Boolean): Modifier {
                 drawLayer(glassLayer)
             }
 
-            val tintTop = if (darkMode) Color(0x66343B48) else Color(0x99FFFFFF)
-            val tintBottom = if (darkMode) Color(0x44303947) else Color(0x66DCE8F3)
+            val tintTop = if (darkMode) Color(0x664A2C19) else Color(0x99FFF6EC)
+            val tintBottom = if (darkMode) Color(0x443A281A) else Color(0x66E8C7A6)
             drawRect(Brush.verticalGradient(listOf(tintTop, tintBottom)))
             // No bright rim strokes: they produced a persistent horizontal white seam
             // on some displays. The tinted live backdrop and host outline define the capsule.
