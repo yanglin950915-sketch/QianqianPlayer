@@ -149,22 +149,19 @@ object DownloadQueueManager {
                 val total = totalFromRange ?: connection.getHeaderFieldLong("Content-Length", -1L).let { if (it > 0) it + if (append) partial.length() else 0 else -1L }
                 update(context, task.id) { it.copy(status = "downloading", totalBytes = total, downloadedBytes = partial.length()) }
                 connection.inputStream.use { input ->
-                    partial.outputStream().let { raw ->
-                        val output = if (append) raw.append() else raw
-                        output.use { sink ->
-                            val buffer = ByteArray(64 * 1024)
-                            while (true) {
-                                if (task.id in cancelled) throw CancellationException("已取消")
-                                while (task.id in paused) {
-                                    update(context, task.id) { it.copy(status = "paused") }
-                                    delay(300)
-                                }
-                                val count = input.read(buffer)
-                                if (count < 0) break
-                                sink.write(buffer, 0, count)
-                                val current = partial.length()
-                                update(context, task.id) { it.copy(status = "downloading", downloadedBytes = current, totalBytes = total) }
+                    java.io.FileOutputStream(partial, append).use { sink ->
+                        val buffer = ByteArray(64 * 1024)
+                        while (true) {
+                            if (task.id in cancelled) throw CancellationException("已取消")
+                            while (task.id in paused) {
+                                update(context, task.id) { it.copy(status = "paused") }
+                                delay(300)
                             }
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            sink.write(buffer, 0, count)
+                            val current = partial.length()
+                            update(context, task.id) { it.copy(status = "downloading", downloadedBytes = current, totalBytes = total) }
                         }
                     }
                 }
