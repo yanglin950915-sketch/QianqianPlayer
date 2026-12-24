@@ -113,6 +113,13 @@ object DownloadQueueManager {
     private suspend fun downloadOne(context: Context, task: DownloadTask) = withContext(Dispatchers.IO) {
         update(context, task.id) { it.copy(status = "resolving", error = "") }
         try {
+            if (context.getSharedPreferences("qianqian_player", 0).getBoolean("download_only_wifi", false)) {
+                val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+                val caps = cm.activeNetwork?.let { cm.getNetworkCapabilities(it) }
+                if (caps?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) != true) {
+                    error("已开启仅 Wi-Fi 下载，请连接 Wi-Fi 后重试")
+                }
+            }
             val sourceTrack = Track(
                 id = task.id.hashCode().toLong(),
                 title = task.title, artist = task.artist, album = "", folder = "",
