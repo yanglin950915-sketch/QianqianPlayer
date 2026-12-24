@@ -101,6 +101,8 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
     var onlineLyrics by remember { mutableStateOf(emptyList<OnlineLyric>()) }
     var lyricsLoading by remember { mutableStateOf(false) }
     var lyricsMessage by remember { mutableStateOf("") }
+    var lyricsSource by remember { mutableStateOf("auto") }
+    var lyricsSourceMenu by remember { mutableStateOf(false) }
     var lyricsOffsetMs by remember { mutableLongStateOf(0L) }
     var translationEndpoint by remember { mutableStateOf("") }
     var translationTarget by remember { mutableStateOf("zh") }
@@ -138,10 +140,15 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
         if (currentTrackId >= 0L) {
             val prefs = context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE)
             lyricsOffsetMs = prefs.getLong("offset_$currentTrackId", 0L)
+            lyricsSource = prefs.getString("source_$currentTrackId", "auto") ?: "auto"
             val local = prefs.getString("track_$currentTrackId", null)
-            val cachedOnline = prefs.getString("online_$currentTrackId", null)
+            val cachedOnline = LyricsCache(context).get(currentTrackId, "LRCLIB") ?: prefs.getString("online_$currentTrackId", null)
             val localRaw = local?.let { runCatching { context.contentResolver.openInputStream(android.net.Uri.parse(it))?.bufferedReader(Charsets.UTF_8)?.use { reader -> reader.readText() } }.getOrNull() }
-            val raw = localRaw ?: cachedOnline
+            val raw = when (lyricsSource) {
+                "local" -> localRaw
+                "LRCLIB" -> cachedOnline
+                else -> localRaw ?: cachedOnline
+            }
             lyrics = raw?.let { LrcParser.parse(it) }.orEmpty()
             enhancedLyrics = raw?.let { EnhancedLrcParser.parse(it) }.orEmpty()
             plainLyricsText = if (lyrics.isEmpty()) raw.orEmpty() else ""
@@ -312,6 +319,35 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                     title = { Text("同步歌词") },
                     text = {
                         Column {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("歌词来源", color = Navy, fontWeight = FontWeight.Medium)
+                                Spacer(Modifier.width(8.dp))
+                                Box {
+                                    TextButton(onClick = { lyricsSourceMenu = true }) {
+                                        Text(when (lyricsSource) { "local" -> "本地歌词"; "LRCLIB" -> "LRCLIB 在线"; else -> "自动选择" })
+                                        Icon(Icons.Default.ArrowDropDown, null)
+                                    }
+                                    DropdownMenu(expanded = lyricsSourceMenu, onDismissRequest = { lyricsSourceMenu = false }) {
+                                        listOf("auto" to "自动选择", "local" to "本地歌词", "LRCLIB" to "LRCLIB 在线").forEach { (value, label) ->
+                                            DropdownMenuItem(text = { Text(label) }, onClick = {
+                                                lyricsSource = value
+                                                lyricsSourceMenu = false
+                                                val prefs = context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE)
+                                                prefs.edit().putString("source_$currentTrackId", value).apply()
+                                                val localUri = prefs.getString("track_$currentTrackId", null)
+                                                val localRaw = localUri?.let { uri -> runCatching { context.contentResolver.openInputStream(android.net.Uri.parse(uri))?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } }.getOrNull() }
+                                                val onlineRaw = LyricsCache(context).get(currentTrackId, "LRCLIB") ?: prefs.getString("online_$currentTrackId", null)
+                                                val selectedRaw = when (value) { "local" -> localRaw; "LRCLIB" -> onlineRaw; else -> localRaw ?: onlineRaw }
+                                                lyrics = selectedRaw?.let { LrcParser.parse(it) }.orEmpty()
+                                                enhancedLyrics = selectedRaw?.let { EnhancedLrcParser.parse(it) }.orEmpty()
+                                                plainLyricsText = if (lyrics.isEmpty()) selectedRaw.orEmpty() else ""
+                                                translatedLines = emptyList()
+                                                lyricsMessage = if (selectedRaw == null) "该来源暂无缓存歌词，请先搜索或导入。" else "已切换歌词来源"
+                                            })
+                                        }
+                                    }
+                                }
+                            }
                             if (lyrics.isEmpty()) {
                                 Text(plainLyricsText.ifBlank { "这首歌曲还没有歌词。可以在线搜索，或导入本地 .lrc 文件。" }, color = Color.Gray)
                             } else {
