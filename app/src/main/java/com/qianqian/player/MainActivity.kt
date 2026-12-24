@@ -1,0 +1,134 @@
+package com.qianqian.player
+
+import android.Manifest
+import android.content.ContentUris
+import android.content.ComponentName
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Bundle
+import android.provider.MediaStore
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import androidx.media3.common.MediaItem
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+import com.google.common.util.concurrent.ListenableFuture
+
+private val Navy = Color(0xFF173D73)
+private val Blue = Color(0xFF2D75C7)
+private val Paper = Color(0xFFF2F5F9)
+
+data class Track(val id: Long, val title: String, val artist: String, val album: String, val duration: Long, val uri: android.net.Uri)
+
+class MainActivity : ComponentActivity() {
+    private var controller: MediaController? = null
+    private var controllerFuture: ListenableFuture<MediaController>? = null
+    private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> if (granted) recreate() }
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val p = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE
+        if (ContextCompat.checkSelfPermission(this, p) != PackageManager.PERMISSION_GRANTED) permission.launch(p)
+        controllerFuture = MediaController.Builder(this, SessionToken(this, ComponentName(this, PlaybackService::class.java))).buildAsync()
+        controllerFuture?.addListener({ runCatching { controller = controllerFuture?.get() } }, ContextCompat.getMainExecutor(this))
+        setContent { PlayerHome(
+            onPlay = { track, queue -> controller?.setMediaItems(queue.map { MediaItem.fromUri(it.uri) }, queue.indexOf(track), 0L); controller?.prepare(); controller?.play() },
+            onControl = { action -> when(action) { "play" -> if (controller?.isPlaying == true) controller?.pause() else controller?.play(); "next" -> controller?.seekToNextMediaItem(); "prev" -> controller?.seekToPreviousMediaItem() } },
+            isPlaying = { controller?.isPlaying == true }
+        ) }
+    }
+    override fun onDestroy() { MediaController.releaseFuture(controllerFuture ?: return); controller = null; super.onDestroy() }
+}
+
+@Composable
+private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String) -> Unit, isPlaying: () -> Boolean) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var tracks by remember { mutableStateOf(emptyList<Track>()) }
+    var currentTitle by remember { mutableStateOf("欢迎使用千千静听") }
+    var currentArtist by remember { mutableStateOf("扫描本地音乐，开始播放") }
+    var selectedTab by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) {
+        val collection = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+        val projection = arrayOf(MediaStore.Audio.Media._ID, MediaStore.Audio.Media.TITLE, MediaStore.Audio.Media.ARTIST, MediaStore.Audio.Media.ALBUM, MediaStore.Audio.Media.DURATION)
+        val found = mutableListOf<Track>()
+        context.contentResolver.query(collection, projection, "${MediaStore.Audio.Media.IS_MUSIC} != 0", null, "${MediaStore.Audio.Media.TITLE} COLLATE NOCASE ASC")?.use { c ->
+            val id = c.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
+            val title = c.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)
+            val artist = c.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)
+            val album = c.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM)
+            val duration = c.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
+            while (c.moveToNext()) { val key = c.getLong(id); found += Track(key, c.getString(title) ?: "未知歌曲", c.getString(artist) ?: "未知歌手", c.getString(album) ?: "未知专辑", c.getLong(duration), ContentUris.withAppendedId(collection, key)) }
+        }
+        tracks = found
+    }
+    MaterialTheme(colorScheme = lightColorScheme(primary = Blue, background = Paper, surface = Color.White)) {
+        Column(Modifier.fillMaxSize().background(Paper)) {
+            Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFF245A9B), Navy))).padding(18.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.GraphicEq, null, tint = Color.White, modifier = Modifier.size(28.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Column { Text("千千静听", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold); Text("TTPLAYER · ANDROID", color = Color(0xFFD5E6FA), fontSize = 10.sp, letterSpacing = 2.sp) }
+                    Spacer(Modifier.weight(1f)); IconButton(onClick = {}) { Icon(Icons.Default.MoreVert, null, tint = Color.White) }
+                }
+                Spacer(Modifier.height(20.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(96.dp).background(Color(0xFFDBE8F6), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) { Icon(Icons.Default.Album, null, tint = Navy, modifier = Modifier.size(54.dp)) }
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(currentTitle, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(currentArtist, color = Color(0xFFD5E6FA), fontSize = 13.sp, maxLines = 1)
+                        Spacer(Modifier.height(8.dp)); Text("00:00  ━━━━━━━━━  00:00", color = Color(0xFFD5E6FA), fontSize = 10.sp)
+                    }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = { onControl("prev") }) { Icon(Icons.Default.SkipPrevious, null, tint = Color.White, modifier = Modifier.size(32.dp)) }
+                    IconButton(onClick = { onControl("play") }, modifier = Modifier.size(52.dp).background(Color.White, RoundedCornerShape(50))) { Icon(if (isPlaying()) Icons.Default.Pause else Icons.Default.PlayArrow, null, tint = Navy, modifier = Modifier.size(34.dp)) }
+                    IconButton(onClick = { onControl("next") }) { Icon(Icons.Default.SkipNext, null, tint = Color.White, modifier = Modifier.size(32.dp)) }
+                }
+            }
+            TabRow(selectedTabIndex = selectedTab, containerColor = Color.White) {
+                listOf("歌曲", "专辑", "歌手", "文件夹").forEachIndexed { i, label -> Tab(selectedTab == i, { selectedTab = i }, text = { Text(label) }) }
+            }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(listOf("全部歌曲", "专辑列表", "歌手列表", "文件夹列表")[selectedTab], fontWeight = FontWeight.Bold, color = Navy, fontSize = 17.sp)
+                Spacer(Modifier.weight(1f)); Text("${tracks.size} 首", color = Color.Gray, fontSize = 12.sp)
+            }
+            if (tracks.isEmpty()) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(Icons.Default.LibraryMusic, null, tint = Color.LightGray, modifier = Modifier.size(52.dp))
+                    Text("尚未发现本地音乐", color = Color.Gray); Text("请允许音乐访问权限，或将音乐文件放入设备", color = Color.Gray, fontSize = 12.sp)
+                } }
+            } else LazyColumn(contentPadding = PaddingValues(bottom = 18.dp)) {
+                items(tracks, key = { it.id }) { track ->
+                    Row(Modifier.fillMaxWidth().clickable { currentTitle = track.title; currentArtist = track.artist; onPlay(track, tracks) }.padding(horizontal = 18.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(42.dp).background(Color(0xFFE1EAF5), RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) { Icon(Icons.Default.MusicNote, null, tint = Blue) }
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) { Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium, color = Color(0xFF202B38)); Text("${track.artist} · ${track.album}", maxLines = 1, overflow = TextOverflow.Ellipsis, color = Color.Gray, fontSize = 12.sp) }
+                        Text(formatDuration(track.duration), color = Color.Gray, fontSize = 11.sp)
+                    }
+                    HorizontalDivider(color = Color(0xFFE8EDF3), thickness = 0.6.dp)
+                }
+            }
+        }
+    }
+}
+private fun formatDuration(ms: Long): String { val s = ms / 1000; return "%d:%02d".format(s / 60, s % 60) }
