@@ -329,6 +329,8 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     var wifiAudioQuality by remember { mutableStateOf(playerPrefs.getString("wifi_audio_quality", "exhigh") ?: "exhigh") }
     var mobileAudioQuality by remember { mutableStateOf(playerPrefs.getString("mobile_audio_quality", "higher") ?: "higher") }
     var downloadOnlyWifi by remember { mutableStateOf(playerPrefs.getBoolean("download_only_wifi", false)) }
+    var downloadAudioQuality by remember { mutableStateOf(playerPrefs.getString("download_audio_quality", "higher") ?: "higher") }
+    var downloadBiliQuality by remember { mutableStateOf(playerPrefs.getString("download_bili_quality", "80") ?: "80") }
     var lyricFontSizeSp by remember { mutableIntStateOf(playerPrefs.getInt("lyric_font_size", 17).coerceIn(13, 28)) }
     var lyricLineSpacingDp by remember { mutableIntStateOf(playerPrefs.getInt("lyric_line_spacing", 8).coerceIn(0, 24)) }
     var showLyricTranslation by remember { mutableStateOf(playerPrefs.getBoolean("show_lyric_translation", true)) }
@@ -426,9 +428,13 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
         }
     }
     fun downloadCurrentTrack() {
-        val mediaUri = player()?.currentMediaItem?.localConfiguration?.uri
-        if (mediaUri == null || mediaUri.scheme !in setOf("http", "https")) {
-            android.widget.Toast.makeText(context, "当前播放内容不是可下载的在线音频", android.widget.Toast.LENGTH_SHORT).show()
+        val sourceTrack = queueTracks.firstOrNull { it.id == currentTrackId }
+        if (sourceTrack == null || sourceTrack.source !in setOf(
+                OnlineMusicRepository.PROVIDER_NETEASE,
+                OnlineMusicRepository.PROVIDER_QQ,
+                OnlineMusicRepository.PROVIDER_BILIBILI
+            )) {
+            android.widget.Toast.makeText(context, "当前歌曲没有可用的在线下载源", android.widget.Toast.LENGTH_SHORT).show()
             return
         }
         if (playerPrefs.getBoolean("download_only_wifi", false)) {
@@ -450,6 +456,15 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
         scope.launch {
             val result = runCatching {
                 withContext(Dispatchers.IO) {
+                    val resolvedForDownload = OnlineMusicRepository.resolveQueue(
+                        listOf(sourceTrack),
+                        PlatformAuthStore.cookies(context, "netease"),
+                        PlatformAuthStore.cookies(context, "bilibili"),
+                        preferredAudioQuality = playerPrefs.getString("download_audio_quality", "higher") ?: "higher",
+                        preferredBiliQuality = playerPrefs.getString("download_bili_quality", "80") ?: "80"
+                    ).firstOrNull()
+                    val mediaUri = resolvedForDownload?.uri
+                    if (mediaUri == null || mediaUri.scheme !in setOf("http", "https")) error("无法按下载音质获取音频地址")
                     val tree = android.net.Uri.parse(treeText)
                     val root = android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, android.provider.DocumentsContract.getTreeDocumentId(tree))
                     val extension = mediaUri.lastPathSegment?.substringAfterLast('.', "")?.takeIf { it.matches(Regex("[A-Za-z0-9]{2,5}")) } ?: "mp3"
@@ -1664,6 +1679,27 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                 playerPrefs.edit().putInt("stream_cache_limit_mb", streamCacheLimitMb).apply()
                             }, valueRange = 128f..2048f, steps = 14)
                             Text("新上限在播放器服务下次启动时生效。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
+                            HorizontalDivider()
+                            Text("下载音质", fontWeight = FontWeight.SemiBold, color = appColors.onSurface)
+                            Text("网易云音乐", color = appColors.onSurfaceVariant, fontSize = 12.sp)
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                listOf("exhigh" to "超高", "higher" to "较高", "standard" to "标准", "lower" to "流畅").forEach { (value, label) ->
+                                    FilterChip(selected = downloadAudioQuality == value, onClick = {
+                                        downloadAudioQuality = value
+                                        playerPrefs.edit().putString("download_audio_quality", value).apply()
+                                    }, label = { Text(label, fontSize = 10.sp) })
+                                }
+                            }
+                            Text("哔哩哔哩", color = appColors.onSurfaceVariant, fontSize = 12.sp)
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                listOf("80" to "高音质", "64" to "较高", "32" to "标准", "16" to "流畅").forEach { (value, label) ->
+                                    FilterChip(selected = downloadBiliQuality == value, onClick = {
+                                        downloadBiliQuality = value
+                                        playerPrefs.edit().putString("download_bili_quality", value).apply()
+                                    }, label = { Text(label, fontSize = 10.sp) })
+                                }
+                            }
+                            Text("下载音质与在线播放音质独立；平台权限不支持时会自动降档。QQ 音乐下载音质受其音源接口限制。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
                             HorizontalDivider()
                             Text("下载目录", fontWeight = FontWeight.SemiBold, color = appColors.onSurface)
                             Text("选择在线歌曲的保存位置。", color = appColors.onSurfaceVariant, fontSize = 12.sp)
