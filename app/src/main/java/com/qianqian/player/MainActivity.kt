@@ -82,7 +82,7 @@ class MainActivity : ComponentActivity() {
                     .putInt("last_queue_index", queue.indexOf(track).coerceAtLeast(0))
                     .apply()
                 val items = queue.map { item ->
-                    MediaItem.Builder().setUri(item.uri).setMediaMetadata(
+                    MediaItem.Builder().setMediaId(item.id.toString()).setUri(item.uri).setMediaMetadata(
                         MediaMetadata.Builder().setTitle(item.title).setArtist(item.artist).build()
                     ).build()
                 }
@@ -362,11 +362,15 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                 audioSessionId = (active as? ExoPlayer)?.audioSessionId ?: 0
                 position = active.currentPosition.coerceAtLeast(0L)
                 duration = active.duration.takeIf { it > 0L } ?: 0L
+                active.currentMediaItem?.mediaId?.toLongOrNull()?.let { mediaId ->
+                    if (mediaId != currentTrackId) currentTrackId = mediaId
+                }
                 if (active.currentMediaItem != null && currentTrackId > 0L &&
                     System.currentTimeMillis() - lastProgressSave >= 1000L) {
                     playerPrefs.edit()
                         .putLong("last_track_id", currentTrackId)
                         .putLong("last_position_ms", position)
+                        .putInt("last_queue_index", active.currentMediaItemIndex.coerceAtLeast(0))
                         .apply()
                     lastProgressSave = System.currentTimeMillis()
                 }
