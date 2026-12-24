@@ -147,7 +147,7 @@ internal fun ClassicHomeScreen(
                 Text(formatClassic(duration), color = SkinInk, fontSize = 9.sp, modifier = Modifier.width(37.dp))
             }
             Row(
-                Modifier.fillMaxWidth().height(31.dp)
+                Modifier.fillMaxWidth().height(26.dp)
                     .background(Brush.verticalGradient(listOf(Color.White, Color(0xFFB6D0EA), Color(0xFF8DADD0))))
                     .border(1.dp, Color(0xFF9CB9D7)),
                 verticalAlignment = Alignment.CenterVertically,
@@ -177,7 +177,7 @@ internal fun ClassicHomeScreen(
                 Modifier.weight(if (lyricsVisible) 1.12f else 1.55f).fillMaxWidth()
                     .border(1.dp, SkinEdge).background(Color(0xFFDCEAF8)).padding(3.dp)
             ) {
-                PanelCaption("播放列表", "共 ${tracks.size} 首", onQueue)
+                PanelCaption("播放列表", "共 ${tracks.size} 首")
                 Row(
                     Modifier.fillMaxWidth().height(29.dp)
                         .background(Brush.verticalGradient(listOf(Color(0xFFF8FCFF), Color(0xFFB5CDE5), Color(0xFFDCEBFA))))
@@ -189,9 +189,6 @@ internal fun ClassicHomeScreen(
                     Spacer(Modifier.weight(1f))
                     IconButton(onClick = { query = if (query.isBlank()) " " else "" }, modifier = Modifier.size(25.dp)) {
                         Icon(Icons.Default.Search, "搜索", tint = SkinInk, modifier = Modifier.size(16.dp))
-                    }
-                    IconButton(onClick = onQueue, modifier = Modifier.size(25.dp)) {
-                        Icon(Icons.Default.QueueMusic, "播放队列", tint = SkinInk, modifier = Modifier.size(16.dp))
                     }
                 }
                 if (query.isNotEmpty()) {
@@ -244,7 +241,7 @@ internal fun ClassicHomeScreen(
                 Modifier.weight(if (playlistVisible) .48f else 1f).fillMaxWidth()
                     .border(1.dp, SkinEdge).background(Color(0xFFDCEAF8)).padding(3.dp)
             ) {
-                PanelCaption("歌词秀", if (activeLyric.isNullOrBlank()) "等待歌词" else "同步播放", onLyricsAdjust)
+                PanelCaption("歌词秀", if (activeLyric.isNullOrBlank()) "等待歌词" else "同步播放")
                 Box(
                     Modifier.fillMaxSize().background(ScreenBlack).border(1.dp, Color(0xFF52769B))
                         .clickable { onLyrics() },
@@ -270,10 +267,10 @@ private fun WindowToggle(label: String, selected: Boolean = false, onClick: () -
 }
 
 @Composable
-private fun PanelCaption(title: String, detail: String, onClick: () -> Unit) {
+private fun PanelCaption(title: String, detail: String) {
     Row(Modifier.fillMaxWidth().height(25.dp)
         .background(Brush.verticalGradient(listOf(Color.White, Color(0xFFB5CDE5), Color(0xFFDCEBFA))))
-        .border(1.dp, Color(0xFF9CB9D7)).clickable { onClick() }.padding(horizontal = 7.dp),
+        .border(1.dp, Color(0xFF9CB9D7)).padding(horizontal = 7.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Text(title, color = SkinInk, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.weight(1f))
@@ -289,12 +286,16 @@ private fun ClassicButton(
     active: Boolean = false,
     onClick: () -> Unit
 ) {
-    val size = if (large) 25.dp else 22.dp
-    IconButton(onClick = onClick, modifier = Modifier.size(size)
-        .background(Brush.verticalGradient(if (active) listOf(Color(0xFFEAF5FF), Color(0xFF79A8D5), Color(0xFFD5E8FA))
-            else listOf(Color.White, Color(0xFF9DBBDD), Color(0xFFEAF4FF))), CircleShape)
-        .border(1.dp, Color(0xFF6F95BB), CircleShape)) {
-        Icon(icon, label, tint = SkinInk, modifier = Modifier.size(if (large) 16.dp else 14.dp))
+    val size = if (large) 21.dp else 19.dp
+    Box(
+        modifier = Modifier.size(size)
+            .background(Brush.verticalGradient(if (active) listOf(Color(0xFFEAF5FF), Color(0xFF79A8D5), Color(0xFFD5E8FA))
+                else listOf(Color.White, Color(0xFF9DBBDD), Color(0xFFEAF4FF))), CircleShape)
+            .border(1.dp, Color(0xFF6F95BB), CircleShape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(icon, label, tint = SkinInk, modifier = Modifier.size(if (large) 13.dp else 12.dp))
     }
 }
 
