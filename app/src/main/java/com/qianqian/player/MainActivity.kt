@@ -42,7 +42,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 
-private val Navy = Color(0xFF173D73)
+private val Navy = Color(0xFF263D50)
 private val Blue = Color(0xFF2D75C7)
 private val Paper = Color(0xFFF2F5F9)
 
@@ -223,7 +223,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
     MaterialTheme(colorScheme = lightColorScheme(primary = Blue, background = Paper, surface = Color.White)) {
         Column(Modifier.fillMaxSize().background(Paper)) {
             if (mainTab == 0) {
-            Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFF245A9B), Navy))).padding(18.dp)) {
+            Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFF34495A), Color(0xFF1D2B36)))).padding(18.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.GraphicEq, null, tint = Color.White, modifier = Modifier.size(28.dp))
                     Spacer(Modifier.width(10.dp))
@@ -570,9 +570,10 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
             if (settingsOpen) {
                 AlertDialog(
                     onDismissRequest = { settingsOpen = false },
-                    title = { Text("千千静听 · 功能中心") },
+                    title = { Text(listOf("播放与定时", "音效与均衡器", "账号与音乐来源").getOrElse(settingsSection) { "设置" }) },
                     text = {
                         Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState())) {
+                            if (settingsSection == 0) {
                             Text("播放辅助", fontWeight = FontWeight.Bold, color = Navy)
                             Text(if (sleepDeadlineMs > 0L) "睡眠定时：剩余 ${sleepRemainingMinutes} 分钟" else "睡眠定时器：未启用", color = Color.Gray, fontSize = 12.sp)
                             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -588,6 +589,8 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                                 }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text("取消", fontSize = 11.sp) }
                             }
                             HorizontalDivider()
+                            }
+                            if (settingsSection == 1) {
                             Text("音效与均衡器", fontWeight = FontWeight.Bold, color = Navy)
                             Text(if (audioEffects == null) "等待播放器音频会话启动后启用音效" else "Android 系统音效引擎已连接", color = Color.Gray, fontSize = 12.sp)
                             if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
@@ -628,6 +631,8 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                                 }
                             }
                             HorizontalDivider()
+                            }
+                            if (settingsSection == 2) {
                             Text("第三方账号", fontWeight = FontWeight.Bold, color = Navy)
                             MusicProviderRegistry.supportedProviders.forEach { account ->
                                 Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -642,7 +647,8 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                                 }
                             }
                             Text("账号登录需要平台审核通过的应用凭证与回调配置；不会要求你在本应用输入平台密码。", color = Color.Gray, fontSize = 11.sp)
-                            Text("在线曲库与歌单导入将通过已获授权的音乐源适配器接入；目前不会把无授权的第三方接口标记为已连接。", color = Color.Gray, fontSize = 11.sp)
+                            Text("在线曲库与歌单导入将通过已获授权的音乐源适配器接入；目前不会把无授权的第三方接口标记为已连接。", color = Color.Gray, fontSize = 11.sp)                            }
+
                         }
                     },
                     confirmButton = { TextButton(onClick = { settingsOpen = false }) { Text("完成") } }
