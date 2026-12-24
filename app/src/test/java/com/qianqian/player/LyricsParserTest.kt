@@ -29,3 +29,44 @@ class LyricsParserTest {
         assertEquals(0L, shifted.single().timeMs)
     }
 }
+
+
+class UnifiedPlaybackQueueTest {
+    private fun item(provider: String, id: String) = UnifiedQueueEntry(
+        providerId = provider, trackId = id, title = "Track $id", artist = "Artist"
+    )
+
+    @Test fun keepsProviderIdentityForSameTrackId() {
+        val queue = UnifiedPlaybackQueue()
+        queue.add(item("netease", "100"))
+        queue.add(item("bilibili", "100"))
+        assertEquals(2, queue.items.size)
+        assertEquals("netease", queue.items[0].providerId)
+        assertEquals("bilibili", queue.items[1].providerId)
+    }
+
+    @Test fun advancesAndRepeatsAcrossMixedSources() {
+        val queue = UnifiedPlaybackQueue(listOf(item("local", "1"), item("netease", "2")))
+        assertEquals("local", queue.current?.providerId)
+        assertEquals("netease", queue.next()?.providerId)
+        assertEquals(null, queue.next())
+        assertEquals("local", queue.next(repeatAll = true)?.providerId)
+    }
+
+    @Test fun movingItemsKeepsCurrentTrackSelected() {
+        val queue = UnifiedPlaybackQueue(listOf(item("local", "1"), item("netease", "2"), item("bilibili", "3")))
+        queue.select(1)
+        queue.move(1, 2)
+        assertEquals("2", queue.current?.trackId)
+        assertEquals("bilibili", queue.items[1].providerId)
+    }
+
+    @Test fun removingCurrentItemSelectsNextValidItem() {
+        val queue = UnifiedPlaybackQueue(listOf(item("local", "1"), item("netease", "2"), item("bilibili", "3")))
+        queue.select(1)
+        queue.removeAt(1)
+        assertEquals("3", queue.current?.trackId)
+        queue.removeAt(0)
+        assertEquals(0, queue.currentIndex)
+    }
+}
