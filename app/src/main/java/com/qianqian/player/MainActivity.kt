@@ -983,6 +983,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     onLyricsAdjust = { lyricsOpen = true },
                     onSkins = { themeDialogOpen = true },
                     activePlaylist = activePlaylist,
+                    remotePlaylistLoading = remotePlaylistLoading,
                     playlistNames = listOf("本地音乐", "我喜欢的音乐") + playlistSnapshot.playlists.keys.toList() +
                         remotePlaylists.groupBy { it.source }.toSortedMap().flatMap { (provider, playlists) ->
                             listOf("##" + provider) + playlists.map { remotePlaylistLabel(it) }
