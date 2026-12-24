@@ -72,9 +72,9 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 
-private val Navy = Color(0xFF294B65)
-private val Blue = Color(0xFF356F99)
-private val Paper = Color(0xFFEDF1F4)
+private val Navy = Color(0xFFA94F12)
+private val Blue = Color(0xFFE87518)
+private val Paper = Color(0xFFFFF6EC)
 private const val EXTRA_OPEN_HOME = "open_player_home"
 
 data class Track(val id: Long, val title: String, val artist: String, val album: String, val folder: String, val duration: Long, val uri: android.net.Uri, val artworkUrl: String? = null, val source: String = "本地音乐", val sourceId: String? = null)
@@ -757,22 +757,22 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
         tracks = found.filterNot { it.id in playlistSnapshot.hiddenLocalIds }
     }
     MaterialTheme(colorScheme = if (darkTheme) darkColorScheme(
-        primary = Color(0xFF8FB6D1), onPrimary = Color(0xFF10283A),
-        secondary = Color(0xFF9FB9CB), onSecondary = Color(0xFF172B3A),
-        background = Color(0xFF0D151D), surface = Color(0xFF17232D),
-        surfaceVariant = Color(0xFF243542), onSurface = Color(0xFFE7EEF4),
-        onSurfaceVariant = Color(0xFFACBBC7), outline = Color(0xFF405565),
-        outlineVariant = Color(0xFF304653)
+        primary = Color(0xFFFFB15C), onPrimary = Color(0xFF321704),
+        secondary = Color(0xFFE9A15E), onSecondary = Color(0xFF321D0D),
+        background = Color(0xFF15100C), surface = Color(0xFF211810),
+        surfaceVariant = Color(0xFF302219), onSurface = Color(0xFFF6E9DC),
+        onSurfaceVariant = Color(0xFFC7B5A4), outline = Color(0xFF6C4A32),
+        outlineVariant = Color(0xFF4B3425)
     ) else lightColorScheme(
         primary = Blue, onPrimary = Color.White,
-        secondary = Color(0xFF597C96), onSecondary = Color.White,
-        background = Paper, surface = Color(0xFFFAFBFC),
-        surfaceVariant = Color(0xFFE4EBF0), onSurface = Color(0xFF263746),
-        onSurfaceVariant = Color(0xFF687B89), outline = Color(0xFFB8C6D0),
-        outlineVariant = Color(0xFFD2DCE3)
+        secondary = Color(0xFFB95B1D), onSecondary = Color.White,
+        background = Paper, surface = Color(0xFFFFFCF8),
+        surfaceVariant = Color(0xFFF6E8DA), onSurface = Color(0xFF392719),
+        onSurfaceVariant = Color(0xFF806B58), outline = Color(0xFFD8B99B),
+        outlineVariant = Color(0xFFE9D5C0)
     )) {
         val appColors = MaterialTheme.colorScheme
-        val pageBackground = if (darkTheme) Color(0xFF0D151D) else Paper
+        val pageBackground = if (darkTheme) Color(0xFF15100C) else Paper
         androidx.compose.runtime.SideEffect {
             (context as? android.app.Activity)?.window?.let { activeWindow ->
                 activeWindow.statusBarColor = android.graphics.Color.TRANSPARENT
@@ -782,18 +782,13 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 }
             }
         }
-        Column(
-            // Paint the page all the way behind both system bars. Only the content is inset;
-            // the bottom navigation area stays transparent behind the floating glass capsule.
-            Modifier.fillMaxSize()
-                .background(pageBackground)
-                .windowInsetsPadding(WindowInsets.navigationBars)
-        ) {
+        Box(Modifier.fillMaxSize().background(pageBackground)) {
             val liquidBackdrop = rememberGraphicsLayer()
             val liquidBackdropState = remember { LiquidGlassBackdropState(liquidBackdrop) }
             CompositionLocalProvider(LocalLiquidGlassBackdrop provides liquidBackdropState) {
+                Box(Modifier.fillMaxSize()) {
                 Column(
-                    Modifier.weight(1f).fillMaxWidth()
+                    Modifier.fillMaxSize()
                         .statusBarsPadding()
                         .onGloballyPositioned { liquidBackdropState.originInRoot = it.positionInRoot() }
                         .drawWithContent {
@@ -1078,12 +1073,12 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             }
             if (mainTab == 1) {
                 Column(Modifier.weight(1f).fillMaxWidth().background(pageBackground).padding(14.dp)) {
-                    Row(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFF456F8C), Color(0xFF294B65)))).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFFF29A3D), Color(0xFF294B65)))).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.Search, null, tint = Color.White)
                         Spacer(Modifier.width(10.dp))
                         Column {
                             Text("音乐搜索", color = appColors.onSurface, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                            Text("搜索本地歌曲、歌手与专辑", color = Color(0xFFD2DFEA), fontSize = 10.sp)
+                            Text("搜索本地歌曲、歌手与专辑", color = Color(0xFFFFE2C2), fontSize = 10.sp)
                         }
                     }
                     Spacer(Modifier.height(12.dp))
@@ -1179,7 +1174,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                     }.padding(horizontal = 13.dp, vertical = 13.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Box(Modifier.size(38.dp).background(if (darkTheme) Color(0xFF263B4A) else Color(0xFFE8F0F5), RoundedCornerShape(11.dp)), contentAlignment = Alignment.Center) {
+                                Box(Modifier.size(38.dp).background(if (darkTheme) Color(0xFF4A2C19) else Color(0xFFFCE8D4), RoundedCornerShape(11.dp)), contentAlignment = Alignment.Center) {
                                     Icon(item.third, null, tint = Blue, modifier = Modifier.size(21.dp))
                                 }
                                 Spacer(Modifier.width(12.dp))
@@ -1195,12 +1190,12 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             }
             if (mainTab == 3) {
                 Column(Modifier.weight(1f).fillMaxWidth().background(pageBackground).verticalScroll(rememberScrollState()).padding(14.dp)) {
-                    Row(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFF456F8C), Color(0xFF294B65)))).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFFF29A3D), Color(0xFF294B65)))).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.Settings, null, tint = Color.White)
                         Spacer(Modifier.width(10.dp))
                         Column {
                             Text("设置中心", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                            Text("分类管理 · 独立设置页面", color = Color(0xFFD2DFEA), fontSize = 10.sp)
+                            Text("分类管理 · 独立设置页面", color = Color(0xFFFFE2C2), fontSize = 10.sp)
                         }
                     }
                     Spacer(Modifier.height(16.dp))
@@ -1215,8 +1210,9 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     }
                 }
             }
-                } // captured page scene ends here; the floating glass bar is drawn above it.
-            Box(Modifier.fillMaxWidth().padding(horizontal = 34.dp, vertical = 7.dp), contentAlignment = Alignment.Center) {
+                } // full-height page scene; the floating capsule overlays it.
+            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding(), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxWidth().padding(horizontal = 34.dp, vertical = 7.dp), contentAlignment = Alignment.Center) {
                 val tabItems = listOf(
                     Triple("播放", Icons.Default.GraphicEq, 0),
                     Triple("曲库", Icons.Default.LibraryMusic, 2),
@@ -1281,6 +1277,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                             }
                         }
                     }
+                }
                 }
             }
             } // LocalLiquidGlassBackdrop provider
