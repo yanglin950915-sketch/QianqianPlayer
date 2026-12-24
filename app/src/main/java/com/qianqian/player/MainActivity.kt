@@ -138,6 +138,8 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
     var settingsOpen by remember { mutableStateOf(false) }
     var settingsInfoOpen by remember { mutableStateOf(false) }
     var settingsMessage by remember { mutableStateOf("") }
+    var settingsInfoAction by remember { mutableStateOf("") }
+    var statsRefresh by remember { mutableIntStateOf(0) }
     var skinsDialogOpen by remember { mutableStateOf(false) }
     var importedSkins by remember { mutableStateOf(emptyList<SkinPackageInfo>()) }
     var skinImportMessage by remember { mutableStateOf("支持导入千千静听 .skn / ZIP 皮肤包") }
@@ -155,6 +157,64 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
         onDispose { audioEffects?.close() }
     }
     val scope = rememberCoroutineScope()
+    val backupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) runCatching {
+            val root = org.json.JSONObject()
+            root.put("format", "QianqianPlayerBackup")
+            root.put("version", 1)
+            root.put("createdAt", System.currentTimeMillis())
+            root.put("playlists", PlaylistStore.export(playlistSnapshot))
+            listOf("qianqian_player", "qianqian_lyrics", "qianqian_stats").forEach { prefName ->
+                val values = org.json.JSONObject()
+                context.getSharedPreferences(prefName, android.content.Context.MODE_PRIVATE).all.forEach { (key, value) ->
+                    when (value) {
+                        is String -> values.put(key, value)
+                        is Boolean -> values.put(key, value)
+                        is Int -> values.put(key, value)
+                        is Long -> values.put(key, value)
+                        is Float -> values.put(key, value.toDouble())
+                    }
+                }
+                root.put(prefName, values)
+            }
+            context.contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use { it.write(root.toString(2)) }
+                ?: error("无法写入备份文件")
+            settingsMessage = "备份已导出。"
+        }.onFailure { settingsMessage = "备份失败：" + (it.message ?: "未知错误") }
+    }
+    val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) runCatching {
+            val raw = context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                ?: error("无法读取备份文件")
+            val root = org.json.JSONObject(raw)
+            require(root.optString("format") == "QianqianPlayerBackup") { "不是千千静听备份文件" }
+            val restored = PlaylistStore.restore(root.optString("playlists", "{}"))
+            savePlaylistSnapshot(restored)
+            listOf("qianqian_player", "qianqian_lyrics", "qianqian_stats").forEach { prefName ->
+                val values = root.optJSONObject(prefName) ?: return@forEach
+                val editor = context.getSharedPreferences(prefName, android.content.Context.MODE_PRIVATE).edit().clear()
+                values.keys().forEach { key ->
+                    when (val value = values.opt(key)) {
+                        is String -> editor.putString(key, value)
+                        is Boolean -> editor.putBoolean(key, value)
+                        is Int -> editor.putInt(key, value)
+                        is Long -> editor.putLong(key, value)
+                        is Number -> editor.putFloat(key, value.toFloat())
+                    }
+                }
+                editor.apply()
+            }
+            settingsMessage = "备份已恢复。重启应用后可完整刷新设置与歌词缓存。"
+        }.onFailure { settingsMessage = "恢复失败：" + (it.message ?: "备份格式错误") }
+    }
+    LaunchedEffect(currentTrackId) {
+        if (currentTrackId > 0L) {
+            val stats = context.getSharedPreferences("qianqian_stats", android.content.Context.MODE_PRIVATE)
+            stats.edit().putInt("plays_" + currentTrackId, stats.getInt("plays_" + currentTrackId, 0) + 1)
+                .putLong("last_" + currentTrackId, System.currentTimeMillis()).apply()
+            statsRefresh++
+        }
+    }
     LaunchedEffect(sleepDeadlineMs) {
         if (sleepDeadlineMs > 0L) {
             while (true) {
@@ -767,7 +827,20 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                     onDismissRequest = { settingsInfoOpen = false },
                     title = { Text("设置说明") },
                     text = { Text(settingsMessage) },
-                    confirmButton = { TextButton(onClick = { settingsInfoOpen = false }) { Text("知道了") } }
+                    confirmButton = {
+                        when (settingsInfoAction) {
+                            "备份与恢复" -> TextButton(onClick = { settingsInfoOpen = false; backupLauncher.launch("QianqianPlayer-backup.json") }) { Text("导出备份") }
+                            "下载与存储" -> TextButton(onClick = {
+                                runCatching { context.cacheDir.deleteRecursively(); context.externalCacheDir?.deleteRecursively() }
+                                settingsMessage = "临时缓存已清理，不会删除本地音乐或歌单。"
+                            }) { Text("清理缓存") }
+                            else -> TextButton(onClick = { settingsInfoOpen = false }) { Text("知道了") }
+                        }
+                    },
+                    dismissButton = {
+                        if (settingsInfoAction == "备份与恢复") TextButton(onClick = { settingsInfoOpen = false; restoreLauncher.launch(arrayOf("application/json", "text/*")) }) { Text("导入备份") }
+                        else TextButton(onClick = { settingsInfoOpen = false }) { Text("关闭") }
+                    }
                 )
             }
             if (skinsDialogOpen) {
