@@ -313,7 +313,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
             settingsMessage = "备份已恢复。重启应用后可完整刷新设置与歌词缓存。"
         }.onFailure { settingsMessage = "恢复失败：" + (it.message ?: "备份格式错误") }
     }
-    LaunchedEffect(currentTrackId) {
+    LaunchedEffect(currentTrackId, currentTitle, currentArtist) {
         if (currentTrackId > 0L) {
             val stats = context.getSharedPreferences("qianqian_stats", android.content.Context.MODE_PRIVATE)
             val now = System.currentTimeMillis()
@@ -415,7 +415,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
             plainLyricsText = if (lyrics.isEmpty()) raw.orEmpty() else ""
 
             // Auto-match lyrics only after local and cached lyrics have missed.
-            if (lyricsSource == "auto" && raw.isNullOrBlank() && currentTitle.isNotBlank()) {
+            if (raw.isNullOrBlank() && currentTitle.isNotBlank()) {
                 lyricsLoading = true
                 lyricsMessage = "正在自动匹配《${currentTitle}》的歌词…"
                 val matched = runCatching {
