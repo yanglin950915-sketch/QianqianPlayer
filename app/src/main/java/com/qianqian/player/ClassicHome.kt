@@ -145,93 +145,87 @@ internal fun ClassicHomeScreen(
         }
 
         Column(
-            Modifier.fillMaxWidth().border(1.dp, borderTone, RoundedCornerShape(22.dp))
-                .background(panelSurface.copy(alpha = if (darkMode) .88f else .92f), RoundedCornerShape(22.dp))
-                .padding(10.dp)
+            Modifier.weight(1.12f).fillMaxWidth()
+                .shadow(5.dp, RoundedCornerShape(20.dp), ambientColor = Color.Black.copy(alpha = .08f), spotColor = Color.Black.copy(alpha = .08f))
+                .clip(RoundedCornerShape(20.dp))
+                .background(panelSurface.copy(alpha = if (darkMode) .94f else .98f))
+                .border(1.dp, borderTone.copy(alpha = .72f), RoundedCornerShape(20.dp))
+                .padding(horizontal = 11.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Row(
-                Modifier.fillMaxWidth().height(23.dp)
-                    .padding(horizontal = 7.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(if (currentTitle.isBlank()) "千千静听" else "$currentTitle  -  $currentArtist", color = panelText, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(Modifier.fillMaxWidth().height(22.dp), verticalAlignment = Alignment.CenterVertically) {
                 Spacer(Modifier.weight(1f))
-                Text(if (isPlaying) "正在播放" else "已停止", color = panelMuted, fontSize = 9.sp)
+                Text(if (isPlaying) "正在播放" else "已停止", color = panelMuted.copy(alpha = .72f), fontSize = 9.sp)
             }
-            Row(Modifier.fillMaxWidth().height(76.dp).padding(top = 3.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                if (currentArtwork != null) {
-                    androidx.compose.foundation.Image(
-                        bitmap = currentArtwork.asImageBitmap(),
-                        contentDescription = "当前歌曲专辑封面",
-                        modifier = Modifier.width(76.dp).fillMaxHeight().clip(RoundedCornerShape(12.dp)),
-                        contentScale = ContentScale.Crop
-                    )
-                } else {
-                    Box(Modifier.width(76.dp).fillMaxHeight().background(displaySurface, RoundedCornerShape(12.dp)),  contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.Album, null, tint = SkinBlue, modifier = Modifier.size(34.dp))
+            Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(11.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.width(96.dp).fillMaxHeight(.88f).clip(RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
+                    if (currentArtwork != null) {
+                        Image(bitmap = currentArtwork.asImageBitmap(), contentDescription = "当前歌曲专辑封面", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                    } else {
+                        Box(Modifier.fillMaxSize().background(displaySurface), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Default.Album, null, tint = SkinBlue, modifier = Modifier.size(42.dp))
+                        }
                     }
                 }
-                Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(displaySurface.copy(alpha = .36f), RoundedCornerShape(12.dp)).padding(5.dp)) {
-                    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.Bottom) {
-                        val values = if (spectrum.isEmpty()) List(36) { i -> .12f + ((i * 29 + 13) % 65) / 100f } else List(36) { i -> spectrum.getOrElse(i % spectrum.size) { .15f } }
-                        values.forEach { raw ->
-                            Box(Modifier.weight(1f).fillMaxHeight((raw * if (isPlaying) pulse else .45f).coerceIn(.04f, 1f))
-                                .background(Brush.verticalGradient(if (darkMode) listOf(Color(0xFFFFC078), Color(0xFFE87518), Color(0xFF9D4D12)) else listOf(Color(0xFFFFD6A8), Color(0xFFFFA94D), Color(0xFFE87518)))))
+                Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
+                    Text(if (currentTitle.isBlank()) "千千静听" else currentTitle, color = panelText, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(currentArtist.ifBlank { "未知艺术家" }, color = panelMuted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Spacer(Modifier.height(8.dp))
+                    Box(Modifier.fillMaxWidth(.82f).height(36.dp).clip(RoundedCornerShape(8.dp)).background(displaySurface.copy(alpha = .18f)).padding(horizontal = 4.dp, vertical = 3.dp)) {
+                        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.Bottom) {
+                            val values = if (spectrum.isEmpty()) List(28) { i -> .10f + ((i * 29 + 13) % 48) / 100f } else List(28) { i -> spectrum.getOrElse(i % spectrum.size) { .15f } }
+                            values.forEach { raw ->
+                                Box(Modifier.weight(1f).fillMaxHeight((raw * if (isPlaying) pulse else .38f).coerceIn(.04f, .78f))
+                                    .background(Brush.verticalGradient(if (darkMode) listOf(Color(0x99FFFFC0), Color(0x99E87518)) else listOf(Color(0x99FFC078), Color(0x99E87518)))))
+                            }
                         }
                     }
                 }
             }
-            Row(Modifier.fillMaxWidth().height(21.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(formatClassic(position), color = MaterialTheme.colorScheme.onSurface, fontSize = 9.sp, modifier = Modifier.width(37.dp))
-                Slider(
-                    value = if (duration > 0L) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f,
-                    onValueChange = { if (duration > 0L) onSeek((it * duration).toLong()) },
-                    enabled = duration > 0L, modifier = Modifier.weight(1f).height(20.dp),
-                    colors = SliderDefaults.colors(thumbColor = SkinBlue, activeTrackColor = SkinBlue, inactiveTrackColor = if (darkMode) Color(0xFF67442B) else Color(0xFFE8C9A8))
-                )
-                Text(formatClassic(duration), color = MaterialTheme.colorScheme.onSurface, fontSize = 9.sp, modifier = Modifier.width(37.dp))
+            Row(Modifier.fillMaxWidth().height(25.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(formatClassic(position), color = panelMuted, fontSize = 10.sp, modifier = Modifier.width(40.dp))
+                Slider(value = if (duration > 0L) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f,
+                    onValueChange = { if (duration > 0L) onSeek((it * duration).toLong()) }, enabled = duration > 0L,
+                    modifier = Modifier.weight(1f).height(22.dp),
+                    colors = SliderDefaults.colors(thumbColor = SkinBlue, activeTrackColor = SkinBlue, inactiveTrackColor = borderTone.copy(alpha = .45f)))
+                Text(formatClassic(duration), color = panelMuted, fontSize = 10.sp, modifier = Modifier.width(40.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
             }
-            Row(
-                Modifier.fillMaxWidth().height(42.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceEvenly
-            ) {
+            Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
                 ClassicButton(Icons.Default.SkipPrevious, "上一首") { onControl("prev") }
+                Spacer(Modifier.width(12.dp))
                 ClassicButton(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, "播放/暂停", true) { onControl("play") }
-                ClassicButton(Icons.Default.Stop, "停止") { onControl("stop") }
+                Spacer(Modifier.width(12.dp))
                 ClassicButton(Icons.Default.SkipNext, "下一首") { onControl("next") }
+                Spacer(Modifier.width(12.dp))
+                ClassicButton(Icons.Default.Stop, "停止") { onControl("stop") }
                 ClassicButton(if (shuffleEnabled) Icons.Default.ShuffleOn else Icons.Default.Shuffle, "随机播放", active = shuffleEnabled) { onShuffle() }
                 ClassicButton(if (repeatMode == 1) Icons.Default.RepeatOne else Icons.Default.Repeat, "循环模式", active = repeatMode != 0) { onRepeat() }
             }
-            Row(
-                Modifier.fillMaxWidth().height(32.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Start
-            ) {
+            Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
+                Spacer(Modifier.weight(1f))
                 WindowToggle("列表", playlistVisible) { playlistVisible = !playlistVisible }
                 WindowToggle("歌词", lyricsVisible) { lyricsVisible = !lyricsVisible }
-                Spacer(Modifier.weight(1f))
                 WindowToggle("均衡器") { onEqualizer() }
-                IconButton(onClick = onDownload, modifier = Modifier.size(27.dp)) {
-                    Icon(Icons.Default.Download, "下载当前在线歌曲", tint = panelText, modifier = Modifier.size(17.dp))
+                IconButton(onClick = onDownload, modifier = Modifier.size(44.dp)) {
+                    Icon(Icons.Default.Download, "下载当前在线歌曲", tint = panelText, modifier = Modifier.size(19.dp))
                 }
             }
         }
 
         if (playlistVisible) {
             Column(
-                Modifier.weight(if (lyricsVisible) 1.12f else 1.55f).fillMaxWidth()
+                Modifier.weight(if (lyricsVisible) .95f else 1.45f).fillMaxWidth()
                     .clip(RoundedCornerShape(18.dp))
                     .background(panelSurface.copy(alpha = if (darkMode) .96f else .98f), RoundedCornerShape(18.dp))
                     .border(1.4.dp, borderTone.copy(alpha = if (darkMode) .95f else .9f), RoundedCornerShape(18.dp))
-                    .padding(horizontal = 7.dp, vertical = 6.dp)
+                    .padding(horizontal = 5.dp, vertical = 5.dp)
             ) {
                 PanelCaption(if (activePlaylist == "本地音乐") "音乐列表" else activePlaylist, "共 ${tracks.size} 首")
                 if (query.isNotEmpty()) {
                     OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth().height(47.dp), singleLine = true, placeholder = { Text("查找歌曲、歌手或专辑", fontSize = 11.sp) })
                 }
                 Row(Modifier.weight(1f).fillMaxWidth()) {
-                    LazyColumn(Modifier.width(78.dp).fillMaxHeight()) {
+                    LazyColumn(Modifier.width(68.dp).fillMaxHeight()) {
                         items(playlistNames) { name ->
                             val selected = activePlaylist == name
                             val count = when (name) {
@@ -250,10 +244,16 @@ internal fun ClassicHomeScreen(
                                                 else { manageMode = true; selectedIds = emptySet() }
                                             }
                                         )
-                                        .padding(horizontal = 5.dp, vertical = 9.dp)
+                                        .padding(start = 5.dp, end = 3.dp, top = 8.dp, bottom = 8.dp)
                                 ) {
-                                    Text(name, color = if (selected && darkMode) Color.White else panelText, fontSize = 10.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        if (selected) Box(Modifier.width(3.dp).height(25.dp).background(SkinBlue, RoundedCornerShape(3.dp)))
+                                        Spacer(Modifier.width(if (selected) 4.dp else 7.dp))
+                                        Column(Modifier.weight(1f)) {
+                                            Text(name, color = if (selected) SkinBlue else panelText, fontSize = 10.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                     Text("$count 首", color = panelMuted, fontSize = 8.sp)
+                                        }
+                                    }
                                     DropdownMenu(expanded = playlistMenuName == name, onDismissRequest = { playlistMenuName = null }) {
                                         DropdownMenuItem(text = { Text("重命名歌单") }, onClick = {
                                             renamePlaylistName = name; renamePlaylistOpen = true; playlistMenuName = null
@@ -271,7 +271,7 @@ internal fun ClassicHomeScreen(
                                         ).padding(horizontal = 5.dp, vertical = 8.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Text("新建歌单", color = panelText, fontSize = 10.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+                                        Text("新建歌单", color = panelText, fontSize = 9.sp, fontWeight = FontWeight.Medium, maxLines = 1)
                                     }
                                 }
                             }
@@ -306,7 +306,7 @@ internal fun ClassicHomeScreen(
                                                 selectedIds = selectedIds + track.id
                                             }
                                         )
-                                        .padding(horizontal = 8.dp, vertical = 5.dp),
+                                        .padding(horizontal = 8.dp, vertical = 4.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     if (manageMode) {
@@ -418,7 +418,7 @@ internal fun ClassicHomeScreen(
 
         if (lyricsVisible) {
             Column(
-                Modifier.weight(if (playlistVisible) .48f else 1f).fillMaxWidth()
+                Modifier.weight(if (playlistVisible) .55f else 1f).fillMaxWidth()
                     .clip(RoundedCornerShape(18.dp))
                     .background(panelSurface.copy(alpha = if (darkMode) .96f else .98f), RoundedCornerShape(18.dp))
                     .border(1.4.dp, borderTone.copy(alpha = if (darkMode) .95f else .9f), RoundedCornerShape(18.dp))
@@ -443,9 +443,9 @@ internal fun ClassicHomeScreen(
                                 val active = index == activeLyricIndex
                                 Text(
                                     text = (if (active) "▶  " else "") + line,
-                                    modifier = Modifier.fillMaxWidth().padding(vertical = if (active) 4.dp else 2.dp),
+                                    modifier = Modifier.fillMaxWidth().padding(vertical = if (active) 5.dp else 3.dp),
                                     color = if (active) SkinBlue else lyricInactive,
-                                    fontSize = if (active) 15.sp else 12.sp,
+                                    fontSize = if (active) 17.sp else 13.sp,
                                     fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
@@ -465,7 +465,7 @@ private fun WindowToggle(label: String, selected: Boolean = false, onClick: () -
     val shape = RoundedCornerShape(8.dp)
     Text(
         label,
-        Modifier.padding(end = 4.dp)
+        Modifier.padding(end = 3.dp).heightIn(min = 44.dp)
             .clip(shape)
             .background(
                 if (selected) MaterialTheme.colorScheme.primary.copy(alpha = .14f)
@@ -474,7 +474,7 @@ private fun WindowToggle(label: String, selected: Boolean = false, onClick: () -
             )
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .8f), shape)
             .clickable { onClick() }
-            .padding(horizontal = 8.dp, vertical = 5.dp),
+            .padding(horizontal = 9.dp, vertical = 10.dp),
         color = MaterialTheme.colorScheme.onSurface,
         fontSize = 9.sp
     )
@@ -482,7 +482,7 @@ private fun WindowToggle(label: String, selected: Boolean = false, onClick: () -
 
 @Composable
 private fun PanelCaption(title: String, detail: String) {
-    Row(Modifier.fillMaxWidth().height(25.dp)
+    Row(Modifier.fillMaxWidth().height(28.dp)
         .padding(horizontal = 9.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Text(title, color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, fontWeight = FontWeight.Bold)
@@ -499,7 +499,7 @@ private fun ClassicButton(
     active: Boolean = false,
     onClick: () -> Unit
 ) {
-    val size = if (large) 21.dp else 19.dp
+    val size = if (large) 48.dp else 44.dp
     Box(
         modifier = Modifier.size(size)
             .background(if (active) MaterialTheme.colorScheme.primary.copy(alpha = .18f) else MaterialTheme.colorScheme.surface, CircleShape)
@@ -507,7 +507,7 @@ private fun ClassicButton(
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Icon(icon, label, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(if (large) 13.dp else 12.dp))
+        Icon(icon, label, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(if (large) 27.dp else 22.dp))
     }
 }
 
