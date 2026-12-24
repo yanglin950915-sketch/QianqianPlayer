@@ -10,6 +10,7 @@ import java.net.URLEncoder
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.Base64
+import java.util.UUID
 import javax.crypto.Cipher
 import javax.crypto.spec.IvParameterSpec
 import javax.crypto.spec.SecretKeySpec
@@ -73,12 +74,22 @@ object NeteaseApi {
         return QrSession(session.key, cleanCookies + session.cookies.filterKeys { it in setOf("os", "appver", "osver", "channel", DEVICE_COOKIE, "versioncode", "resolution") }, session.deviceId) to response.body.optInt("code", -1)
     }
 
-    fun loginWithPhonePassword(phone: String, password: String): LoginResult {
+    fun loginWithPhonePassword(
+        phone: String,
+        password: String,
+        countryCode: String = "86",
+        checkToken: String = "",
+        deviceCookies: Map<String, String> = emptyMap()
+    ): LoginResult {
         val digits = phone.filter(Char::isDigit)
-        require(digits.length in 4..15) { "请输入有效的手机号" }
+        val code = countryCode.filter(Char::isDigit).ifBlank { "86" }
+        require(code.length in 1..4 && digits.length in 4..15) { "请输入有效的国家区号和手机号" }
+        if (code == "86") require(digits.length == 11 && digits.startsWith("1")) { "中国大陆手机号应为 11 位" }
         require(password.isNotBlank()) { "请输入密码" }
-        val payload = JSONObject().put("phone", digits).put("password", md5(password)).put("rememberLogin", true)
-        val response = postWeApi("/weapi/w/login/cellphone", payload, emptyMap())
+        val payload = JSONObject().put("phone", digits).put("password", md5(password)).put("rememberLogin", "true")
+            .put("checkToken", checkToken.ifBlank { UUID.randomUUID().toString().replace("-", "") })
+        if (code != "86") payload.put("countrycode", code)
+        val response = postWeApi("/weapi/w/login/cellphone", payload, deviceCookies)
         val code = response.body.optInt("code", -1)
         if (code != 200) {
             val message = response.body.optString("message").ifBlank { response.body.optString("msg") }
