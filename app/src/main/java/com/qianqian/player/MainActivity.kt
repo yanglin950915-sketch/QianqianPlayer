@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -438,9 +439,9 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
             if (lyricsOpen) {
                 val activeLyric = lyrics.indexOfLast { it.timeMs + lyricsOffsetMs <= position }
                 AlertDialog(
-                    containerColor = Color(0xFFFFF7F0),
-                    titleContentColor = Color(0xFFB75A1F),
-                    textContentColor = Color(0xFF3E332B),
+                    containerColor = Color(0xFFDCEAF8),
+                    titleContentColor = Color(0xFF203F60),
+                    textContentColor = Color(0xFF203F60),
                     onDismissRequest = { lyricsOpen = false },
                     title = { Text("同步歌词") },
                     text = {
@@ -502,18 +503,33 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                                     }
                                 }
                             }
-                            if (lyrics.isNotEmpty()) {
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                                    TextButton(onClick = {
-                                        lyricsOffsetMs -= 500L
-                                        context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putLong("offset_$currentTrackId", lyricsOffsetMs).apply()
-                                    }) { Text("提前 0.5 秒") }
-                                    Text("校准 ${if (lyricsOffsetMs >= 0) "+" else ""}${lyricsOffsetMs} ms", color = Color.Gray, fontSize = 11.sp)
-                                    TextButton(onClick = {
-                                        lyricsOffsetMs += 500L
-                                        context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putLong("offset_$currentTrackId", lyricsOffsetMs).apply()
-                                    }) { Text("延后 0.5 秒") }
+                            Card(
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                                colors = CardDefaults.cardColors(containerColor = Color(0xFFEAF3FC)),
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Column(Modifier.fillMaxWidth().padding(8.dp)) {
+                                    Text("歌词时间微调", color = Color(0xFF203F60), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                                        TextButton(onClick = {
+                                            lyricsOffsetMs -= 500L
+                                            context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putLong("offset_$currentTrackId", lyricsOffsetMs).apply()
+                                        }) { Text("提前 0.5 秒") }
+                                        Text(" ${if (lyricsOffsetMs >= 0) "+" else ""}${lyricsOffsetMs} ms ", color = Color(0xFF203F60), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                        TextButton(onClick = {
+                                            lyricsOffsetMs += 500L
+                                            context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putLong("offset_$currentTrackId", lyricsOffsetMs).apply()
+                                        }) { Text("延后 0.5 秒") }
+                                    }
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                                        TextButton(onClick = {
+                                            lyricsOffsetMs = 0L
+                                            context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putLong("offset_$currentTrackId", 0L).apply()
+                                        }) { Text("恢复默认") }
+                                    }
                                 }
+                            }
+                            if (lyrics.isNotEmpty()) {
                                 OutlinedTextField(value = translationEndpoint, onValueChange = {
                                     translationEndpoint = it
                                     context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putString("translation_endpoint", it).apply()
@@ -658,9 +674,9 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
             }
             if (settingsOpen) {
                 AlertDialog(
-                    containerColor = Color(0xFFFFF7F0),
-                    titleContentColor = Color(0xFFB75A1F),
-                    textContentColor = Color(0xFF3E332B),
+                    containerColor = Color(0xFFDCEAF8),
+                    titleContentColor = Color(0xFF203F60),
+                    textContentColor = Color(0xFF203F60),
                     onDismissRequest = { settingsOpen = false },
                     title = { Text(listOf("播放与定时", "音效与均衡器", "账号与音乐来源").getOrElse(settingsSection) { "设置" }) },
                     text = {
@@ -684,45 +700,87 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                             HorizontalDivider()
                             }
                             if (settingsSection == 1) {
-                            Text("音效与均衡器", fontWeight = FontWeight.Bold, color = Navy)
-                            Text(if (audioEffects == null) "等待播放器音频会话启动后启用音效" else "Android 系统音效引擎已连接", color = Color.Gray, fontSize = 12.sp)
+                            Text("千千静听 · 10 段图形均衡器", fontWeight = FontWeight.Bold, color = Color(0xFF203F60))
+                            Text(if (audioEffects == null) "等待播放器音频会话启动后启用均衡器" else "经典竖向推子 · 实时调节播放音效", color = Color(0xFF526F8D), fontSize = 11.sp)
                             if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
                                 TextButton(onClick = onRequestVisualizerPermission) { Text("授权频谱可视化") }
                             }
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
-                                listOf("默认", "流行", "摇滚", "古典", "低音").forEach { preset ->
+                            val eqPresets = listOf(
+                                "平直" to List(10) { 0 },
+                                "流行" to listOf(-1, 1, 3, 4, 2, -1, -1, 1, 2, 2),
+                                "摇滚" to listOf(4, 3, 2, 0, -2, 1, 3, 4, 4, 4),
+                                "古典" to listOf(4, 3, 2, 1, -1, -1, 0, 2, 3, 3),
+                                "爵士" to listOf(3, 2, 1, 2, -2, -2, 0, 1, 3, 4),
+                                "低音" to listOf(5, 4, 3, 1, 0, -1, -1, 0, 1, 1),
+                                "人声" to listOf(-2, -1, 0, 2, 4, 4, 3, 1, 0, -1)
+                            )
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                                eqPresets.take(4).forEach { (name, values) ->
                                     TextButton(onClick = {
-                                        val values = when (preset) {
-                                            "流行" -> listOf(2, 1, 0, 2, 3, 2, 1, 2, 2, 1)
-                                            "摇滚" -> listOf(4, 3, 1, -1, -2, 1, 3, 4, 4, 3)
-                                            "古典" -> listOf(3, 2, 1, 0, -1, 1, 2, 3, 3, 3)
-                                            "低音" -> listOf(5, 4, 3, 1, 0, -1, 0, 1, 2, 2)
-                                            else -> List(10) { 0 }
+                                        audioEffects?.let { fx ->
+                                            for (i in 0 until fx.bandCount) {
+                                                val sourceIndex = if (fx.bandCount <= 1) 0 else (i * 9f / (fx.bandCount - 1)).toInt()
+                                                fx.setBandLevel(i, values[sourceIndex] * 100)
+                                            }
                                         }
-                                        audioEffects?.let { fx -> for (i in 0 until fx.bandCount) fx.setBandLevel(i, values.getOrElse(i) { 0 } * 100) }
                                         effectsRefresh++
-                                    }, contentPadding = PaddingValues(horizontal = 4.dp)) { Text(preset, fontSize = 11.sp) }
+                                    }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text(name, fontSize = 10.sp) }
                                 }
+                            }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                                eqPresets.drop(4).forEach { (name, values) ->
+                                    TextButton(onClick = {
+                                        audioEffects?.let { fx ->
+                                            for (i in 0 until fx.bandCount) {
+                                                val sourceIndex = if (fx.bandCount <= 1) 0 else (i * 9f / (fx.bandCount - 1)).toInt()
+                                                fx.setBandLevel(i, values[sourceIndex] * 100)
+                                            }
+                                        }
+                                        effectsRefresh++
+                                    }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text(name, fontSize = 10.sp) }
+                                }
+                                TextButton(onClick = {
+                                    audioEffects?.let { fx -> for (i in 0 until fx.bandCount) fx.setBandLevel(i, 0) }
+                                    effectsRefresh++
+                                }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text("重置", fontSize = 10.sp) }
                             }
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("音效开关", modifier = Modifier.weight(1f))
+                                Text("均衡器开关", modifier = Modifier.weight(1f), color = Color(0xFF203F60))
                                 Switch(checked = effectsEnabled, onCheckedChange = { effectsEnabled = it; audioEffects?.setEnabled(it) })
                             }
-                            Text("低音增强", fontSize = 12.sp)
-                            Slider(value = bassStrength, onValueChange = { bassStrength = it; audioEffects?.setBassStrength(it.toInt()) }, valueRange = 0f..1000f)
-                            Text("环绕声", fontSize = 12.sp)
-                            Slider(value = virtualizerStrength, onValueChange = { virtualizerStrength = it; audioEffects?.setVirtualizerStrength(it.toInt()) }, valueRange = 0f..1000f)
-                            Text("均衡器频段", fontWeight = FontWeight.Bold, color = Navy)
-                            if (audioEffects != null) {
+                            if (audioEffects != null && audioEffects.bandCount > 0) {
                                 key(effectsRefresh) {
-                                    for (i in 0 until audioEffects.bandCount) {
-                                        Text(audioEffects.bandLabel(i), fontSize = 11.sp, color = Color.Gray)
-                                        val range = audioEffects.bandRange()
-                                        var level by remember(effectsRefresh, i) { mutableFloatStateOf(audioEffects.bandLevel(i).toFloat()) }
-                                        Slider(value = level, onValueChange = { level = it; audioEffects.setBandLevel(i, it.toInt()) }, valueRange = range.first.toFloat()..range.last.toFloat())
+                                    val labels = listOf("31", "62", "125", "250", "500", "1K", "2K", "4K", "8K", "16K")
+                                    val range = audioEffects.bandRange()
+                                    Row(Modifier.fillMaxWidth().height(188.dp).padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                                        for (i in 0 until audioEffects.bandCount) {
+                                            val band = i
+                                            val label = audioEffects.bandLabel(i).ifBlank { labels[(i * 9 / maxOf(1, audioEffects.bandCount - 1)).coerceIn(0, 9)] }
+                                            var level by remember(effectsRefresh, band) { mutableFloatStateOf(audioEffects.bandLevel(band).toFloat()) }
+                                            Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween) {
+                                                Text("%+.1f".format(level / 100f), color = Color(0xFF526F8D), fontSize = 8.sp, maxLines = 1)
+                                                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                                    Slider(
+                                                        value = level,
+                                                        onValueChange = { level = it; audioEffects.setBandLevel(band, it.toInt()) },
+                                                        valueRange = range.first.toFloat()..range.last.toFloat(),
+                                                        modifier = Modifier.width(142.dp).height(24.dp).rotate(270f),
+                                                        colors = SliderDefaults.colors(thumbColor = Color(0xFF234B76), activeTrackColor = Color(0xFF5E8BB8), inactiveTrackColor = Color(0xFFB4C9DE))
+                                                    )
+                                                }
+                                                Text(label, color = Color(0xFF203F60), fontSize = 8.sp, maxLines = 1)
+                                            }
+                                        }
                                     }
                                 }
+                            } else {
+                                Text("当前设备暂未提供可用的均衡器频段。", color = Color.Gray, fontSize = 11.sp)
                             }
+                            HorizontalDivider()
+                            Text("低音增强", color = Color(0xFF203F60), fontSize = 12.sp)
+                            Slider(value = bassStrength, onValueChange = { bassStrength = it; audioEffects?.setBassStrength(it.toInt()) }, valueRange = 0f..1000f)
+                            Text("环绕声", color = Color(0xFF203F60), fontSize = 12.sp)
+                            Slider(value = virtualizerStrength, onValueChange = { virtualizerStrength = it; audioEffects?.setVirtualizerStrength(it.toInt()) }, valueRange = 0f..1000f)
                             HorizontalDivider()
                             }
                             if (settingsSection == 2) {
