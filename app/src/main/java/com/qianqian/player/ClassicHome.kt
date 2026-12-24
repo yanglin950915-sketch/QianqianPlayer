@@ -424,7 +424,7 @@ private fun ClassicButton(
     Box(
         modifier = Modifier.size(size)
             .background(Brush.verticalGradient(if (active) {
-                if (MaterialTheme.colorScheme.background.luminance() < 0.5f) listOf(Color(0xFF536D88), Color(0xFF31465D), Color(0xFF26384B))
+                if (MaterialTheme.colorScheme.onSurface == Color(0xFFE8E9ED)) listOf(Color(0xFF536D88), Color(0xFF31465D), Color(0xFF26384B))
                 else listOf(Color(0xFFEAF5FF), Color(0xFF79A8D5), Color(0xFFD5E8FA))
             } else {
                 if (MaterialTheme.colorScheme.background.luminance() < 0.5f) listOf(Color(0xFF45576B), Color(0xFF2B394A), Color(0xFF202C3A))
