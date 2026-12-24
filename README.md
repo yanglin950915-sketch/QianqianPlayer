@@ -12,7 +12,9 @@
 - 翻译服务地址与目标语言设置持久化、逐曲保存翻译结果
 - 歌词手动时间校准、可配置 LibreTranslate 兼容翻译服务
 - Android Equalizer / BassBoost / Virtualizer 音效、预设、频谱可视化
-- V7 风格扩展播放面板
+- V7 风格扩展播放面板、千千静听橙色耳机波形启动图标
+- 睡眠定时（15/30/45/60/90 分钟，重启后恢复倒计时）、耳机/蓝牙音频设备断开自动暂停
+- 音频焦点管理，接收其他音频应用抢占时按 Android 系统策略处理
 - Provider Adapter 接口、跨来源统一队列模型（来源 ID 与曲目 ID 组合去重）
 - GitHub Actions 自动运行单元测试并构建 Debug APK
 
@@ -26,8 +28,16 @@
 
 在取得平台应用凭证与服务端授权适配之前，第三方账号状态会显示为未授权；不能将其视为已接通的在线音乐源。
 
-## 构建
+## 构建与稳定签名
 `gradle :app:assembleDebug`
+
+CI 默认构建 Debug APK。为确保后续 APK 可以覆盖安装，需在 GitHub 仓库 Settings → Secrets and variables → Actions 中配置以下四个 Actions secrets：
+- `QIANQIAN_KEYSTORE_BASE64`：你自己的 JKS/PKCS12 签名文件进行 Base64 编码后的完整内容
+- `QIANQIAN_STORE_PASSWORD`：keystore 密码
+- `QIANQIAN_KEY_ALIAS`：密钥别名
+- `QIANQIAN_KEY_PASSWORD`：密钥密码
+
+配置后，CI 会使用同一密钥签署 Debug 与 Release APK，并额外上传 `QianqianPlayer-release-signed`。请妥善备份 keystore；丢失后无法继续为已安装版本签署兼容更新。不要将 keystore 或密码提交到仓库。由于此前 CI Debug 构建使用临时 runner 密钥，切换到固定密钥时需要先卸载旧版一次；之后安装同一固定密钥签署的版本即可覆盖更新。
 
 ## 版权
 项目为独立 Android 实现，不包含原版 Windows 程序二进制或未授权专有资源。
