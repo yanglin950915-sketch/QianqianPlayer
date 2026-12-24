@@ -102,6 +102,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
     var translatedLines by remember { mutableStateOf(emptyList<String>()) }
     var translationLoading by remember { mutableStateOf(false) }
     var settingsOpen by remember { mutableStateOf(false) }
+    var fullPlayerOpen by remember { mutableStateOf(false) }
     var effectsEnabled by remember { mutableStateOf(true) }
     var bassStrength by remember { mutableFloatStateOf(350f) }
     var virtualizerStrength by remember { mutableFloatStateOf(250f) }
@@ -189,7 +190,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                 }
                 Spacer(Modifier.height(20.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(96.dp).background(Color(0xFFDBE8F6), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) { Icon(Icons.Default.Album, null, tint = Navy, modifier = Modifier.size(54.dp)) }
+                    Box(Modifier.size(96.dp).background(Color(0xFFDBE8F6), RoundedCornerShape(12.dp)).clickable { fullPlayerOpen = true }, contentAlignment = Alignment.Center) { Icon(Icons.Default.Album, null, tint = Navy, modifier = Modifier.size(54.dp)) }
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
                         Text(currentTitle, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -482,6 +483,38 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                         }
                     },
                     confirmButton = { TextButton(onClick = { settingsOpen = false }) { Text("完成") } }
+                )
+            }
+            if (fullPlayerOpen) {
+                AlertDialog(
+                    onDismissRequest = { fullPlayerOpen = false },
+                    title = { Text("千千静听 V7 · 正在播放") },
+                    text = {
+                        Column(Modifier.fillMaxWidth().background(Color(0xFFF0F2F5), RoundedCornerShape(12.dp)).padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Box(Modifier.size(184.dp).background(Brush.linearGradient(listOf(Color(0xFFDCE5F0), Color(0xFF9EB5CF))), RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
+                                Icon(Icons.Default.Album, null, tint = Color(0xFF315A83), modifier = Modifier.size(112.dp))
+                            }
+                            Spacer(Modifier.height(12.dp))
+                            Text(currentTitle, fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1F3349), maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                            Text(currentArtist, fontSize = 13.sp, color = Color(0xFF65788D))
+                            Slider(value = if (duration > 0L) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f, onValueChange = { position = (it * duration).toLong() }, onValueChangeFinished = { player()?.seekTo(position) }, enabled = duration > 0L)
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(formatDuration(position), color = Color.Gray, fontSize = 11.sp)
+                                Text(formatDuration(duration), color = Color.Gray, fontSize = 11.sp)
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                                IconButton(onClick = { onControl("prev") }) { Icon(Icons.Default.SkipPrevious, "上一首", tint = Navy) }
+                                IconButton(onClick = { onControl("play") }, modifier = Modifier.size(54.dp).background(Color(0xFF315F91), RoundedCornerShape(50))) { Icon(if (isPlaying()) Icons.Default.Pause else Icons.Default.PlayArrow, "播放/暂停", tint = Color.White, modifier = Modifier.size(34.dp)) }
+                                IconButton(onClick = { onControl("next") }) { Icon(Icons.Default.SkipNext, "下一首", tint = Navy) }
+                            }
+                            Text("歌词预览", fontWeight = FontWeight.Bold, color = Navy)
+                            lyrics.getOrNull(lyrics.indexOfLast { it.timeMs + lyricsOffsetMs <= position })?.let { line ->
+                                Text(line.text, color = Blue, fontSize = 15.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                            } ?: Text("暂无同步歌词", color = Color.Gray, fontSize = 12.sp)
+                        }
+                    },
+                    confirmButton = { TextButton(onClick = { lyricsOpen = true; fullPlayerOpen = false }) { Text("打开完整歌词") } },
+                    dismissButton = { TextButton(onClick = { fullPlayerOpen = false }) { Text("关闭") } }
                 )
             }
             if (queueOpen) {
