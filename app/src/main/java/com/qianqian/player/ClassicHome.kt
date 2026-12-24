@@ -60,7 +60,6 @@ internal fun ClassicHomeScreen(
     onShuffle: () -> Unit,
     onRepeat: () -> Unit,
     onLyrics: () -> Unit,
-    onFullPlayer: () -> Unit,
     onQueue: () -> Unit,
     onEqualizer: () -> Unit,
     onSettings: () -> Unit,
@@ -138,7 +137,7 @@ internal fun ClassicHomeScreen(
             Row(
                 Modifier.fillMaxWidth().height(23.dp)
                     .background(Brush.horizontalGradient(listOf(Color(0xFF234B76), Color(0xFF5E8BB8), Color(0xFF234B76))))
-                    .clickable { onFullPlayer() }.padding(horizontal = 7.dp),
+                    .padding(horizontal = 7.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(if (currentTitle.isBlank()) "千千静听" else "$currentTitle  -  $currentArtist", color = Color.White, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
