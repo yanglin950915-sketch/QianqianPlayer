@@ -48,6 +48,15 @@ object OnlineMusicRepository {
             }
         }
 
+    suspend fun radarTracks(cookies: Map<String, String> = emptyMap()): List<Track> =
+        withContext(Dispatchers.IO) { NeteaseApi.radarTracks(cookies) }
+
+    suspend fun hotRankTracks(cookies: Map<String, String> = emptyMap()): List<Track> =
+        withContext(Dispatchers.IO) { NeteaseApi.hotRankTracks(cookies) }
+
+    suspend fun newRankTracks(cookies: Map<String, String> = emptyMap()): List<Track> =
+        withContext(Dispatchers.IO) { NeteaseApi.newRankTracks(cookies) }
+
     suspend fun playlistTracks(playlist: OnlinePlaylist, cookies: Map<String, String> = emptyMap()): List<Track> =
         withContext(Dispatchers.IO) {
             when (playlist.source) {
