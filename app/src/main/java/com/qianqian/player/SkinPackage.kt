@@ -51,9 +51,11 @@ object SkinPackageReader {
         val skinXmlEntry = entries.entries.firstOrNull { it.key.substringAfterLast('/').equals("Skin.xml", true) }
             ?: throw IllegalArgumentException("皮肤包缺少 Skin.xml")
         val xml = decodeXml(skinXmlEntry.value)
-        val skinTag = Regex("<skin\\b([^>]*)>", RegexOption.IGNORE_CASE).find(xml)?.groupValues?.get(1).orEmpty()
-        val name = attribute(skinTag, "name").ifBlank { file.nameWithoutExtension }
-        val author = attribute(skinTag, "author").ifBlank { "未知作者" }
+        val rootTag = Regex("<([A-Za-z_][A-Za-z0-9_.:-]*)\\b([^>]*)>", RegexOption.IGNORE_CASE).find(xml)?.groupValues?.get(2).orEmpty()
+        val version = attribute(rootTag, "version").toIntOrNull() ?: 0
+        require(version == 2) { "不支持的千千静听皮肤格式版本：$version（当前仅支持 V7 Skin.xml version=2）" }
+        val name = attribute(rootTag, "name").ifBlank { file.nameWithoutExtension }
+        val author = attribute(rootTag, "author").ifBlank { "未知作者" }
         val playerTag = Regex("<player_window\\b([^>]*)>", RegexOption.IGNORE_CASE).find(xml)?.groupValues?.get(1).orEmpty()
         val preferredImage = attribute(playerTag, "image")
         val imageResources = entries.keys.filter {
@@ -64,8 +66,9 @@ object SkinPackageReader {
         val preview = imageEntry?.let { key ->
             entries[key]?.let { decodeImage(it) }
         }
-        val width = attribute(playerTag, "width").toIntOrNull()?.coerceIn(0, 10000) ?: 0
-        val height = attribute(playerTag, "height").toIntOrNull()?.coerceIn(0, 10000) ?: 0
+        val previewSize = preview
+        val width = previewSize?.width ?: 0
+        val height = previewSize?.height ?: 0
         val windowNames = Regex("<([A-Za-z_][A-Za-z0-9_.:-]*_window)\\b", RegexOption.IGNORE_CASE)
             .findAll(xml).map { it.groupValues[1] }.distinct().toList()
         return SkinPackageInfo(
@@ -129,8 +132,12 @@ object SkinPackageReader {
         val header = content.toString(Charsets.ISO_8859_1).take(256)
         val encoding = Regex("encoding\\s*=\\s*[\"']([^\"']+)[\"']", RegexOption.IGNORE_CASE)
             .find(header)?.groupValues?.get(1)
-        val charset = runCatching { if (encoding.isNullOrBlank()) Charsets.UTF_8 else java.nio.charset.Charset.forName(encoding) }
-            .getOrDefault(Charsets.UTF_8)
+        // Legacy TTPlayer V7 Skin.xml defaults to CP936/GBK; UTF-8 is
+        // honored only when the XML declaration or BOM explicitly says so.
+        val charset = runCatching {
+            if (encoding.isNullOrBlank()) java.nio.charset.Charset.forName("GBK")
+            else java.nio.charset.Charset.forName(encoding)
+        }.getOrDefault(java.nio.charset.Charset.forName("GBK"))
         return runCatching { content.toString(charset) }.getOrElse { content.toString(Charsets.UTF_8) }
     }
 
