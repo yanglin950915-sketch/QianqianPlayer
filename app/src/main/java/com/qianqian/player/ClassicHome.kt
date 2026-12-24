@@ -32,10 +32,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val SkinEdge = Color(0xFFAFC1D0)
-private val SkinBlue = Color(0xFF3977A8)
-private val ScreenBlack = Color(0xFF0C141D)
-private val ScreenText = Color(0xFF22394D)
+private val SkinEdge = Color(0xFFB7C6D2)
+private val SkinBlue = Color(0xFF356F99)
+private val ScreenBlack = Color(0xFF101820)
+private val ScreenText = Color(0xFF263B4D)
 
 @Composable
 internal fun ClassicHomeScreen(
@@ -105,21 +105,21 @@ internal fun ClassicHomeScreen(
     }
     val anim = rememberInfiniteTransition(label = "tt-spectrum")
     val pulse by anim.animateFloat(.7f, 1f, infiniteRepeatable(tween(520), RepeatMode.Reverse), label = "pulse")
-    val shellBrush = if (darkMode) listOf(Color(0xFF0C1219), Color(0xFF121B25), Color(0xFF0C141D)) else listOf(Color(0xFFF3F6F9), Color(0xFFE8EEF3), Color(0xFFF8FAFC))
-    val topBarBrush = if (darkMode) listOf(Color(0xFF1C2834), Color(0xFF17222D), Color(0xFF121B25)) else listOf(Color.White, Color(0xFFF8FAFC), Color(0xFFEDF2F6))
-    val panelBrush = if (darkMode) listOf(Color(0xFF1B2733), Color(0xFF15212C), Color(0xFF111B25)) else listOf(Color.White, Color(0xFFFAFCFD), Color(0xFFEEF3F7))
-    val panelSurface = if (darkMode) Color(0xFF15212C) else Color(0xFFFCFDFE)
-    val panelText = if (darkMode) Color(0xFFEAF1F7) else Color(0xFF20364A)
-    val panelMuted = if (darkMode) Color(0xFFA5B5C3) else Color(0xFF718394)
-    val sidebarSurface = if (darkMode) Color(0xFF1B2A38) else Color(0xFFEAF1F6)
-    val rowHeaderSurface = if (darkMode) Color(0xFF203344) else Color(0xFFE4EDF4)
-    val rowSurfaceA = if (darkMode) Color(0xFF14202B) else Color.White
-    val rowSurfaceB = if (darkMode) Color(0xFF182632) else Color(0xFFF4F7FA)
-    val selectedSurface = if (darkMode) Color(0xFF29465D) else Color(0xFFE1EDF6)
-    val borderTone = if (darkMode) Color(0xFF30495D) else Color(0xFFBFCFDC)
-    val lyricInactive = if (darkMode) Color(0xFF9BA4B0) else Color(0xFF87909B)
+    val shellBrush = if (darkMode) listOf(Color(0xFF0C131A), Color(0xFF111C26), Color(0xFF0D1720)) else listOf(Color(0xFFE9EEF2), Color(0xFFE2E9EF), Color(0xFFF1F4F7))
+    val topBarBrush = if (darkMode) listOf(Color(0xFF263746), Color(0xFF1D2B38), Color(0xFF17232E)) else listOf(Color(0xFFFFFFFF), Color(0xFFF7F9FB), Color(0xFFE8EEF3))
+    val panelBrush = if (darkMode) listOf(Color(0xFF1B2935), Color(0xFF172430), Color(0xFF14202A)) else listOf(Color(0xFFFCFDFE), Color(0xFFF6F9FB), Color(0xFFEAF0F4))
+    val panelSurface = if (darkMode) Color(0xFF172430) else Color(0xFFF9FBFC)
+    val panelText = if (darkMode) Color(0xFFE7EEF4) else Color(0xFF24394B)
+    val panelMuted = if (darkMode) Color(0xFFA7B6C2) else Color(0xFF718291)
+    val sidebarSurface = if (darkMode) Color(0xFF1B2B38) else Color(0xFFE7EDF2)
+    val rowHeaderSurface = if (darkMode) Color(0xFF243746) else Color(0xFFE2EAF0)
+    val rowSurfaceA = if (darkMode) Color(0xFF15212B) else Color(0xFFFBFCFD)
+    val rowSurfaceB = if (darkMode) Color(0xFF192733) else Color(0xFFF1F5F8)
+    val selectedSurface = if (darkMode) Color(0xFF29485F) else Color(0xFFDCEAF4)
+    val borderTone = if (darkMode) Color(0xFF344B5D) else Color(0xFFBCCAD5)
+    val lyricInactive = if (darkMode) Color(0xFFA0AFBB) else Color(0xFF8795A1)
 
-    val displaySurface = if (darkMode) Color(0xFF10141A) else Color(0xFFF8F9FA)
+    val displaySurface = if (darkMode) Color(0xFF101820) else Color(0xFFF2F5F7)
     Column(
         modifier.fillMaxSize()
             .background(Brush.verticalGradient(shellBrush))
@@ -148,7 +148,7 @@ internal fun ClassicHomeScreen(
         ) {
             Row(
                 Modifier.fillMaxWidth().height(23.dp)
-                    .background(if (darkMode) Color(0xFF282E38) else Color(0xFFF0F2F5), RoundedCornerShape(10.dp))
+                    .background(if (darkMode) Color(0xFF263541) else Color(0xFFE8EEF2), RoundedCornerShape(10.dp))
                     .padding(horizontal = 7.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -185,13 +185,13 @@ internal fun ClassicHomeScreen(
                     value = if (duration > 0L) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f,
                     onValueChange = { if (duration > 0L) onSeek((it * duration).toLong()) },
                     enabled = duration > 0L, modifier = Modifier.weight(1f).height(20.dp),
-                    colors = SliderDefaults.colors(thumbColor = SkinBlue, activeTrackColor = SkinBlue, inactiveTrackColor = if (darkMode) Color(0xFF414955) else Color(0xFFD9DEE5))
+                    colors = SliderDefaults.colors(thumbColor = SkinBlue, activeTrackColor = SkinBlue, inactiveTrackColor = if (darkMode) Color(0xFF405463) else Color(0xFFCBD6DE))
                 )
                 Text(formatClassic(duration), color = MaterialTheme.colorScheme.onSurface, fontSize = 9.sp, modifier = Modifier.width(37.dp))
             }
             Row(
                 Modifier.fillMaxWidth().height(42.dp)
-                    .background(if (darkMode) Color(0xFF252B34) else Color(0xFFF0F2F5), RoundedCornerShape(16.dp)),
+                    .background(if (darkMode) Color(0xFF243440) else Color(0xFFE7EDF1), RoundedCornerShape(16.dp)),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
@@ -208,7 +208,7 @@ internal fun ClassicHomeScreen(
                 Slider(
                     value = volumeValue, onValueChange = { volumeValue = it; onControl("volume:" + it) },
                     modifier = Modifier.width(115.dp).height(19.dp),
-                    colors = SliderDefaults.colors(thumbColor = SkinBlue, activeTrackColor = SkinBlue, inactiveTrackColor = if (darkMode) Color(0xFF414955) else Color(0xFFD9DEE5))
+                    colors = SliderDefaults.colors(thumbColor = SkinBlue, activeTrackColor = SkinBlue, inactiveTrackColor = if (darkMode) Color(0xFF405463) else Color(0xFFCBD6DE))
                 )
                 Spacer(Modifier.weight(1f))
                 IconButton(onClick = onDownload, modifier = Modifier.size(25.dp)) { Icon(Icons.Default.Download, "下载当前在线歌曲", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(17.dp)) }
@@ -223,7 +223,7 @@ internal fun ClassicHomeScreen(
                 PanelCaption(activePlaylist, "共 ${tracks.size} 首")
                 Row(
                     Modifier.fillMaxWidth().height(36.dp)
-                        .background(if (darkMode) Color(0xFF252B34) else Color(0xFFF0F2F5), RoundedCornerShape(12.dp))
+                        .background(if (darkMode) Color(0xFF243440) else Color(0xFFE7EDF1), RoundedCornerShape(12.dp))
                         .padding(horizontal = 3.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -329,7 +329,7 @@ internal fun ClassicHomeScreen(
             )
         }
         if (manageMode && selectedIds.isNotEmpty()) {
-            Row(Modifier.fillMaxWidth().background(if (darkMode) Color(0xFF303742) else Color(0xFFEAF0F6), RoundedCornerShape(12.dp)).padding(horizontal = 8.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().background(if (darkMode) Color(0xFF263744) else Color(0xFFE5ECF1), RoundedCornerShape(12.dp)).padding(horizontal = 8.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("已选 ${selectedIds.size} 首", color = panelText, fontSize = 10.sp, modifier = Modifier.weight(1f))
                 TextButton(onClick = {
                     if (activePlaylist == "本地音乐") onRemoveFromLibrary(selectedIds.toList())
