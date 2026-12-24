@@ -108,8 +108,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
     var virtualizerStrength by remember { mutableFloatStateOf(250f) }
     var effectsRefresh by remember { mutableIntStateOf(0) }
     var spectrumBars by remember { mutableStateOf(emptyList<Float>()) }
-    val exoPlayer = player() as? ExoPlayer
-    val audioSessionId = exoPlayer?.audioSessionId ?: 0
+    var audioSessionId by remember { mutableIntStateOf(0) }
     val audioEffects = remember(audioSessionId) { audioSessionId.takeIf { it > 0 }?.let { AudioEffects(it) } }
     androidx.compose.runtime.DisposableEffect(audioEffects) {
         onDispose { audioEffects?.close() }
@@ -144,6 +143,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
         while (true) {
             val active = player()
             if (active != null) {
+                audioSessionId = (active as? ExoPlayer)?.audioSessionId ?: 0
                 position = active.currentPosition.coerceAtLeast(0L)
                 duration = active.duration.takeIf { it > 0L } ?: 0L
                 shuffleEnabled = active.shuffleModeEnabled
