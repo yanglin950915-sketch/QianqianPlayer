@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -757,7 +758,14 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 }
             }
         }
-        Column(Modifier.fillMaxSize().background(pageBackground).windowInsetsPadding(WindowInsets.safeDrawing)) {
+        Column(
+            Modifier.fillMaxSize()
+                .drawBehind {
+                    val pageHeight = (size.height - 78.dp.toPx()).coerceAtLeast(0f)
+                    drawRect(pageBackground, size = androidx.compose.ui.geometry.Size(size.width, pageHeight))
+                }
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+        ) {
             if (mainTab == 0) {
                 val activeIndex = lyrics.indexOfLast { it.timeMs + lyricsOffsetMs <= position }
                 ClassicHomeScreen(
