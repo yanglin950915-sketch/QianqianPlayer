@@ -44,6 +44,7 @@ internal fun ClassicHomeScreen(
     onShuffle: () -> Unit,
     onRepeat: () -> Unit,
     onLyrics: () -> Unit,
+    onFullPlayer: () -> Unit,
     onQueue: () -> Unit,
     onEqualizer: () -> Unit
 ) {
@@ -74,7 +75,7 @@ internal fun ClassicHomeScreen(
             Modifier.fillMaxWidth().padding(12.dp).background(Color(0xFFF5F7F9), RoundedCornerShape(5.dp)).padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(Modifier.size(112.dp).background(Brush.linearGradient(listOf(Color(0xFF7899B5), Color(0xFF294F72))), RoundedCornerShape(4.dp)), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(112.dp).clickable { onFullPlayer() }.background(Brush.linearGradient(listOf(Color(0xFF7899B5), Color(0xFF294F72))), RoundedCornerShape(4.dp)), contentAlignment = Alignment.Center) {
                 Icon(Icons.Default.Album, null, tint = Color(0xFFE5EDF4), modifier = Modifier.size(70.dp))
             }
             Spacer(Modifier.width(14.dp))
