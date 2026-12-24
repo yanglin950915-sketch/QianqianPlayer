@@ -33,7 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 private val SkinEdge = Color(0xFFE1E5EA)
-private val SkinBlue = Color(0xFFE28A45)
+private val SkinBlue = Color(0xFFB8794A)
 private val ScreenBlack = Color(0xFF121820)
 private val ScreenText = Color(0xFF28313B)
 
@@ -115,7 +115,7 @@ internal fun ClassicHomeScreen(
     val rowHeaderSurface = if (darkMode) Color(0xFF252B34) else Color(0xFFE9EDF1)
     val rowSurfaceA = if (darkMode) Color(0xFF171B22) else Color.White
     val rowSurfaceB = if (darkMode) Color(0xFF1D232C) else Color(0xFFF6F7F9)
-    val selectedSurface = if (darkMode) Color(0xFF394D63) else Color(0xFFDCE9F6)
+    val selectedSurface = if (darkMode) Color(0xFF34302B) else Color(0xFFF0E8E0)
     val borderTone = if (darkMode) Color(0xFF343B46) else Color(0xFFE3E7EC)
     val lyricInactive = if (darkMode) Color(0xFF9BA4B0) else Color(0xFF87909B)
 
@@ -139,9 +139,6 @@ internal fun ClassicHomeScreen(
             WindowToggle("列表", playlistVisible) { playlistVisible = !playlistVisible }
             WindowToggle("歌词", lyricsVisible) { lyricsVisible = !lyricsVisible }
             WindowToggle("均衡器") { onEqualizer() }
-            IconButton(onClick = onSettings, modifier = Modifier.size(28.dp)) {
-                Icon(Icons.Default.Settings, "选项", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(17.dp))
-            }
         }
 
         Column(
@@ -169,7 +166,7 @@ internal fun ClassicHomeScreen(
                     )
                 } else {
                     Box(Modifier.width(76.dp).fillMaxHeight().background(displaySurface, RoundedCornerShape(12.dp)),  contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.Album, null, tint = Color(0xFF6E8BA9), modifier = Modifier.size(34.dp))
+                        Icon(Icons.Default.Album, null, tint = SkinBlue, modifier = Modifier.size(34.dp))
                     }
                 }
                 Box(Modifier.weight(1f).fillMaxHeight().background(displaySurface, RoundedCornerShape(12.dp)).padding(5.dp)) {
@@ -177,7 +174,7 @@ internal fun ClassicHomeScreen(
                         val values = if (spectrum.isEmpty()) List(36) { i -> .12f + ((i * 29 + 13) % 65) / 100f } else List(36) { i -> spectrum.getOrElse(i % spectrum.size) { .15f } }
                         values.forEach { raw ->
                             Box(Modifier.weight(1f).fillMaxHeight((raw * if (isPlaying) pulse else .45f).coerceIn(.04f, 1f))
-                                .background(Brush.verticalGradient(listOf(Color(0xFFF4BD7A), Color(0xFFE58F4D), Color(0xFFC96B36)))))
+                                .background(Brush.verticalGradient(if (darkMode) listOf(Color(0xFF39332E), Color(0xFF292723), Color(0xFF22211F)) else listOf(Color(0xFFF1E7DE), Color(0xFFE9D8C8), Color(0xFFE2D0BE)))))
                         }
                     }
                 }
@@ -301,7 +298,7 @@ internal fun ClassicHomeScreen(
                                         Text(track.artist, color = if (selected && darkMode) Color(0xFFE5EBF2) else panelMuted, fontSize = 8.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     }
                                     IconButton(onClick = { onToggleFavorite(track.id) }, modifier = Modifier.size(25.dp)) {
-                                        Icon(if (track.id in favoriteIds) Icons.Default.Favorite else Icons.Default.FavoriteBorder, "收藏", tint = if (track.id in favoriteIds) Color(0xFFFF7184) else panelMuted, modifier = Modifier.size(14.dp))
+                                        Icon(if (track.id in favoriteIds) Icons.Default.Favorite else Icons.Default.FavoriteBorder, "收藏", tint = if (track.id in favoriteIds) SkinBlue else panelMuted, modifier = Modifier.size(14.dp))
                                     }
                                     Box {
                                         IconButton(onClick = { actionTrack = track }, modifier = Modifier.size(25.dp)) { Icon(Icons.Default.MoreVert, "更多操作", tint = panelMuted, modifier = Modifier.size(15.dp)) }
@@ -363,7 +360,7 @@ internal fun ClassicHomeScreen(
                         .clickable { onLyrics() }.padding(horizontal = 8.dp, vertical = 2.dp)
                 ) {
                     if (lyricLines.isEmpty()) {
-                        Text("正在自动匹配歌词…", modifier = Modifier.align(Alignment.Center), color = if (darkMode) Color(0xFF9AADC1) else Color(0xFF829BB6), fontSize = 12.sp)
+                        Text("正在自动匹配歌词…", modifier = Modifier.align(Alignment.Center), color = SkinBlue, fontSize = 12.sp)
                     } else {
                         LazyColumn(
                             state = lyricListState,
@@ -376,7 +373,7 @@ internal fun ClassicHomeScreen(
                                 Text(
                                     text = (if (active) "▶  " else "") + line,
                                     modifier = Modifier.fillMaxWidth().padding(vertical = if (active) 4.dp else 2.dp),
-                                    color = if (active) Color(0xFFFFC56D) else lyricInactive,
+                                    color = if (active) SkinBlue else lyricInactive,
                                     fontSize = if (active) 15.sp else 12.sp,
                                     fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
                                     maxLines = 2,
