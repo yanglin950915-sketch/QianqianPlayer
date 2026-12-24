@@ -71,7 +71,7 @@ class MainActivity : ComponentActivity() {
                 controller?.prepare()
                 controller?.play()
             },
-            onControl = { action -> when(action) { "play" -> if (controller?.isPlaying == true) controller?.pause() else controller?.play(); "stop" -> controller?.stop(); "volume" -> controller?.let { it.volume = (it.volume + 0.1f).coerceAtMost(1f) }; "next" -> controller?.seekToNextMediaItem(); "prev" -> controller?.seekToPreviousMediaItem() } },
+            onControl = { action -> when { action == "play" -> if (controller?.isPlaying == true) controller?.pause() else controller?.play(); action == "stop" -> controller?.stop(); action.startsWith("volume:") -> action.substringAfter(":").toFloatOrNull()?.coerceIn(0f, 1f)?.let { value -> controller?.volume = value }; action == "next" -> controller?.seekToNextMediaItem(); action == "prev" -> controller?.seekToPreviousMediaItem() } },
             isPlaying = { controller?.isPlaying == true },
             player = { controller },
             onRequestVisualizerPermission = { visualizerPermission.launch(Manifest.permission.RECORD_AUDIO) }
