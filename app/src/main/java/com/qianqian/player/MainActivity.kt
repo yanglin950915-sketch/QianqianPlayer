@@ -90,7 +90,7 @@ class MainActivity : ComponentActivity() {
                     .apply()
                 lifecycleScope.launch {
                     val playableQueue = withContext(Dispatchers.IO) {
-                        OnlineMusicRepository.resolveQueue(queue, PlatformAuthStore.cookies(this@MainActivity, "netease"))
+                        OnlineMusicRepository.resolveQueue(queue, PlatformAuthStore.cookies(this@MainActivity, if (queue.any { it.source == OnlineMusicRepository.PROVIDER_BILIBILI }) "bilibili" else "netease"))
                     }
                     val items = playableQueue.map { item ->
                         MediaItem.Builder().setMediaId(item.id.toString()).setUri(item.uri).setMediaMetadata(
@@ -699,8 +699,8 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                         Icon(Icons.Default.LibraryMusic, null, tint = Color(0xFFE8752B), modifier = Modifier.size(28.dp))
                     }
                     Spacer(Modifier.height(10.dp))
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                        listOf(OnlineMusicRepository.PROVIDER_NETEASE, OnlineMusicRepository.PROVIDER_QQ, OnlineMusicRepository.PROVIDER_BILIBILI).forEach { provider ->
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 2.dp)) {
+                        items(listOf(OnlineMusicRepository.PROVIDER_NETEASE, OnlineMusicRepository.PROVIDER_QQ, OnlineMusicRepository.PROVIDER_BILIBILI)) { provider ->
                             FilterChip(selected = onlineProvider == provider, onClick = {
                                 onlineProvider = provider
                                 onlineResults = emptyList()
