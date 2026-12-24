@@ -116,6 +116,9 @@ class PlaybackService : MediaSessionService() {
                     .apply()
                 android.os.Handler(mainLooper).post {
                     android.widget.Toast.makeText(this@PlaybackService, detail, android.widget.Toast.LENGTH_LONG).show()
+                    val autoSkip = getSharedPreferences("qianqian_player", MODE_PRIVATE)
+                        .getBoolean("auto_skip_failed_track", true)
+                    if (autoSkip && player.hasNextMediaItem()) player.seekToNextMediaItem()
                 }
             }
         })
