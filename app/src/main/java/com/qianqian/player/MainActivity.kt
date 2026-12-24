@@ -791,7 +791,6 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 Column(
                     Modifier.fillMaxSize()
                         .statusBarsPadding()
-                        .padding(bottom = 88.dp)
                         .onGloballyPositioned { liquidBackdropState.originInRoot = it.positionInRoot() }
                         .drawWithContent {
                             liquidBackdrop.record { this@drawWithContent.drawContent() }
