@@ -13,7 +13,9 @@ object LrcParser {
             val matches = timestamp.findAll(line).toList()
             if (matches.isEmpty()) emptySequence()
             else {
-                val lyric = line.substring(matches.last().range.last + 1).trim()
+                val lyric = line.substring(matches.last().range.last + 1)
+                    .replace(Regex("<\\d{1,2}:\\d{2}(?:[.:]\\d{1,3})?>"), "")
+                    .trim()
                 if (lyric.isEmpty()) emptySequence()
                 else matches.asSequence().map { match ->
                     val minutes = match.groupValues[1].toLongOrNull() ?: 0L
