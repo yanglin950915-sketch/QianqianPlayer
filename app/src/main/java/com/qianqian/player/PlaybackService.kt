@@ -22,7 +22,7 @@ class PlaybackService : MediaSessionService() {
             .setUserAgent("Mozilla/5.0 QianqianPlayer/1.0 Android")
             .setDefaultRequestProperties(mapOf("Referer" to "https://www.bilibili.com/"))
         val player = ExoPlayer.Builder(this)
-            .setMediaSourceFactory(androidx.media3.exoplayer.source.DefaultMediaSourceFactory(this, httpDataSourceFactory))
+            .setMediaSourceFactory(androidx.media3.exoplayer.source.DefaultMediaSourceFactory(this).setDataSourceFactory(httpDataSourceFactory))
             .setHandleAudioBecomingNoisy(true)
             .setAudioAttributes(audioAttributes, true)
             .build()
