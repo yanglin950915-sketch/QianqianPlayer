@@ -87,6 +87,7 @@ object DownloadQueueManager {
         cancelled.remove(id)
         paused.remove(id)
         update(context, id) { it.copy(status = "queued", error = "") }
+        runCatching { androidx.core.content.ContextCompat.startForegroundService(context, android.content.Intent(context, DownloadQueueService::class.java)) }
         start(context.applicationContext)
     }
 
@@ -94,7 +95,7 @@ object DownloadQueueManager {
         if (!running.compareAndSet(false, true)) return
         scope.launch {
             try {
-                synchronized(this) {
+                synchronized(DownloadQueueManager) {
                     save(context, load(context).map { task ->
                         if (task.status == "downloading" || task.status == "resolving") task.copy(status = "queued") else task
                     })
@@ -217,7 +218,8 @@ object DownloadQueueManager {
         }
     }
 
-    private fun safeId(id: String) = id.hashCode().toUInt().toString(16)
+    private fun safeId(id: String): String = java.security.MessageDigest.getInstance("SHA-256")
+        .digest(id.toByteArray(Charsets.UTF_8)).take(12).joinToString("") { "%02x".format(it) }
     private fun load(context: Context): List<DownloadTask> = runCatching {
         val array = JSONArray(context.getSharedPreferences(PREFS, 0).getString(KEY, "[]") ?: "[]")
         (0 until array.length()).map { i ->
