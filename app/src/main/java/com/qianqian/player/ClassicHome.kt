@@ -32,10 +32,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val SkinEdge = Color(0xFFB8C8D6)
-private val SkinBlue = Color(0xFF557C9D)
-private val ScreenBlack = Color(0xFF101820)
-private val ScreenText = Color(0xFF263B4D)
+private val SkinEdge = Color(0xFFAFC1D0)
+private val SkinBlue = Color(0xFF3977A8)
+private val ScreenBlack = Color(0xFF0C141D)
+private val ScreenText = Color(0xFF22394D)
 
 @Composable
 internal fun ClassicHomeScreen(
@@ -105,18 +105,18 @@ internal fun ClassicHomeScreen(
     }
     val anim = rememberInfiniteTransition(label = "tt-spectrum")
     val pulse by anim.animateFloat(.7f, 1f, infiniteRepeatable(tween(520), RepeatMode.Reverse), label = "pulse")
-    val shellBrush = if (darkMode) listOf(Color(0xFF111318), Color(0xFF171B22), Color(0xFF101318)) else listOf(Color(0xFFF4F5F7), Color(0xFFEAEDF1), Color(0xFFF7F8FA))
-    val topBarBrush = if (darkMode) listOf(Color(0xFF222831), Color(0xFF1B2028), Color(0xFF171B22)) else listOf(Color.White, Color(0xFFF7F8FA), Color(0xFFEEF1F4))
-    val panelBrush = if (darkMode) listOf(Color(0xFF20252D), Color(0xFF1A1F27), Color(0xFF171B22)) else listOf(Color.White, Color(0xFFFAFBFC), Color(0xFFF1F3F5))
-    val panelSurface = if (darkMode) Color(0xFF191E26) else Color.White
-    val panelText = if (darkMode) Color(0xFFE9ECF1) else Color(0xFF28313B)
-    val panelMuted = if (darkMode) Color(0xFFA5ADB8) else Color(0xFF7B8490)
-    val sidebarSurface = if (darkMode) Color(0xFF202B35) else Color(0xFFEEF3F7)
-    val rowHeaderSurface = if (darkMode) Color(0xFF253442) else Color(0xFFE7EEF4)
-    val rowSurfaceA = if (darkMode) Color(0xFF171B22) else Color.White
-    val rowSurfaceB = if (darkMode) Color(0xFF1D232C) else Color(0xFFF6F7F9)
-    val selectedSurface = if (darkMode) Color(0xFF2D4355) else Color(0xFFE5EFF7)
-    val borderTone = if (darkMode) Color(0xFF354B5D) else Color(0xFFC9D7E2)
+    val shellBrush = if (darkMode) listOf(Color(0xFF0C1219), Color(0xFF121B25), Color(0xFF0C141D)) else listOf(Color(0xFFF3F6F9), Color(0xFFE8EEF3), Color(0xFFF8FAFC))
+    val topBarBrush = if (darkMode) listOf(Color(0xFF1C2834), Color(0xFF17222D), Color(0xFF121B25)) else listOf(Color.White, Color(0xFFF8FAFC), Color(0xFFEDF2F6))
+    val panelBrush = if (darkMode) listOf(Color(0xFF1B2733), Color(0xFF15212C), Color(0xFF111B25)) else listOf(Color.White, Color(0xFFFAFCFD), Color(0xFFEEF3F7))
+    val panelSurface = if (darkMode) Color(0xFF15212C) else Color(0xFFFCFDFE)
+    val panelText = if (darkMode) Color(0xFFEAF1F7) else Color(0xFF20364A)
+    val panelMuted = if (darkMode) Color(0xFFA5B5C3) else Color(0xFF718394)
+    val sidebarSurface = if (darkMode) Color(0xFF1B2A38) else Color(0xFFEAF1F6)
+    val rowHeaderSurface = if (darkMode) Color(0xFF203344) else Color(0xFFE4EDF4)
+    val rowSurfaceA = if (darkMode) Color(0xFF14202B) else Color.White
+    val rowSurfaceB = if (darkMode) Color(0xFF182632) else Color(0xFFF4F7FA)
+    val selectedSurface = if (darkMode) Color(0xFF29465D) else Color(0xFFE1EDF6)
+    val borderTone = if (darkMode) Color(0xFF30495D) else Color(0xFFBFCFDC)
     val lyricInactive = if (darkMode) Color(0xFF9BA4B0) else Color(0xFF87909B)
 
     val displaySurface = if (darkMode) Color(0xFF10141A) else Color(0xFFF8F9FA)
@@ -244,7 +244,7 @@ internal fun ClassicHomeScreen(
                     OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth().height(47.dp), singleLine = true, placeholder = { Text("查找歌曲、歌手或专辑", fontSize = 11.sp) })
                 }
                 Row(Modifier.weight(1f).fillMaxWidth().background(displaySurface, RoundedCornerShape(14.dp))) {
-                    LazyColumn(Modifier.width(105.dp).fillMaxHeight().background(sidebarSurface)) {
+                    LazyColumn(Modifier.width(92.dp).fillMaxHeight().background(sidebarSurface)) {
                         items(playlistNames) { name ->
                             val selected = activePlaylist == name
                             val count = when (name) {
@@ -255,18 +255,18 @@ internal fun ClassicHomeScreen(
                             Column(
                                 Modifier.fillMaxWidth().background(if (selected) selectedSurface else Color.Transparent)
                                     .clickable { onSelectPlaylist(name); selectedIds = emptySet(); manageMode = false }
-                                    .padding(horizontal = 6.dp, vertical = 9.dp)
+                                    .padding(horizontal = 8.dp, vertical = 10.dp)
                             ) {
-                                Text(name, color = if (selected && darkMode) Color.White else panelText, fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                Text(if (name == "本地音乐") "$count 首" else if (name == "我喜欢的音乐") "$count 首" else "自建歌单", color = panelMuted, fontSize = 8.sp)
+                                Text(name, color = if (selected && darkMode) Color.White else panelText, fontSize = 11.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Text(if (name == "本地音乐" || name == "我喜欢的音乐") "$count 首" else "$count 首歌曲", color = panelMuted, fontSize = 9.sp)
                             }
                         }
                     }
                     Column(Modifier.weight(1f).fillMaxHeight()) {
-                        Row(Modifier.fillMaxWidth().height(23.dp).background(rowHeaderSurface).padding(horizontal = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text("序号", Modifier.width(28.dp), color = panelMuted, fontSize = 9.sp)
-                            Text("歌曲 / 艺术家", Modifier.weight(1f), color = panelMuted, fontSize = 9.sp)
-                            Text("时长", color = panelMuted, fontSize = 9.sp)
+                        Row(Modifier.fillMaxWidth().height(30.dp).background(rowHeaderSurface, RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp)).padding(horizontal = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text("#", Modifier.width(25.dp), color = panelMuted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                            Text("歌曲信息", Modifier.weight(1f), color = panelMuted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                            Text("时长", color = panelMuted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
                         }
                         LazyColumn(Modifier.fillMaxSize()) {
                             itemsIndexed(shown, key = { _, track -> track.id }) { index, track ->
@@ -277,15 +277,15 @@ internal fun ClassicHomeScreen(
                                         .clickable {
                                             if (manageMode) selectedIds = if (track.id in selectedIds) selectedIds - track.id else selectedIds + track.id
                                             else onPlay(track, shown)
-                                        }.padding(horizontal = 4.dp, vertical = 5.dp),
+                                        }.padding(horizontal = 8.dp, vertical = 7.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     if (manageMode) {
                                         Checkbox(checked = track.id in selectedIds, onCheckedChange = { checked -> selectedIds = if (checked) selectedIds + track.id else selectedIds - track.id }, modifier = Modifier.size(27.dp))
-                                    } else Text("${index + 1}", Modifier.width(23.dp), color = panelMuted, fontSize = 9.sp)
+                                    } else Text("${index + 1}".padStart(2, '0'), Modifier.width(25.dp), color = if (selected) SkinBlue else panelMuted, fontSize = 10.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
                                     Column(Modifier.weight(1f)) {
-                                        Text(track.title, color = if (selected && darkMode) Color.White else panelText, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        Text(track.artist, color = if (selected && darkMode) Color(0xFFE5EBF2) else panelMuted, fontSize = 8.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(track.title, color = if (selected) SkinBlue else panelText, fontSize = 11.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(track.artist.ifBlank { "未知艺术家" }, color = if (selected && darkMode) Color(0xFFD4E2EE) else panelMuted, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     }
                                     IconButton(onClick = { onToggleFavorite(track.id) }, modifier = Modifier.size(25.dp)) {
                                         Icon(if (track.id in favoriteIds) Icons.Default.Favorite else Icons.Default.FavoriteBorder, "收藏", tint = if (track.id in favoriteIds) SkinBlue else panelMuted, modifier = Modifier.size(14.dp))
