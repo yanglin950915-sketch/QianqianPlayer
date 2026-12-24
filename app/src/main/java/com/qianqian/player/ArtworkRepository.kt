@@ -46,11 +46,17 @@ object ArtworkRepository {
     }
 
     private fun findArtworkUrl(title: String, artist: String): String? {
+        return findDeezerArtwork(title, artist)
+            ?: findQQArtwork(title, artist)
+            ?: runCatching { NeteaseApi.search("$title $artist").firstOrNull()?.artworkUrl }.getOrNull()
+    }
+
+    private fun findDeezerArtwork(title: String, artist: String): String? {
         val query = URLEncoder.encode("$title $artist", "UTF-8")
         val connection = (URL("https://api.deezer.com/search/track?q=$query&limit=20")
             .openConnection() as HttpURLConnection).apply {
-            connectTimeout = 9000
-            readTimeout = 12000
+            connectTimeout = 7000
+            readTimeout = 9000
             setRequestProperty("User-Agent", "QianqianPlayer/1.0 Android")
         }
         return try {
@@ -72,9 +78,43 @@ object ArtworkRepository {
                 (if (artistMatch) 2 else 1) to url
             }
             candidates.maxByOrNull { it.first }?.second
-        } finally {
-            connection.disconnect()
+        } finally { connection.disconnect() }
+    }
+
+    private fun findQQArtwork(title: String, artist: String): String? {
+        val query = URLEncoder.encode("$title $artist", "UTF-8")
+        val data = URLEncoder.encode(
+            JSONObject().put("comm", JSONObject().put("ct", 11).put("cv", "1003006"))
+                .put("req", JSONObject().put("module", "music.search.SearchCgiService")
+                    .put("method", "DoSearchForQQMusicMobile")
+                    .put("param", JSONObject().put("query", "$title $artist").put("search_type", 0).put("num_per_page", 20).put("page_num", 1)))
+                .toString(), "UTF-8"
+        )
+        val connection = (URL("https://u.y.qq.com/cgi-bin/musicu.fcg?format=json&data=$data").openConnection() as HttpURLConnection).apply {
+            connectTimeout = 7000
+            readTimeout = 9000
+            setRequestProperty("User-Agent", "Mozilla/5.0 Chrome/124.0.0.0 Safari/537.36")
+            setRequestProperty("Referer", "https://y.qq.com/")
         }
+        return try {
+            if (connection.responseCode !in 200..299) return null
+            val root = JSONObject(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
+            val songs = root.optJSONObject("req")?.optJSONObject("data")?.optJSONObject("body")?.optJSONArray("item_song") ?: return null
+            val wantedTitle = normalize(title)
+            val wantedArtist = normalize(artist)
+            val best = (0 until songs.length()).mapNotNull { index ->
+                val item = songs.optJSONObject(index) ?: return@mapNotNull null
+                val name = normalize(item.optString("name"))
+                if (name != wantedTitle && !(wantedTitle.length >= 5 && (name.contains(wantedTitle) || wantedTitle.contains(name)))) return@mapNotNull null
+                val singers = item.optJSONArray("singer")
+                val singer = normalize((0 until (singers?.length() ?: 0)).mapNotNull { singers?.optJSONObject(it)?.optString("name") }.joinToString(""))
+                val albumMid = item.optJSONObject("album")?.optString("mid").orEmpty()
+                if (albumMid.isBlank()) return@mapNotNull null
+                val score = if (wantedArtist.isBlank() || singer.contains(wantedArtist) || wantedArtist.contains(singer)) 2 else 1
+                score to "https://y.qq.com/music/photo_new/T002R800x800M000$albumMid.jpg"
+            }.maxByOrNull { it.first }
+            best?.second
+        } finally { connection.disconnect() }
     }
 
     private fun normalize(value: String): String =
