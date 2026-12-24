@@ -40,7 +40,7 @@ private val Navy = Color(0xFF173D73)
 private val Blue = Color(0xFF2D75C7)
 private val Paper = Color(0xFFF2F5F9)
 
-data class Track(val id: Long, val title: String, val artist: String, val album: String, val duration: Long, val uri: android.net.Uri)
+data class Track(val id: Long, val title: String, val artist: String, val album: String, val folder: String, val duration: Long, val uri: android.net.Uri)
 
 class MainActivity : ComponentActivity() {
     private var controller: MediaController? = null
@@ -69,6 +69,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
     var currentTitle by remember { mutableStateOf("欢迎使用千千静听") }
     var currentArtist by remember { mutableStateOf("扫描本地音乐，开始播放") }
     var selectedTab by remember { mutableIntStateOf(0) }
+    var selectedGroup by remember { mutableStateOf<String?>(null) }
     var position by remember { mutableLongStateOf(0L) }
     var duration by remember { mutableLongStateOf(0L) }
     LaunchedEffect(player) {
@@ -85,7 +86,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
         val audioPermission = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE
         if (ContextCompat.checkSelfPermission(context, audioPermission) != PackageManager.PERMISSION_GRANTED) return@LaunchedEffect
         val collection = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
-        val projection = arrayOf(MediaStore.Audio.Media._ID, MediaStore.Audio.Media.TITLE, MediaStore.Audio.Media.ARTIST, MediaStore.Audio.Media.ALBUM, MediaStore.Audio.Media.DURATION)
+        val projection = arrayOf(MediaStore.Audio.Media._ID, MediaStore.Audio.Media.TITLE, MediaStore.Audio.Media.ARTIST, MediaStore.Audio.Media.ALBUM, MediaStore.Audio.Media.DURATION, MediaStore.Audio.Media.DATA)
         val found = mutableListOf<Track>()
         context.contentResolver.query(collection, projection, "${MediaStore.Audio.Media.IS_MUSIC} != 0", null, "${MediaStore.Audio.Media.TITLE} COLLATE NOCASE ASC")?.use { c ->
             val id = c.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
@@ -93,7 +94,13 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
             val artist = c.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)
             val album = c.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM)
             val duration = c.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
-            while (c.moveToNext()) { val key = c.getLong(id); found += Track(key, c.getString(title) ?: "未知歌曲", c.getString(artist) ?: "未知歌手", c.getString(album) ?: "未知专辑", c.getLong(duration), ContentUris.withAppendedId(collection, key)) }
+            val data = c.getColumnIndex(MediaStore.Audio.Media.DATA)
+            while (c.moveToNext()) {
+                val key = c.getLong(id)
+                val path = if (data >= 0) c.getString(data).orEmpty() else ""
+                val folderName = java.io.File(path).parentFile?.name?.ifBlank { "音乐" } ?: "音乐"
+                found += Track(key, c.getString(title) ?: "未知歌曲", c.getString(artist) ?: "未知歌手", c.getString(album) ?: "未知专辑", folderName, c.getLong(duration), ContentUris.withAppendedId(collection, key))
+            }
         }
         tracks = found
     }
@@ -137,24 +144,55 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
             TabRow(selectedTabIndex = selectedTab, containerColor = Color.White) {
                 listOf("歌曲", "专辑", "歌手", "文件夹").forEachIndexed { i, label -> Tab(selectedTab == i, { selectedTab = i }, text = { Text(label) }) }
             }
+            val grouped = when (selectedTab) {
+                1 -> tracks.groupBy { it.album.ifBlank { "未知专辑" } }.toSortedMap()
+                2 -> tracks.groupBy { it.artist.ifBlank { "未知歌手" } }.toSortedMap()
+                3 -> tracks.groupBy { it.folder.ifBlank { "音乐" } }.toSortedMap()
+                else -> emptyMap()
+            }
+            val visibleTracks = if (selectedTab == 0) tracks else selectedGroup?.let { grouped[it].orEmpty() } ?: emptyList()
             Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(listOf("全部歌曲", "专辑列表", "歌手列表", "文件夹列表")[selectedTab], fontWeight = FontWeight.Bold, color = Navy, fontSize = 17.sp)
-                Spacer(Modifier.weight(1f)); Text("${tracks.size} 首", color = Color.Gray, fontSize = 12.sp)
+                if (selectedGroup != null) {
+                    IconButton(onClick = { selectedGroup = null }, modifier = Modifier.size(30.dp)) { Icon(Icons.Default.ArrowBack, "返回分类", tint = Navy) }
+                    Text(selectedGroup ?: "", fontWeight = FontWeight.Bold, color = Navy, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                } else Text(listOf("全部歌曲", "专辑列表", "歌手列表", "文件夹列表")[selectedTab], fontWeight = FontWeight.Bold, color = Navy, fontSize = 17.sp)
+                Spacer(Modifier.weight(1f))
+                Text(if (selectedTab == 0 || selectedGroup != null) "${visibleTracks.size} 首" else "${grouped.size} 项", color = Color.Gray, fontSize = 12.sp)
             }
             if (tracks.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(Icons.Default.LibraryMusic, null, tint = Color.LightGray, modifier = Modifier.size(52.dp))
                     Text("尚未发现本地音乐", color = Color.Gray); Text("请允许音乐访问权限，或将音乐文件放入设备", color = Color.Gray, fontSize = 12.sp)
                 } }
-            } else LazyColumn(contentPadding = PaddingValues(bottom = 18.dp)) {
-                items(tracks, key = { it.id }) { track ->
-                    Row(Modifier.fillMaxWidth().clickable { currentTitle = track.title; currentArtist = track.artist; onPlay(track, tracks) }.padding(horizontal = 18.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(42.dp).background(Color(0xFFE1EAF5), RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) { Icon(Icons.Default.MusicNote, null, tint = Blue) }
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) { Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium, color = Color(0xFF202B38)); Text("${track.artist} · ${track.album}", maxLines = 1, overflow = TextOverflow.Ellipsis, color = Color.Gray, fontSize = 12.sp) }
-                        Text(formatDuration(track.duration), color = Color.Gray, fontSize = 11.sp)
+            } else if (selectedTab != 0 && selectedGroup == null) {
+                LazyColumn(contentPadding = PaddingValues(bottom = 18.dp)) {
+                    items(grouped.keys.toList(), key = { it }) { name ->
+                        val groupTracks = grouped[name].orEmpty()
+                        Row(Modifier.fillMaxWidth().clickable { selectedGroup = name }.padding(horizontal = 18.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(46.dp).background(Color(0xFFE1EAF5), RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
+                                Icon(when (selectedTab) { 1 -> Icons.Default.Album; 2 -> Icons.Default.Person; else -> Icons.Default.Folder }, null, tint = Blue)
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium, color = Color(0xFF202B38))
+                                Text("${groupTracks.size} 首歌曲", color = Color.Gray, fontSize = 12.sp)
+                            }
+                            Icon(Icons.Default.ChevronRight, null, tint = Color.Gray)
+                        }
+                        HorizontalDivider(color = Color(0xFFE8EDF3), thickness = 0.6.dp)
                     }
-                    HorizontalDivider(color = Color(0xFFE8EDF3), thickness = 0.6.dp)
+                }
+            } else {
+                LazyColumn(contentPadding = PaddingValues(bottom = 18.dp)) {
+                    items(visibleTracks, key = { it.id }) { track ->
+                        Row(Modifier.fillMaxWidth().clickable { currentTitle = track.title; currentArtist = track.artist; onPlay(track, visibleTracks) }.padding(horizontal = 18.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(42.dp).background(Color(0xFFE1EAF5), RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) { Icon(Icons.Default.MusicNote, null, tint = Blue) }
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) { Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium, color = Color(0xFF202B38)); Text("${track.artist} · ${track.album}", maxLines = 1, overflow = TextOverflow.Ellipsis, color = Color.Gray, fontSize = 12.sp) }
+                            Text(formatDuration(track.duration), color = Color.Gray, fontSize = 11.sp)
+                        }
+                        HorizontalDivider(color = Color(0xFFE8EDF3), thickness = 0.6.dp)
+                    }
                 }
             }
         }
