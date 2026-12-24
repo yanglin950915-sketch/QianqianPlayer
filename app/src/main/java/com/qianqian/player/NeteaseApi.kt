@@ -41,7 +41,7 @@ object NeteaseApi {
         val cookies = session.cookies.toMutableMap().apply { putAll(response.cookies) }
         response.body.optJSONObject("cookie")?.let { obj ->
             val keys = obj.keys()
-            while (keys.hasNext()) { val key = keys.next(); put(key, obj.optString(key)) }
+            while (keys.hasNext()) { val key = keys.next(); cookies[key] = obj.optString(key) }
         }
         return QrSession(session.key, cookies) to response.body.optInt("code", -1)
     }
