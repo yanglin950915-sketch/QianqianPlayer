@@ -33,7 +33,6 @@ import androidx.compose.ui.unit.sp
 
 private val SkinEdge = Color(0xFF638DB8)
 private val SkinBlue = Color(0xFF2E5F91)
-private val SkinInk = Color(0xFF203F60)
 private val ScreenBlack = Color(0xFF080D14)
 private val ScreenText = Color(0xFFD6E4F4)
 
@@ -217,7 +216,7 @@ internal fun ClassicHomeScreen(
             }
             Row(Modifier.fillMaxWidth().height(25.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.VolumeUp, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(17.dp))
-                Text("音量", color = SkinInk, fontSize = 9.sp)
+                Text("音量", color = MaterialTheme.colorScheme.onSurface, fontSize = 9.sp)
                 Slider(
                     value = volumeValue, onValueChange = { volumeValue = it; onControl("volume:" + it) },
                     modifier = Modifier.width(115.dp).height(19.dp),
