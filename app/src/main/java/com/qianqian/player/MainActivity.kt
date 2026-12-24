@@ -271,7 +271,21 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     var settingsInfoOpen by remember { mutableStateOf(false) }
     var settingsMessage by remember { mutableStateOf("") }
     var settingsInfoAction by remember { mutableStateOf("") }
+    var cacheBytes by remember { mutableLongStateOf(0L) }
+    var openSourceLicensesOpen by remember { mutableStateOf(false) }
+    var updateChecking by remember { mutableStateOf(false) }
+    var updateStatus by remember { mutableStateOf("尚未检查更新") }
+    var updateAvailable by remember { mutableStateOf(false) }
+    var updatePageUrl by remember { mutableStateOf("https://github.com/yanglin950915-sketch/QianqianPlayer/releases") }
     var statsRefresh by remember { mutableIntStateOf(0) }
+    LaunchedEffect(settingsInfoOpen, settingsInfoAction) {
+        if (settingsInfoOpen && settingsInfoAction == "下载与存储") {
+            cacheBytes = withContext(Dispatchers.IO) {
+                context.cacheDir.walkTopDown().filter { it.isFile }.sumOf { it.length() } +
+                    (context.externalCacheDir?.walkTopDown()?.filter { it.isFile }?.sumOf { it.length() } ?: 0L)
+            }
+        }
+    }
     var historyOpen by remember { mutableStateOf(false) }
     var themeDialogOpen by remember { mutableStateOf(false) }
     var themeMode by remember { mutableStateOf(playerPrefs.getString("theme_mode", "system") ?: "system") }
@@ -1132,6 +1146,12 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                                 settingsMessage = "在线歌曲下载会保存到你选择的目录。当前目录：" + if (selected.isNullOrBlank()) "尚未设置" else "已设置"
                                                 settingsInfoOpen = true
                                             }
+                                            "关于千千静听" -> {
+                                                settingsInfoAction = "关于千千静听"
+                                                updateStatus = "尚未检查更新"
+                                                updateAvailable = false
+                                                settingsInfoOpen = true
+                                            }
                                             "音效与均衡器" -> { settingsSection = 1; settingsOpen = true }
                                             "账号与授权", "曲库与音乐来源" -> { settingsSection = 2; settingsOpen = true }
                                             "歌词与字幕" -> lyricsOpen = true
@@ -1530,16 +1550,74 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     titleContentColor = appColors.onSurface,
                     textContentColor = appColors.onSurface,
                     onDismissRequest = { settingsInfoOpen = false },
-                    title = { Text("设置说明") },
-                    text = { Text(settingsMessage) },
+                    title = { Text(if (settingsInfoAction == "关于千千静听") "关于千千静听" else settingsInfoAction) },
+                    text = {
+                        if (settingsInfoAction == "下载与存储") {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text(settingsMessage)
+                                Text("已缓存大小：" + "%.2f".format(cacheBytes / 1024.0 / 1024.0) + " MB", fontWeight = FontWeight.SemiBold)
+                                Text("缓存仅包含应用临时文件，不包含你下载保存的歌曲。", color = appColors.onSurfaceVariant, fontSize = 12.sp)
+                            }
+                        } else if (settingsInfoAction == "关于千千静听") {
+                            val packageInfo = remember(context) { context.packageManager.getPackageInfo(context.packageName, 0) }
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Text("千千静听 · Android", fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                                Text("版本：" + (packageInfo.versionName ?: "未知") + "（" + packageInfo.longVersionCode + "）")
+                                Text("经典音乐播放器的 Android 复刻版本。", color = appColors.onSurfaceVariant, fontSize = 12.sp)
+                                HorizontalDivider()
+                                Text(updateStatus, color = appColors.onSurfaceVariant, fontSize = 12.sp)
+                            }
+                        } else {
+                            Text(settingsMessage)
+                        }
+                    },
                     confirmButton = {
                         when (settingsInfoAction) {
+                            "关于千千静听" -> Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                TextButton(onClick = { openSourceLicensesOpen = true }) { Text("开源许可") }
+                                TextButton(enabled = !updateChecking, onClick = {
+                                    updateChecking = true
+                                    updateStatus = "正在检查更新…"
+                                    scope.launch {
+                                        val result = withContext(Dispatchers.IO) {
+                                            runCatching {
+                                                val connection = java.net.URL("https://api.github.com/repos/yanglin950915-sketch/QianqianPlayer/releases/latest").openConnection() as java.net.HttpURLConnection
+                                                connection.connectTimeout = 10000
+                                                connection.readTimeout = 10000
+                                                connection.setRequestProperty("Accept", "application/vnd.github+json")
+                                                connection.setRequestProperty("User-Agent", "QianqianPlayer-Android")
+                                                try {
+                                                    if (connection.responseCode == 404) null
+                                                    else {
+                                                        val body = connection.inputStream.bufferedReader().use { it.readText() }
+                                                        org.json.JSONObject(body)
+                                                    }
+                                                } finally { connection.disconnect() }
+                                            }
+                                        }
+                                        updateChecking = false
+                                        result.onSuccess { release ->
+                                            if (release == null) {
+                                                updateAvailable = false
+                                                updateStatus = "暂未发布正式版本，可前往 GitHub Releases 查看发布信息。"
+                                            } else {
+                                                val tag = release.optString("tag_name", "最新版本")
+                                                updatePageUrl = release.optString("html_url", "https://github.com/yanglin950915-sketch/QianqianPlayer/releases")
+                                                val current = context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "1.0.0"
+                                                updateAvailable = tag.trimStart('v', 'V') != current.trimStart('v', 'V')
+                                                updateStatus = if (updateAvailable) "发现版本：" + tag + "（当前：" + current + "）" else "当前已是最新发布版本：" + current
+                                            }
+                                        }.onFailure { updateStatus = "检查更新失败：" + (it.message ?: "网络连接异常") }
+                                    }
+                                }) { Text(if (updateChecking) "检查中" else "检查更新") }
+                            }
                             "备份与恢复" -> TextButton(onClick = { settingsInfoOpen = false; backupLauncher.launch("QianqianPlayer-backup.json") }) { Text("导出备份") }
                             "下载与存储" -> Row {
                                 TextButton(onClick = { settingsInfoOpen = false; downloadTreePicker.launch(null) }) { Text("选择下载目录") }
                                 TextButton(onClick = { playerPrefs.edit().remove("download_tree_uri").apply(); settingsMessage = "已清除下载目录设置" }) { Text("清除目录") }
                                 TextButton(onClick = {
                                     runCatching { context.cacheDir.deleteRecursively(); context.externalCacheDir?.deleteRecursively() }
+                                    cacheBytes = 0L
                                     settingsMessage = "临时缓存已清理，不会删除下载目录中的音乐。"
                                 }) { Text("清理缓存") }
                             }
@@ -1548,8 +1626,32 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     },
                     dismissButton = {
                         if (settingsInfoAction == "备份与恢复") TextButton(onClick = { settingsInfoOpen = false; restoreLauncher.launch(arrayOf("application/json", "text/*")) }) { Text("导入备份") }
+                        else if (settingsInfoAction == "关于千千静听" && updateAvailable) Row {
+                            TextButton(onClick = { settingsInfoOpen = false }) { Text("关闭") }
+                            TextButton(onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(updatePageUrl))) } }) { Text("前往下载") }
+                        }
                         else TextButton(onClick = { settingsInfoOpen = false }) { Text("关闭") }
                     }
+                )
+            }
+            if (openSourceLicensesOpen) {
+                AlertDialog(
+                    containerColor = appColors.surface,
+                    titleContentColor = appColors.onSurface,
+                    textContentColor = appColors.onSurface,
+                    onDismissRequest = { openSourceLicensesOpen = false },
+                    title = { Text("开源许可") },
+                    text = {
+                        Column(Modifier.fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                            Text("本应用使用的主要开源组件：", fontWeight = FontWeight.SemiBold)
+                            Text("AndroidX / Jetpack Compose — Apache License 2.0")
+                            Text("Kotlin / kotlinx.coroutines — Apache License 2.0")
+                            Text("AndroidX Media3 — Apache License 2.0")
+                            Text("ZXing — Apache License 2.0")
+                            Text("各组件版权归其原作者所有，完整许可文本请以对应项目仓库及发行包附带的许可文件为准。", color = appColors.onSurfaceVariant, fontSize = 12.sp)
+                        }
+                    },
+                    confirmButton = { TextButton(onClick = { openSourceLicensesOpen = false }) { Text("关闭") } }
                 )
             }
             if (themeDialogOpen) {
