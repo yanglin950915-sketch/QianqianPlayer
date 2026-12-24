@@ -17,12 +17,12 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
@@ -47,8 +47,9 @@ fun Modifier.liquidGlassBackdropSurface(darkMode: Boolean): Modifier {
     val highlightWidth = with(density) { 1.15.dp.toPx() }
     val capsuleShape = remember { RoundedCornerShape(32.dp) }
     val position = remember { mutableStateOf(Offset.Zero) }
+    val glassLayer = rememberGraphicsLayer()
     val lensShader = remember {
-        if (Build.VERSION.SDK_INT >= 33) LiquidGlassLensShader() else null
+        if (Build.VERSION.SDK_INT >= 33) runCatching { LiquidGlassLensShader() }.getOrNull() else null
     }
 
     return this
@@ -58,31 +59,22 @@ fun Modifier.liquidGlassBackdropSurface(darkMode: Boolean): Modifier {
             val source = backdrop
             if (source != null) {
                 val sceneOffset = position.value - source.originInRoot
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
-                    val effect = if (Build.VERSION.SDK_INT >= 33 && lensShader != null) {
-                        lensShader.createEffect(size.width, size.height, blurRadius)
-                    } else {
-                        RenderEffect.createBlurEffect(blurRadius, blurRadius, Shader.TileMode.CLAMP)
-                    }
-                    paint.setRenderEffect(effect)
-                    drawIntoCanvas { canvas ->
-                        val saveCount = canvas.nativeCanvas.saveLayer(
-                            0f, 0f, size.width, size.height, paint
-                        )
-                        try {
-                            translate(-sceneOffset.x, -sceneOffset.y) {
-                                drawLayer(source.layer)
-                            }
-                        } finally {
-                            canvas.nativeCanvas.restoreToCount(saveCount)
-                        }
-                    }
-                } else {
+                val effect = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    val nativeEffect = if (Build.VERSION.SDK_INT >= 33 && lensShader != null) {
+                        runCatching { lensShader.createEffect(size.width, size.height, blurRadius) }.getOrNull()
+                    } else null
+                    nativeEffect ?: RenderEffect.createBlurEffect(
+                        blurRadius, blurRadius, Shader.TileMode.CLAMP
+                    )
+                } else null
+
+                glassLayer.renderEffect = effect?.asComposeRenderEffect()
+                glassLayer.record {
                     translate(-sceneOffset.x, -sceneOffset.y) {
                         drawLayer(source.layer)
                     }
                 }
+                drawLayer(glassLayer)
             }
 
             val tintTop = if (darkMode) Color(0x66343B48) else Color(0x99FFFFFF)
