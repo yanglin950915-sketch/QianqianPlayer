@@ -99,6 +99,9 @@ class PlaybackService : MediaSessionService() {
             .setHandleAudioBecomingNoisy(true)
             .setAudioAttributes(audioAttributes, true)
             .build()
+        player.setPauseAtEndOfMediaItems(
+            !getSharedPreferences("qianqian_player", MODE_PRIVATE).getBoolean("gapless_playback", true)
+        )
         player.addListener(object : Player.Listener {
             override fun onAudioSessionIdChanged(audioSessionId: Int) {
                 getSharedPreferences("qianqian_player", MODE_PRIVATE).edit()
