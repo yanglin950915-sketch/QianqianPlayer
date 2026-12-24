@@ -22,10 +22,17 @@ object PlayerMediaCache {
         val limitBytes = limitMb.toLong() * 1024L * 1024L
         val cache = SimpleCache(
             File(context.cacheDir, "stream_audio_cache"),
-            LeastRecentlyUsedCacheEvictor(limitBytes.coerceAtLeast(DEFAULT_LIMIT_BYTES.coerceAtMost(limitBytes))),
+            LeastRecentlyUsedCacheEvictor(limitBytes),
             StandaloneDatabaseProvider(context)
         )
         instance = cache
         return cache
+    }
+
+    @Synchronized
+    fun clear() {
+        instance?.let { cache ->
+            cache.keys.toList().forEach { key -> runCatching { cache.removeResource(key) } }
+        }
     }
 }
