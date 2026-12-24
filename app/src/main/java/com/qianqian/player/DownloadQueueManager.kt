@@ -149,9 +149,18 @@ object DownloadQueueManager {
                 readTimeout = 30000
                 instanceFollowRedirects = true
                 setRequestProperty("User-Agent", "Mozilla/5.0 QianqianPlayer Android")
+                setRequestProperty("Accept-Encoding", "identity")
                 when (task.source) {
-                    OnlineMusicRepository.PROVIDER_BILIBILI -> setRequestProperty("Referer", "https://www.bilibili.com/")
-                    OnlineMusicRepository.PROVIDER_NETEASE -> setRequestProperty("Referer", "https://music.163.com/")
+                    OnlineMusicRepository.PROVIDER_BILIBILI -> {
+                        setRequestProperty("Referer", "https://www.bilibili.com/")
+                        val cookie = PlatformAuthStore.cookies(context, "bilibili").entries.joinToString("; ") { it.key + "=" + it.value }
+                        if (cookie.isNotBlank()) setRequestProperty("Cookie", cookie)
+                    }
+                    OnlineMusicRepository.PROVIDER_NETEASE -> {
+                        setRequestProperty("Referer", "https://music.163.com/")
+                        val cookie = PlatformAuthStore.cookies(context, "netease").entries.joinToString("; ") { it.key + "=" + it.value }
+                        if (cookie.isNotBlank()) setRequestProperty("Cookie", cookie)
+                    }
                     OnlineMusicRepository.PROVIDER_QQ -> setRequestProperty("Referer", "https://y.qq.com/")
                 }
                 if (partial.exists() && partial.length() > 0L) setRequestProperty("Range", "bytes=${partial.length()}-")
@@ -160,6 +169,10 @@ object DownloadQueueManager {
                 val code = connection.responseCode
                 val append = code == HttpURLConnection.HTTP_PARTIAL
                 if (code !in 200..299) error("HTTP $code")
+                if (append) {
+                    val rangeStart = connection.getHeaderField("Content-Range")?.substringAfter("bytes ")?.substringBefore('-')?.toLongOrNull()
+                    if (rangeStart != null && rangeStart != partial.length()) error("服务器续传位置不匹配，已保留临时文件，请重试")
+                }
                 if (!append) partial.outputStream().use { } // server ignored Range: safely restart from byte zero
                 val totalFromRange = connection.getHeaderField("Content-Range")?.substringAfterLast('/')?.toLongOrNull()
                 val total = totalFromRange ?: connection.getHeaderFieldLong("Content-Length", -1L).let { if (it > 0) it + if (append) partial.length() else 0 else -1L }
