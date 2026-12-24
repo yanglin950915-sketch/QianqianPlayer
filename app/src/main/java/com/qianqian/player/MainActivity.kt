@@ -52,6 +52,7 @@ class MainActivity : ComponentActivity() {
     private var controller: MediaController? = null
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> if (granted) recreate() }
+    private val visualizerPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> if (granted) recreate() }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val p = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE
@@ -71,14 +72,15 @@ class MainActivity : ComponentActivity() {
             },
             onControl = { action -> when(action) { "play" -> if (controller?.isPlaying == true) controller?.pause() else controller?.play(); "next" -> controller?.seekToNextMediaItem(); "prev" -> controller?.seekToPreviousMediaItem() } },
             isPlaying = { controller?.isPlaying == true },
-            player = { controller }
+            player = { controller },
+            onRequestVisualizerPermission = { visualizerPermission.launch(Manifest.permission.RECORD_AUDIO) }
         ) }
     }
     override fun onDestroy() { MediaController.releaseFuture(controllerFuture ?: return); controller = null; super.onDestroy() }
 }
 
 @Composable
-private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String) -> Unit, isPlaying: () -> Boolean, player: () -> Player?) {
+private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String) -> Unit, isPlaying: () -> Boolean, player: () -> Player?, onRequestVisualizerPermission: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var tracks by remember { mutableStateOf(emptyList<Track>()) }
     var currentTitle by remember { mutableStateOf("欢迎使用千千静听") }
@@ -443,6 +445,9 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                         Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState())) {
                             Text("音效与均衡器", fontWeight = FontWeight.Bold, color = Navy)
                             Text(if (audioEffects == null) "等待播放器音频会话启动后启用音效" else "Android 系统音效引擎已连接", color = Color.Gray, fontSize = 12.sp)
+                            if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                                TextButton(onClick = onRequestVisualizerPermission) { Text("授权频谱可视化") }
+                            }
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 listOf("默认", "流行", "摇滚", "古典", "低音").forEach { preset ->
                                     TextButton(onClick = {
