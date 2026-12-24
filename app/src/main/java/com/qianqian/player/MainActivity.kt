@@ -125,6 +125,8 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
     var translatedLines by remember { mutableStateOf(emptyList<String>()) }
     var translationLoading by remember { mutableStateOf(false) }
     var settingsOpen by remember { mutableStateOf(false) }
+    var settingsInfoOpen by remember { mutableStateOf(false) }
+    var settingsMessage by remember { mutableStateOf("") }
     var skinsDialogOpen by remember { mutableStateOf(false) }
     var importedSkins by remember { mutableStateOf(emptyList<SkinPackageInfo>()) }
     var skinImportMessage by remember { mutableStateOf("支持导入千千静听 .skn / ZIP 皮肤包") }
@@ -296,7 +298,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                     onFullPlayer = { fullPlayerOpen = true },
                     onQueue = { queueOpen = true },
                     onEqualizer = { settingsSection = 1; settingsOpen = true },
-                    onSettings = { settingsSection = 0; settingsOpen = true },
+                    onSettings = { mainTab = 4 },
                     onLyricsAdjust = { lyricsOpen = true },
                     onSkins = { skinsDialogOpen = true }
                 )
@@ -388,6 +390,83 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                                 Text(formatDuration(track.duration), color = Color.Gray, fontSize = 11.sp)
                             }
                             HorizontalDivider()
+                        }
+                    }
+                }
+            }
+            if (mainTab == 4) {
+                val settingsItems = listOf(
+                    Triple("播放与定时", "播放模式、睡眠定时、播放行为", Icons.Default.PlayCircle),
+                    Triple("音效与均衡器", "十段均衡器、预设、低音增强、环绕声", Icons.Default.Equalizer),
+                    Triple("歌词与字幕", "歌词来源、同步偏移、翻译、歌词显示", Icons.Default.Subtitles),
+                    Triple("外观与主题", "浅色/深色、主题色、界面样式与字号", Icons.Default.Palette),
+                    Triple("曲库与音乐来源", "在线曲库、音乐平台、搜索与来源管理", Icons.Default.LibraryMusic),
+                    Triple("下载与存储", "下载目录、缓存管理、离线音乐", Icons.Default.Download),
+                    Triple("网络与代理", "网络连接、代理配置与超时策略", Icons.Default.Wifi),
+                    Triple("播放统计", "收听记录、歌曲/歌手统计与报告", Icons.Default.BarChart),
+                    Triple("备份与恢复", "歌单、设置和歌词数据的导入导出", Icons.Default.Backup),
+                    Triple("皮肤与界面", "千千静听皮肤包导入与管理", Icons.Default.Brush),
+                    Triple("账号与授权", "音乐来源授权状态与账号管理", Icons.Default.AccountCircle),
+                    Triple("关于千千静听", "版本信息、开源许可与更新", Icons.Default.Info)
+                )
+                Column(Modifier.weight(1f).fillMaxWidth().background(Paper)) {
+                    Row(
+                        Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 8.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(onClick = { mainTab = 0 }) { Icon(Icons.Default.ArrowBack, "返回", tint = Navy) }
+                        Column(Modifier.weight(1f)) {
+                            Text("设置", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Navy)
+                            Text("千千静听播放器设置", fontSize = 11.sp, color = Color.Gray)
+                        }
+                    }
+                    var settingsSearch by remember { mutableStateOf("") }
+                    OutlinedTextField(
+                        value = settingsSearch,
+                        onValueChange = { settingsSearch = it },
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                        singleLine = true,
+                        placeholder = { Text("搜索设置") },
+                        leadingIcon = { Icon(Icons.Default.Search, null) },
+                        trailingIcon = { if (settingsSearch.isNotEmpty()) IconButton(onClick = { settingsSearch = "" }) { Icon(Icons.Default.Close, "清除") } }
+                    )
+                    LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)) {
+                        val visibleItems = settingsItems.filter { settingsSearch.isBlank() || it.first.contains(settingsSearch, true) || it.second.contains(settingsSearch, true) }
+                        items(visibleItems) { item ->
+                            Row(
+                                Modifier.fillMaxWidth().padding(vertical = 3.dp).background(Color.White, RoundedCornerShape(9.dp))
+                                    .clickable {
+                                        when (item.first) {
+                                            "播放与定时" -> { settingsSection = 0; settingsOpen = true }
+                                            "音效与均衡器" -> { settingsSection = 1; settingsOpen = true }
+                                            "账号与授权", "曲库与音乐来源" -> { settingsSection = 2; settingsOpen = true }
+                                            "歌词与字幕" -> lyricsOpen = true
+                                            "皮肤与界面" -> skinsDialogOpen = true
+                                            else -> {
+                                                settingsMessage = when (item.first) {
+                                                    "外观与主题" -> "外观设置正在整合：主题模式、主题色、界面密度与背景设置将集中在此处。"
+                                                    "下载与存储" -> "下载目录与缓存管理尚未接入，当前版本不会显示虚假的可用开关。"
+                                                    "网络与代理" -> "网络代理设置尚未接入。"
+                                                    "播放统计" -> "播放统计模块尚未接入。"
+                                                    "备份与恢复" -> "配置备份与恢复模块尚未接入。"
+                                                    else -> "当前版本暂无更多设置。"
+                                                }
+                                                settingsInfoOpen = true
+                                            }
+                                        }
+                                    }.padding(horizontal = 13.dp, vertical = 13.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(Modifier.size(38.dp).background(Color(0xFFFFF0E6), RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
+                                    Icon(item.third, null, tint = Blue, modifier = Modifier.size(21.dp))
+                                }
+                                Spacer(Modifier.width(12.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(item.first, color = Navy, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                                    Text(item.second, color = Color.Gray, fontSize = 11.sp)
+                                }
+                                Icon(Icons.Default.ChevronRight, null, tint = Color.Gray)
+                            }
                         }
                     }
                 }
@@ -629,6 +708,17 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                         }
                     },
                     dismissButton = { TextButton(onClick = { lyricsOpen = false }) { Text("关闭") } }
+                )
+            }
+            if (settingsInfoOpen) {
+                AlertDialog(
+                    containerColor = appColors.surface,
+                    titleContentColor = appColors.onSurface,
+                    textContentColor = appColors.onSurface,
+                    onDismissRequest = { settingsInfoOpen = false },
+                    title = { Text("设置说明") },
+                    text = { Text(settingsMessage) },
+                    confirmButton = { TextButton(onClick = { settingsInfoOpen = false }) { Text("知道了") } }
                 )
             }
             if (skinsDialogOpen) {
