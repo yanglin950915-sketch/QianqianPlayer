@@ -28,6 +28,9 @@ interface MusicSource {
     val displayName: String
     suspend fun search(keyword: String): List<RemoteTrack>
     suspend fun playlist(playlistId: String): List<RemoteTrack>
+    /** Returns a short-lived authorized playback URL, or null when the provider cannot play it. */
+    suspend fun resolvePlayback(track: RemoteTrack): String? = null
+    suspend fun accountStatus(): ProviderAccount? = null
 }
 
 /**
@@ -47,6 +50,17 @@ object MusicProviderRegistry {
         ProviderAccount("netease", "网易云音乐", false, detail = "等待官方授权配置"),
         ProviderAccount("bilibili", "哔哩哔哩", false, detail = "等待官方授权配置")
     )
+    private val sources = linkedMapOf<String, MusicSource>()
+
+    @Synchronized fun register(source: MusicSource) { sources[source.id] = source }
+    @Synchronized fun unregister(providerId: String) { sources.remove(providerId) }
+    @Synchronized fun source(providerId: String): MusicSource? = sources[providerId]
+    @Synchronized fun availableSources(): List<MusicSource> = sources.values.toList()
+
+    suspend fun refreshAccounts(): List<ProviderAccount> = supportedProviders.map { fallback ->
+        runCatching { source(fallback.providerId)?.accountStatus() }.getOrNull() ?: fallback
+    }
+
     fun provider(id: String): ProviderAccount? = supportedProviders.firstOrNull { it.providerId == id }
 }
 
