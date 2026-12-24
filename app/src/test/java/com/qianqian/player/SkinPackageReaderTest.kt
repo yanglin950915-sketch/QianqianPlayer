@@ -1,0 +1,48 @@
+package com.qianqian.player
+
+import java.io.File
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SkinPackageReaderTest {
+    private fun skinFile(xml: String): File {
+        val file = File.createTempFile("qianqian-skin-", ".skn")
+        ZipOutputStream(file.outputStream()).use { zip ->
+            zip.putNextEntry(ZipEntry("Skin.xml"))
+            zip.write(xml.toByteArray(Charsets.UTF_8))
+            zip.closeEntry()
+            zip.putNextEntry(ZipEntry("player.bmp"))
+            zip.write(byteArrayOf(0x42, 0x4d))
+            zip.closeEntry()
+        }
+        file.deleteOnExit()
+        return file
+    }
+
+    @Test fun readsV7RootMetadataAndWindowNames() {
+        val file = skinFile(
+            """<?xml version="1.0" encoding="UTF-8"?>
+                <skin version="2" name="Classic V7" author="TTPlayer">
+                    <player_window image="player.bmp">
+                        <play position="10,20,40,50" image="play.bmp"/>
+                    </player_window>
+                    <mini_window image="mini.bmp"/>
+                </skin>""".trimIndent()
+        )
+        val info = SkinPackageReader.inspect(file)
+        assertEquals("Classic V7", info.name)
+        assertEquals("TTPlayer", info.author)
+        assertTrue(info.windowNames.contains("player_window"))
+        assertTrue(info.windowNames.contains("mini_window"))
+        assertTrue(info.imageResources.contains("player.bmp"))
+    }
+
+    @Test fun rejectsUnsupportedSkinVersion() {
+        val file = skinFile("""<skin version="1" name="Old"/>""")
+        val error = runCatching { SkinPackageReader.inspect(file) }.exceptionOrNull()
+        assertTrue(error?.message?.contains("不支持的千千静听皮肤格式版本") == true)
+    }
+}
