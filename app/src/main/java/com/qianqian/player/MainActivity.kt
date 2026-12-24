@@ -40,7 +40,12 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.ui.text.font.FontWeight
@@ -773,6 +778,15 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 }
                 .windowInsetsPadding(WindowInsets.safeDrawing)
         ) {
+            val liquidBackdrop = rememberGraphicsLayer()
+            CompositionLocalProvider(LocalLiquidGlassBackdrop provides liquidBackdrop) {
+                Column(
+                    Modifier.weight(1f).fillMaxWidth()
+                        .drawWithContent {
+                            liquidBackdrop.record { this@drawWithContent.drawContent() }
+                            drawLayer(liquidBackdrop)
+                        }
+                ) {
             if (mainTab == 0) {
                 val activeIndex = lyrics.indexOfLast { it.timeMs + lyricsOffsetMs <= position }
                 ClassicHomeScreen(
@@ -1186,6 +1200,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     }
                 }
             }
+                } // captured page scene ends here; the floating glass bar is drawn above it.
             Box(Modifier.fillMaxWidth().padding(horizontal = 34.dp, vertical = 7.dp), contentAlignment = Alignment.Center) {
                 val tabItems = listOf(
                     Triple("播放", Icons.Default.GraphicEq, 0),
@@ -1195,14 +1210,10 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 val selectedIndex = tabItems.indexOfFirst { it.third == mainTab }.coerceAtLeast(0)
                 BoxWithConstraints(
                     Modifier.fillMaxWidth().height(62.dp)
-                        .shadow(16.dp, RoundedCornerShape(32.dp), clip = false)
+                        .shadow(18.dp, RoundedCornerShape(32.dp), clip = false)
                         .clip(RoundedCornerShape(32.dp))
-                        .background(Brush.verticalGradient(listOf(
-                            Color.White.copy(alpha = if (darkTheme) .18f else .36f),
-                            appColors.surface.copy(alpha = if (darkTheme) .07f else .12f),
-                            Color.Transparent
-                        )))
-                        .border(1.dp, Color.White.copy(alpha = if (darkTheme) .28f else .58f), RoundedCornerShape(32.dp))
+                        .liquidGlassBackdropSurface(darkTheme)
+                        .border(1.dp, Color.White.copy(alpha = if (darkTheme) .30f else .66f), RoundedCornerShape(32.dp))
                         .padding(5.dp)
                         .pointerInput(Unit) {
                             detectDragGestures(
@@ -1257,6 +1268,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     }
                 }
             }
+            } // LocalLiquidGlassBackdrop provider
             if (lyricsOpen) {
                 val activeLyric = lyrics.indexOfLast { it.timeMs + lyricsOffsetMs <= position }
                 AlertDialog(
