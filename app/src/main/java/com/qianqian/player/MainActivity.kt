@@ -323,11 +323,15 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                             currentTrackId = track.id
                             queueTracks = visibleTracks
                             onPlay(track, visibleTracks)
-                        }.padding(horizontal = 18.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(42.dp).background(Color(0xFFE1EAF5), RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) { Icon(Icons.Default.MusicNote, null, tint = Blue) }
-                            Spacer(Modifier.width(12.dp))
-                            Column(Modifier.weight(1f)) { Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium, color = Color(0xFF202B38)); Text("${track.artist} · ${track.album}", maxLines = 1, overflow = TextOverflow.Ellipsis, color = Color.Gray, fontSize = 12.sp) }
-                            Text(formatDuration(track.duration), color = Color.Gray, fontSize = 11.sp)
+                        }.background(if (track.id == currentTrackId) Color(0xFFFFE9D8) else Color.Transparent).padding(horizontal = 14.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text((visibleTracks.indexOf(track) + 1).toString().padStart(2, '0'), Modifier.width(30.dp), color = if (track.id == currentTrackId) Color(0xFFE8752B) else Color(0xFF8A9AAA), fontSize = 10.sp)
+                            Icon(Icons.Default.MusicNote, null, tint = if (track.id == currentTrackId) Color(0xFFE8752B) else Color(0xFF66839C), modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(9.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = if (track.id == currentTrackId) FontWeight.Bold else FontWeight.Medium, color = if (track.id == currentTrackId) Color(0xFFB75A1F) else Color(0xFF24384B))
+                                Text("${track.artist} · ${track.album}", maxLines = 1, overflow = TextOverflow.Ellipsis, color = Color(0xFF7B8C9B), fontSize = 11.sp)
+                            }
+                            Text(formatDuration(track.duration), color = Color(0xFF7B8C9B), fontSize = 10.sp)
                         }
                         HorizontalDivider(color = Color(0xFFE8EDF3), thickness = 0.6.dp)
                     }
