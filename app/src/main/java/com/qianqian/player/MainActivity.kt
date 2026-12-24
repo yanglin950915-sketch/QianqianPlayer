@@ -160,6 +160,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
     var settingsMessage by remember { mutableStateOf("") }
     var settingsInfoAction by remember { mutableStateOf("") }
     var statsRefresh by remember { mutableIntStateOf(0) }
+    var historyOpen by remember { mutableStateOf(false) }
     var skinsDialogOpen by remember { mutableStateOf(false) }
     var importedSkins by remember { mutableStateOf(emptyList<SkinPackageInfo>()) }
     var skinImportMessage by remember { mutableStateOf("支持导入千千静听 .skn / ZIP 皮肤包") }
@@ -254,8 +255,19 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
     LaunchedEffect(currentTrackId) {
         if (currentTrackId > 0L) {
             val stats = context.getSharedPreferences("qianqian_stats", android.content.Context.MODE_PRIVATE)
+            val now = System.currentTimeMillis()
+            val history = runCatching { org.json.JSONArray(stats.getString("history_ids", "[]") ?: "[]") }.getOrDefault(org.json.JSONArray())
+            val ordered = buildList {
+                add(currentTrackId)
+                for (index in 0 until history.length()) {
+                    val id = history.optLong(index, -1L)
+                    if (id > 0L && id != currentTrackId) add(id)
+                }
+            }.take(100)
+            val savedHistory = org.json.JSONArray().apply { ordered.forEach(::put) }
             stats.edit().putInt("plays_" + currentTrackId, stats.getInt("plays_" + currentTrackId, 0) + 1)
-                .putLong("last_" + currentTrackId, System.currentTimeMillis()).apply()
+                .putLong("last_" + currentTrackId, now)
+                .putString("history_ids", savedHistory.toString()).apply()
             statsRefresh++
         }
     }
@@ -663,6 +675,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                                             "账号与授权", "曲库与音乐来源" -> { settingsSection = 2; settingsOpen = true }
                                             "歌词与字幕" -> lyricsOpen = true
                                             "皮肤与界面" -> skinsDialogOpen = true
+                                            "播放统计" -> historyOpen = true
                                             else -> {
                                                 settingsInfoAction = item.first
                                                 settingsMessage = when (item.first) {
@@ -943,6 +956,57 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                         }
                     },
                     dismissButton = { TextButton(onClick = { lyricsOpen = false }) { Text("关闭") } }
+                )
+            }
+            if (historyOpen) {
+                val stats = context.getSharedPreferences("qianqian_stats", android.content.Context.MODE_PRIVATE)
+                val historyIds = runCatching {
+                    val saved = org.json.JSONArray(stats.getString("history_ids", "[]") ?: "[]")
+                    List(saved.length()) { index -> saved.optLong(index) }.distinct()
+                }.getOrDefault(emptyList())
+                val historyTracks = historyIds.mapNotNull { id -> tracks.firstOrNull { it.id == id } }
+                AlertDialog(
+                    containerColor = appColors.surface,
+                    onDismissRequest = { historyOpen = false },
+                    title = { Text("播放历史") },
+                    text = {
+                        Column(Modifier.fillMaxWidth().heightIn(max = 460.dp)) {
+                            Text("最近播放 · ${historyTracks.size} 首", color = Color.Gray, fontSize = 12.sp)
+                            if (historyTracks.isEmpty()) {
+                                Text("暂无播放历史。播放本地歌曲后会自动记录。", modifier = Modifier.padding(vertical = 20.dp), color = Color.Gray)
+                            } else {
+                                LazyColumn {
+                                    items(historyTracks, key = { it.id }) { track ->
+                                        Row(Modifier.fillMaxWidth().clickable {
+                                            currentTitle = track.title
+                                            currentArtist = track.artist
+                                            currentTrackId = track.id
+                                            queueTracks = historyTracks
+                                            onPlay(track, historyTracks)
+                                            historyOpen = false
+                                            mainTab = 0
+                                        }.padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            Icon(Icons.Default.History, null, tint = Blue)
+                                            Spacer(Modifier.width(10.dp))
+                                            Column(Modifier.weight(1f)) {
+                                                Text(track.title, color = appColors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                Text(track.artist, color = appColors.onSurfaceVariant, fontSize = 11.sp)
+                                            }
+                                            Text("${stats.getInt("plays_" + track.id, 0)} 次", color = appColors.onSurfaceVariant, fontSize = 10.sp)
+                                            IconButton(onClick = {
+                                                val updated = org.json.JSONArray().apply { historyIds.filterNot { it == track.id }.forEach(::put) }
+                                                stats.edit().putString("history_ids", updated.toString()).apply()
+                                                statsRefresh++
+                                            }) { Icon(Icons.Default.Close, "从历史记录移除", tint = appColors.onSurfaceVariant) }
+                                        }
+                                        HorizontalDivider()
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    confirmButton = { TextButton(onClick = { stats.edit().putString("history_ids", "[]").apply(); historyOpen = false; statsRefresh++ }) { Text("清空历史") } },
+                    dismissButton = { TextButton(onClick = { historyOpen = false }) { Text("关闭") } }
                 )
             }
             if (settingsInfoOpen) {
