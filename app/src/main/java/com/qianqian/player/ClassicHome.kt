@@ -3,6 +3,7 @@ package com.qianqian.player
 import android.graphics.Bitmap
 
 import androidx.compose.animation.core.*
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -38,6 +39,7 @@ private val SkinBlue = Color(0xFFE87518)
 private val ScreenBlack = Color(0xFF1B120B)
 private val ScreenText = Color(0xFF4A2C19)
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun ClassicHomeScreen(
     modifier: Modifier = Modifier,
