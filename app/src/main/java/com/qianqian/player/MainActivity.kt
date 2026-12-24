@@ -1562,7 +1562,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                             val packageInfo = remember(context) { context.packageManager.getPackageInfo(context.packageName, 0) }
                             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Text("千千静听 · Android", fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                                Text("版本：" + (packageInfo.versionName ?: "未知") + "（" + packageInfo.longVersionCode + "）")
+                                Text("版本：" + (packageInfo.versionName ?: "未知") + "（" + packageInfo.versionCode + "）")
                                 Text("经典音乐播放器的 Android 复刻版本。", color = appColors.onSurfaceVariant, fontSize = 12.sp)
                                 HorizontalDivider()
                                 Text(updateStatus, color = appColors.onSurfaceVariant, fontSize = 12.sp)
