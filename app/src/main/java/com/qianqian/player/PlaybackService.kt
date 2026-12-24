@@ -84,7 +84,7 @@ class PlaybackService : MediaSessionService() {
         })
         val openPlayerIntent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-            putExtra("open_player_screen", true)
+            putExtra("open_player_home", true)
         }
         val sessionActivity = PendingIntent.getActivity(
             this, 100, openPlayerIntent,
