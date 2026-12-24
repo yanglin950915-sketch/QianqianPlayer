@@ -59,6 +59,7 @@ internal fun ClassicHomeScreen(
     var lyricsVisible by remember { mutableStateOf(true) }
     var query by remember { mutableStateOf("") }
     var selectedFolder by remember { mutableStateOf("全部") }
+    var volumeValue by remember { mutableFloatStateOf(1f) }
     val folders = remember(tracks) {
         listOf("全部" to tracks.size) + tracks.groupingBy {
             it.folder.substringAfterLast('/').ifBlank { "音乐" }
@@ -161,7 +162,7 @@ internal fun ClassicHomeScreen(
                 Icon(Icons.Default.VolumeUp, null, tint = SkinInk, modifier = Modifier.size(17.dp))
                 Text("音量", color = SkinInk, fontSize = 9.sp)
                 Slider(
-                    value = 0.75f, onValueChange = { onControl("volume:" + it) },
+                    value = volumeValue, onValueChange = { volumeValue = it; onControl("volume:" + it) },
                     modifier = Modifier.width(115.dp).height(19.dp),
                     colors = SliderDefaults.colors(thumbColor = SkinBlue, activeTrackColor = SkinBlue, inactiveTrackColor = Color(0xFF9DB8D2))
                 )
