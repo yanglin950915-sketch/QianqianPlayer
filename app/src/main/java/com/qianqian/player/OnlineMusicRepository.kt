@@ -12,6 +12,15 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 
+data class OnlinePlaylist(
+    val id: String,
+    val title: String,
+    val creator: String,
+    val coverUrl: String,
+    val trackCount: Int,
+    val source: String
+)
+
 /** Multi-source online catalogue. Search results keep provider IDs separate from local MediaStore IDs. */
 object OnlineMusicRepository {
     const val PROVIDER_DEEZER = "Deezer"
@@ -28,6 +37,76 @@ object OnlineMusicRepository {
                 else -> searchDeezer(query).take(50)
             }
         }
+
+    suspend fun featuredPlaylists(provider: String, cookies: Map<String, String> = emptyMap()): List<OnlinePlaylist> =
+        withContext(Dispatchers.IO) {
+            when (provider) {
+                PROVIDER_NETEASE -> runCatching { NeteaseApi.recommendedPlaylists(cookies) }.getOrDefault(emptyList())
+                PROVIDER_DEEZER -> loadDeezerPlaylists()
+                else -> emptyList()
+            }
+        }
+
+    suspend fun playlistTracks(playlist: OnlinePlaylist, cookies: Map<String, String> = emptyMap()): List<Track> =
+        withContext(Dispatchers.IO) {
+            when (playlist.source) {
+                PROVIDER_NETEASE -> NeteaseApi.playlistTracks(playlist.id, cookies)
+                PROVIDER_DEEZER -> loadDeezerPlaylistTracks(playlist.id)
+                else -> emptyList()
+            }
+        }
+
+    private fun loadDeezerPlaylists(): List<OnlinePlaylist> {
+        val connection = (URL("https://api.deezer.com/chart/0/playlists?limit=30").openConnection() as HttpURLConnection).apply {
+            connectTimeout = 9000
+            readTimeout = 12000
+            setRequestProperty("User-Agent", "QianqianPlayer/1.0 Android")
+        }
+        return try {
+            if (connection.responseCode !in 200..299) return emptyList()
+            val data = JSONObject(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }).optJSONArray("data") ?: return emptyList()
+            buildList {
+                for (i in 0 until data.length()) {
+                    val item = data.optJSONObject(i) ?: continue
+                    val id = item.optLong("id", 0L)
+                    val title = item.optString("title")
+                    if (id <= 0L || title.isBlank()) continue
+                    add(OnlinePlaylist(id.toString(), title, item.optJSONObject("user")?.optString("name").orEmpty(),
+                        item.optString("picture_xl").ifBlank { item.optString("picture_big") },
+                        item.optInt("nb_tracks", 0), PROVIDER_DEEZER))
+                }
+            }
+        } finally { connection.disconnect() }
+    }
+
+    private fun loadDeezerPlaylistTracks(id: String): List<Track> {
+        val connection = (URL("https://api.deezer.com/playlist/" + enc(id) + "/tracks?limit=50").openConnection() as HttpURLConnection).apply {
+            connectTimeout = 9000
+            readTimeout = 12000
+            setRequestProperty("User-Agent", "QianqianPlayer/1.0 Android")
+        }
+        return try {
+            if (connection.responseCode !in 200..299) return emptyList()
+            val data = JSONObject(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }).optJSONArray("data") ?: return emptyList()
+            buildList {
+                for (i in 0 until data.length()) {
+                    val item = data.optJSONObject(i) ?: continue
+                    val id = item.optLong("id", 0L)
+                    val preview = item.optString("preview").takeIf { it.startsWith("https://") } ?: continue
+                    val title = item.optString("title").takeIf { it.isNotBlank() } ?: continue
+                    val album = item.optJSONObject("album")
+                    add(Track(
+                        id = -1_000_000_000L - id, title = title,
+                        artist = item.optJSONObject("artist")?.optString("name").orEmpty().ifBlank { "未知歌手" },
+                        album = album?.optString("title").orEmpty().ifBlank { "Deezer" },
+                        folder = "在线歌单 · Deezer", duration = item.optLong("duration", 30L) * 1000L,
+                        uri = Uri.parse(preview), artworkUrl = album?.optString("cover_xl"),
+                        source = PROVIDER_DEEZER, sourceId = id.toString()
+                    ))
+                }
+            }
+        } finally { connection.disconnect() }
+    }
 
     /** Resolve stream URLs in batches so an online search queue can play and skip without per-row requests. */
     suspend fun resolveQueue(queue: List<Track>, cookies: Map<String, String> = emptyMap()): List<Track> =
