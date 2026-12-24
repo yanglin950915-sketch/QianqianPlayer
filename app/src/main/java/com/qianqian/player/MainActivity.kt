@@ -160,9 +160,14 @@ class MainActivity : ComponentActivity() {
                             MediaMetadata.Builder().setTitle(item.title).setArtist(item.artist).setAlbumTitle(item.album).build()
                         ).build()
                     }
+                    val playbackPrefs = getSharedPreferences("qianqian_player", MODE_PRIVATE)
+                    val fadeEnabled = playbackPrefs.getBoolean("playback_fade_enabled", true)
+                    val fadeDuration = playbackPrefs.getInt("playback_fade_duration", 700).toLong().coerceIn(200L, 3000L)
+                    activeController.volume = if (fadeEnabled) 0f else 1f
                     activeController.setMediaItems(items, playableIndex.coerceIn(0, (items.size - 1).coerceAtLeast(0)), 0L)
                     activeController.prepare()
                     activeController.play()
+                    if (fadeEnabled) fadeVolume(1f, fadeDuration)
                 }
             },
             onControl = { action ->
