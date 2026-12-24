@@ -4,6 +4,8 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.Bitmap
+import android.widget.ImageView
 import android.net.http.SslError
 import android.os.Bundle
 import android.os.Handler
@@ -20,6 +22,16 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.ComponentActivity
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.EncodeHintType
+import com.google.zxing.qrcode.QRCodeWriter
 import org.json.JSONObject
 
 class PlatformLoginActivity : ComponentActivity() {
@@ -35,6 +47,7 @@ class PlatformLoginActivity : ComponentActivity() {
     private var provider = "netease"
     private var mode = MODE_QR
     private var returned = false
+    private var qrJob: Job? = null
     private val handler = Handler(Looper.getMainLooper())
     private val poll = object : Runnable {
         override fun run() {
@@ -92,6 +105,23 @@ class PlatformLoginActivity : ComponentActivity() {
         }
         root.addView(status)
 
+        if (provider == "netease" && mode == MODE_QR) {
+            val qrImage = ImageView(this).apply {
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                setPadding(20, 16, 20, 16)
+            }
+            val size = (260 * resources.displayMetrics.density).toInt()
+            root.addView(qrImage, LinearLayout.LayoutParams(size, size).apply { gravity = Gravity.CENTER })
+            val refresh = Button(this).apply {
+                text = "刷新二维码"
+                setOnClickListener { startNeteaseQr(qrImage) }
+            }
+            root.addView(refresh)
+            setContentView(root)
+            startNeteaseQr(qrImage)
+            return
+        }
+
         webView = WebView(this)
         webView.settings.apply {
             javaScriptEnabled = true
@@ -139,6 +169,54 @@ class PlatformLoginActivity : ComponentActivity() {
         root.addView(finishButton)
         setContentView(root)
         webView.loadUrl(loginUrl())
+    }
+
+    private fun startNeteaseQr(image: ImageView) {
+        qrJob?.cancel()
+        qrJob = lifecycleScope.launch {
+            status.text = "正在生成网易云登录二维码…"
+            try {
+                var session = withContext(Dispatchers.IO) { NeteaseApi.createQrSession() }
+                image.setImageBitmap(makeQrBitmap("https://music.163.com/login?codekey=" + session.key))
+                status.text = "请使用网易云音乐 App 扫描二维码"
+                while (isActive && !isFinishing && !returned) {
+                    delay(1800L)
+                    val result = withContext(Dispatchers.IO) { NeteaseApi.checkQrSession(session) }
+                    session = result.first
+                    when (result.second) {
+                        801 -> status.text = "等待扫码…"
+                        802 -> status.text = "已扫码，请在网易云音乐 App 确认登录"
+                        803 -> {
+                            if (!session.cookies["MUSIC_U"].isNullOrBlank() || !session.cookies["MUSIC_A"].isNullOrBlank()) {
+                                status.text = "登录成功，正在返回账号信息…"
+                                returnCookies(session.cookies)
+                                return@launch
+                            } else {
+                                status.text = "已确认登录，但平台未返回完整凭据，请刷新二维码重试"
+                            }
+                        }
+                        800 -> {
+                            session = withContext(Dispatchers.IO) { NeteaseApi.createQrSession() }
+                            image.setImageBitmap(makeQrBitmap("https://music.163.com/login?codekey=" + session.key))
+                            status.text = "二维码已过期，已自动刷新"
+                        }
+                        else -> status.text = "二维码状态异常（" + result.second + "），请稍后重试"
+                    }
+                }
+            } catch (error: Exception) {
+                if (!isFinishing) status.text = error.message ?: "二维码登录失败，请使用手机号密码登录"
+            }
+        }
+    }
+
+    private fun makeQrBitmap(content: String): Bitmap {
+        val hints = mapOf(EncodeHintType.MARGIN to 1)
+        val matrix = QRCodeWriter().encode(content, BarcodeFormat.QR_CODE, 640, 640, hints)
+        val bitmap = Bitmap.createBitmap(640, 640, Bitmap.Config.ARGB_8888)
+        for (x in 0 until 640) for (y in 0 until 640) {
+            bitmap.setPixel(x, y, if (matrix[x, y]) Color.BLACK else Color.WHITE)
+        }
+        return bitmap
     }
 
     private fun loginUrl(): String = if (provider == "bilibili") {
@@ -193,6 +271,7 @@ class PlatformLoginActivity : ComponentActivity() {
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
+        qrJob?.cancel()
         if (::webView.isInitialized) {
             (webView.parent as? ViewGroup)?.removeView(webView)
             webView.stopLoading()
