@@ -24,6 +24,27 @@ object NeteaseApi {
     private const val UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0.0.0 Safari/537.36"
 
     data class LoginResult(val cookies: Map<String, String>, val accountName: String)
+    data class QrSession(val key: String, val cookies: Map<String, String>)
+
+    fun createQrSession(): QrSession {
+        val response = postWeApi("/weapi/login/qrcode/unikey", JSONObject().put("type", 1).put("noCheckToken", true), emptyMap())
+        val key = response.body.optString("unikey").ifBlank { throw IllegalStateException("网易云二维码生成失败") }
+        return QrSession(key, response.cookies)
+    }
+
+    fun checkQrSession(session: QrSession): Pair<QrSession, Int> {
+        val response = postWeApi(
+            "/weapi/login/qrcode/client/login",
+            JSONObject().put("key", session.key).put("type", 1).put("noCheckToken", true),
+            session.cookies
+        )
+        val cookies = session.cookies.toMutableMap().apply { putAll(response.cookies) }
+        response.body.optJSONObject("cookie")?.let { obj ->
+            val keys = obj.keys()
+            while (keys.hasNext()) { val key = keys.next(); put(key, obj.optString(key)) }
+        }
+        return QrSession(session.key, cookies) to response.body.optInt("code", -1)
+    }
 
     fun loginWithPhonePassword(phone: String, password: String): LoginResult {
         val digits = phone.filter(Char::isDigit)
