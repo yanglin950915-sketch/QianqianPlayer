@@ -94,6 +94,11 @@ object DownloadQueueManager {
         if (!running.compareAndSet(false, true)) return
         scope.launch {
             try {
+                synchronized(this) {
+                    save(context, load(context).map { task ->
+                        if (task.status == "downloading" || task.status == "resolving") task.copy(status = "queued") else task
+                    })
+                }
                 val prefs = context.getSharedPreferences("qianqian_player", Context.MODE_PRIVATE)
                 val concurrency = prefs.getInt("download_concurrency", 2).coerceIn(1, 4)
                 val semaphore = Semaphore(concurrency)
