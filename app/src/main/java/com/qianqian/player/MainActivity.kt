@@ -427,75 +427,27 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             android.widget.Toast.makeText(context, downloadMessage, android.widget.Toast.LENGTH_SHORT).show()
         }
     }
+    var downloadConcurrency by remember { mutableIntStateOf(playerPrefs.getInt("download_concurrency", 2).coerceIn(1, 4)) }
+    var downloadQueueRefresh by remember { mutableIntStateOf(0) }
+    LaunchedEffect(settingsInfoOpen, settingsInfoAction) {
+        while (settingsInfoOpen && settingsInfoAction == "下载与存储") {
+            downloadQueueRefresh++
+            delay(700)
+        }
+    }
     fun downloadCurrentTrack() {
         val sourceTrack = queueTracks.firstOrNull { it.id == currentTrackId }
-        if (sourceTrack == null || sourceTrack.source !in setOf(
-                OnlineMusicRepository.PROVIDER_NETEASE,
-                OnlineMusicRepository.PROVIDER_QQ,
-                OnlineMusicRepository.PROVIDER_BILIBILI
-            )) {
-            android.widget.Toast.makeText(context, "当前歌曲没有可用的在线下载源", android.widget.Toast.LENGTH_SHORT).show()
+        if (sourceTrack == null || sourceTrack.sourceId.isNullOrBlank()) {
+            android.widget.Toast.makeText(context, "当前歌曲没有可下载的在线来源", android.widget.Toast.LENGTH_SHORT).show()
             return
         }
-        if (playerPrefs.getBoolean("download_only_wifi", false)) {
-            val cm = context.getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
-            val caps = cm.activeNetwork?.let { cm.getNetworkCapabilities(it) }
-            if (caps?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) != true) {
-                android.widget.Toast.makeText(context, "已开启仅 Wi-Fi 下载，请连接 Wi-Fi 后重试", android.widget.Toast.LENGTH_LONG).show()
-                return
-            }
-        }
-        val treeText = playerPrefs.getString("download_tree_uri", null)
-        if (treeText.isNullOrBlank()) {
+        if (playerPrefs.getString("download_tree_uri", null).isNullOrBlank()) {
             android.widget.Toast.makeText(context, "请先在设置 > 下载与存储中选择下载目录", android.widget.Toast.LENGTH_LONG).show()
             return
         }
-        val title = currentTitle
-        val artist = currentArtist
-        val source = queueTracks.firstOrNull { it.id == currentTrackId }?.source.orEmpty()
-        scope.launch {
-            val result = runCatching {
-                withContext(Dispatchers.IO) {
-                    val resolvedForDownload = OnlineMusicRepository.resolveQueue(
-                        listOf(sourceTrack),
-                        PlatformAuthStore.cookies(context, "netease"),
-                        PlatformAuthStore.cookies(context, "bilibili"),
-                        preferredAudioQuality = playerPrefs.getString("download_audio_quality", "higher") ?: "higher",
-                        preferredBiliQuality = playerPrefs.getString("download_bili_quality", "80") ?: "80"
-                    ).firstOrNull()
-                    val mediaUri = resolvedForDownload?.uri
-                    if (mediaUri == null || mediaUri.scheme !in setOf("http", "https")) error("无法按下载音质获取音频地址")
-                    val tree = android.net.Uri.parse(treeText)
-                    val root = android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, android.provider.DocumentsContract.getTreeDocumentId(tree))
-                    val extension = mediaUri.lastPathSegment?.substringAfterLast('.', "")?.takeIf { it.matches(Regex("[A-Za-z0-9]{2,5}")) } ?: "mp3"
-                    val safeName = (title + " - " + artist).replace(Regex("[\\\\/:*?\"<>|]"), "_").take(100)
-                    val target = android.provider.DocumentsContract.createDocument(context.contentResolver, root, if (extension.equals("mp4", true)) "audio/mp4" else "audio/mpeg", "$safeName.$extension") ?: error("无法在所选目录创建文件")
-                    try {
-                        val connection = (java.net.URL(mediaUri.toString()).openConnection() as java.net.HttpURLConnection).apply {
-                            connectTimeout = 15000
-                            readTimeout = 30000
-                            instanceFollowRedirects = true
-                            setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 17) AppleWebKit/537.36 Chrome/124.0 Mobile Safari/537.36")
-                            when {
-                                source.contains("哔哩") -> setRequestProperty("Referer", "https://www.bilibili.com/")
-                                source.contains("网易云") -> setRequestProperty("Referer", "https://music.163.com/")
-                                source.contains("QQ") -> setRequestProperty("Referer", "https://y.qq.com/")
-                            }
-                        }
-                        try {
-                            val status = connection.responseCode
-                            if (status !in 200..299) error("下载请求失败：HTTP $status")
-                            context.contentResolver.openOutputStream(target, "w")?.use { output -> connection.inputStream.use { input -> input.copyTo(output) } } ?: error("无法写入下载文件")
-                        } finally { connection.disconnect() }
-                    } catch (error: Exception) {
-                        runCatching { android.provider.DocumentsContract.deleteDocument(context.contentResolver, target) }
-                        throw error
-                    }
-                    target
-                }
-            }
-            android.widget.Toast.makeText(context, result.fold({ "下载完成，已保存到所选目录" }, { "下载失败：" + (it.message ?: "网络错误") }), android.widget.Toast.LENGTH_LONG).show()
-        }
+        DownloadQueueManager.enqueue(context, listOf(sourceTrack))
+        downloadQueueRefresh++
+        android.widget.Toast.makeText(context, "已加入下载队列", android.widget.Toast.LENGTH_SHORT).show()
     }
     LaunchedEffect(mainTab, onlineProvider) {
         val cachePrefs = playerPrefs
