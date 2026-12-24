@@ -116,8 +116,8 @@ internal fun ClassicHomeScreen(
     val rowSurfaceA = if (darkMode) Color(0xFF1B130D) else Color(0xFFFFFEFB)
     val rowSurfaceB = if (darkMode) Color(0xFF211810) else Color(0xFFF8EBDD)
     val selectedSurface = if (darkMode) Color(0xFF5B3218) else Color(0xFFFFE1C2)
-    val borderTone = if (darkMode) Color(0xFF65442C) else Color(0xFFBCCAD5)
-    val lyricInactive = if (darkMode) Color(0xFFA0AFBB) else Color(0xFF8795A1)
+    val borderTone = if (darkMode) Color(0xFF65442C) else Color(0xFFD8B99B)
+    val lyricInactive = if (darkMode) Color(0xFFBDA58E) else Color(0xFF8F725B)
 
     val displaySurface = if (darkMode) Color(0xFF17110C) else Color(0xFFFFF1E2)
     Column(
@@ -143,7 +143,7 @@ internal fun ClassicHomeScreen(
         ) {
             Row(
                 Modifier.fillMaxWidth().height(23.dp)
-                    .background(if (darkMode) Color(0xFF263541) else Color(0xFFE8EEF2), RoundedCornerShape(10.dp))
+                    .background(if (darkMode) Color(0xFF4A2C19) else Color(0xFFF8EBDD), RoundedCornerShape(10.dp))
                     .padding(horizontal = 7.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -186,7 +186,7 @@ internal fun ClassicHomeScreen(
             }
             Row(
                 Modifier.fillMaxWidth().height(42.dp)
-                    .background(if (darkMode) Color(0xFF243440) else Color(0xFFE7EDF1), RoundedCornerShape(16.dp)),
+                    .background(if (darkMode) Color(0xFF3A281A) else Color(0xFFF4E3D0), RoundedCornerShape(16.dp)),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
@@ -223,7 +223,7 @@ internal fun ClassicHomeScreen(
                 PanelCaption(activePlaylist, "共 ${tracks.size} 首")
                 Row(
                     Modifier.fillMaxWidth().height(36.dp)
-                        .background(if (darkMode) Color(0xFF243440) else Color(0xFFE7EDF1), RoundedCornerShape(12.dp))
+                        .background(if (darkMode) Color(0xFF3A281A) else Color(0xFFF4E3D0), RoundedCornerShape(12.dp))
                         .padding(horizontal = 3.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -307,7 +307,7 @@ internal fun ClassicHomeScreen(
                                             Modifier.size(34.dp)
                                                 .background(
                                                     if (selected) SkinBlue.copy(alpha = if (darkMode) .25f else .13f)
-                                                    else if (darkMode) Color(0xFF243746) else Color(0xFFEAF0F4),
+                                                    else if (darkMode) Color(0xFF4A2C19) else Color(0xFFF6E8DA),
                                                     RoundedCornerShape(9.dp)
                                                 ),
                                             contentAlignment = Alignment.Center
@@ -388,7 +388,7 @@ internal fun ClassicHomeScreen(
             )
         }
         if (manageMode && selectedIds.isNotEmpty()) {
-            Row(Modifier.fillMaxWidth().background(if (darkMode) Color(0xFF263744) else Color(0xFFE5ECF1), RoundedCornerShape(12.dp)).padding(horizontal = 8.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().background(if (darkMode) Color(0xFF4A2C19) else Color(0xFFF1DDC8), RoundedCornerShape(12.dp)).padding(horizontal = 8.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("已选 ${selectedIds.size} 首", color = panelText, fontSize = 10.sp, modifier = Modifier.weight(1f))
                 TextButton(onClick = {
                     if (activePlaylist == "本地音乐") onRemoveFromLibrary(selectedIds.toList())
