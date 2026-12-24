@@ -23,7 +23,7 @@ data class OnlinePlaylist(
 
 /** Multi-source online catalogue. Search results keep provider IDs separate from local MediaStore IDs. */
 object OnlineMusicRepository {
-    const val PROVIDER_DEEZER = "Deezer"
+    const val PROVIDER_BILIBILI = "哔哩哔哩"
     const val PROVIDER_NETEASE = "网易云音乐"
     const val PROVIDER_QQ = "QQ音乐"
 
@@ -34,7 +34,8 @@ object OnlineMusicRepository {
             when (provider) {
                 PROVIDER_NETEASE -> NeteaseApi.search(query, cookies).take(50)
                 PROVIDER_QQ -> searchQQ(query).take(50)
-                else -> searchDeezer(query).take(50)
+                PROVIDER_BILIBILI -> searchBilibili(query).take(50)
+                else -> emptyList()
             }
         }
 
@@ -42,7 +43,6 @@ object OnlineMusicRepository {
         withContext(Dispatchers.IO) {
             when (provider) {
                 PROVIDER_NETEASE -> runCatching { NeteaseApi.recommendedPlaylists(cookies) }.getOrDefault(emptyList())
-                PROVIDER_DEEZER -> runCatching { loadDeezerPlaylists() }.getOrDefault(emptyList())
                 else -> emptyList()
             }
         }
@@ -51,62 +51,9 @@ object OnlineMusicRepository {
         withContext(Dispatchers.IO) {
             when (playlist.source) {
                 PROVIDER_NETEASE -> NeteaseApi.playlistTracks(playlist.id, cookies)
-                PROVIDER_DEEZER -> loadDeezerPlaylistTracks(playlist.id)
                 else -> emptyList()
             }
         }
-
-    private fun loadDeezerPlaylists(): List<OnlinePlaylist> {
-        val connection = (URL("https://api.deezer.com/chart/0/playlists?limit=30").openConnection() as HttpURLConnection).apply {
-            connectTimeout = 9000
-            readTimeout = 12000
-            setRequestProperty("User-Agent", "QianqianPlayer/1.0 Android")
-        }
-        return try {
-            if (connection.responseCode !in 200..299) return emptyList()
-            val data = JSONObject(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }).optJSONArray("data") ?: return emptyList()
-            buildList {
-                for (i in 0 until data.length()) {
-                    val item = data.optJSONObject(i) ?: continue
-                    val id = item.optLong("id", 0L)
-                    val title = item.optString("title")
-                    if (id <= 0L || title.isBlank()) continue
-                    add(OnlinePlaylist(id.toString(), title, item.optJSONObject("user")?.optString("name").orEmpty(),
-                        item.optString("picture_xl").ifBlank { item.optString("picture_big") },
-                        item.optInt("nb_tracks", 0), PROVIDER_DEEZER))
-                }
-            }
-        } finally { connection.disconnect() }
-    }
-
-    private fun loadDeezerPlaylistTracks(id: String): List<Track> {
-        val connection = (URL("https://api.deezer.com/playlist/" + enc(id) + "/tracks?limit=50").openConnection() as HttpURLConnection).apply {
-            connectTimeout = 9000
-            readTimeout = 12000
-            setRequestProperty("User-Agent", "QianqianPlayer/1.0 Android")
-        }
-        return try {
-            if (connection.responseCode !in 200..299) return emptyList()
-            val data = JSONObject(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }).optJSONArray("data") ?: return emptyList()
-            buildList {
-                for (i in 0 until data.length()) {
-                    val item = data.optJSONObject(i) ?: continue
-                    val id = item.optLong("id", 0L)
-                    val preview = item.optString("preview").takeIf { it.startsWith("https://") } ?: continue
-                    val title = item.optString("title").takeIf { it.isNotBlank() } ?: continue
-                    val album = item.optJSONObject("album")
-                    add(Track(
-                        id = -1_000_000_000L - id, title = title,
-                        artist = item.optJSONObject("artist")?.optString("name").orEmpty().ifBlank { "未知歌手" },
-                        album = album?.optString("title").orEmpty().ifBlank { "Deezer" },
-                        folder = "在线歌单 · Deezer", duration = item.optLong("duration", 30L) * 1000L,
-                        uri = Uri.parse(preview), artworkUrl = album?.optString("cover_xl"),
-                        source = PROVIDER_DEEZER, sourceId = id.toString()
-                    ))
-                }
-            }
-        } finally { connection.disconnect() }
-    }
 
     /** Resolve stream URLs in batches so an online search queue can play and skip without per-row requests. */
     suspend fun resolveQueue(queue: List<Track>, cookies: Map<String, String> = emptyMap()): List<Track> =
@@ -132,40 +79,85 @@ object OnlineMusicRepository {
                     }
                 }
             }
+            val bilibili = queue.filter { it.source == PROVIDER_BILIBILI && !it.sourceId.isNullOrBlank() }
+            if (bilibili.isNotEmpty()) {
+                val urls = bilibili.mapNotNull { track ->
+                    track.sourceId?.let { bvid -> runCatching { resolveBilibiliAudio(bvid, cookies) }.getOrNull()?.let { bvid to it } }
+                }.toMap()
+                bilibili.forEach { track ->
+                    urls[track.sourceId]?.let { url ->
+                        val index = resolved.indexOfFirst { it.id == track.id }
+                        if (index >= 0) resolved[index] = track.copy(uri = Uri.parse(url))
+                    }
+                }
+            }
             resolved
         }
 
-    private fun searchDeezer(query: String): List<Track> {
-        val encoded = enc(query)
-        val connection = (URL("https://api.deezer.com/search/track?q=$encoded&limit=50").openConnection() as HttpURLConnection).apply {
-            requestMethod = "GET"
+
+    /** Search public Bilibili videos and play their DASH audio stream. */
+    private fun searchBilibili(query: String): List<Track> {
+        val connection = (URL("https://api.bilibili.com/x/web-interface/search/type?search_type=video&keyword=" + enc(query) + "&page=1&pagesize=30")
+            .openConnection() as HttpURLConnection).apply {
             connectTimeout = 10000
-            readTimeout = 12000
-            setRequestProperty("User-Agent", "QianqianPlayer/1.0 Android")
-            setRequestProperty("Accept", "application/json")
+            readTimeout = 15000
+            setRequestProperty("User-Agent", "Mozilla/5.0 QianqianPlayer/1.0")
+            setRequestProperty("Referer", "https://www.bilibili.com/")
         }
         return try {
             if (connection.responseCode !in 200..299) return emptyList()
-            val data = JSONObject(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }).optJSONArray("data") ?: return emptyList()
+            val root = JSONObject(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
+            val results = root.optJSONObject("data")?.optJSONArray("result") ?: return emptyList()
             buildList {
-                for (i in 0 until data.length()) {
-                    val item = data.optJSONObject(i) ?: continue
-                    val id = item.optLong("id", -1L)
-                    val preview = item.optString("preview").takeIf { it.startsWith("https://", true) } ?: continue
-                    val title = item.optString("title").trim().takeIf { it.isNotEmpty() } ?: continue
-                    val artist = item.optJSONObject("artist")?.optString("name").orEmpty().ifBlank { "未知歌手" }
-                    val album = item.optJSONObject("album")
-                    val artwork = album?.optString("cover_xl")?.takeIf { it.startsWith("https://", true) }
+                for (i in 0 until results.length()) {
+                    val item = results.optJSONObject(i) ?: continue
+                    val bvid = item.optString("bvid").takeIf { it.startsWith("BV") } ?: continue
+                    val title = android.text.Html.fromHtml(item.optString("title"), android.text.Html.FROM_HTML_MODE_LEGACY).toString().trim()
+                    if (title.isBlank()) continue
+                    val author = item.optString("author").ifBlank { "哔哩哔哩创作者" }
+                    val durationParts = item.optString("duration").split(":").mapNotNull { it.toLongOrNull() }
+                    val seconds = durationParts.fold(0L) { total, part -> total * 60L + part }
+                    val stableId = -4_000_000_000L - bvid.hashCode().toLong().and(0x7fffffffL)
+                    val rawCover = item.optString("pic")
+                    val cover = when {
+                        rawCover.startsWith("//") -> "https:$rawCover"
+                        rawCover.startsWith("https://") -> rawCover
+                        else -> ""
+                    }.takeIf { it.isNotBlank() }
                     add(Track(
-                        id = -1_000_000_000L - id.coerceAtLeast(1L), title = title, artist = artist,
-                        album = album?.optString("title").orEmpty().ifBlank { "Deezer" },
-                        folder = "在线曲库 · Deezer 试听",
-                        duration = item.optLong("duration", 30L).coerceAtLeast(1L) * 1000L,
-                        uri = Uri.parse(preview), artworkUrl = artwork, source = PROVIDER_DEEZER, sourceId = id.toString()
+                        id = stableId, title = title, artist = author, album = "哔哩哔哩视频",
+                        folder = "在线曲库 · 哔哩哔哩", duration = seconds * 1000L,
+                        uri = Uri.parse("https://www.bilibili.com/video/$bvid"),
+                        artworkUrl = cover, source = PROVIDER_BILIBILI, sourceId = bvid
                     ))
                 }
             }
         } finally { connection.disconnect() }
+    }
+
+    private fun resolveBilibiliAudio(bvid: String, cookies: Map<String, String>): String? {
+        fun requestJson(url: String): JSONObject? {
+            val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 9000
+                readTimeout = 12000
+                setRequestProperty("User-Agent", "Mozilla/5.0 QianqianPlayer/1.0")
+                setRequestProperty("Referer", "https://www.bilibili.com/")
+                if (cookies.isNotEmpty()) setRequestProperty("Cookie", cookies.entries.joinToString("; ") { it.key + "=" + it.value })
+            }
+            return try {
+                if (connection.responseCode !in 200..299) null
+                else JSONObject(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
+            } finally { connection.disconnect() }
+        }
+        val view = requestJson("https://api.bilibili.com/x/web-interface/view?bvid=" + enc(bvid)) ?: return null
+        if (view.optInt("code", -1) != 0) return null
+        val cid = view.optJSONObject("data")?.optLong("cid", 0L) ?: 0L
+        if (cid <= 0L) return null
+        val play = requestJson("https://api.bilibili.com/x/player/playurl?bvid=" + enc(bvid) + "&cid=$cid&qn=80&fnval=16&fourk=1") ?: return null
+        if (play.optInt("code", -1) != 0) return null
+        val audio = play.optJSONObject("data")?.optJSONObject("dash")?.optJSONArray("audio") ?: return null
+        val best = (0 until audio.length()).mapNotNull { audio.optJSONObject(it) }.maxByOrNull { it.optLong("bandwidth", 0L) } ?: return null
+        return best.optString("baseUrl").ifBlank { best.optString("base_url") }.takeIf { it.startsWith("https://") }
     }
 
     private fun searchQQ(query: String): List<Track> {
