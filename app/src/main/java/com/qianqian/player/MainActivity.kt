@@ -635,11 +635,21 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                                         }
                                         Text(skin.name, color = Navy, fontWeight = FontWeight.Bold)
                                         Text("作者：${skin.author} · ${skin.resourceCount} 个资源", color = Color.Gray, fontSize = 11.sp)
+                                        if (skin.playerWindowWidth > 0 && skin.playerWindowHeight > 0) {
+                                            Text("主窗口：${skin.playerWindowWidth} × ${skin.playerWindowHeight}", color = Navy, fontSize = 11.sp)
+                                        }
+                                        if (skin.windowNames.isNotEmpty()) {
+                                            Text("窗口组件：${skin.windowNames.joinToString("、")}", color = Color(0xFF526A80), fontSize = 10.sp)
+                                        }
+                                        Text("图片资源：${skin.imageResources.size} 张", color = Color(0xFF526A80), fontSize = 10.sp)
+                                        skin.imageResources.take(6).forEach { resource ->
+                                            Text("· ${resource}", color = Color.Gray, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        }
                                         Text("文件：${skin.file.name}", color = Color.Gray, fontSize = 10.sp)
                                     }
                                 }
                             }
-                            Text("说明：当前阶段已接入 .skn 容器读取和资源预览；原版多窗口控件坐标、按钮状态图和皮肤渲染适配仍在开发中，尚未将预览冒充为已完整换肤。", color = Color(0xFF6C7782), fontSize = 11.sp)
+                            Text("解析结果会列出主窗口尺寸、窗口类型和图片资源。不同版本皮肤的控件坐标与按钮状态格式可能不同；未通过实际皮肤包验证的资源不会直接套用到播放界面。", color = Color(0xFF6C7782), fontSize = 11.sp)
                         }
                     },
                     confirmButton = { TextButton(onClick = { skinPicker.launch(arrayOf("*/*")) }) { Text("导入皮肤") } },
