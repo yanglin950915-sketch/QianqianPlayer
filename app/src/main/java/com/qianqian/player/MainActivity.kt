@@ -72,9 +72,9 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 
-private val Navy = Color(0xFF244766)
-private val Blue = Color(0xFFE8752B)
-private val Paper = Color(0xFFE2E8EF)
+private val Navy = Color(0xFF294B65)
+private val Blue = Color(0xFF356F99)
+private val Paper = Color(0xFFEDF1F4)
 private const val EXTRA_OPEN_HOME = "open_player_home"
 
 data class Track(val id: Long, val title: String, val artist: String, val album: String, val folder: String, val duration: Long, val uri: android.net.Uri, val artworkUrl: String? = null, val source: String = "本地音乐", val sourceId: String? = null)
@@ -757,11 +757,22 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
         tracks = found.filterNot { it.id in playlistSnapshot.hiddenLocalIds }
     }
     MaterialTheme(colorScheme = if (darkTheme) darkColorScheme(
-        primary = Color(0xFFFFA45C), background = Color(0xFF101114), surface = Color(0xFF1B1D22),
-        onSurface = Color(0xFFE8E9ED), onSurfaceVariant = Color(0xFFB6BAC3)
-    ) else lightColorScheme(primary = Blue, background = Paper, surface = Color.White)) {
+        primary = Color(0xFF8FB6D1), onPrimary = Color(0xFF10283A),
+        secondary = Color(0xFF9FB9CB), onSecondary = Color(0xFF172B3A),
+        background = Color(0xFF0D151D), surface = Color(0xFF17232D),
+        surfaceVariant = Color(0xFF243542), onSurface = Color(0xFFE7EEF4),
+        onSurfaceVariant = Color(0xFFACBBC7), outline = Color(0xFF405565),
+        outlineVariant = Color(0xFF304653)
+    ) else lightColorScheme(
+        primary = Blue, onPrimary = Color.White,
+        secondary = Color(0xFF597C96), onSecondary = Color.White,
+        background = Paper, surface = Color(0xFFFAFBFC),
+        surfaceVariant = Color(0xFFE4EBF0), onSurface = Color(0xFF263746),
+        onSurfaceVariant = Color(0xFF687B89), outline = Color(0xFFB8C6D0),
+        outlineVariant = Color(0xFFD2DCE3)
+    ))) {
         val appColors = MaterialTheme.colorScheme
-        val pageBackground = if (darkTheme) Color(0xFF101114) else Paper
+        val pageBackground = if (darkTheme) Color(0xFF0D151D) else Paper
         androidx.compose.runtime.SideEffect {
             (context as? android.app.Activity)?.window?.let { activeWindow ->
                 activeWindow.statusBarColor = android.graphics.Color.TRANSPARENT
@@ -1068,7 +1079,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             }
             if (mainTab == 1) {
                 Column(Modifier.weight(1f).fillMaxWidth().background(pageBackground).padding(14.dp)) {
-                    Row(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFF426987), Color(0xFF183B5C)))).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFF456F8C), Color(0xFF294B65)))).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.Search, null, tint = Color.White)
                         Spacer(Modifier.width(10.dp))
                         Column {
@@ -1083,7 +1094,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     LazyColumn {
                         items(matches, key = { it.id }) { track ->
                             Row(Modifier.fillMaxWidth().clickable { currentTitle = track.title; currentArtist = track.artist; currentTrackId = track.id; queueTracks = matches; onPlay(track, matches); mainTab = 0 }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.MusicNote, null, tint = Color(0xFFB86A27)); Spacer(Modifier.width(12.dp))
+                                Icon(Icons.Default.MusicNote, null, tint = appColors.primary); Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f)) { Text(track.title, fontWeight = FontWeight.Medium); Text(track.artist + " · " + track.album, color = appColors.onSurfaceVariant, fontSize = 12.sp) }
                                 Text(formatDuration(track.duration), color = appColors.onSurfaceVariant, fontSize = 11.sp)
                             }
@@ -1168,7 +1179,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                     }.padding(horizontal = 13.dp, vertical = 13.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Box(Modifier.size(38.dp).background(if (darkTheme) Color(0xFF3A2A1F) else Color(0xFFFFF0E6), RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
+                                Box(Modifier.size(38.dp).background(if (darkTheme) Color(0xFF263B4A) else Color(0xFFE8F0F5), RoundedCornerShape(11.dp)), contentAlignment = Alignment.Center) {
                                     Icon(item.third, null, tint = Blue, modifier = Modifier.size(21.dp))
                                 }
                                 Spacer(Modifier.width(12.dp))
@@ -1183,8 +1194,8 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 }
             }
             if (mainTab == 3) {
-                Column(Modifier.weight(1f).fillMaxWidth().background(Color(0xFFE2E8EF)).verticalScroll(rememberScrollState()).padding(14.dp)) {
-                    Row(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFF426987), Color(0xFF183B5C)))).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).fillMaxWidth().background(pageBackground).verticalScroll(rememberScrollState()).padding(14.dp)) {
+                    Row(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFF456F8C), Color(0xFF294B65)))).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.Settings, null, tint = Color.White)
                         Spacer(Modifier.width(10.dp))
                         Column {
@@ -1194,13 +1205,13 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     }
                     Spacer(Modifier.height(16.dp))
                     listOf("播放与定时", "音效与均衡器", "账号与音乐来源").forEachIndexed { index, label ->
-                        Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).background(Color(0xFFF4F6F8), RoundedCornerShape(6.dp)).clickable { settingsSection = index; settingsOpen = true }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(when(index) { 0 -> Icons.Default.Timer; 1 -> Icons.Default.Equalizer; else -> Icons.Default.AccountCircle }, null, tint = Color(0xFFB86A27), modifier = Modifier.size(26.dp))
-                            Spacer(Modifier.width(14.dp)); Text(label, Modifier.weight(1f), color = Color(0xFF263440), fontWeight = FontWeight.SemiBold); Icon(Icons.Default.ChevronRight, null, tint = Color.Gray)
+                        Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).background(appColors.surface, RoundedCornerShape(14.dp)).clickable { settingsSection = index; settingsOpen = true }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(when(index) { 0 -> Icons.Default.Timer; 1 -> Icons.Default.Equalizer; else -> Icons.Default.AccountCircle }, null, tint = appColors.primary, modifier = Modifier.size(26.dp))
+                            Spacer(Modifier.width(14.dp)); Text(label, Modifier.weight(1f), color = appColors.onSurface, fontWeight = FontWeight.SemiBold); Icon(Icons.Default.ChevronRight, null, tint = appColors.onSurfaceVariant)
                         }
                     }
-                    Row(Modifier.fillMaxWidth().background(Color(0xFFF4F6F8), RoundedCornerShape(6.dp)).clickable { lyricsOpen = true }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Subtitles, null, tint = Color(0xFFB86A27)); Spacer(Modifier.width(14.dp)); Text("歌词设置", Modifier.weight(1f), color = Color(0xFF263440), fontWeight = FontWeight.SemiBold); Icon(Icons.Default.ChevronRight, null, tint = Color.Gray)
+                    Row(Modifier.fillMaxWidth().background(appColors.surface, RoundedCornerShape(14.dp)).clickable { lyricsOpen = true }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Subtitles, null, tint = appColors.primary); Spacer(Modifier.width(14.dp)); Text("歌词设置", Modifier.weight(1f), color = appColors.onSurface, fontWeight = FontWeight.SemiBold); Icon(Icons.Default.ChevronRight, null, tint = appColors.onSurfaceVariant)
                     }
                 }
             }
@@ -1316,12 +1327,12 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                             }
                             Card(
                                 modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
-                                colors = CardDefaults.cardColors(containerColor = Color(0xFFEAF3FC)),
+                                colors = CardDefaults.cardColors(containerColor = appColors.surfaceVariant),
                                 shape = RoundedCornerShape(8.dp)
                             ) {
                                 Column(Modifier.fillMaxWidth().padding(8.dp)) {
-                                    Text("歌词时间微调 · 实时预览", color = Color(0xFF203F60), fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                                    Text("当前偏移：${if (lyricsOffsetMs >= 0) "+" else ""}${lyricsOffsetMs} ms", color = Color(0xFF203F60), fontSize = 12.sp)
+                                    Text("歌词时间微调 · 实时预览", color = appColors.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                    Text("当前偏移：${if (lyricsOffsetMs >= 0) "+" else ""}${lyricsOffsetMs} ms", color = appColors.onSurface, fontSize = 12.sp)
                                     Slider(
                                         value = (lyricsOffsetMs / 1000f).coerceIn(-10f, 10f),
                                         onValueChange = { value ->
@@ -1335,7 +1346,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                             lyricsOffsetMs -= 500L
                                             context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putLong("offset_$currentTrackId", lyricsOffsetMs).apply()
                                         }) { Text("提前 0.5 秒") }
-                                        Text(" ${if (lyricsOffsetMs >= 0) "+" else ""}${lyricsOffsetMs} ms ", color = Color(0xFF203F60), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                        Text(" ${if (lyricsOffsetMs >= 0) "+" else ""}${lyricsOffsetMs} ms ", color = appColors.onSurface, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                         TextButton(onClick = {
                                             lyricsOffsetMs += 500L
                                             context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putLong("offset_$currentTrackId", lyricsOffsetMs).apply()
@@ -1350,7 +1361,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                 }
                             }
                             if (lyrics.isEmpty()) {
-                                Text(plainLyricsText.ifBlank { "这首歌曲还没有歌词。可以在线搜索，或导入本地 .lrc 文件。" }, color = Color.Gray)
+                                Text(plainLyricsText.ifBlank { "这首歌曲还没有歌词。可以在线搜索，或导入本地 .lrc 文件。" }, color = appColors.onSurfaceVariant)
                             } else {
                                 LazyColumn(modifier = Modifier.heightIn(max = 420.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                                     items(lyrics.size) { index ->
@@ -1405,7 +1416,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                             }
                             if (lyricsMessage.isNotBlank()) {
                                 Spacer(Modifier.height(8.dp))
-                                Text(lyricsMessage, color = Color.Gray, fontSize = 12.sp)
+                                Text(lyricsMessage, color = appColors.onSurfaceVariant, fontSize = 12.sp)
                             }
                             if (lyricsLoading) {
                                 Spacer(Modifier.height(8.dp))
@@ -1491,9 +1502,9 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     title = { Text("播放历史") },
                     text = {
                         Column(Modifier.fillMaxWidth().heightIn(max = 460.dp)) {
-                            Text("最近播放 · ${historyTracks.size} 首", color = Color.Gray, fontSize = 12.sp)
+                            Text("最近播放 · ${historyTracks.size} 首", color = appColors.onSurfaceVariant, fontSize = 12.sp)
                             if (historyTracks.isEmpty()) {
-                                Text("暂无播放历史。播放本地歌曲后会自动记录。", modifier = Modifier.padding(vertical = 20.dp), color = Color.Gray)
+                                Text("暂无播放历史。播放本地歌曲后会自动记录。", modifier = Modifier.padding(vertical = 20.dp), color = appColors.onSurfaceVariant)
                             } else {
                                 LazyColumn {
                                     items(historyTracks, key = { it.id }) { track ->
@@ -1851,9 +1862,9 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             }
             if (queueOpen) {
                 AlertDialog(
-                    containerColor = Color(0xFFE6EDF3),
-                    titleContentColor = Color(0xFF244766),
-                    textContentColor = Color(0xFF34495A),
+                    containerColor = appColors.surface,
+                    titleContentColor = appColors.onSurface,
+                    textContentColor = appColors.onSurfaceVariant,
                     onDismissRequest = { queueOpen = false },
                     title = { Text("播放队列（${queueTracks.size} 首）") },
                     text = {
@@ -1873,9 +1884,9 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                     Spacer(Modifier.width(10.dp))
                                     Column(Modifier.weight(1f)) {
                                         Text(queued.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        Text(queued.artist, color = Color.Gray, fontSize = 12.sp)
+                                        Text(queued.artist, color = appColors.onSurfaceVariant, fontSize = 12.sp)
                                     }
-                                    Text(formatDuration(queued.duration), color = Color.Gray, fontSize = 11.sp)
+                                    Text(formatDuration(queued.duration), color = appColors.onSurfaceVariant, fontSize = 11.sp)
                                 }
                             }
                         }
