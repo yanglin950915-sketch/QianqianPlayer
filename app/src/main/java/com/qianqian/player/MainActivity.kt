@@ -854,7 +854,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             }
         }
     }
-    LaunchedEffect(tracks) {
+    LaunchedEffect(tracks, catalogLoaded) {
         if (!playbackRestoreAttempted && catalogLoaded) {
             playbackRestoreAttempted = true
             val savedId = playerPrefs.getLong("last_track_id", -1L)
