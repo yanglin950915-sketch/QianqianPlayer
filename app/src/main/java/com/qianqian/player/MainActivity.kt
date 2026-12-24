@@ -1197,16 +1197,22 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 520f),
                         label = "liquid-tab-position"
                     )
+                    val lensScale = remember { androidx.compose.animation.core.Animatable(1f) }
+                    LaunchedEffect(selectedIndex) {
+                        lensScale.snapTo(1.13f)
+                        lensScale.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.42f, stiffness = 720f))
+                    }
                     Box(
                         Modifier.offset(x = indicatorOffset).width(tabWidth).fillMaxHeight()
                             .padding(horizontal = 3.dp, vertical = 2.dp)
+                            .graphicsLayer { scaleX = lensScale.value; scaleY = 1f + (lensScale.value - 1f) * 0.55f }
                             .clip(RoundedCornerShape(26.dp))
                             .background(Brush.linearGradient(listOf(
-                                appColors.primary.copy(alpha = if (darkTheme) .30f else .18f),
-                                appColors.surface.copy(alpha = if (darkTheme) .20f else .48f),
-                                appColors.primary.copy(alpha = if (darkTheme) .18f else .12f)
+                                Color.White.copy(alpha = if (darkTheme) .14f else .55f),
+                                appColors.primary.copy(alpha = if (darkTheme) .27f else .17f),
+                                appColors.surface.copy(alpha = if (darkTheme) .18f else .42f)
                             )))
-                            .border(0.7.dp, appColors.onSurface.copy(alpha = if (darkTheme) .10f else .30f), RoundedCornerShape(26.dp))
+                            .border(0.7.dp, appColors.onSurface.copy(alpha = if (darkTheme) .12f else .34f), RoundedCornerShape(26.dp))
                     )
                     Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
                         tabItems.forEach { item ->
