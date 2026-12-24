@@ -550,12 +550,24 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                                             "歌词与字幕" -> lyricsOpen = true
                                             "皮肤与界面" -> skinsDialogOpen = true
                                             else -> {
+                                                settingsInfoAction = item.first
                                                 settingsMessage = when (item.first) {
-                                                    "外观与主题" -> "外观设置正在整合：主题模式、主题色、界面密度与背景设置将集中在此处。"
-                                                    "下载与存储" -> "下载目录与缓存管理尚未接入，当前版本不会显示虚假的可用开关。"
-                                                    "网络与代理" -> "网络代理设置尚未接入。"
-                                                    "播放统计" -> "播放统计模块尚未接入。"
-                                                    "备份与恢复" -> "配置备份与恢复模块尚未接入。"
+                                                    "外观与主题" -> "当前播放器采用千千静听 V7 经典皮肤布局。系统深色适配与主题色统一仍需进一步完善。"
+                                                    "下载与存储" -> {
+                                                        val bytes = context.cacheDir.walkTopDown().filter { it.isFile }.sumOf { it.length() } +
+                                                            (context.externalCacheDir?.walkTopDown()?.filter { it.isFile }?.sumOf { it.length() } ?: 0L)
+                                                        "当前临时缓存约 " + (bytes / 1024 / 1024) + " MB。清理只会删除临时缓存，不会删除本地音乐。"
+                                                    }
+                                                    "网络与代理" -> "当前在线曲库使用 HTTPS 公共接口。应用级代理核心尚未接入，因此不会显示虚假的代理连接状态。"
+                                                    "播放统计" -> {
+                                                        val stats = context.getSharedPreferences("qianqian_stats", android.content.Context.MODE_PRIVATE)
+                                                        val total = tracks.sumOf { stats.getInt("plays_" + it.id, 0) }
+                                                        val top = tracks.sortedByDescending { stats.getInt("plays_" + it.id, 0) }.take(8)
+                                                            .filter { stats.getInt("plays_" + it.id, 0) > 0 }
+                                                            .joinToString("\\n") { it.title + " · " + stats.getInt("plays_" + it.id, 0) + " 次" }
+                                                        "累计播放记录：$total 次\\n\\n常听歌曲：\\n" + top.ifBlank { "暂无播放记录" }
+                                                    }
+                                                    "备份与恢复" -> "支持导出/导入歌单、收藏、睡眠定时、歌词来源、歌词偏移与歌词缓存设置。导入会覆盖这些本地配置。"
                                                     else -> "当前版本暂无更多设置。"
                                                 }
                                                 settingsInfoOpen = true
