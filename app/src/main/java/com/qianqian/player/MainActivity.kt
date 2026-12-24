@@ -131,6 +131,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
     var queueOpen by remember { mutableStateOf(false) }
     var queueTracks by remember { mutableStateOf(emptyList<Track>()) }
     var currentTrackId by remember { mutableLongStateOf(-1L) }
+    var playbackRestoreAttempted by remember { mutableStateOf(false) }
     var lyrics by remember { mutableStateOf(emptyList<LrcLine>()) }
     var enhancedLyrics by remember { mutableStateOf(emptyList<EnhancedLyricLine>()) }
     var plainLyricsText by remember { mutableStateOf("") }
@@ -312,13 +313,46 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
             plainLyricsText = if (lyrics.isEmpty()) raw.orEmpty() else ""
         }
     }
+    LaunchedEffect(tracks) {
+        if (!playbackRestoreAttempted && tracks.isNotEmpty()) {
+            playbackRestoreAttempted = true
+            val savedId = playerPrefs.getLong("last_track_id", -1L)
+            val savedPosition = playerPrefs.getLong("last_position_ms", 0L)
+            val savedTrack = tracks.firstOrNull { it.id == savedId }
+            if (savedTrack != null && savedPosition > 0L) {
+                repeat(40) {
+                    if (player() != null) return@repeat
+                    delay(250)
+                }
+                if (player() != null && player()?.mediaItemCount == 0) {
+                    onPlay(savedTrack, tracks)
+                    delay(450)
+                    player()?.seekTo(savedPosition.coerceAtMost((savedTrack.duration - 1000L).coerceAtLeast(0L)))
+                    player()?.pause()
+                    currentTrackId = savedTrack.id
+                    currentTitle = savedTrack.title
+                    currentArtist = savedTrack.artist
+                    position = savedPosition
+                }
+            }
+        }
+    }
     LaunchedEffect(player, audioEffects) {
+        var lastProgressSave = 0L
         while (true) {
             val active = player()
             if (active != null) {
                 audioSessionId = (active as? ExoPlayer)?.audioSessionId ?: 0
                 position = active.currentPosition.coerceAtLeast(0L)
                 duration = active.duration.takeIf { it > 0L } ?: 0L
+                if (active.currentMediaItem != null && currentTrackId > 0L &&
+                    System.currentTimeMillis() - lastProgressSave >= 1000L) {
+                    playerPrefs.edit()
+                        .putLong("last_track_id", currentTrackId)
+                        .putLong("last_position_ms", position)
+                        .apply()
+                    lastProgressSave = System.currentTimeMillis()
+                }
                 shuffleEnabled = active.shuffleModeEnabled
                 repeatMode = active.repeatMode
                 active.currentMediaItem?.mediaMetadata?.let { metadata ->
