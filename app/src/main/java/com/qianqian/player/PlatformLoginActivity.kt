@@ -122,26 +122,44 @@ class PlatformLoginActivity : ComponentActivity() {
             setTextColor(Color.DKGRAY)
             setPadding(16, 8, 16, 8)
         }
-        root.addView(status)
-
         if (mode == MODE_QR) {
+            val qrPanel = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setPadding(20, 12, 20, 12)
+            }
+            status.gravity = Gravity.CENTER
+            status.textAlignment = TextView.TEXT_ALIGNMENT_CENTER
+            qrPanel.addView(status, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = (12 * resources.displayMetrics.density).toInt() })
             val qrImage = ImageView(this).apply {
                 scaleType = ImageView.ScaleType.FIT_CENTER
-                setPadding(20, 16, 20, 16)
+                setPadding(8, 8, 8, 8)
             }
-            val size = (260 * resources.displayMetrics.density).toInt()
-            root.addView(qrImage, LinearLayout.LayoutParams(size, size).apply { gravity = Gravity.CENTER })
+            val density = resources.displayMetrics.density
+            val size = (minOf(260f, (resources.displayMetrics.widthPixels / density - 72f).coerceAtLeast(180f)) * density).toInt()
+            qrPanel.addView(qrImage, LinearLayout.LayoutParams(size, size).apply {
+                gravity = Gravity.CENTER
+                bottomMargin = (14 * density).toInt()
+            })
             val refresh = Button(this).apply {
                 text = "刷新二维码"
                 setOnClickListener { if (provider == "netease") startNeteaseQr(qrImage) else startBilibiliQr(qrImage) }
             }
-            root.addView(refresh)
+            qrPanel.addView(refresh, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { gravity = Gravity.CENTER })
+            root.addView(qrPanel, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
+            ))
             setContentView(root)
             ViewCompat.requestApplyInsets(root)
             if (provider == "netease") startNeteaseQr(qrImage) else startBilibiliQr(qrImage)
             return
         }
 
+        root.addView(status)
         webView = WebView(this)
         webView.settings.apply {
             javaScriptEnabled = true
