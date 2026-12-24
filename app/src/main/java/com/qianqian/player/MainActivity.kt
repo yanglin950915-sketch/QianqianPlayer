@@ -350,7 +350,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                                     TextButton(enabled = !translationLoading && translationEndpoint.startsWith("https://"), onClick = {
                                         translationLoading = true
                                         scope.launch {
-                                            val result = runCatching { LyricsRepository.translate(lyrics.joinToString("\\n") { it.text }, translationTarget, translationEndpoint) }
+                                            val result = runCatching { LyricsRepository.translate(lyrics.joinToString("\n") { it.text }, translationTarget, translationEndpoint) }
                                             translatedLines = result.getOrNull()?.lines().orEmpty()
                                             lyricsMessage = result.exceptionOrNull()?.message ?: "翻译完成"
                                             translationLoading = false
@@ -376,6 +376,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                                                 val raw = item.syncedLyrics ?: item.plainLyrics.orEmpty()
                                                 val parsed = LrcParser.parse(raw)
                                                 lyrics = parsed.ifEmpty { raw.lineSequence().filter { it.isNotBlank() }.mapIndexed { index, line -> LrcLine(index * 5000L, line) }.toList() }
+                                                enhancedLyrics = EnhancedLrcParser.parse(raw)
                                                 context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putString("online_$currentTrackId", raw).apply()
                                                 LyricsCache(context).put(currentTrackId, raw, "LRCLIB")
                                                 lyricsOffsetMs = 0L
@@ -399,6 +400,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                                     val raw = match?.syncedLyrics ?: match?.plainLyrics
                                     if (raw != null) {
                                         lyrics = LrcParser.parse(raw)
+                                        enhancedLyrics = EnhancedLrcParser.parse(raw)
                                         context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putString("online_$currentTrackId", raw).apply()
                                         LyricsCache(context).put(currentTrackId, raw, "LRCLIB")
                                         lyricsOffsetMs = 0L
