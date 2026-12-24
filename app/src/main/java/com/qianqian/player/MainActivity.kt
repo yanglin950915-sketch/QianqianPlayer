@@ -86,6 +86,9 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
     var currentTitle by remember { mutableStateOf("欢迎使用千千静听") }
     var currentArtist by remember { mutableStateOf("扫描本地音乐，开始播放") }
     var selectedTab by remember { mutableIntStateOf(0) }
+    var mainTab by remember { mutableIntStateOf(0) }
+    var settingsSection by remember { mutableIntStateOf(0) }
+    var exploreQuery by remember { mutableStateOf("") }
     var selectedGroup by remember { mutableStateOf<String?>(null) }
     var position by remember { mutableLongStateOf(0L) }
     var duration by remember { mutableLongStateOf(0L) }
@@ -219,6 +222,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
     }
     MaterialTheme(colorScheme = lightColorScheme(primary = Blue, background = Paper, surface = Color.White)) {
         Column(Modifier.fillMaxSize().background(Paper)) {
+            if (mainTab == 0) {
             Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFF245A9B), Navy))).padding(18.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.GraphicEq, null, tint = Color.White, modifier = Modifier.size(28.dp))
@@ -268,21 +272,23 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                     IconButton(onClick = { queueOpen = true }) { Icon(Icons.Default.QueueMusic, "播放队列", tint = Color.White) }
                 }
             }
-            if (spectrumBars.isNotEmpty()) {
+            }
+            if (mainTab == 0 && spectrumBars.isNotEmpty()) {
                 Row(Modifier.fillMaxWidth().height(30.dp).background(Color(0xFF173D73)).padding(horizontal = 22.dp), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
                     spectrumBars.forEach { level ->
                         Box(Modifier.weight(1f).height((4f + level * 24f).dp).background(Color(0xFF9BC8F5), RoundedCornerShape(2.dp)))
                     }
                 }
             }
-            TabRow(selectedTabIndex = selectedTab, containerColor = Color.White) {
-                listOf("歌曲", "专辑", "歌手", "文件夹").forEachIndexed { i, label -> Tab(selectedTab == i, { selectedTab = i; selectedGroup = null }, text = { Text(label) }) }
-            }
+            if (mainTab == 2) {
             val grouped = when (selectedTab) {
                 1 -> tracks.groupBy { it.album.ifBlank { "未知专辑" } }.toSortedMap()
                 2 -> tracks.groupBy { it.artist.ifBlank { "未知歌手" } }.toSortedMap()
                 3 -> tracks.groupBy { it.folder.ifBlank { "音乐" } }.toSortedMap()
                 else -> emptyMap()
+            }
+            TabRow(selectedTabIndex = selectedTab, containerColor = Color.White) {
+                listOf("歌曲", "专辑", "歌手", "文件夹").forEachIndexed { i, label -> Tab(selectedTab == i, { selectedTab = i; selectedGroup = null }, text = { Text(label) }) }
             }
             val visibleTracks = if (selectedTab == 0) tracks else selectedGroup?.let { grouped[it].orEmpty() } ?: emptyList()
             Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -333,6 +339,56 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                         }
                         HorizontalDivider(color = Color(0xFFE8EDF3), thickness = 0.6.dp)
                     }
+                }
+            }
+            }
+            if (mainTab == 1) {
+                Column(Modifier.weight(1f).fillMaxWidth().padding(16.dp)) {
+                    Text("探索", color = Color(0xFF344454), fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                    Text("搜索本地歌曲、歌手与专辑", color = Color.Gray, fontSize = 12.sp)
+                    Spacer(Modifier.height(12.dp))
+                    OutlinedTextField(value = exploreQuery, onValueChange = { exploreQuery = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text("输入歌曲或歌手名称") }, leadingIcon = { Icon(Icons.Default.Search, null) })
+                    val matches = tracks.filter { exploreQuery.isBlank() || it.title.contains(exploreQuery, true) || it.artist.contains(exploreQuery, true) || it.album.contains(exploreQuery, true) }
+                    Text("搜索结果：" + matches.size + " 首", color = Color.Gray, fontSize = 12.sp, modifier = Modifier.padding(vertical = 10.dp))
+                    LazyColumn {
+                        items(matches, key = { it.id }) { track ->
+                            Row(Modifier.fillMaxWidth().clickable { currentTitle = track.title; currentArtist = track.artist; currentTrackId = track.id; queueTracks = matches; onPlay(track, matches); mainTab = 0 }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.MusicNote, null, tint = Color(0xFFB86A27)); Spacer(Modifier.width(12.dp))
+                                Column(Modifier.weight(1f)) { Text(track.title, fontWeight = FontWeight.Medium); Text(track.artist + " · " + track.album, color = Color.Gray, fontSize = 12.sp) }
+                                Text(formatDuration(track.duration), color = Color.Gray, fontSize = 11.sp)
+                            }
+                            HorizontalDivider()
+                        }
+                    }
+                }
+            }
+            if (mainTab == 3) {
+                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(18.dp)) {
+                    Text("设置", color = Color(0xFF344454), fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    Text("按类别管理功能，避免所有选项堆在一起", color = Color.Gray, fontSize = 12.sp)
+                    Spacer(Modifier.height(16.dp))
+                    listOf("播放与定时", "音效与均衡器", "账号与音乐来源").forEachIndexed { index, label ->
+                        Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).background(Color.White, RoundedCornerShape(14.dp)).clickable { settingsSection = index; settingsOpen = true }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(when(index) { 0 -> Icons.Default.Timer; 1 -> Icons.Default.Equalizer; else -> Icons.Default.AccountCircle }, null, tint = Color(0xFFB86A27), modifier = Modifier.size(26.dp))
+                            Spacer(Modifier.width(14.dp)); Text(label, Modifier.weight(1f), color = Color(0xFF263440), fontWeight = FontWeight.SemiBold); Icon(Icons.Default.ChevronRight, null, tint = Color.Gray)
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(14.dp)).clickable { lyricsOpen = true }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Subtitles, null, tint = Color(0xFFB86A27)); Spacer(Modifier.width(14.dp)); Text("歌词设置", Modifier.weight(1f), color = Color(0xFF263440), fontWeight = FontWeight.SemiBold); Icon(Icons.Default.ChevronRight, null, tint = Color.Gray)
+                    }
+                }
+            }
+            if (mainTab != 0 && currentTitle != "欢迎使用千千静听") {
+                Row(Modifier.fillMaxWidth().background(Color.White).clickable { mainTab = 0; fullPlayerOpen = true }.padding(horizontal = 14.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Album, null, tint = Color(0xFFB86A27), modifier = Modifier.size(32.dp)); Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) { Text(currentTitle, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Color(0xFF263440)); Text(currentArtist, maxLines = 1, color = Color.Gray, fontSize = 11.sp) }
+                    IconButton(onClick = { onControl("play") }) { Icon(if (isPlaying()) Icons.Default.Pause else Icons.Default.PlayArrow, "播放/暂停", tint = Color(0xFFB86A27)) }
+                    IconButton(onClick = { onControl("next") }) { Icon(Icons.Default.SkipNext, "下一首") }
+                }
+            }
+            NavigationBar(containerColor = Color.White, tonalElevation = 5.dp) {
+                listOf(Triple("首页", Icons.Default.Home, 0), Triple("探索", Icons.Default.Explore, 1), Triple("媒体库", Icons.Default.LibraryMusic, 2), Triple("设置", Icons.Default.Settings, 3)).forEach { item ->
+                    NavigationBarItem(selected = mainTab == item.third, onClick = { mainTab = item.third }, icon = { Icon(item.second, contentDescription = item.first) }, label = { Text(item.first) })
                 }
             }
             if (lyricsOpen) {
