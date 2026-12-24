@@ -8,11 +8,13 @@
 - MediaStore 本地音乐扫描、歌曲/专辑/歌手/文件夹分类
 - 播放队列、上一首/下一首、随机播放、循环模式
 - LRC 解析、在线歌词搜索与自动匹配（LRCLIB）
-- 在线歌词缓存、逐句高亮、增强 LRC 逐字高亮
+- 在线歌词缓存、自动匹配、按曲目切换本地/LRCLIB 来源、逐句高亮、增强 LRC 逐字高亮
+- 翻译服务地址与目标语言设置持久化、逐曲保存翻译结果
 - 歌词手动时间校准、可配置 LibreTranslate 兼容翻译服务
 - Android Equalizer / BassBoost / Virtualizer 音效、预设、频谱可视化
 - V7 风格扩展播放面板
-- GitHub Actions 自动构建 Debug APK
+- Provider Adapter 接口、跨来源统一队列模型（来源 ID 与曲目 ID 组合去重）
+- GitHub Actions 自动运行单元测试并构建 Debug APK
 
 ## 在线歌词
 当前内置 LRCLIB 作为歌词来源。歌词翻译不会在后台静默上传内容；需要用户明确配置 HTTPS 的 LibreTranslate 兼容服务地址。普通纯文本歌词没有可靠时间戳，不会被当作精准同步歌词。
