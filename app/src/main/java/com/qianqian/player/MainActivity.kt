@@ -578,6 +578,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                     activePlaylist = activePlaylist,
                     playlistNames = listOf("本地音乐", "我喜欢的音乐") + playlistSnapshot.playlists.keys.toList(),
                     favoriteIds = playlistSnapshot.favorites,
+                    playlistCounts = playlistSnapshot.playlists.mapValues { it.value.size },
                     onSelectPlaylist = { activePlaylist = it },
                     onToggleFavorite = { id ->
                         val next = playlistSnapshot.copy(favorites = if (id in playlistSnapshot.favorites) playlistSnapshot.favorites - id else playlistSnapshot.favorites + id)
