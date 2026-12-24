@@ -142,7 +142,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                 }
             }
             TabRow(selectedTabIndex = selectedTab, containerColor = Color.White) {
-                listOf("歌曲", "专辑", "歌手", "文件夹").forEachIndexed { i, label -> Tab(selectedTab == i, { selectedTab = i }, text = { Text(label) }) }
+                listOf("歌曲", "专辑", "歌手", "文件夹").forEachIndexed { i, label -> Tab(selectedTab == i, { selectedTab = i; selectedGroup = null }, text = { Text(label) }) }
             }
             val grouped = when (selectedTab) {
                 1 -> tracks.groupBy { it.album.ifBlank { "未知专辑" } }.toSortedMap()
