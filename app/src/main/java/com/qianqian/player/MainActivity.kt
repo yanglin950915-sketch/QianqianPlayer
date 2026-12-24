@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -70,7 +71,7 @@ class MainActivity : ComponentActivity() {
                 controller?.prepare()
                 controller?.play()
             },
-            onControl = { action -> when(action) { "play" -> if (controller?.isPlaying == true) controller?.pause() else controller?.play(); "next" -> controller?.seekToNextMediaItem(); "prev" -> controller?.seekToPreviousMediaItem() } },
+            onControl = { action -> when(action) { "play" -> if (controller?.isPlaying == true) controller?.pause() else controller?.play(); "stop" -> controller?.stop(); "volume" -> controller?.let { it.volume = (it.volume + 0.1f).coerceAtMost(1f) }; "next" -> controller?.seekToNextMediaItem(); "prev" -> controller?.seekToPreviousMediaItem() } },
             isPlaying = { controller?.isPlaying == true },
             player = { controller },
             onRequestVisualizerPermission = { visualizerPermission.launch(Manifest.permission.RECORD_AUDIO) }
@@ -82,6 +83,9 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String) -> Unit, isPlaying: () -> Boolean, player: () -> Player?, onRequestVisualizerPermission: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
+    BackHandler(enabled = mainTab != 0 || selectedGroup != null) {
+        if (selectedGroup != null) selectedGroup = null else mainTab = 0
+    }
     var tracks by remember { mutableStateOf(emptyList<Track>()) }
     var currentTitle by remember { mutableStateOf("欢迎使用千千静听") }
     var currentArtist by remember { mutableStateOf("扫描本地音乐，开始播放") }
@@ -89,6 +93,10 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
     var mainTab by remember { mutableIntStateOf(0) }
     var settingsSection by remember { mutableIntStateOf(0) }
     var exploreQuery by remember { mutableStateOf("") }
+    var onlineQuery by remember { mutableStateOf("") }
+    var onlineResults by remember { mutableStateOf(emptyList<Track>()) }
+    var onlineLoading by remember { mutableStateOf(false) }
+    var onlineMessage by remember { mutableStateOf("搜索 Apple Music 曲库，当前提供 30 秒试听") }
     var selectedGroup by remember { mutableStateOf<String?>(null) }
     var position by remember { mutableLongStateOf(0L) }
     var duration by remember { mutableLongStateOf(0L) }
@@ -257,87 +265,75 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                     onLyrics = { lyricsOpen = true },
                     onFullPlayer = { fullPlayerOpen = true },
                     onQueue = { queueOpen = true },
-                    onEqualizer = { settingsSection = 1; settingsOpen = true }
+                    onEqualizer = { settingsSection = 1; settingsOpen = true },
+                    onSettings = { settingsSection = 0; settingsOpen = true },
+                    onLyricsAdjust = { lyricsOpen = true }
                 )
             }
             
             if (mainTab == 2) {
-            Row(
-                Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFF426987), Color(0xFF183B5C)))).padding(horizontal = 14.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(Icons.Default.LibraryMusic, null, tint = Color.White, modifier = Modifier.size(25.dp))
-                Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f)) {
-                    Text("媒体库", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                    Text("本地音乐管理 · 千千静听 V7", color = Color(0xFFD2DFEA), fontSize = 10.sp)
-                }
-                Text("${tracks.size} 首", color = Color.White, fontSize = 11.sp)
-            }
-            val grouped = when (selectedTab) {
-                1 -> tracks.groupBy { it.album.ifBlank { "未知专辑" } }.toSortedMap()
-                2 -> tracks.groupBy { it.artist.ifBlank { "未知歌手" } }.toSortedMap()
-                3 -> tracks.groupBy { it.folder.ifBlank { "音乐" } }.toSortedMap()
-                else -> emptyMap()
-            }
-            TabRow(selectedTabIndex = selectedTab, containerColor = Color(0xFFD3DEE8), contentColor = Color(0xFF244766)) {
-                listOf("歌曲", "专辑", "歌手", "文件夹").forEachIndexed { i, label -> Tab(selectedTab == i, { selectedTab = i; selectedGroup = null }, text = { Text(label) }) }
-            }
-            val visibleTracks = if (selectedTab == 0) tracks else selectedGroup?.let { grouped[it].orEmpty() } ?: emptyList()
-            Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (selectedGroup != null) {
-                    IconButton(onClick = { selectedGroup = null }, modifier = Modifier.size(30.dp)) { Icon(Icons.Default.ArrowBack, "返回分类", tint = Navy) }
-                    Text(selectedGroup ?: "", fontWeight = FontWeight.Bold, color = Navy, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                } else Text(listOf("全部歌曲", "专辑列表", "歌手列表", "文件夹列表")[selectedTab], fontWeight = FontWeight.Bold, color = Navy, fontSize = 17.sp)
-                Spacer(Modifier.weight(1f))
-                Text(if (selectedTab == 0 || selectedGroup != null) "${visibleTracks.size} 首" else "${grouped.size} 项", color = Color.Gray, fontSize = 12.sp)
-            }
-            if (tracks.isEmpty()) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(Icons.Default.LibraryMusic, null, tint = Color.LightGray, modifier = Modifier.size(52.dp))
-                    Text("尚未发现本地音乐", color = Color.Gray); Text("请允许音乐访问权限，或将音乐文件放入设备", color = Color.Gray, fontSize = 12.sp)
-                } }
-            } else if (selectedTab != 0 && selectedGroup == null) {
-                LazyColumn(contentPadding = PaddingValues(bottom = 18.dp)) {
-                    items(grouped.keys.toList(), key = { it }) { name ->
-                        val groupTracks = grouped[name].orEmpty()
-                        Row(Modifier.fillMaxWidth().clickable { selectedGroup = name }.padding(horizontal = 18.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(46.dp).background(Color(0xFFE1EAF5), RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
-                                Icon(when (selectedTab) { 1 -> Icons.Default.Album; 2 -> Icons.Default.Person; else -> Icons.Default.Folder }, null, tint = Blue)
-                            }
-                            Spacer(Modifier.width(12.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium, color = Color(0xFF202B38))
-                                Text("${groupTracks.size} 首歌曲", color = Color.Gray, fontSize = 12.sp)
-                            }
-                            Icon(Icons.Default.ChevronRight, null, tint = Color.Gray)
+                Column(Modifier.weight(1f).fillMaxWidth().background(Paper).padding(14.dp)) {
+                    Row(
+                        Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFF426987), Color(0xFF183B5C)))).padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Default.CloudSearch, null, tint = Color.White)
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("在线曲库", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                            Text("在线搜索 · Apple Music 试听", color = Color(0xFFD2DFEA), fontSize = 10.sp)
                         }
-                        HorizontalDivider(color = Color(0xFFE8EDF3), thickness = 0.6.dp)
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    OutlinedTextField(
+                        value = onlineQuery,
+                        onValueChange = { onlineQuery = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        placeholder = { Text("输入歌曲、歌手或专辑") },
+                        leadingIcon = { Icon(Icons.Default.Search, null) },
+                        trailingIcon = {
+                            TextButton(enabled = onlineQuery.isNotBlank() && !onlineLoading, onClick = {
+                                onlineLoading = true
+                                onlineMessage = "正在搜索在线曲库…"
+                                scope.launch {
+                                    val result = runCatching { OnlineMusicRepository.search(onlineQuery) }
+                                    onlineResults = result.getOrDefault(emptyList())
+                                    onlineMessage = result.exceptionOrNull()?.message ?: "找到 ${onlineResults.size} 条试听结果"
+                                    onlineLoading = false
+                                }
+                            }) { Text("搜索") }
+                        }
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(onlineMessage, color = Color.Gray, fontSize = 12.sp)
+                    if (onlineLoading) LinearProgressIndicator(Modifier.fillMaxWidth())
+                    LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 12.dp)) {
+                        items(onlineResults, key = { it.id }) { track ->
+                            Row(
+                                Modifier.fillMaxWidth().clickable {
+                                    currentTitle = track.title
+                                    currentArtist = track.artist
+                                    currentTrackId = track.id
+                                    queueTracks = onlineResults
+                                    onPlay(track, onlineResults)
+                                    mainTab = 0
+                                }.padding(vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(Icons.Default.MusicNote, null, tint = Color(0xFFB86A27))
+                                Spacer(Modifier.width(12.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(track.title, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(track.artist + " · " + track.album, color = Color.Gray, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text("Apple Music 30 秒试听", color = Color(0xFFB86A27), fontSize = 10.sp)
+                                }
+                                Text("试听", color = Color(0xFFB86A27), fontSize = 12.sp)
+                            }
+                            HorizontalDivider()
+                        }
                     }
                 }
-            } else {
-                LazyColumn(contentPadding = PaddingValues(bottom = 18.dp)) {
-                    items(visibleTracks, key = { it.id }) { track ->
-                        Row(Modifier.fillMaxWidth().clickable {
-                            currentTitle = track.title
-                            currentArtist = track.artist
-                            currentTrackId = track.id
-                            queueTracks = visibleTracks
-                            onPlay(track, visibleTracks)
-                        }.background(if (track.id == currentTrackId) Color(0xFFFFE9D8) else Color.Transparent).padding(horizontal = 14.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text((visibleTracks.indexOf(track) + 1).toString().padStart(2, '0'), Modifier.width(30.dp), color = if (track.id == currentTrackId) Color(0xFFE8752B) else Color(0xFF8A9AAA), fontSize = 10.sp)
-                            Icon(Icons.Default.MusicNote, null, tint = if (track.id == currentTrackId) Color(0xFFE8752B) else Color(0xFF66839C), modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(9.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = if (track.id == currentTrackId) FontWeight.Bold else FontWeight.Medium, color = if (track.id == currentTrackId) Color(0xFFB75A1F) else Color(0xFF24384B))
-                                Text("${track.artist} · ${track.album}", maxLines = 1, overflow = TextOverflow.Ellipsis, color = Color(0xFF7B8C9B), fontSize = 11.sp)
-                            }
-                            Text(formatDuration(track.duration), color = Color(0xFF7B8C9B), fontSize = 10.sp)
-                        }
-                        HorizontalDivider(color = Color(0xFFE8EDF3), thickness = 0.6.dp)
-                    }
-                }
-            }
             }
             if (mainTab == 1) {
                 Column(Modifier.weight(1f).fillMaxWidth().background(Color(0xFFE2E8EF)).padding(14.dp)) {
