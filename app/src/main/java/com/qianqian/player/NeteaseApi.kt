@@ -188,20 +188,41 @@ object NeteaseApi {
 
     fun resolvePlaybackUrls(ids: List<String>, cookieMap: Map<String, String>): Map<String, String> {
         if (ids.isEmpty()) return emptyMap()
-        val payload = JSONObject()
-            .put("ids", JSONArray(ids).toString())
-            .put("level", "standard")
-            .put("encodeType", "mp3")
-        val response = postWeApi("/weapi/song/enhance/player/url/v1", payload, cookieMap).body
-        val data = response.optJSONArray("data") ?: return emptyMap()
-        return buildMap {
+
+        // Do not assume "standard" is playable for every account/song. NeriPlayer's
+        // resolver uses a descending quality strategy; mirror that behavior here while
+        // keeping the request batch-oriented to avoid one API call per queue row.
+        val distinctIds = ids.distinct()
+        val resolved = linkedMapOf<String, String>()
+        val qualityFallbackOrder = listOf("exhigh", "higher", "standard", "lower")
+
+        for (quality in qualityFallbackOrder) {
+            val pendingIds = distinctIds.filterNot { it in resolved }
+            if (pendingIds.isEmpty()) break
+
+            val payload = JSONObject()
+                .put("ids", JSONArray(pendingIds).toString())
+                .put("level", quality)
+                .put("encodeType", "mp3")
+            val response = postWeApi("/weapi/song/enhance/player/url/v1", payload, cookieMap).body
+            val data = response.optJSONArray("data") ?: continue
+
             for (i in 0 until data.length()) {
                 val item = data.optJSONObject(i) ?: continue
                 val id = item.optLong("id", 0L).toString()
-                val url = item.optString("url").takeIf { it.startsWith("https://") || it.startsWith("http://") }
-                if (id != "0" && url != null) put(id, url)
+                val rawUrl = item.opt("url")
+                val url = rawUrl?.takeIf { it != JSONObject.NULL }?.toString()?.trim()
+                // A preview URL is not a successful full-track resolution. Do not
+                // silently queue it as the final result.
+                val preview = item.opt("freeTrialInfo")?.let { it != JSONObject.NULL } == true
+                if (id in pendingIds && !preview &&
+                    (url?.startsWith("https://", true) == true || url?.startsWith("http://", true) == true)
+                ) {
+                    resolved[id] = url!!
+                }
             }
         }
+        return resolved
     }
 
     private data class HttpResult(val body: JSONObject, val cookies: Map<String, String>)
