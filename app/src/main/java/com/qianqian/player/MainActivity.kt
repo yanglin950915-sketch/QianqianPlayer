@@ -35,6 +35,7 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
@@ -100,6 +101,17 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
     var translatedLines by remember { mutableStateOf(emptyList<String>()) }
     var translationLoading by remember { mutableStateOf(false) }
     var settingsOpen by remember { mutableStateOf(false) }
+    var effectsEnabled by remember { mutableStateOf(true) }
+    var bassStrength by remember { mutableFloatStateOf(350f) }
+    var virtualizerStrength by remember { mutableFloatStateOf(250f) }
+    var effectsRefresh by remember { mutableIntStateOf(0) }
+    var spectrumBars by remember { mutableStateOf(emptyList<Float>()) }
+    val exoPlayer = player() as? ExoPlayer
+    val audioSessionId = exoPlayer?.audioSessionId ?: 0
+    val audioEffects = remember(audioSessionId) { audioSessionId.takeIf { it > 0 }?.let { AudioEffects(it) } }
+    androidx.compose.runtime.DisposableEffect(audioEffects) {
+        onDispose { audioEffects?.close() }
+    }
     val scope = rememberCoroutineScope()
     val lyricPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null && currentTrackId >= 0L) {
@@ -137,7 +149,8 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                     metadata.artist?.toString()?.takeIf { it.isNotBlank() }?.let { currentArtist = it }
                 }
             }
-            delay(400)
+            spectrumBars = audioEffects?.latestSpectrum?.take(28).orEmpty()
+            delay(120)
         }
     }
     LaunchedEffect(Unit) {
@@ -211,6 +224,13 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                         if (repeatMode == Player.REPEAT_MODE_ONE) Text("1", color = Color(0xFFFFD36A), fontSize = 9.sp)
                     }
                     IconButton(onClick = { queueOpen = true }) { Icon(Icons.Default.QueueMusic, "播放队列", tint = Color.White) }
+                }
+            }
+            if (spectrumBars.isNotEmpty()) {
+                Row(Modifier.fillMaxWidth().height(30.dp).background(Color(0xFF173D73)).padding(horizontal = 22.dp), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
+                    spectrumBars.forEach { level ->
+                        Box(Modifier.weight(1f).height((4f + level * 24f).dp).background(Color(0xFF9BC8F5), RoundedCornerShape(2.dp)))
+                    }
                 }
             }
             TabRow(selectedTabIndex = selectedTab, containerColor = Color.White) {
@@ -365,6 +385,66 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                         }
                     },
                     dismissButton = { TextButton(onClick = { lyricsOpen = false }) { Text("关闭") } }
+                )
+            }
+            if (settingsOpen) {
+                AlertDialog(
+                    onDismissRequest = { settingsOpen = false },
+                    title = { Text("千千静听 · 功能中心") },
+                    text = {
+                        Column(Modifier.heightIn(max = 520.dp)) {
+                            Text("音效与均衡器", fontWeight = FontWeight.Bold, color = Navy)
+                            Text(if (audioEffects == null) "等待播放器音频会话启动后启用音效" else "Android 系统音效引擎已连接", color = Color.Gray, fontSize = 12.sp)
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                listOf("默认", "流行", "摇滚", "古典", "低音").forEach { preset ->
+                                    TextButton(onClick = {
+                                        val values = when (preset) {
+                                            "流行" -> listOf(2, 1, 0, 2, 3, 2, 1, 2, 2, 1)
+                                            "摇滚" -> listOf(4, 3, 1, -1, -2, 1, 3, 4, 4, 3)
+                                            "古典" -> listOf(3, 2, 1, 0, -1, 1, 2, 3, 3, 3)
+                                            "低音" -> listOf(5, 4, 3, 1, 0, -1, 0, 1, 2, 2)
+                                            else -> List(10) { 0 }
+                                        }
+                                        audioEffects?.let { fx -> for (i in 0 until fx.bandCount) fx.setBandLevel(i, values.getOrElse(i) { 0 } * 100) }
+                                        effectsRefresh++
+                                    }, contentPadding = PaddingValues(horizontal = 4.dp)) { Text(preset, fontSize = 11.sp) }
+                                }
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("音效开关", modifier = Modifier.weight(1f))
+                                Switch(checked = effectsEnabled, onCheckedChange = { effectsEnabled = it; audioEffects?.setEnabled(it) })
+                            }
+                            Text("低音增强", fontSize = 12.sp)
+                            Slider(value = bassStrength, onValueChange = { bassStrength = it; audioEffects?.setBassStrength(it.toInt()) }, valueRange = 0f..1000f)
+                            Text("环绕声", fontSize = 12.sp)
+                            Slider(value = virtualizerStrength, onValueChange = { virtualizerStrength = it; audioEffects?.setVirtualizerStrength(it.toInt()) }, valueRange = 0f..1000f)
+                            Text("均衡器频段", fontWeight = FontWeight.Bold, color = Navy)
+                            if (audioEffects != null) {
+                                key(effectsRefresh) {
+                                    for (i in 0 until audioEffects.bandCount) {
+                                        Text(audioEffects.bandLabel(i), fontSize = 11.sp, color = Color.Gray)
+                                        val range = audioEffects.bandRange()
+                                        var level by remember(effectsRefresh, i) { mutableFloatStateOf(audioEffects.bandLevel(i).toFloat()) }
+                                        Slider(value = level, onValueChange = { level = it; audioEffects.setBandLevel(i, it.toInt()) }, valueRange = range.first.toFloat()..range.last.toFloat())
+                                    }
+                                }
+                            }
+                            HorizontalDivider()
+                            Text("第三方账号", fontWeight = FontWeight.Bold, color = Navy)
+                            MusicProviderRegistry.supportedProviders.forEach { account ->
+                                Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text(account.displayName, fontWeight = FontWeight.Medium)
+                                        Text(if (account.authorized) "已授权" else account.detail, color = Color.Gray, fontSize = 11.sp)
+                                    }
+                                    Text("待开放平台凭证", color = Color.Gray, fontSize = 10.sp)
+                                }
+                            }
+                            Text("账号登录需要平台审核通过的应用凭证与回调配置；不会要求你在本应用输入平台密码。", color = Color.Gray, fontSize = 11.sp)
+                            Text("在线曲库与歌单导入将通过已获授权的音乐源适配器接入；目前不会把无授权的第三方接口标记为已连接。", color = Color.Gray, fontSize = 11.sp)
+                        }
+                    },
+                    confirmButton = { TextButton(onClick = { settingsOpen = false }) { Text("完成") } }
                 )
             }
             if (queueOpen) {
