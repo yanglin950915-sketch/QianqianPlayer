@@ -41,6 +41,7 @@ import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
+import androidx.media3.common.PlaybackParameters
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.media3.exoplayer.ExoPlayer
@@ -126,6 +127,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
     var duration by remember { mutableLongStateOf(0L) }
     var shuffleEnabled by remember { mutableStateOf(false) }
     var repeatMode by remember { mutableIntStateOf(Player.REPEAT_MODE_OFF) }
+    var playbackSpeed by remember { mutableFloatStateOf(playerPrefs.getFloat("playback_speed", 1f).coerceIn(0.5f, 2f)) }
     var queueOpen by remember { mutableStateOf(false) }
     var queueTracks by remember { mutableStateOf(emptyList<Track>()) }
     var currentTrackId by remember { mutableLongStateOf(-1L) }
@@ -170,6 +172,9 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
             fx.setBassStrength(bassStrength.toInt())
             fx.setVirtualizerStrength(virtualizerStrength.toInt())
         }
+    }
+    LaunchedEffect(playbackSpeed, player) {
+        player()?.setPlaybackParameters(PlaybackParameters(playbackSpeed, 1f))
     }
     val scope = rememberCoroutineScope()
     val backupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
@@ -948,6 +953,27 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                         Column(Modifier.fillMaxWidth().heightIn(max = 430.dp).verticalScroll(rememberScrollState())) {
                             if (settingsSection == 0) {
                             Text("播放辅助", fontWeight = FontWeight.Bold, color = Navy)
+                            Text("播放速度 · ${"%.2f".format(playbackSpeed)}×", color = Color(0xFF203F60), fontSize = 12.sp)
+                            Slider(
+                                value = playbackSpeed,
+                                onValueChange = { value ->
+                                    playbackSpeed = value
+                                    playerPrefs.edit().putFloat("playback_speed", value).apply()
+                                },
+                                valueRange = 0.5f..2f
+                            )
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                listOf(0.75f, 1f, 1.25f, 1.5f, 2f).forEach { speed ->
+                                    TextButton(
+                                        onClick = {
+                                            playbackSpeed = speed
+                                            playerPrefs.edit().putFloat("playback_speed", speed).apply()
+                                        },
+                                        contentPadding = PaddingValues(horizontal = 5.dp)
+                                    ) { Text("${speed}×", fontSize = 10.sp) }
+                                }
+                            }
+                            HorizontalDivider()
                             Text(if (sleepDeadlineMs > 0L) "睡眠定时：剩余 ${sleepRemainingMinutes} 分钟" else "睡眠定时器：未启用", color = Color.Gray, fontSize = 12.sp)
                             TextButton(onClick = { settingsOpen = false; lyricsOpen = true }) { Text("同步歌词设置与来源") }
                             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
