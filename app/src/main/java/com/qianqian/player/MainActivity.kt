@@ -699,6 +699,12 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     ) else lightColorScheme(primary = Blue, background = Paper, surface = Color.White)) {
         val appColors = MaterialTheme.colorScheme
         val pageBackground = if (darkTheme) Color(0xFF101114) else Paper
+        androidx.compose.runtime.SideEffect {
+            (context as? android.app.Activity)?.window?.let { activeWindow ->
+                activeWindow.statusBarColor = android.graphics.Color.TRANSPARENT
+                WindowInsetsControllerCompat(activeWindow, activeWindow.decorView).isAppearanceLightStatusBars = !darkTheme
+            }
+        }
         Column(Modifier.fillMaxSize().background(pageBackground).windowInsetsPadding(WindowInsets.safeDrawing)) {
             if (mainTab == 0) {
                 val activeIndex = lyrics.indexOfLast { it.timeMs + lyricsOffsetMs <= position }
@@ -1040,7 +1046,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                             "音效与均衡器" -> { settingsSection = 1; settingsOpen = true }
                                             "账号与授权", "曲库与音乐来源" -> { settingsSection = 2; settingsOpen = true }
                                             "歌词与字幕" -> lyricsOpen = true
-                                            "皮肤与界面" -> skinsDialogOpen = true
+                                            "皮肤与界面" -> themeDialogOpen = true
                                             "播放统计" -> historyOpen = true
                                             else -> {
                                                 settingsInfoAction = item.first
