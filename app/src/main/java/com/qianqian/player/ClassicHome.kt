@@ -223,7 +223,7 @@ internal fun ClassicHomeScreen(
                     colors = SliderDefaults.colors(thumbColor = SkinBlue, activeTrackColor = SkinBlue, inactiveTrackColor = Color(0xFF9DB8D2))
                 )
                 Spacer(Modifier.weight(1f))
-                IconButton(onClick = onDownload, modifier = Modifier.size(25.dp)) { Icon(Icons.Default.Download, "下载当前在线歌曲", tint = SkinInk, modifier = Modifier.size(17.dp)) }
+                IconButton(onClick = onDownload, modifier = Modifier.size(25.dp)) { Icon(Icons.Default.Download, "下载当前在线歌曲", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(17.dp)) }
             }
         }
 
@@ -249,7 +249,7 @@ internal fun ClassicHomeScreen(
                     TextButton(onClick = { manageMode = !manageMode; selectedIds = emptySet() }, contentPadding = PaddingValues(horizontal = 3.dp, vertical = 0.dp)) { Text(if (manageMode) "完成" else "管理", fontSize = 9.sp) }
                     Spacer(Modifier.weight(1f))
                     IconButton(onClick = { query = if (query.isBlank()) " " else "" }, modifier = Modifier.size(25.dp)) {
-                        Icon(Icons.Default.Search, "搜索", tint = SkinInk, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Default.Search, "搜索", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(16.dp))
                     }
                 }
                 if (query.isNotEmpty()) {
@@ -396,7 +396,7 @@ private fun WindowToggle(label: String, selected: Boolean = false, onClick: () -
     Text(label, Modifier.padding(horizontal = 2.dp)
         .background(if (selected) Color(0xFF8FB1D4) else Color.Transparent, RoundedCornerShape(2.dp))
         .clickable { onClick() }.padding(horizontal = 5.dp, vertical = 3.dp),
-        color = SkinInk, fontSize = 9.sp)
+        color = MaterialTheme.colorScheme.onSurface, fontSize = 9.sp)
 }
 
 @Composable
@@ -433,7 +433,7 @@ private fun ClassicButton(
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Icon(icon, label, tint = SkinInk, modifier = Modifier.size(if (large) 13.dp else 12.dp))
+        Icon(icon, label, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(if (large) 13.dp else 12.dp))
     }
 }
 
