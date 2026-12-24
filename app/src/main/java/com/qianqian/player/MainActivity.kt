@@ -120,6 +120,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
     }
     var currentTitle by remember { mutableStateOf("欢迎使用千千静听") }
     var currentArtist by remember { mutableStateOf("扫描本地音乐，开始播放") }
+    var currentArtwork by remember { mutableStateOf<Bitmap?>(null) }
     var selectedTab by remember { mutableIntStateOf(0) }
     var mainTab by remember { mutableIntStateOf(0) }
     var settingsSection by remember { mutableIntStateOf(0) }
@@ -375,6 +376,15 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
             lyricsOpen = true
         }
     }
+    LaunchedEffect(currentTrackId, currentTitle, currentArtist) {
+        currentArtwork = null
+        if (currentTrackId != -1L && currentTitle.isNotBlank()) {
+            val preferredArtwork = queueTracks.firstOrNull { it.id == currentTrackId }?.artworkUrl
+            currentArtwork = runCatching {
+                ArtworkRepository.load(context, currentTrackId, currentTitle, currentArtist, preferredArtwork)
+            }.getOrNull()
+        }
+    }
     LaunchedEffect(currentTrackId) {
         lyrics = emptyList()
         enhancedLyrics = emptyList()
@@ -524,6 +534,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                     currentTitle = currentTitle,
                     currentArtist = currentArtist,
                     currentTrackId = currentTrackId,
+                    currentArtwork = currentArtwork,
                     position = position,
                     duration = duration,
                     isPlaying = isPlaying(),
