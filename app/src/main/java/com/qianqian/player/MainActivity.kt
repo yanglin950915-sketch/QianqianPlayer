@@ -285,7 +285,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                     val root = android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, android.provider.DocumentsContract.getTreeDocumentId(tree))
                     val extension = mediaUri.lastPathSegment?.substringAfterLast('.', "")?.takeIf { it.matches(Regex("[A-Za-z0-9]{2,5}")) } ?: "mp3"
                     val safeName = (title + " - " + artist).replace(Regex("[\\\\/:*?\"<>|]"), "_").take(100)
-                    val target = android.provider.DocumentsContract.createDocument(contentResolver, root, if (extension.equals("mp4", true)) "audio/mp4" else "audio/mpeg", "$safeName.$extension") ?: error("无法在所选目录创建文件")
+                    val target = android.provider.DocumentsContract.createDocument(context.contentResolver, root, if (extension.equals("mp4", true)) "audio/mp4" else "audio/mpeg", "$safeName.$extension") ?: error("无法在所选目录创建文件")
                     try {
                         val connection = (java.net.URL(mediaUri.toString()).openConnection() as java.net.HttpURLConnection).apply {
                             connectTimeout = 15000
@@ -301,10 +301,10 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                         try {
                             val status = connection.responseCode
                             if (status !in 200..299) error("下载请求失败：HTTP $status")
-                            contentResolver.openOutputStream(target, "w")?.use { output -> connection.inputStream.use { input -> input.copyTo(output) } } ?: error("无法写入下载文件")
+                            context.contentResolver.openOutputStream(target, "w")?.use { output -> connection.inputStream.use { input -> input.copyTo(output) } } ?: error("无法写入下载文件")
                         } finally { connection.disconnect() }
                     } catch (error: Exception) {
-                        runCatching { android.provider.DocumentsContract.deleteDocument(contentResolver, target) }
+                        runCatching { android.provider.DocumentsContract.deleteDocument(context.contentResolver, target) }
                         throw error
                     }
                     target
