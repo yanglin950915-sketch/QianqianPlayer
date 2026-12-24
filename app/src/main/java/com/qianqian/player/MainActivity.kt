@@ -1655,6 +1655,55 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                             HorizontalDivider()
                             Text("下载目录", fontWeight = FontWeight.SemiBold, color = appColors.onSurface)
                             Text("选择在线歌曲的保存位置。", color = appColors.onSurfaceVariant, fontSize = 12.sp)
+                            Text("并发下载数：$downloadConcurrency", color = appColors.onSurfaceVariant, fontSize = 12.sp)
+                            Slider(value = downloadConcurrency.toFloat(), onValueChange = {
+                                downloadConcurrency = it.toInt().coerceIn(1, 4)
+                                playerPrefs.edit().putInt("download_concurrency", downloadConcurrency).apply()
+                            }, valueRange = 1f..4f, steps = 2)
+                            Button(onClick = {
+                                val onlineTracks = queueTracks.filter { !it.sourceId.isNullOrBlank() && it.source in setOf(
+                                    OnlineMusicRepository.PROVIDER_NETEASE, OnlineMusicRepository.PROVIDER_QQ, OnlineMusicRepository.PROVIDER_BILIBILI
+                                ) }
+                                if (playerPrefs.getString("download_tree_uri", null).isNullOrBlank()) {
+                                    android.widget.Toast.makeText(context, "请先选择下载目录", android.widget.Toast.LENGTH_SHORT).show()
+                                } else if (onlineTracks.isEmpty()) {
+                                    android.widget.Toast.makeText(context, "当前播放队列没有可下载的在线歌曲", android.widget.Toast.LENGTH_SHORT).show()
+                                } else {
+                                    DownloadQueueManager.enqueue(context, onlineTracks)
+                                    downloadQueueRefresh++
+                                    android.widget.Toast.makeText(context, "已加入 ${onlineTracks.size} 首歌曲", android.widget.Toast.LENGTH_SHORT).show()
+                                }
+                            }, modifier = Modifier.fillMaxWidth()) { Text("批量加入当前播放队列") }
+                            Text("下载任务", fontWeight = FontWeight.SemiBold, color = appColors.onSurface)
+                            val downloadTasks = DownloadQueueManager.tasks(context)
+                            if (downloadTasks.isEmpty()) {
+                                Text("暂无下载任务", color = appColors.onSurfaceVariant, fontSize = 12.sp)
+                            } else {
+                                downloadTasks.forEach { task ->
+                                    Column(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Column(Modifier.weight(1f)) {
+                                                Text(task.title, color = appColors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                Text(when(task.status) {
+                                                    "queued" -> "等待中"; "resolving" -> "获取音源"; "downloading" -> "下载中 · ${task.progress}%"
+                                                    "paused" -> "已暂停"; "completed" -> "已完成"; "cancelled" -> "已取消"
+                                                    else -> "失败：${task.error}"
+                                                }, color = appColors.onSurfaceVariant, fontSize = 11.sp, maxLines = 2)
+                                            }
+                                            if (task.status == "downloading" || task.status == "queued" || task.status == "resolving") {
+                                                TextButton(onClick = { DownloadQueueManager.pause(task.id); downloadQueueRefresh++ }) { Text("暂停") }
+                                            } else if (task.status == "paused" || task.status == "failed" || task.status == "cancelled") {
+                                                TextButton(onClick = { DownloadQueueManager.resume(context, task.id); downloadQueueRefresh++ }) { Text("继续") }
+                                            }
+                                            if (task.status != "completed" && task.status != "cancelled") {
+                                                TextButton(onClick = { DownloadQueueManager.cancel(context, task.id); downloadQueueRefresh++ }) { Text("取消") }
+                                            }
+                                        }
+                                        if (task.totalBytes > 0) LinearProgressIndicator(progress = { task.progress / 100f }, modifier = Modifier.fillMaxWidth())
+                                    }
+                                    HorizontalDivider(color = appColors.outlineVariant)
+                                }
+                            }
                         } else if (settingsInfoAction == "关于千千静听") {
                             val packageInfo = remember(context) { context.packageManager.getPackageInfo(context.packageName, 0) }
                             Text("千千静听 · Android", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = appColors.onSurface)
