@@ -32,10 +32,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val SkinEdge = Color(0xFFB7C6D2)
-private val SkinBlue = Color(0xFF356F99)
-private val ScreenBlack = Color(0xFF101820)
-private val ScreenText = Color(0xFF263B4D)
+private val SkinEdge = Color(0xFFE2B88D)
+private val SkinBlue = Color(0xFFE87518)
+private val ScreenBlack = Color(0xFF1B120B)
+private val ScreenText = Color(0xFF4A2C19)
 
 @Composable
 internal fun ClassicHomeScreen(
@@ -105,21 +105,21 @@ internal fun ClassicHomeScreen(
     }
     val anim = rememberInfiniteTransition(label = "tt-spectrum")
     val pulse by anim.animateFloat(.7f, 1f, infiniteRepeatable(tween(520), RepeatMode.Reverse), label = "pulse")
-    val shellBrush = if (darkMode) listOf(Color(0xFF0C131A), Color(0xFF111C26), Color(0xFF0D1720)) else listOf(Color(0xFFE9EEF2), Color(0xFFE2E9EF), Color(0xFFF1F4F7))
-    val topBarBrush = if (darkMode) listOf(Color(0xFF263746), Color(0xFF1D2B38), Color(0xFF17232E)) else listOf(Color(0xFFFFFFFF), Color(0xFFF7F9FB), Color(0xFFE8EEF3))
-    val panelBrush = if (darkMode) listOf(Color(0xFF1B2935), Color(0xFF172430), Color(0xFF14202A)) else listOf(Color(0xFFFCFDFE), Color(0xFFF6F9FB), Color(0xFFEAF0F4))
-    val panelSurface = if (darkMode) Color(0xFF192733) else Color(0xFFF7F9FB)
-    val panelText = if (darkMode) Color(0xFFE7EEF4) else Color(0xFF24394B)
-    val panelMuted = if (darkMode) Color(0xFFA7B6C2) else Color(0xFF718291)
-    val sidebarSurface = if (darkMode) Color(0xFF1B2B38) else Color(0xFFE7EDF2)
-    val rowHeaderSurface = if (darkMode) Color(0xFF293D4C) else Color(0xFFDCE6ED)
-    val rowSurfaceA = if (darkMode) Color(0xFF15212B) else Color(0xFFFBFCFD)
-    val rowSurfaceB = if (darkMode) Color(0xFF192733) else Color(0xFFF1F5F8)
-    val selectedSurface = if (darkMode) Color(0xFF2B506B) else Color(0xFFD5E5F0)
-    val borderTone = if (darkMode) Color(0xFF344B5D) else Color(0xFFBCCAD5)
+    val shellBrush = if (darkMode) listOf(Color(0xFF110D09), Color(0xFF1C140E), Color(0xFF15100B)) else listOf(Color(0xFFFFF4E8), Color(0xFFFBEBD9), Color(0xFFFFF8F0))
+    val topBarBrush = if (darkMode) listOf(Color(0xFF3A2415), Color(0xFF2A1B10), Color(0xFF21160E)) else listOf(Color(0xFFFFFCF7), Color(0xFFFFF5EA), Color(0xFFF5E4D1))
+    val panelBrush = if (darkMode) listOf(Color(0xFF281B11), Color(0xFF21170F), Color(0xFF1B130D)) else listOf(Color(0xFFFFFEFB), Color(0xFFFFF7EF), Color(0xFFF8EBDD))
+    val panelSurface = if (darkMode) Color(0xFF211810) else Color(0xFFFFFCF8)
+    val panelText = if (darkMode) Color(0xFFF6E9DC) else Color(0xFF392719)
+    val panelMuted = if (darkMode) Color(0xFFC7B5A4) else Color(0xFF806B58)
+    val sidebarSurface = if (darkMode) Color(0xFF281B12) else Color(0xFFF4E3D0)
+    val rowHeaderSurface = if (darkMode) Color(0xFF3A281A) else Color(0xFFF1DDC8)
+    val rowSurfaceA = if (darkMode) Color(0xFF1B130D) else Color(0xFFFFFEFB)
+    val rowSurfaceB = if (darkMode) Color(0xFF211810) else Color(0xFFF8EBDD)
+    val selectedSurface = if (darkMode) Color(0xFF5B3218) else Color(0xFFFFE1C2)
+    val borderTone = if (darkMode) Color(0xFF65442C) else Color(0xFFBCCAD5)
     val lyricInactive = if (darkMode) Color(0xFFA0AFBB) else Color(0xFF8795A1)
 
-    val displaySurface = if (darkMode) Color(0xFF111D27) else Color(0xFFEEF3F6)
+    val displaySurface = if (darkMode) Color(0xFF17110C) else Color(0xFFFFF1E2)
     Column(
         modifier.fillMaxSize()
             .background(Brush.verticalGradient(shellBrush))
@@ -169,7 +169,7 @@ internal fun ClassicHomeScreen(
                         val values = if (spectrum.isEmpty()) List(36) { i -> .12f + ((i * 29 + 13) % 65) / 100f } else List(36) { i -> spectrum.getOrElse(i % spectrum.size) { .15f } }
                         values.forEach { raw ->
                             Box(Modifier.weight(1f).fillMaxHeight((raw * if (isPlaying) pulse else .45f).coerceIn(.04f, 1f))
-                                .background(Brush.verticalGradient(if (darkMode) listOf(Color(0xFF8BA9C1), Color(0xFF557C9D), Color(0xFF304B63)) else listOf(Color(0xFFB8D0E3), Color(0xFF7FA7C7), Color(0xFF557C9D)))))
+                                .background(Brush.verticalGradient(if (darkMode) listOf(Color(0xFFFFC078), Color(0xFFE87518), Color(0xFF9D4D12)) else listOf(Color(0xFFFFD6A8), Color(0xFFFFA94D), Color(0xFFE87518)))))
                         }
                     }
                 }
@@ -180,7 +180,7 @@ internal fun ClassicHomeScreen(
                     value = if (duration > 0L) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f,
                     onValueChange = { if (duration > 0L) onSeek((it * duration).toLong()) },
                     enabled = duration > 0L, modifier = Modifier.weight(1f).height(20.dp),
-                    colors = SliderDefaults.colors(thumbColor = SkinBlue, activeTrackColor = SkinBlue, inactiveTrackColor = if (darkMode) Color(0xFF405463) else Color(0xFFCBD6DE))
+                    colors = SliderDefaults.colors(thumbColor = SkinBlue, activeTrackColor = SkinBlue, inactiveTrackColor = if (darkMode) Color(0xFF67442B) else Color(0xFFE8C9A8))
                 )
                 Text(formatClassic(duration), color = MaterialTheme.colorScheme.onSurface, fontSize = 9.sp, modifier = Modifier.width(37.dp))
             }
@@ -203,7 +203,7 @@ internal fun ClassicHomeScreen(
                 Slider(
                     value = volumeValue, onValueChange = { volumeValue = it; onControl("volume:" + it) },
                     modifier = Modifier.weight(1f).widthIn(min = 54.dp, max = 105.dp).height(19.dp),
-                    colors = SliderDefaults.colors(thumbColor = SkinBlue, activeTrackColor = SkinBlue, inactiveTrackColor = if (darkMode) Color(0xFF405463) else Color(0xFFCBD6DE))
+                    colors = SliderDefaults.colors(thumbColor = SkinBlue, activeTrackColor = SkinBlue, inactiveTrackColor = if (darkMode) Color(0xFF67442B) else Color(0xFFE8C9A8))
                 )
                 Spacer(Modifier.width(3.dp))
                 WindowToggle("列表", playlistVisible) { playlistVisible = !playlistVisible }
@@ -276,12 +276,19 @@ internal fun ClassicHomeScreen(
                                 val selected = track.id == currentTrackId
                                 Row(
                                     Modifier.fillMaxWidth()
-                                        .background(if (selected) selectedSurface else panelSurface)
+                                        .padding(horizontal = 3.dp, vertical = 2.dp)
+                                        .clip(RoundedCornerShape(9.dp))
+                                        .background(if (selected) selectedSurface.copy(alpha = if (darkMode) .34f else .72f) else panelSurface)
+                                        .border(
+                                            1.dp,
+                                            if (selected) SkinBlue.copy(alpha = .88f) else borderTone.copy(alpha = .78f),
+                                            RoundedCornerShape(9.dp)
+                                        )
                                         .clickable {
                                             if (manageMode) selectedIds = if (track.id in selectedIds) selectedIds - track.id else selectedIds + track.id
                                             else onPlay(track, shown)
                                         }
-                                        .padding(horizontal = 9.dp, vertical = 5.dp),
+                                        .padding(horizontal = 8.dp, vertical = 5.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     if (manageMode) {
@@ -354,13 +361,6 @@ internal fun ClassicHomeScreen(
                                         }
                                     }
                                     Text(formatClassic(track.duration), color = panelMuted, fontSize = 9.sp)
-                                }
-                                if (index < shown.lastIndex) {
-                                    HorizontalDivider(
-                                        modifier = Modifier.padding(start = if (manageMode) 43.dp else 52.dp, end = 9.dp),
-                                        thickness = .6.dp,
-                                        color = borderTone.copy(alpha = if (darkMode) .42f else .58f)
-                                    )
                                 }
                             }
                         }
