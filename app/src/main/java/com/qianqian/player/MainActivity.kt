@@ -404,6 +404,16 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                             else -> savePlaylistSnapshot(playlistSnapshot.copy(playlists = playlistSnapshot.playlists + (name to playlistSnapshot.playlists[name].orEmpty().filterNot { it == id })))
                         }
                     },
+                    onRemoveManyFromPlaylist = { ids, name ->
+                        when (name) {
+                            "我喜欢的音乐" -> savePlaylistSnapshot(playlistSnapshot.copy(favorites = playlistSnapshot.favorites - ids.toSet()))
+                            "本地音乐" -> {
+                                savePlaylistSnapshot(playlistSnapshot.copy(hiddenLocalIds = playlistSnapshot.hiddenLocalIds + ids, favorites = playlistSnapshot.favorites - ids.toSet(), playlists = playlistSnapshot.playlists.mapValues { it.value - ids.toSet() }))
+                                tracks = tracks.filterNot { it.id in ids }
+                            }
+                            else -> savePlaylistSnapshot(playlistSnapshot.copy(playlists = playlistSnapshot.playlists + (name to playlistSnapshot.playlists[name].orEmpty().filterNot { it in ids })))
+                        }
+                    },
                     onRemoveFromLibrary = { ids ->
                         savePlaylistSnapshot(playlistSnapshot.copy(hiddenLocalIds = playlistSnapshot.hiddenLocalIds + ids, favorites = playlistSnapshot.favorites - ids, playlists = playlistSnapshot.playlists.mapValues { (_, values) -> values - ids }))
                         tracks = tracks.filterNot { it.id in ids }
