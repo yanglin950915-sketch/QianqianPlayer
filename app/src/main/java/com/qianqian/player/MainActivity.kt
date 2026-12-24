@@ -412,6 +412,9 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
             if (lyricsOpen) {
                 val activeLyric = lyrics.indexOfLast { it.timeMs + lyricsOffsetMs <= position }
                 AlertDialog(
+                    containerColor = Color(0xFFE6EDF3),
+                    titleContentColor = Color(0xFF244766),
+                    textContentColor = Color(0xFF34495A),
                     onDismissRequest = { lyricsOpen = false },
                     title = { Text("同步歌词") },
                     text = {
@@ -587,6 +590,9 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
             }
             if (settingsOpen) {
                 AlertDialog(
+                    containerColor = Color(0xFFE6EDF3),
+                    titleContentColor = Color(0xFF244766),
+                    textContentColor = Color(0xFF34495A),
                     onDismissRequest = { settingsOpen = false },
                     title = { Text(listOf("播放与定时", "音效与均衡器", "账号与音乐来源").getOrElse(settingsSection) { "设置" }) },
                     text = {
@@ -674,6 +680,9 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
             }
             if (fullPlayerOpen) {
                 AlertDialog(
+                    containerColor = Color(0xFFE6EDF3),
+                    titleContentColor = Color(0xFF244766),
+                    textContentColor = Color(0xFF34495A),
                     onDismissRequest = { fullPlayerOpen = false },
                     title = { Text("千千静听 V7 · 正在播放") },
                     text = {
@@ -706,6 +715,9 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
             }
             if (queueOpen) {
                 AlertDialog(
+                    containerColor = Color(0xFFE6EDF3),
+                    titleContentColor = Color(0xFF244766),
+                    textContentColor = Color(0xFF34495A),
                     onDismissRequest = { queueOpen = false },
                     title = { Text("播放队列（${queueTracks.size} 首）") },
                     text = {
