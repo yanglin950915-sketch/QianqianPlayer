@@ -1,0 +1,141 @@
+package com.qianqian.player
+
+import android.net.Uri
+import org.json.JSONObject
+import java.math.BigInteger
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+import java.security.MessageDigest
+import java.security.SecureRandom
+import java.util.Base64
+import javax.crypto.Cipher
+import javax.crypto.spec.IvParameterSpec
+import javax.crypto.spec.SecretKeySpec
+
+/** NetEase WebAPI adapter. Passwords are used in memory only and are never persisted. */
+object NeteaseApi {
+    private const val ORIGIN = "https://music.163.com"
+    private const val PRESET_KEY = "0CoJUm6Qyw8W8jud"
+    private const val IV = "0102030405060708"
+    private const val PUBLIC_KEY = "MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDgtQn2JZ34ZC28NWYpAUd98iZ37BUrX/aKzmFbt7clFSs6sXqHauqKWqdtLkF2KexO40H1YTX8z2lSgBBOAxLsvaklV8k4cBFK9snQXE9/DDaFt6Rr7iVZMldczhC0JNgTz+SHXT6CBHuX3e9SdB1Ua44oncaTWz7OBGLbCiK45wIDAQAB"
+    private val random = SecureRandom()
+    private const val UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0.0.0 Safari/537.36"
+
+    data class LoginResult(val cookies: Map<String, String>, val accountName: String)
+
+    fun loginWithPhonePassword(phone: String, password: String): LoginResult {
+        val digits = phone.filter(Char::isDigit)
+        require(digits.length in 4..15) { "请输入有效的手机号" }
+        require(password.isNotBlank()) { "请输入密码" }
+        val payload = JSONObject().put("phone", digits).put("password", md5(password)).put("rememberLogin", "true")
+        val response = postWeApi("/weapi/w/login/cellphone", payload, emptyMap())
+        val code = response.body.optInt("code", -1)
+        if (code != 200) {
+            val message = response.body.optString("message").ifBlank { response.body.optString("msg") }
+            throw IllegalStateException("网易云登录失败（" + code + "）" + if (message.isBlank()) "；如提示风控/验证，请改用扫码登录" else "：" + message)
+        }
+        val cookies = response.cookies.toMutableMap()
+        if (cookies["MUSIC_U"].isNullOrBlank() && cookies["MUSIC_A"].isNullOrBlank()) {
+            throw IllegalStateException("网易云未返回有效登录凭据，请改用扫码登录")
+        }
+        val name = response.body.optJSONObject("profile")?.optString("nickname").orEmpty()
+            .ifBlank { response.body.optJSONObject("account")?.optString("id").orEmpty() }
+            .ifBlank { "网易云用户 · " + digits.takeLast(4) }
+        return LoginResult(cookies, name)
+    }
+
+    fun search(query: String, cookieMap: Map<String, String> = emptyMap()): List<Track> {
+        if (query.isBlank()) return emptyList()
+        val payload = JSONObject().put("s", query).put("type", 1).put("limit", 50).put("offset", 0).put("total", true)
+        val response = postWeApi("/weapi/cloudsearch/get/web", payload, cookieMap).body
+        val songs = response.optJSONObject("result")?.optJSONArray("songs") ?: return emptyList()
+        return buildList {
+            for (i in 0 until songs.length()) {
+                val song = songs.optJSONObject(i) ?: continue
+                val id = song.optLong("id", 0L)
+                val title = song.optString("name").takeIf { it.isNotBlank() } ?: continue
+                val artists = song.optJSONArray("ar") ?: song.optJSONArray("artists")
+                val artist = (0 until (artists?.length() ?: 0)).mapNotNull { artists?.optJSONObject(it)?.optString("name") }
+                    .filter { it.isNotBlank() }.joinToString("/")
+                val album = song.optJSONObject("al") ?: song.optJSONObject("album")
+                val albumName = album?.optString("name").orEmpty()
+                val cover = album?.optString("picUrl")?.replaceFirst("http://", "https://")
+                val rawDuration = song.optLong("dt", song.optLong("duration", 0L))
+                val duration = if (rawDuration in 1L..9999L) rawDuration * 1000L else rawDuration
+                add(Track(
+                    id = -2_000_000_000_000L - id,
+                    title = title,
+                    artist = artist.ifBlank { "未知歌手" },
+                    album = albumName.ifBlank { "网易云音乐" },
+                    folder = "在线曲库 · 网易云音乐",
+                    duration = duration,
+                    uri = Uri.parse(ORIGIN + "/song/media/outer/url?id=" + id + ".mp3"),
+                    artworkUrl = cover,
+                    source = "网易云音乐",
+                    sourceId = id.toString()
+                ))
+            }
+        }
+    }
+
+    private data class HttpResult(val body: JSONObject, val cookies: Map<String, String>)
+
+    private fun postWeApi(path: String, payload: JSONObject, cookies: Map<String, String>): HttpResult {
+        val encrypted = encryptWeApi(payload.toString())
+        val body = "params=" + enc(encrypted.first) + "&encSecKey=" + enc(encrypted.second)
+        val connection = (URL(ORIGIN + path).openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = 10000
+            readTimeout = 15000
+            doOutput = true
+            setRequestProperty("User-Agent", UA)
+            setRequestProperty("Referer", ORIGIN + "/")
+            setRequestProperty("Origin", ORIGIN)
+            setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
+            setRequestProperty("Accept", "*/*")
+            if (cookies.isNotEmpty()) setRequestProperty("Cookie", cookies.entries.joinToString("; ") { it.key + "=" + it.value })
+        }
+        return try {
+            connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val raw = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            if (status !in 200..299) throw IllegalStateException("网易云接口 HTTP " + status)
+            val parsed = runCatching { JSONObject(raw) }.getOrElse { throw IllegalStateException("网易云接口返回内容无法解析") }
+            val responseCookies = linkedMapOf<String, String>()
+            connection.headerFields.entries.filter { it.key.equals("Set-Cookie", true) }.flatMap { it.value.orEmpty() }.forEach { item ->
+                val pair = item.substringBefore(';')
+                val split = pair.indexOf('=')
+                if (split > 0) responseCookies[pair.substring(0, split)] = pair.substring(split + 1)
+            }
+            HttpResult(parsed, responseCookies)
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun encryptWeApi(json: String): Pair<String, String> {
+        val alphabet = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+        val secret = buildString { repeat(16) { append(alphabet[random.nextInt(alphabet.length)]) } }
+        val first = aesCbc(json, PRESET_KEY)
+        val params = aesCbc(first, secret)
+        val keyBytes = Base64.getDecoder().decode(PUBLIC_KEY)
+        val key = java.security.KeyFactory.getInstance("RSA").generatePublic(java.security.spec.X509EncodedKeySpec(keyBytes)) as java.security.interfaces.RSAPublicKey
+        val number = BigInteger(1, secret.reversed().toByteArray(Charsets.UTF_8))
+        val encrypted = number.modPow(key.publicExponent, key.modulus)
+        val encSecKey = encrypted.toString(16).padStart(256, '0').takeLast(256)
+        return params to encSecKey
+    }
+
+    private fun aesCbc(value: String, key: String): String {
+        val cipher = Cipher.getInstance("AES/CBC/PKCS5Padding")
+        cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(key.toByteArray(Charsets.UTF_8), "AES"), IvParameterSpec(IV.toByteArray(Charsets.UTF_8)))
+        return Base64.getEncoder().encodeToString(cipher.doFinal(value.toByteArray(Charsets.UTF_8)))
+    }
+
+    private fun md5(value: String): String = MessageDigest.getInstance("MD5")
+        .digest(value.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
+
+    private fun enc(value: String): String = URLEncoder.encode(value, "UTF-8")
+}
