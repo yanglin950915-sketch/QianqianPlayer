@@ -1701,7 +1701,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                 }
                             }, modifier = Modifier.fillMaxWidth()) { Text("批量加入当前播放队列") }
                             Text("下载任务", fontWeight = FontWeight.SemiBold, color = appColors.onSurface)
-                            val downloadTasks = DownloadQueueManager.tasks(context)
+                            val downloadTasks = remember(downloadQueueRefresh) { DownloadQueueManager.tasks(context) }
                             if (downloadTasks.isEmpty()) {
                                 Text("暂无下载任务", color = appColors.onSurfaceVariant, fontSize = 12.sp)
                             } else {
