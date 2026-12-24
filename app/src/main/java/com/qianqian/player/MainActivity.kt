@@ -89,12 +89,17 @@ class MainActivity : ComponentActivity() {
                     .putInt("last_queue_index", selectedIndex)
                     .apply()
                 lifecycleScope.launch {
-                    // Playback must remain independent from lyric lookup/provider latency.
-                    // If an online stream resolver fails, retain the original queue so local
-                    // tracks and any directly playable URLs can still start.
+                    // Wait for the MediaController connection; otherwise an early tap silently does nothing.
+                    val activeController = runCatching {
+                        withContext(Dispatchers.IO) { controllerFuture?.get() }
+                    }.getOrNull() ?: return@launch
+                    controller = activeController
+                    val neteaseCookies = PlatformAuthStore.cookies(this@MainActivity, "netease")
+                    val bilibiliCookies = PlatformAuthStore.cookies(this@MainActivity, "bilibili")
+                    // Resolve each provider with its own credentials.
                     val playableQueue = runCatching {
                         withContext(Dispatchers.IO) {
-                            OnlineMusicRepository.resolveQueue(queue, PlatformAuthStore.cookies(this@MainActivity, if (queue.any { it.source == OnlineMusicRepository.PROVIDER_BILIBILI }) "bilibili" else "netease"))
+                            OnlineMusicRepository.resolveQueue(queue, neteaseCookies, bilibiliCookies)
                         }
                     }.getOrDefault(queue)
                     val items = playableQueue.map { item ->
@@ -102,9 +107,9 @@ class MainActivity : ComponentActivity() {
                             MediaMetadata.Builder().setTitle(item.title).setArtist(item.artist).setAlbumTitle(item.album).build()
                         ).build()
                     }
-                    controller?.setMediaItems(items, selectedIndex.coerceIn(0, (items.size - 1).coerceAtLeast(0)), 0L)
-                    controller?.prepare()
-                    controller?.play()
+                    activeController.setMediaItems(items, selectedIndex.coerceIn(0, (items.size - 1).coerceAtLeast(0)), 0L)
+                    activeController.prepare()
+                    activeController.play()
                 }
             },
             onControl = { action -> when { action == "play" -> if (controller?.isPlaying == true) controller?.pause() else controller?.play(); action == "stop" -> controller?.stop(); action.startsWith("volume:") -> action.substringAfter(":").toFloatOrNull()?.coerceIn(0f, 1f)?.let { value ->
@@ -766,7 +771,10 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                                 onlineMessage = "正在连接" + onlineProvider + "…"
                                 scope.launch {
                                     val result = runCatching {
-                                        OnlineMusicRepository.search(onlineQuery, onlineProvider, PlatformAuthStore.cookies(context, "netease"))
+                                        OnlineMusicRepository.search(
+                                            onlineQuery, onlineProvider,
+                                            PlatformAuthStore.cookies(context, if (onlineProvider == OnlineMusicRepository.PROVIDER_BILIBILI) "bilibili" else "netease")
+                                        )
                                     }
                                     onlineResults = result.getOrDefault(emptyList())
                                     onlineMessage = result.exceptionOrNull()?.message ?: "找到 " + onlineResults.size + " 首歌曲"
