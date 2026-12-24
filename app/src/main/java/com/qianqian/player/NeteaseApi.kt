@@ -72,7 +72,7 @@ object NeteaseApi {
         val digits = phone.filter(Char::isDigit)
         require(digits.length in 4..15) { "请输入有效的手机号" }
         require(password.isNotBlank()) { "请输入密码" }
-        val payload = JSONObject().put("phone", digits).put("password", md5(password)).put("rememberLogin", "true")
+        val payload = JSONObject().put("phone", digits).put("password", md5(password)).put("rememberLogin", true)
         val response = postWeApi("/weapi/w/login/cellphone", payload, emptyMap())
         val code = response.body.optInt("code", -1)
         if (code != 200) {
@@ -173,7 +173,7 @@ object NeteaseApi {
     fun resolvePlaybackUrls(ids: List<String>, cookieMap: Map<String, String>): Map<String, String> {
         if (ids.isEmpty()) return emptyMap()
         val payload = JSONObject()
-            .put("ids", JSONArray(ids))
+            .put("ids", JSONArray(ids).toString())
             .put("level", "standard")
             .put("encodeType", "mp3")
         val response = postWeApi("/weapi/song/enhance/player/url/v1", payload, cookieMap).body
