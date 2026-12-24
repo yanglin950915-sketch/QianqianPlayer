@@ -111,7 +111,7 @@ internal fun ClassicHomeScreen(
                 colors = SliderDefaults.colors(thumbColor = V7Blue, activeTrackColor = V7Blue, inactiveTrackColor = Color(0xFF9CB8D5))
             )
             Row(
-                Modifier.fillMaxWidth().height(48.dp).background(Brush.verticalGradient(listOf(Color.White, Color(0xFF8EB5E2), Color(0xFFEAF5FF))),
+                Modifier.fillMaxWidth().height(48.dp).background(Brush.verticalGradient(listOf(Color.White, Color(0xFF8EB5E2), Color(0xFFEAF5FF)))),
                 horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically
             ) {
                 V7Button(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, "播放/暂停") { onControl("play") }
@@ -124,7 +124,7 @@ internal fun ClassicHomeScreen(
         }
 
         Column(Modifier.weight(1.05f).fillMaxWidth().border(2.dp, Color(0xFF6F9BC8), RoundedCornerShape(6.dp)).background(Color(0xFFEAF4FF)).padding(3.dp)) {
-            Row(Modifier.fillMaxWidth().height(30.dp).background(Brush.verticalGradient(listOf(Color.White, Color(0xFFB5D0EC))).padding(horizontal = 8.dp),
+            Row(Modifier.fillMaxWidth().height(30.dp).background(Brush.verticalGradient(listOf(Color.White, Color(0xFFB5D0EC)))).padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text("播放列表", color = V7Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
