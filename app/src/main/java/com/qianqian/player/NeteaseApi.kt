@@ -89,6 +89,53 @@ object NeteaseApi {
         return LoginResult(cookies, name)
     }
 
+    fun recommendedPlaylists(cookieMap: Map<String, String> = emptyMap()): List<OnlinePlaylist> {
+        val response = postWeApi("/weapi/personalized/playlist", JSONObject().put("limit", 30).put("n", 100).put("total", true), cookieMap).body
+        val items = response.optJSONArray("result") ?: response.optJSONArray("recommend") ?: return emptyList()
+        return buildList {
+            for (i in 0 until items.length()) {
+                val item = items.optJSONObject(i) ?: continue
+                val id = item.optLong("id", 0L)
+                val title = item.optString("name")
+                if (id <= 0L || title.isBlank()) continue
+                add(OnlinePlaylist(
+                    id = id.toString(), title = title,
+                    creator = item.optJSONObject("creator")?.optString("nickname").orEmpty(),
+                    coverUrl = item.optString("picUrl").ifBlank { item.optString("coverImgUrl") }.replaceFirst("http://", "https://"),
+                    trackCount = item.optInt("trackCount", item.optInt("trackNumber", 0)),
+                    source = OnlineMusicRepository.PROVIDER_NETEASE
+                ))
+            }
+        }
+    }
+
+    fun playlistTracks(playlistId: String, cookieMap: Map<String, String> = emptyMap()): List<Track> {
+        val response = postWeApi("/weapi/v6/playlist/detail", JSONObject().put("id", playlistId).put("n", 100).put("s", 8), cookieMap).body
+        val songs = response.optJSONObject("playlist")?.optJSONArray("tracks") ?: return emptyList()
+        return buildList {
+            for (i in 0 until songs.length()) {
+                val song = songs.optJSONObject(i) ?: continue
+                val id = song.optLong("id", 0L)
+                val title = song.optString("name").takeIf { it.isNotBlank() } ?: continue
+                val artists = song.optJSONArray("ar") ?: song.optJSONArray("artists")
+                val artist = (0 until (artists?.length() ?: 0)).mapNotNull { artists?.optJSONObject(it)?.optString("name") }
+                    .filter { it.isNotBlank() }.joinToString("/")
+                val album = song.optJSONObject("al") ?: song.optJSONObject("album")
+                val rawDuration = song.optLong("dt", song.optLong("duration", 0L))
+                val duration = if (rawDuration in 1L..9999L) rawDuration * 1000L else rawDuration
+                add(Track(
+                    id = -2_000_000_000_000L - id, title = title,
+                    artist = artist.ifBlank { "未知歌手" },
+                    album = album?.optString("name").orEmpty().ifBlank { "网易云音乐" },
+                    folder = "在线歌单 · 网易云音乐", duration = duration,
+                    uri = Uri.parse(ORIGIN + "/song/media/outer/url?id=" + id + ".mp3"),
+                    artworkUrl = album?.optString("picUrl")?.replaceFirst("http://", "https://"),
+                    source = OnlineMusicRepository.PROVIDER_NETEASE, sourceId = id.toString()
+                ))
+            }
+        }
+    }
+
     fun search(query: String, cookieMap: Map<String, String> = emptyMap()): List<Track> {
         if (query.isBlank()) return emptyList()
         val payload = JSONObject().put("s", query).put("type", 1).put("limit", 50).put("offset", 0).put("total", true)
