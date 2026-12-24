@@ -406,7 +406,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                                         context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putString("online_$currentTrackId", raw).apply()
                                         LyricsCache(context).put(currentTrackId, raw, "LRCLIB")
                                         lyricsOffsetMs = 0L
-                                        lyricsMessage = if (match.syncedLyrics != null) "已自动匹配并缓存同步歌词" else "已匹配普通歌词（无逐句时间戳）"
+                                        lyricsMessage = if (match?.syncedLyrics != null) "已自动匹配并缓存同步歌词" else "已匹配普通歌词（无逐句时间戳）"
                                     } else {
                                         lyricsMessage = "未找到合适歌词，请手动搜索或导入 LRC。"
                                     }
