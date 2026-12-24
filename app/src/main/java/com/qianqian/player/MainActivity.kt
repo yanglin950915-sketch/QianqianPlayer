@@ -275,30 +275,30 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                                     }
                                 }
                             }
-                        }
-                    },
-                        if (lyricsMessage.isNotBlank()) {
-                            Spacer(Modifier.height(8.dp))
-                            Text(lyricsMessage, color = Color.Gray, fontSize = 12.sp)
-                        }
-                        if (lyricsLoading) {
-                            Spacer(Modifier.height(8.dp))
-                            LinearProgressIndicator(Modifier.fillMaxWidth())
-                        }
-                        if (onlineLyrics.isNotEmpty()) {
-                            Spacer(Modifier.height(8.dp))
-                            Text("在线搜索结果", fontWeight = FontWeight.Bold, color = Navy)
-                            LazyColumn(Modifier.heightIn(max = 180.dp)) {
-                                items(onlineLyrics) { item ->
-                                    Text(item.title + " · " + item.artist,
-                                        modifier = Modifier.fillMaxWidth().clickable {
-                                            val raw = item.syncedLyrics ?: item.plainLyrics.orEmpty()
-                                            val parsed = LrcParser.parse(raw)
-                                            lyrics = parsed.ifEmpty { raw.lineSequence().filter { it.isNotBlank() }.mapIndexed { index, line -> LrcLine(index * 5000L, line) }.toList() }
-                                            context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putString("online_$currentTrackId", raw).apply()
-                                            lyricsMessage = "已应用在线歌词"
-                                            onlineLyrics = emptyList()
-                                        }.padding(vertical = 8.dp), color = Blue)
+                            }
+                            if (lyricsMessage.isNotBlank()) {
+                                Spacer(Modifier.height(8.dp))
+                                Text(lyricsMessage, color = Color.Gray, fontSize = 12.sp)
+                            }
+                            if (lyricsLoading) {
+                                Spacer(Modifier.height(8.dp))
+                                LinearProgressIndicator(Modifier.fillMaxWidth())
+                            }
+                            if (onlineLyrics.isNotEmpty()) {
+                                Spacer(Modifier.height(8.dp))
+                                Text("在线搜索结果", fontWeight = FontWeight.Bold, color = Navy)
+                                LazyColumn(Modifier.heightIn(max = 180.dp)) {
+                                    items(onlineLyrics) { item ->
+                                        Text(item.title + " · " + item.artist,
+                                            modifier = Modifier.fillMaxWidth().clickable {
+                                                val raw = item.syncedLyrics ?: item.plainLyrics.orEmpty()
+                                                val parsed = LrcParser.parse(raw)
+                                                lyrics = parsed.ifEmpty { raw.lineSequence().filter { it.isNotBlank() }.mapIndexed { index, line -> LrcLine(index * 5000L, line) }.toList() }
+                                                context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putString("online_$currentTrackId", raw).apply()
+                                                lyricsMessage = "已应用在线歌词"
+                                                onlineLyrics = emptyList()
+                                            }.padding(vertical = 8.dp), color = Blue)
+                                    }
                                 }
                             }
                         }
