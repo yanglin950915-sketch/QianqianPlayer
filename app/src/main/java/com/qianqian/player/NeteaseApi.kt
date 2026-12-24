@@ -79,6 +79,24 @@ object NeteaseApi {
         }
     }
 
+    fun resolvePlaybackUrls(ids: List<String>, cookieMap: Map<String, String>): Map<String, String> {
+        if (ids.isEmpty()) return emptyMap()
+        val payload = JSONObject()
+            .put("ids", JSONArray(ids))
+            .put("level", "standard")
+            .put("encodeType", "mp3")
+        val response = postWeApi("/weapi/song/enhance/player/url/v1", payload, cookieMap).body
+        val data = response.optJSONArray("data") ?: return emptyMap()
+        return buildMap {
+            for (i in 0 until data.length()) {
+                val item = data.optJSONObject(i) ?: continue
+                val id = item.optLong("id", 0L).toString()
+                val url = item.optString("url").takeIf { it.startsWith("https://") || it.startsWith("http://") }
+                if (id != "0" && url != null) put(id, url)
+            }
+        }
+    }
+
     private data class HttpResult(val body: JSONObject, val cookies: Map<String, String>)
 
     private fun postWeApi(path: String, payload: JSONObject, cookies: Map<String, String>): HttpResult {
