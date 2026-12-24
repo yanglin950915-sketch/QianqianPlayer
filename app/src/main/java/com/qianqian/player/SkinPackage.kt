@@ -32,7 +32,7 @@ object SkinPackageReader {
             while (true) {
                 val entry = zip.nextEntry ?: break
                 if (!entry.isDirectory) {
-                    val safeName = entry.name.replace('\\\\', '/')
+                    val safeName = entry.name.replace('\\', '/')
                     require(!safeName.startsWith("/") && safeName.split('/').none { it == ".." }) { "皮肤包包含非法路径" }
                     val bytes = zip.readBytesLimited(MAX_ENTRY_BYTES)
                     total += bytes.size
@@ -60,7 +60,7 @@ object SkinPackageReader {
     }
 
     private fun attribute(source: String, name: String): String =
-        Regex("(?:^|\\\\s)$name\\\\s*=\\\\s*[\"']([^\"']*)[\"']", RegexOption.IGNORE_CASE)
+        Regex("(?:^|\\s)$name\\s*=\\s*[\"']([^\"']*)[\"']", RegexOption.IGNORE_CASE)
             .find(source)?.groupValues?.get(1).orEmpty()
 
     private fun decodeXml(bytes: ByteArray): String {
