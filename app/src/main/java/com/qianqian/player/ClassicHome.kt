@@ -57,6 +57,8 @@ internal fun ClassicHomeScreen(
     repeatMode: Int,
     spectrum: List<Float>,
     lyricLines: List<String>,
+    lyricFontSizeSp: Int = 17,
+    lyricLineSpacingDp: Int = 8,
     activeLyricIndex: Int,
     localTrackCount: Int,
     onPlay: (Track, List<Track>) -> Unit,
@@ -472,9 +474,9 @@ internal fun ClassicHomeScreen(
                                 val active = index == activeLyricIndex
                                 Text(
                                     text = line,
-                                    modifier = Modifier.fillMaxWidth().padding(vertical = if (active) 5.dp else 3.dp),
+                                    modifier = Modifier.fillMaxWidth().padding(vertical = (lyricLineSpacingDp / 2).dp),
                                     color = if (active) SkinBlue else lyricInactive,
-                                    fontSize = if (active) 17.sp else 13.sp,
+                                    fontSize = if (active) lyricFontSizeSp.sp else (lyricFontSizeSp - 4).coerceAtLeast(10).sp,
                                     fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
