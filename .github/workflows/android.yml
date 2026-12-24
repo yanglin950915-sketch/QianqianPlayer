@@ -33,7 +33,7 @@ jobs:
         with:
           gradle-version: '8.9'
       - name: Prepare persistent signing key
-        if: ${{ env.QIANQIAN_KEYSTORE_BASE64 != '' }}
+        if: ${{ env.QIANQIAN_KEYSTORE_BASE64 != '' && env.QIANQIAN_STORE_PASSWORD != '' && env.QIANQIAN_KEY_ALIAS != '' && env.QIANQIAN_KEY_PASSWORD != '' }}
         run: |
           printf '%s' "$QIANQIAN_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/qianqian-release.jks"
           test -s "$RUNNER_TEMP/qianqian-release.jks"
