@@ -2,6 +2,7 @@ package com.qianqian.player
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Bitmap.Config
 import java.io.File
 import java.io.FileInputStream
 import java.util.Locale
@@ -54,9 +55,55 @@ object SkinPackageReader {
         val imageEntry = entries.keys.firstOrNull { it.equals(preferredImage, true) || it.endsWith("/$preferredImage", true) }
             ?: entries.keys.firstOrNull { it.substringAfterLast('/').substringAfterLast('.').lowercase(Locale.ROOT) in setOf("bmp", "png", "jpg", "jpeg") }
         val preview = imageEntry?.let { key ->
-            entries.entries.firstOrNull { it.key == key }?.value?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
+            entries.entries.firstOrNull { it.key == key }?.value?.let { decodeImage(it) }
         }
         return SkinPackageInfo(file, name, author, entries.size, preview, imageEntry)
+    }
+
+
+    private fun decodeImage(bytes: ByteArray): Bitmap? {
+        if (bytes.size >= 54 && bytes[0] == 'B'.code.toByte() && bytes[1] == 'M'.code.toByte()) {
+            fun intAt(offset: Int): Int = (bytes[offset].toInt() and 0xff) or
+                ((bytes[offset + 1].toInt() and 0xff) shl 8) or
+                ((bytes[offset + 2].toInt() and 0xff) shl 16) or
+                ((bytes[offset + 3].toInt() and 0xff) shl 24)
+            fun shortAt(offset: Int): Int = (bytes[offset].toInt() and 0xff) or ((bytes[offset + 1].toInt() and 0xff) shl 8)
+            val pixelOffset = intAt(10)
+            val width = intAt(18)
+            val rawHeight = intAt(22)
+            val bits = shortAt(28)
+            val compression = intAt(30)
+            val height = kotlin.math.abs(rawHeight)
+            if (width in 1..8192 && height in 1..8192 && width.toLong() * height <= 20_000_000L &&
+                (bits == 24 || bits == 32) && compression == 0) {
+                val stride = ((width * bits + 31) / 32) * 4
+                if (pixelOffset >= 0 && pixelOffset.toLong() + stride.toLong() * height <= bytes.size) {
+                    val pixels = IntArray(width * height)
+                    var hasAlpha = false
+                    for (y in 0 until height) {
+                        val sourceY = if (rawHeight > 0) height - 1 - y else y
+                        var p = pixelOffset + sourceY * stride
+                        for (x in 0 until width) {
+                            val blue = bytes[p++].toInt() and 0xff
+                            val green = bytes[p++].toInt() and 0xff
+                            val red = bytes[p++].toInt() and 0xff
+                            val alpha = if (bits == 32) bytes[p++].toInt() and 0xff else 255
+                            if (alpha != 0 && alpha != 255) hasAlpha = true
+                            pixels[y * width + x] = (alpha shl 24) or (red shl 16) or (green shl 8) or blue
+                        }
+                    }
+                    if (bits == 32 && !hasAlpha) {
+                        for (i in pixels.indices) pixels[i] = pixels[i] or (0xff shl 24)
+                    }
+                    return Bitmap.createBitmap(pixels, width, height, Config.ARGB_8888)
+                }
+            }
+            return null
+        }
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0 || bounds.outWidth.toLong() * bounds.outHeight > 20_000_000L) return null
+        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
     }
 
     private fun attribute(source: String, name: String): String =
