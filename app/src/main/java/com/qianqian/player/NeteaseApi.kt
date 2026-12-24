@@ -49,6 +49,11 @@ object NeteaseApi {
         return QrSession(key, deviceCookies + response.cookies, deviceId)
     }
 
+    fun exportQrLoginCookies(session: QrSession): Map<String, String> {
+        val deviceNames = setOf("os", "appver", "osver", "channel", DEVICE_COOKIE, "versioncode", "resolution")
+        return session.cookies.filterKeys { it !in deviceNames }
+    }
+
     fun checkQrSession(session: QrSession): Pair<QrSession, Int> {
         val now = System.currentTimeMillis()
         val header = JSONObject(session.cookies.filterKeys { it != "MUSIC_U" && it != "MUSIC_A" })
