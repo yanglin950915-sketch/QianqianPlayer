@@ -215,9 +215,10 @@ internal fun ClassicHomeScreen(
         if (playlistVisible) {
             Column(
                 Modifier.weight(if (lyricsVisible) .95f else 1.45f).fillMaxWidth()
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(panelSurface.copy(alpha = if (darkMode) .96f else .98f), RoundedCornerShape(18.dp))
-                    .border(1.4.dp, borderTone.copy(alpha = if (darkMode) .95f else .9f), RoundedCornerShape(18.dp))
+                    .shadow(5.dp, RoundedCornerShape(20.dp), ambientColor = Color.Black.copy(alpha = .07f), spotColor = Color.Black.copy(alpha = .07f))
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(panelSurface.copy(alpha = if (darkMode) .96f else .98f), RoundedCornerShape(20.dp))
+                    .border(1.dp, borderTone.copy(alpha = if (darkMode) .82f else .72f), RoundedCornerShape(20.dp))
                     .padding(horizontal = 5.dp, vertical = 5.dp)
             ) {
                 PanelCaption(if (activePlaylist == "本地音乐") "音乐列表" else activePlaylist, "共 ${tracks.size} 首")
@@ -417,6 +418,7 @@ internal fun ClassicHomeScreen(
         }
 
         if (lyricsVisible) {
+            if (playlistVisible) Box(Modifier.fillMaxWidth().height(1.dp).background(borderTone.copy(alpha = .55f)))
             Column(
                 Modifier.weight(if (playlistVisible) .55f else 1f).fillMaxWidth()
                     .clip(RoundedCornerShape(18.dp))
