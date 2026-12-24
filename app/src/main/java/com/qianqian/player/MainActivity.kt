@@ -1894,6 +1894,8 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
         }
     }
 }
+}
+
 @Composable
 private fun OnlinePlaylistCover(url: String, modifier: Modifier = Modifier, fallbackTint: Color) {
     var bitmap by remember(url) { mutableStateOf<Bitmap?>(null) }
