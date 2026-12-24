@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -432,7 +434,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                     onDismissRequest = { settingsOpen = false },
                     title = { Text("千千静听 · 功能中心") },
                     text = {
-                        Column(Modifier.heightIn(max = 520.dp)) {
+                        Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState())) {
                             Text("音效与均衡器", fontWeight = FontWeight.Bold, color = Navy)
                             Text(if (audioEffects == null) "等待播放器音频会话启动后启用音效" else "Android 系统音效引擎已连接", color = Color.Gray, fontSize = 12.sp)
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
