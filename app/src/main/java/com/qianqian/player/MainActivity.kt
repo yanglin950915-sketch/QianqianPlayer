@@ -321,6 +321,9 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     var preferredAudioQuality by remember { mutableStateOf(playerPrefs.getString("audio_quality", "exhigh") ?: "exhigh") }
     var preferredBiliQuality by remember { mutableStateOf(playerPrefs.getString("bili_audio_quality", "80") ?: "80") }
     var bluetoothAutoPlay by remember { mutableStateOf(playerPrefs.getBoolean("bluetooth_auto_play", false)) }
+    var headsetAutoPlay by remember { mutableStateOf(playerPrefs.getBoolean("bluetooth_headset_auto_play", false)) }
+    var carAutoPlay by remember { mutableStateOf(playerPrefs.getBoolean("bluetooth_car_auto_play", false)) }
+    var gaplessPlayback by remember { mutableStateOf(playerPrefs.getBoolean("gapless_playback", true)) }
     var wifiAudioQuality by remember { mutableStateOf(playerPrefs.getString("wifi_audio_quality", "exhigh") ?: "exhigh") }
     var mobileAudioQuality by remember { mutableStateOf(playerPrefs.getString("mobile_audio_quality", "higher") ?: "higher") }
     var downloadOnlyWifi by remember { mutableStateOf(playerPrefs.getBoolean("download_only_wifi", false)) }
@@ -1891,15 +1894,41 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                     })
                                 }
                                 HorizontalDivider()
+                                Text("连续播放", fontWeight = FontWeight.Bold, color = appColors.onSurface)
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text("无缝播放", color = appColors.onSurface)
+                                        Text("连续播放队列时尽量减少曲目之间的空隙；具体效果受音源编码和解码器影响。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
+                                    }
+                                    Switch(checked = gaplessPlayback, onCheckedChange = {
+                                        gaplessPlayback = it
+                                        playerPrefs.edit().putBoolean("gapless_playback", it).apply()
+                                    })
+                                }
+                                HorizontalDivider()
                                 Text("蓝牙与车载", fontWeight = FontWeight.Bold, color = appColors.onSurface)
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Column(Modifier.weight(1f)) {
-                                        Text("蓝牙音频设备连接自动播放", color = appColors.onSurface)
-                                        Text("包括车载蓝牙和蓝牙耳机；连接后若队列中有歌曲则自动播放。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
+                                        Text("蓝牙耳机连接自动播放", color = appColors.onSurface)
+                                        Text("检测到蓝牙耳机音频输出后，若队列中有歌曲则自动播放。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
                                     }
-                                    Switch(checked = bluetoothAutoPlay, onCheckedChange = {
-                                        bluetoothAutoPlay = it
-                                        playerPrefs.edit().putBoolean("bluetooth_auto_play", it).apply()
+                                    Switch(checked = headsetAutoPlay, onCheckedChange = {
+                                        headsetAutoPlay = it
+                                        bluetoothAutoPlay = it || carAutoPlay
+                                        playerPrefs.edit().putBoolean("bluetooth_headset_auto_play", it)
+                                            .putBoolean("bluetooth_auto_play", bluetoothAutoPlay).apply()
+                                    })
+                                }
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text("车载蓝牙连接自动播放", color = appColors.onSurface)
+                                        Text("按蓝牙设备名称进行车载设备识别，部分车机可能需要手动调整。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
+                                    }
+                                    Switch(checked = carAutoPlay, onCheckedChange = {
+                                        carAutoPlay = it
+                                        bluetoothAutoPlay = it || headsetAutoPlay
+                                        playerPrefs.edit().putBoolean("bluetooth_car_auto_play", it)
+                                            .putBoolean("bluetooth_auto_play", bluetoothAutoPlay).apply()
                                     })
                                 }
                                 Row(verticalAlignment = Alignment.CenterVertically) {
