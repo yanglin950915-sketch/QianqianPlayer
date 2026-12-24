@@ -129,7 +129,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
     var onlineQuery by remember { mutableStateOf("") }
     var onlineResults by remember { mutableStateOf(emptyList<Track>()) }
     var onlineLoading by remember { mutableStateOf(false) }
-    var onlineMessage by remember { mutableStateOf("搜索 Apple Music 曲库，当前提供 30 秒试听") }
+    var onlineMessage by remember { mutableStateOf("搜索在线音乐曲库") }
     var selectedGroup by remember { mutableStateOf<String?>(null) }
     BackHandler(enabled = mainTab != 0 || selectedGroup != null) {
         if (selectedGroup != null) selectedGroup = null else mainTab = 0
@@ -639,7 +639,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
                             Text("在线曲库", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                            Text("Apple Music · Deezer · 多来源试听曲库", color = Color(0xFFD2DFEA), fontSize = 10.sp)
+                            Text("在线音乐搜索与试听", color = Color(0xFFD2DFEA), fontSize = 10.sp)
                         }
                     }
                     Spacer(Modifier.height(12.dp))
@@ -657,7 +657,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                                 scope.launch {
                                     val result = runCatching { OnlineMusicRepository.search(onlineQuery) }
                                     onlineResults = result.getOrDefault(emptyList())
-                                    onlineMessage = result.exceptionOrNull()?.message ?: "已汇总 Apple Music、Deezer：${onlineResults.size} 条结果（试听时长受平台限制）"
+                                    onlineMessage = result.exceptionOrNull()?.message ?: "已找到 ${onlineResults.size} 条在线试听结果（播放时长受来源平台限制）"
                                     onlineLoading = false
                                 }
                             }) { Text("搜索") }
@@ -724,12 +724,9 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                     Triple("播放与定时", "播放模式、睡眠定时、播放行为", Icons.Default.PlayCircle),
                     Triple("音效与均衡器", "十段均衡器、预设、低音增强、环绕声", Icons.Default.Equalizer),
                     Triple("歌词与字幕", "歌词来源、同步偏移、翻译、歌词显示", Icons.Default.Subtitles),
-                    Triple("外观与主题", "浅色/深色、主题色、界面样式与字号", Icons.Default.Palette),
                     Triple("曲库与音乐来源", "在线曲库、音乐平台、搜索与来源管理", Icons.Default.LibraryMusic),
                     Triple("下载与存储", "下载目录、缓存管理、离线音乐", Icons.Default.Download),
-                    Triple("网络与代理", "网络连接、代理配置与超时策略", Icons.Default.Wifi),
                     Triple("播放统计", "收听记录、歌曲/歌手统计与报告", Icons.Default.BarChart),
-                    Triple("备份与恢复", "歌单、设置和歌词数据的导入导出", Icons.Default.Backup),
                     Triple("皮肤与界面", "千千静听皮肤包导入与管理", Icons.Default.Brush),
                     Triple("账号与授权", "音乐来源授权状态与账号管理", Icons.Default.AccountCircle),
                     Triple("关于千千静听", "版本信息、开源许可与更新", Icons.Default.Info)
@@ -771,13 +768,11 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                                             else -> {
                                                 settingsInfoAction = item.first
                                                 settingsMessage = when (item.first) {
-                                                    "外观与主题" -> "当前播放器采用千千静听 V7 经典皮肤布局。系统深色适配与主题色统一仍需进一步完善。"
                                                     "下载与存储" -> {
                                                         val bytes = context.cacheDir.walkTopDown().filter { it.isFile }.sumOf { it.length() } +
                                                             (context.externalCacheDir?.walkTopDown()?.filter { it.isFile }?.sumOf { it.length() } ?: 0L)
                                                         "当前临时缓存约 " + (bytes / 1024 / 1024) + " MB。清理只会删除临时缓存，不会删除本地音乐。"
                                                     }
-                                                    "网络与代理" -> "当前在线曲库使用 HTTPS 公共接口。应用级代理核心尚未接入，因此不会显示虚假的代理连接状态。"
                                                     "播放统计" -> {
                                                         val stats = context.getSharedPreferences("qianqian_stats", android.content.Context.MODE_PRIVATE)
                                                         val total = tracks.sumOf { stats.getInt("plays_" + it.id, 0) }
@@ -786,7 +781,6 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                                                             .joinToString("\\n") { it.title + " · " + stats.getInt("plays_" + it.id, 0) + " 次" }
                                                         "累计播放记录：$total 次\\n\\n常听歌曲：\\n" + top.ifBlank { "暂无播放记录" }
                                                     }
-                                                    "备份与恢复" -> "支持导出/导入歌单、收藏、睡眠定时、歌词来源、歌词偏移与歌词缓存设置。导入会覆盖这些本地配置。"
                                                     else -> "当前版本暂无更多设置。"
                                                 }
                                                 settingsInfoOpen = true
