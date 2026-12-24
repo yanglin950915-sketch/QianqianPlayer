@@ -272,7 +272,7 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                             }
                         }
                     },
-                    confirmButton = { TextButton(onClick = { lyricPicker.launch(arrayOf("text/*", "application/octet-stream")) }) { Text("导入 LRC") } },
+                    confirmButton = { TextButton(onClick = { lyricPicker.launch(arrayOf("*/*")) }) { Text("导入 LRC") } },
                     dismissButton = { TextButton(onClick = { lyricsOpen = false }) { Text("关闭") } }
                 )
             }
