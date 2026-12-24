@@ -911,10 +911,11 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                             .padding(12.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Box(
-                                            Modifier.size(64.dp).background(appColors.surfaceVariant, RoundedCornerShape(12.dp)),
-                                            contentAlignment = Alignment.Center
-                                        ) { Icon(Icons.Default.QueueMusic, null, tint = appColors.primary, modifier = Modifier.size(30.dp)) }
+                                        OnlinePlaylistCover(
+                                            url = playlist.coverUrl,
+                                            modifier = Modifier.size(68.dp).background(appColors.surfaceVariant, RoundedCornerShape(12.dp)),
+                                            fallbackTint = appColors.primary
+                                        )
                                         Spacer(Modifier.width(12.dp))
                                         Column(Modifier.weight(1f)) {
                                             Text(playlist.title, color = appColors.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -1739,4 +1740,28 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
         }
     }
 }
+@Composable
+private fun OnlinePlaylistCover(url: String, modifier: Modifier = Modifier, fallbackTint: Color) {
+    var bitmap by remember(url) { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(url) {
+        bitmap = if (url.isBlank()) null else withContext(Dispatchers.IO) {
+            runCatching {
+                val connection = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+                try {
+                    connection.connectTimeout = 8000
+                    connection.readTimeout = 10000
+                    connection.setRequestProperty("User-Agent", "Mozilla/5.0")
+                    connection.inputStream.use { android.graphics.BitmapFactory.decodeStream(it) }
+                } finally {
+                    connection.disconnect()
+                }
+            }.getOrNull()
+        }
+    }
+    Box(modifier.clip(RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+        if (bitmap != null) Image(bitmap = bitmap!!.asImageBitmap(), contentDescription = "歌单封面", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        else Icon(Icons.Default.QueueMusic, null, tint = fallbackTint, modifier = Modifier.size(30.dp))
+    }
+}
+
 private fun formatDuration(ms: Long): String { val s = ms / 1000; return "%d:%02d".format(s / 60, s % 60) }
