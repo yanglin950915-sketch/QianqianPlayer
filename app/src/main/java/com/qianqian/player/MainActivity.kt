@@ -770,7 +770,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
         surfaceVariant = Color(0xFFE4EBF0), onSurface = Color(0xFF263746),
         onSurfaceVariant = Color(0xFF687B89), outline = Color(0xFFB8C6D0),
         outlineVariant = Color(0xFFD2DCE3)
-    ))) {
+    )) {
         val appColors = MaterialTheme.colorScheme
         val pageBackground = if (darkTheme) Color(0xFF0D151D) else Paper
         androidx.compose.runtime.SideEffect {
