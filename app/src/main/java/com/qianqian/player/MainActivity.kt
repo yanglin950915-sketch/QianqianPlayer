@@ -202,6 +202,63 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
         player()?.setPlaybackParameters(PlaybackParameters(playbackSpeed, 1f))
     }
     val scope = rememberCoroutineScope()
+    var accountRefresh by remember { mutableIntStateOf(0) }
+    var authBusy by remember { mutableStateOf(false) }
+    var authMessage by remember { mutableStateOf("") }
+    var cookieDialogOpen by remember { mutableStateOf(false) }
+    var cookieImportProvider by remember { mutableStateOf("netease") }
+    var cookieImportText by remember { mutableStateOf("") }
+
+    fun importPlatformCookies(provider: String, cookies: Map<String, String>) {
+        authBusy = true
+        authMessage = "正在校验平台账号…"
+        scope.launch {
+            val result = runCatching {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    PlatformAuthStore.validate(provider, cookies)
+                }
+            }
+            result.onSuccess { accountName ->
+                runCatching { PlatformAuthStore.save(context, provider, cookies, accountName) }
+                    .onSuccess {
+                        accountRefresh++
+                        authMessage = "登录成功：$accountName"
+                    }
+                    .onFailure { authMessage = "安全保存凭据失败：${it.message}" }
+            }.onFailure { authMessage = it.message ?: "账号校验失败" }
+            authBusy = false
+        }
+    }
+
+    val platformLoginLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == android.app.Activity.RESULT_OK) {
+            val provider = result.data?.getStringExtra(PlatformLoginActivity.EXTRA_PROVIDER) ?: "netease"
+            val raw = result.data?.getStringExtra(PlatformLoginActivity.EXTRA_COOKIES).orEmpty()
+            val cookies = runCatching {
+                val json = org.json.JSONObject(raw)
+                buildMap {
+                    val keys = json.keys()
+                    while (keys.hasNext()) {
+                        val key = keys.next()
+                        put(key, json.optString(key))
+                    }
+                }
+            }.getOrDefault(emptyMap())
+            importPlatformCookies(provider, cookies)
+        } else {
+            authMessage = "登录已取消"
+        }
+    }
+
+    fun launchPlatformLogin(provider: String, mode: String) {
+        platformLoginLauncher.launch(
+            android.content.Intent(context, PlatformLoginActivity::class.java)
+                .putExtra(PlatformLoginActivity.EXTRA_PROVIDER, provider)
+                .putExtra(PlatformLoginActivity.EXTRA_MODE, mode)
+        )
+    }
     val backupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) runCatching {
             val root = org.json.JSONObject()
@@ -1223,25 +1280,99 @@ private fun PlayerHome(onPlay: (Track, List<Track>) -> Unit, onControl: (String)
                             HorizontalDivider()
                             }
                             if (settingsSection == 2) {
-                            Text("第三方账号", fontWeight = FontWeight.Bold, color = Navy)
-                            MusicProviderRegistry.supportedProviders.forEach { account ->
-                                Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Column(Modifier.weight(1f)) {
-                                        Text(account.displayName, fontWeight = FontWeight.Medium)
-                                        Text(if (account.authorized) "已授权" else account.detail, color = Color.Gray, fontSize = 11.sp)
+                            Text("第三方平台账号", fontWeight = FontWeight.Bold, color = Navy)
+                            listOf("netease" to "网易云音乐", "bilibili" to "哔哩哔哩").forEach { (provider, label) ->
+                                val account = PlatformAuthStore.state(context, provider)
+                                Column(
+                                    Modifier.fillMaxWidth().padding(vertical = 7.dp)
+                                        .background(Color.White, RoundedCornerShape(10.dp)).padding(10.dp)
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Column(Modifier.weight(1f)) {
+                                            Text(label, fontWeight = FontWeight.SemiBold, color = Navy)
+                                            Text(
+                                                if (account.loggedIn) "已登录 · ${account.accountName}" else "未登录",
+                                                color = if (account.loggedIn) Color(0xFF27834A) else Color.Gray,
+                                                fontSize = 11.sp
+                                            )
+                                        }
+                                        if (account.loggedIn) {
+                                            TextButton(onClick = {
+                                                PlatformAuthStore.logout(context, provider)
+                                                accountRefresh++
+                                                authMessage = "$label 已退出登录"
+                                            }) { Text("退出") }
+                                        }
                                     }
-                                    TextButton(onClick = {
-                                        val url = if (account.providerId == "bilibili") "https://open.bilibili.com/doc" else "https://app.wyyunmusic.com/contact.html"
-                                        runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))) }
-                                    }, contentPadding = PaddingValues(horizontal = 6.dp)) { Text("官方接入", fontSize = 11.sp) }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Button(
+                                            onClick = { launchPlatformLogin(provider, "qr") },
+                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                                        ) { Text("扫码登录", fontSize = 11.sp) }
+                                        OutlinedButton(
+                                            onClick = { launchPlatformLogin(provider, "web") },
+                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                                        ) { Text("网页登录", fontSize = 11.sp) }
+                                        TextButton(onClick = {
+                                            cookieImportProvider = provider
+                                            cookieImportText = ""
+                                            cookieDialogOpen = true
+                                        }, contentPadding = PaddingValues(horizontal = 6.dp)) {
+                                            Text("导入 Cookie", fontSize = 11.sp)
+                                        }
+                                    }
                                 }
                             }
-                            Text("账号登录需要平台审核通过的应用凭证与回调配置；不会要求你在本应用输入平台密码。", color = Color.Gray, fontSize = 11.sp)
-                            Text("在线曲库与歌单导入将通过已获授权的音乐源适配器接入；目前不会把无授权的第三方接口标记为已连接。", color = Color.Gray, fontSize = 11.sp)                            }
+                            if (authBusy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                            if (authMessage.isNotBlank()) {
+                                Text(authMessage, color = Navy, fontSize = 11.sp, modifier = Modifier.padding(vertical = 4.dp))
+                            }
+                            Text(
+                                "扫码登录会在平台网页中显示二维码；网页登录会在应用内打开官方登录页。登录凭据经账号接口校验后，使用 Android Keystore 加密保存在本机。",
+                                color = Color.Gray, fontSize = 11.sp
+                            )
+                            Text(
+                                "当前完成账号登录与凭据保存；平台曲库搜索、歌单和完整音频播放仍需分别接通对应适配器，不会把登录成功误报为播放已接通。",
+                                color = Color.Gray, fontSize = 11.sp
+                            )
+                            }
 
                         }
                     },
                     confirmButton = { TextButton(onClick = { settingsOpen = false }) { Text("完成") } }
+                )
+            }
+            if (cookieDialogOpen) {
+                AlertDialog(
+                    onDismissRequest = { cookieDialogOpen = false },
+                    title = { Text(if (cookieImportProvider == "netease") "导入网易云 Cookie" else "导入哔哩哔哩 Cookie") },
+                    text = {
+                        Column {
+                            Text("粘贴从你本人已登录的浏览器复制的 Cookie 请求头。应用会先校验账号，再加密保存。", fontSize = 12.sp, color = Color.Gray)
+                            Spacer(Modifier.height(8.dp))
+                            OutlinedTextField(
+                                value = cookieImportText,
+                                onValueChange = { cookieImportText = it },
+                                modifier = Modifier.fillMaxWidth(),
+                                minLines = 3,
+                                maxLines = 5,
+                                placeholder = { Text("Cookie: key=value; key2=value2") }
+                            )
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(
+                            enabled = cookieImportText.isNotBlank() && !authBusy,
+                            onClick = {
+                                val cookies = PlatformAuthStore.parseCookieHeader(cookieImportText)
+                                cookieDialogOpen = false
+                                importPlatformCookies(cookieImportProvider, cookies)
+                            }
+                        ) { Text("校验并保存") }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { cookieDialogOpen = false }) { Text("取消") }
+                    }
                 )
             }
             if (fullPlayerOpen) {
