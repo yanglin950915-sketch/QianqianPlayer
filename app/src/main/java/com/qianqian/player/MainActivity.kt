@@ -71,6 +71,7 @@ class MainActivity : ComponentActivity() {
                 val prefs = getSharedPreferences("qianqian_player", MODE_PRIVATE)
                 controller?.shuffleModeEnabled = prefs.getBoolean("shuffle_enabled", false)
                 controller?.repeatMode = prefs.getInt("repeat_mode", Player.REPEAT_MODE_OFF)
+                controller?.volume = prefs.getFloat("player_volume", 1f).coerceIn(0f, 1f)
             }
         }, ContextCompat.getMainExecutor(this))
         setContent { PlayerHome(
@@ -89,7 +90,10 @@ class MainActivity : ComponentActivity() {
                 controller?.prepare()
                 controller?.play()
             },
-            onControl = { action -> when { action == "play" -> if (controller?.isPlaying == true) controller?.pause() else controller?.play(); action == "stop" -> controller?.stop(); action.startsWith("volume:") -> action.substringAfter(":").toFloatOrNull()?.coerceIn(0f, 1f)?.let { value -> controller?.volume = value }; action == "next" -> controller?.seekToNextMediaItem(); action == "prev" -> controller?.seekToPreviousMediaItem() } },
+            onControl = { action -> when { action == "play" -> if (controller?.isPlaying == true) controller?.pause() else controller?.play(); action == "stop" -> controller?.stop(); action.startsWith("volume:") -> action.substringAfter(":").toFloatOrNull()?.coerceIn(0f, 1f)?.let { value ->
+                controller?.volume = value
+                getSharedPreferences("qianqian_player", MODE_PRIVATE).edit().putFloat("player_volume", value).apply()
+            }; action == "next" -> controller?.seekToNextMediaItem(); action == "prev" -> controller?.seekToPreviousMediaItem() } },
             isPlaying = { controller?.isPlaying == true },
             player = { controller },
             onRequestVisualizerPermission = { visualizerPermission.launch(Manifest.permission.RECORD_AUDIO) }
