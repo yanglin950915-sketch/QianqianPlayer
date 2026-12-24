@@ -24,11 +24,107 @@ object LyricsRepository {
             add("artist_name=" + enc(artist))
             if (durationMs != null && durationMs > 0) add("duration=" + (durationMs / 1000.0).toString())
         }.joinToString("&")
-        requestArray("https://lrclib.net/api/search?$params", title, artist)
-            .sortedBy { item ->
-                val duration = item.durationSeconds
-                if (durationMs != null && duration != null) kotlin.math.abs(duration * 1000.0 - durationMs) else Double.MAX_VALUE
+        val lrclib = runCatching { requestArray("https://lrclib.net/api/search?$params", title, artist) }.getOrDefault(emptyList())
+        val amll = runCatching { searchAmll(title, artist) }.getOrDefault(emptyList())
+        val kugou = runCatching { searchKugou(title, artist) }.getOrDefault(emptyList())
+        (lrclib + amll + kugou).distinctBy { listOf(it.source, it.title, it.artist, it.syncedLyrics ?: it.plainLyrics) }
+            .sortedWith(compareBy<OnlineLyric> { item ->
+                if (durationMs != null && item.durationSeconds != null) kotlin.math.abs(item.durationSeconds * 1000.0 - durationMs) else Double.MAX_VALUE
+            }.thenByDescending { it.syncedLyrics != null })
+    }
+
+    /** AMLL TTML DB aggregates reviewed lyrics indexed by NetEase, QQ Music and other IDs. */
+    private fun searchAmll(title: String, artist: String): List<OnlineLyric> {
+        val query = "https://api.amll.dev/v1/lyrics/search?musicName=" + enc(title) +
+            "&artistName=" + enc(artist) + "&page=1&pageSize=8"
+        val root = JSONObject(requestText(query))
+        val items = root.optJSONObject("data")?.optJSONArray("items") ?: JSONArray()
+        return buildList {
+            for (i in 0 until minOf(items.length(), 8)) {
+                val item = items.optJSONObject(i) ?: continue
+                val id = item.optLong("id")
+                if (id <= 0L) continue
+                val detail = runCatching {
+                    JSONObject(requestText("https://api.amll.dev/v1/lyrics/get?id=" + id))
+                        .optJSONObject("data")?.optString("lyrics").orEmpty()
+                }.getOrDefault("")
+                val lrc = ttmlToLrc(detail)
+                if (lrc.isNotBlank()) add(
+                    OnlineLyric(
+                        item.optJSONArray("musicNames")?.optString(0) ?: title,
+                        item.optJSONArray("artistNames")?.optString(0) ?: artist,
+                        lrc, null, null, "AMLL TTML（网易云/QQ 聚合）"
+                    )
+                )
             }
+        }
+    }
+
+    /** Kugou public lyric search/download endpoint; failures are skipped without blocking other sources. */
+    private fun searchKugou(title: String, artist: String): List<OnlineLyric> {
+        val keyword = enc(title + " " + artist)
+        val root = JSONObject(requestText("https://lyrics.kugou.com/search?ver=1&man=yes&client=pc&keyword=" + keyword))
+        val candidates = root.optJSONArray("candidates") ?: JSONArray()
+        return buildList {
+            for (i in 0 until minOf(candidates.length(), 5)) {
+                val item = candidates.optJSONObject(i) ?: continue
+                val id = item.optString("id")
+                val key = item.optString("accesskey")
+                if (id.isBlank() || key.isBlank()) continue
+                val url = "https://lyrics.kugou.com/download?ver=1&client=pc&id=" + enc(id) +
+                    "&accesskey=" + enc(key) + "&fmt=lrc&charset=utf8"
+                val payload = runCatching { JSONObject(requestText(url)) }.getOrNull() ?: continue
+                val raw = payload.optString("content")
+                if (raw.isBlank() || raw == "null") continue
+                val decoded = runCatching {
+                    String(android.util.Base64.decode(raw, android.util.Base64.DEFAULT), Charsets.UTF_8)
+                }.getOrDefault("")
+                if (decoded.isNotBlank()) add(
+                    OnlineLyric(item.optString("song", title), item.optString("singer", artist), decoded, null, null, "酷狗音乐")
+                )
+            }
+        }
+    }
+
+    private fun requestText(url: String): String {
+        val connection = URL(url).openConnection() as HttpURLConnection
+        connection.requestMethod = "GET"
+        connection.connectTimeout = 9000
+        connection.readTimeout = 12000
+        connection.setRequestProperty("User-Agent", "Mozilla/5.0 QianqianPlayer/1.0")
+        return try {
+            if (connection.responseCode !in 200..299) "" else connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+        } finally { connection.disconnect() }
+    }
+
+    /** Convert TTML line timestamps to LRC for the existing synchronized lyric renderer. */
+    private fun ttmlToLrc(ttml: String): String {
+        if (ttml.isBlank()) return ""
+        val paragraph = Regex("<p\\b([^>]*)>(.*?)</p>", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
+        val beginPattern = Regex("""begin\s*=\s*["']([^"']+)["']""", RegexOption.IGNORE_CASE)
+        return paragraph.findAll(ttml).mapNotNull { match ->
+            val begin = beginPattern.find(match.groupValues[1])?.groupValues?.get(1) ?: return@mapNotNull null
+            val ms = parseTtmlTime(begin) ?: return@mapNotNull null
+            val html = match.groupValues[2].replace(Regex("<br\\s*/?>", RegexOption.IGNORE_CASE), "\n")
+            val line = android.text.Html.fromHtml(html, android.text.Html.FROM_HTML_MODE_LEGACY).toString()
+                .replace(Regex("\\s+"), " ").trim()
+            if (line.isBlank()) null else "[%02d:%05.2f]%s".format(java.util.Locale.US, ms / 60000, (ms % 60000) / 1000.0, line)
+        }.joinToString("\n")
+    }
+
+    private fun parseTtmlTime(value: String): Long? {
+        val v = value.trim()
+        if (v.endsWith("ms")) return v.removeSuffix("ms").toDoubleOrNull()?.toLong()
+        if (v.endsWith("s")) return (v.removeSuffix("s").toDoubleOrNull()?.times(1000.0))?.toLong()
+        val parts = v.split(":")
+        return when (parts.size) {
+            3 -> ((parts[0].toDoubleOrNull() ?: return null) * 3600000 +
+                (parts[1].toDoubleOrNull() ?: return null) * 60000 +
+                (parts[2].toDoubleOrNull() ?: return null) * 1000).toLong()
+            2 -> ((parts[0].toDoubleOrNull() ?: return null) * 60000 +
+                (parts[1].toDoubleOrNull() ?: return null) * 1000).toLong()
+            else -> null
+        }
     }
 
     /** Auto-match prefers timed lyrics and tracks whose duration is closest to the current audio. */
