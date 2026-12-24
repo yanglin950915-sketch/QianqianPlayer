@@ -102,10 +102,28 @@ class MainActivity : ComponentActivity() {
                             OnlineMusicRepository.resolveQueue(queue, neteaseCookies, bilibiliCookies)
                         }
                     }
-                    val playableQueue = resolution.getOrElse { error ->
+                    val resolvedQueue = resolution.getOrElse { error ->
                         android.widget.Toast.makeText(
                             this@MainActivity,
-                            error.message ?: "在线音源解析失败，未取得可播放地址",
+                            "音源解析请求失败：" + (error.message ?: "未知网络错误"),
+                            android.widget.Toast.LENGTH_LONG
+                        ).show()
+                        return@launch
+                    }
+                    // Never send provider search/detail web pages to Media3 as if they were audio.
+                    // Keep local tracks and successfully resolved remote streams; skip unavailable rows.
+                    val playableQueue = resolvedQueue.filter { item ->
+                        item.source !in setOf(
+                            OnlineMusicRepository.PROVIDER_NETEASE,
+                            OnlineMusicRepository.PROVIDER_QQ,
+                            OnlineMusicRepository.PROVIDER_BILIBILI
+                        ) || item.uri.scheme in setOf("http", "https")
+                    }
+                    val playableIndex = playableQueue.indexOfFirst { it.id == track.id }
+                    if (playableIndex < 0) {
+                        android.widget.Toast.makeText(
+                            this@MainActivity,
+                            "这首歌曲暂时无法获取可播放音频地址，可能受版权、账号权限或平台限制。",
                             android.widget.Toast.LENGTH_LONG
                         ).show()
                         return@launch
@@ -115,7 +133,7 @@ class MainActivity : ComponentActivity() {
                             MediaMetadata.Builder().setTitle(item.title).setArtist(item.artist).setAlbumTitle(item.album).build()
                         ).build()
                     }
-                    activeController.setMediaItems(items, selectedIndex.coerceIn(0, (items.size - 1).coerceAtLeast(0)), 0L)
+                    activeController.setMediaItems(items, playableIndex.coerceIn(0, (items.size - 1).coerceAtLeast(0)), 0L)
                     activeController.prepare()
                     activeController.play()
                 }
