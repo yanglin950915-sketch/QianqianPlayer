@@ -238,7 +238,7 @@ internal fun ClassicHomeScreen(
 
         if (playlistVisible) {
             Column(
-                Modifier.weight(.95f).fillMaxWidth()
+                Modifier.weight(if (lyricsVisible) .95f else 1.5f).fillMaxWidth()
                     .shadow(5.dp, RoundedCornerShape(20.dp), ambientColor = Color.Black.copy(alpha = .07f), spotColor = Color.Black.copy(alpha = .07f))
                     .clip(RoundedCornerShape(20.dp))
                     .background(panelSurface.copy(alpha = if (darkMode) .96f else .98f), RoundedCornerShape(20.dp))
@@ -412,8 +412,8 @@ internal fun ClassicHomeScreen(
                 }
             }
         } else {
-            // Keep the playlist slot reserved so toggling visibility never resizes the player above.
-            Spacer(Modifier.weight(.95f).fillMaxWidth())
+            // The hidden playlist yields its share to the visible lyrics panel.
+            Spacer(Modifier.height(0.dp).fillMaxWidth())
         }
 
         if (createPlaylistOpen) {
@@ -447,7 +447,7 @@ internal fun ClassicHomeScreen(
 
         if (lyricsVisible) {
             Column(
-                Modifier.weight(.55f).fillMaxWidth()
+                Modifier.weight(if (playlistVisible) .55f else 1.5f).fillMaxWidth()
                     .clip(RoundedCornerShape(18.dp))
                     .background(panelSurface.copy(alpha = if (darkMode) .96f else .98f), RoundedCornerShape(18.dp))
                     .border(1.4.dp, borderTone.copy(alpha = if (darkMode) .95f else .9f), RoundedCornerShape(18.dp))
@@ -486,8 +486,8 @@ internal fun ClassicHomeScreen(
                 }
             }
         } else {
-            // Keep the lyrics slot reserved so toggling visibility never resizes the player above.
-            Spacer(Modifier.weight(.55f).fillMaxWidth())
+            // If both panels are hidden, this spacer preserves the lower slot; otherwise it collapses.
+            Spacer(Modifier.weight(if (!playlistVisible) 1.5f else 0.0001f).fillMaxWidth())
         }
     }
 }
