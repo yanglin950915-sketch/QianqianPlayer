@@ -210,8 +210,8 @@ internal fun ClassicHomeScreen(
             ) {
                 WindowToggle("列表", playlistVisible) { playlistVisible = !playlistVisible }
                 WindowToggle("歌词", lyricsVisible) { lyricsVisible = !lyricsVisible }
-                WindowToggle("均衡器") { onEqualizer() }
                 Spacer(Modifier.weight(1f))
+                WindowToggle("均衡器") { onEqualizer() }
                 IconButton(onClick = onDownload, modifier = Modifier.size(27.dp)) {
                     Icon(Icons.Default.Download, "下载当前在线歌曲", tint = panelText, modifier = Modifier.size(17.dp))
                 }
