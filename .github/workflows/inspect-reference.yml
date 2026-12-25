@@ -1,0 +1,32 @@
+name: Inspect Windows V7 reference
+on:
+  push:
+    paths:
+      - ".github/workflows/inspect-reference.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install archive tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y p7zip-full
+      - name: Inspect archive structure
+        run: |
+          7z l "芊芊静听V7复活版.rar" | tee archive-list.txt
+          7z l -slt "芊芊静听V7复活版.rar" > archive-details.txt
+      - name: Upload original and inventory
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-v7-reference-inspection
+          path: |
+            芊芊静听V7复活版.rar
+            archive-list.txt
+            archive-details.txt
+          if-no-files-found: error
+          retention-days: 7
