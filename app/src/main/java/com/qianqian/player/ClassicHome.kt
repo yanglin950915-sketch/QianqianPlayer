@@ -10,8 +10,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -222,15 +220,14 @@ internal fun ClassicHomeScreen(
     val lyricInactive = skinPaletteColor(lyricTheme["text_color"], if (darkMode) Color(0xFFBDA58E) else Color(0xFF8F725B))
     val lyricActive = skinPaletteColor(lyricTheme["hilight_color"], SkinBlue)
     val displaySurface = skinPaletteColor(lyricTheme["bkgnd_color"], if (darkMode) Color(0xFF17110C) else Color(0xFFFFF1E2))
-    val skinScrollState = rememberScrollState()
     val hasSkinPlaylistWindow = activeSkin?.windowNames?.any { it.equals("playlist_window", true) } == true
     val hasSkinLyricsWindow = activeSkin?.windowNames?.any { it.equals("lyric_window", true) } == true
-    val useSkinWindowScroll = activeSkin != null
     val screenConfiguration = androidx.compose.ui.platform.LocalConfiguration.current
     val screenWidthDp = screenConfiguration.screenWidthDp
     val screenHeightDp = screenConfiguration.screenHeightDp
     // Keep the complete V7 player header compact on phones; playlist/lyrics retain their native proportions.
-    val v7PlayerWindowHeight = (screenHeightDp * 0.15f).coerceIn(112f, 132f).dp
+    // Keep the V7 skin itself to roughly one tenth of the available screen height.
+    val v7PlayerWindowHeight = (screenHeightDp * 0.09f).coerceIn(68f, 78f).dp
     val playerArtworkSize = (screenWidthDp * 0.27f).coerceIn(84f, 108f).dp
     val miniWindowWidthDp = run {
         val miniWidth = activeSkin?.windowLayouts?.firstOrNull { it.name.equals("mini_window", true) }?.position?.width
@@ -240,10 +237,11 @@ internal fun ClassicHomeScreen(
             (screenWidthDp * 0.92f * miniWidth / mainWidth).coerceIn(180f, screenWidthDp * 0.95f)
         } else 320f.coerceAtMost(screenWidthDp * 0.95f)
     }
+    // Do not put the root player column in verticalScroll: that measures it with
+    // unbounded height and breaks weight(1f), starving the playlist/lyrics panels.
     val homeColumnModifier = modifier.fillMaxSize()
         .background(Brush.verticalGradient(shellBrush))
         .padding(horizontal = 10.dp, vertical = 6.dp)
-        .let { base -> if (useSkinWindowScroll) base.verticalScroll(skinScrollState) else base }
     Column(
         homeColumnModifier,
         verticalArrangement = Arrangement.spacedBy(if (activeSkin != null) 4.dp else 9.dp)
@@ -297,7 +295,7 @@ internal fun ClassicHomeScreen(
         if (activeSkin != null) {
             // A wide seek target is easier to scrub accurately than the original tiny skin slider.
             Row(
-                Modifier.fillMaxWidth().height(32.dp).padding(horizontal = 6.dp),
+                Modifier.fillMaxWidth().height(22.dp).padding(horizontal = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(formatClassic(position), color = panelMuted, fontSize = 11.sp,
@@ -318,7 +316,7 @@ internal fun ClassicHomeScreen(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
                     .background(panelSurface.copy(alpha = if (activeSkin != null) if (darkMode) .76f else .70f else if (darkMode) .96f else .99f))
                     .border(1.dp, borderTone.copy(alpha = .78f), RoundedCornerShape(16.dp))
-                    .height(50.dp).padding(horizontal = 2.dp, vertical = 1.dp),
+                    .height(42.dp).padding(horizontal = 2.dp, vertical = 1.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -340,7 +338,7 @@ internal fun ClassicHomeScreen(
                         "循环模式", tint = if (repeatMode != 0) SkinBlue else panelText, modifier = Modifier.size(23.dp))
                 }
             }
-            Row(Modifier.fillMaxWidth().height(34.dp).padding(horizontal = 6.dp),
+            Row(Modifier.fillMaxWidth().height(24.dp).padding(horizontal = 6.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.VolumeDown, contentDescription = "音量", tint = panelMuted, modifier = Modifier.size(20.dp))
                 Slider(
