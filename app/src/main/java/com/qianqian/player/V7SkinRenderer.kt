@@ -140,10 +140,6 @@ internal fun V7SkinWindowPreview(
                                 val bandIndex = v7EqualizerBandIndex(window, hit)
                                 if (bandIndex >= 0) onControl("eqslider:$bandIndex:${v7SliderFraction(rect, hit.attributes, px, py)}")
                             }
-                            name.contains("equalizer") || name == "eq" -> onEqualizer()
-                            name.contains("shuffle") || name.contains("random") -> onShuffle()
-                            name.contains("repeat") || name.contains("loop") -> onRepeat()
-                            name.contains("setting") || name.contains("option") -> onSettings()
                             name.contains("preset") -> {
                                 val explicitIndex = hit.attributes["preset_index"]?.toIntOrNull()
                                     ?: hit.attributes["index"]?.toIntOrNull()
@@ -151,6 +147,10 @@ internal fun V7SkinWindowPreview(
                                 val index = explicitIndex ?: digits?.minus(1)
                                 if (index != null) onControl("eqpreset:$index")
                             }
+                            name.contains("equalizer") || name == "eq" -> onEqualizer()
+                            name.contains("shuffle") || name.contains("random") -> onShuffle()
+                            name.contains("repeat") || name.contains("loop") -> onRepeat()
+                            name.contains("setting") || name.contains("option") -> onSettings()
                             name.contains("reset") -> onControl("eqreset")
                             name.contains("download") -> onDownload()
                             name.contains("playlist") || name.contains("queue") -> onQueue()
