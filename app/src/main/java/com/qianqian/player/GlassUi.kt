@@ -39,7 +39,7 @@ import androidx.compose.ui.window.DialogWindowProvider
  */
 internal object GlassPalette {
     val textPrimary = Color(0xFF202832)
-    val textSecondary = Color(0xFF536273)
+    val textSecondary = Color(0xFF465565)
     val icon = Color(0xFF435466)
     val subtle = Color(0xFF65717D)
     val divider = Color(0x2693A4B4)
