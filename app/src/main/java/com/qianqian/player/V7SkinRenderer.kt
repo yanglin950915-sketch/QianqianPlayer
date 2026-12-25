@@ -108,6 +108,7 @@ internal fun V7SkinWindowPreview(
                                     onSeek(((px - rect.left) / rect.width).coerceIn(0f, 1f).times(duration).toLong())
                                 }
                             }
+                            name.contains("minimode") || name.contains("mini") -> onControl("mini")
                             name.contains("lyric") -> onLyrics()
                             name.contains("equalizer") || name == "eq" -> onEqualizer()
                             name.contains("playlist") || name.contains("queue") -> onQueue()

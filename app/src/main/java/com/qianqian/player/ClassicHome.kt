@@ -91,6 +91,7 @@ internal fun ClassicHomeScreen(
 ) {
     var playlistVisible by remember { mutableStateOf(true) }
     var lyricsVisible by remember { mutableStateOf(true) }
+    var miniWindowOpen by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var createPlaylistOpen by remember { mutableStateOf(false) }
     var newPlaylistName by remember { mutableStateOf("") }
@@ -145,7 +146,7 @@ internal fun ClassicHomeScreen(
                 modifier = Modifier.fillMaxWidth(),
                 position = position,
                 duration = duration,
-                onControl = onControl,
+                onControl = { action -> if (action == "mini") miniWindowOpen = true else onControl(action) },
                 onSeek = onSeek,
                 onLyrics = onLyrics,
                 onQueue = onQueue,
@@ -261,6 +262,9 @@ internal fun ClassicHomeScreen(
                 WindowToggle("列表", playlistVisible) { playlistVisible = !playlistVisible }
                 WindowToggle("歌词", lyricsVisible) { lyricsVisible = !lyricsVisible }
                 WindowToggle("均衡器") { onEqualizer() }
+                if (activeSkin?.windowNames?.any { it.equals("mini_window", true) } == true) {
+                    WindowToggle("迷你") { miniWindowOpen = true }
+                }
             }
         }
 
@@ -531,6 +535,28 @@ internal fun ClassicHomeScreen(
             // If both panels are hidden, this spacer preserves the lower slot; otherwise it collapses.
             Spacer(Modifier.weight(if (!playlistVisible) 1.5f else 0.0001f).fillMaxWidth())
         }
+    }
+    if (miniWindowOpen && activeSkin?.windowNames?.any { it.equals("mini_window", true) } == true) {
+        AlertDialog(
+            onDismissRequest = { miniWindowOpen = false },
+            title = { Text("千千静听 V7 迷你窗口") },
+            text = {
+                V7SkinWindowPreview(
+                    skin = activeSkin,
+                    windowName = "mini_window",
+                    modifier = Modifier.fillMaxWidth(),
+                    position = position,
+                    duration = duration,
+                    onControl = { action -> if (action == "mini") miniWindowOpen = false else onControl(action) },
+                    onSeek = onSeek,
+                    onLyrics = onLyrics,
+                    onQueue = onQueue,
+                    onEqualizer = onEqualizer,
+                    textValues = mapOf("title" to currentTitle, "artist" to currentArtist, "time" to formatClassic(position), "duration" to formatClassic(duration))
+                )
+            },
+            confirmButton = { TextButton(onClick = { miniWindowOpen = false }) { Text("返回主窗口") } }
+        )
     }
 }
 
