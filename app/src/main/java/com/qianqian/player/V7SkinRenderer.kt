@@ -35,6 +35,11 @@ import java.util.zip.ZipFile
  * Native Android rendering pass for the V7 Skin.xml layout.
  * V7 image resources are decoded from the original ZIP; no Windows DLL or GDI code is used.
  */
+private fun v7SkinColor(value: String?, fallback: Color): Color {
+    if (value.isNullOrBlank()) return fallback
+    return runCatching { Color(android.graphics.Color.parseColor(value)) }.getOrDefault(fallback)
+}
+
 private fun v7SliderFraction(rect: SkinRect, attrs: Map<String, String>, px: Float, py: Float): Float {
     val vertical = attrs["vertical"].equals("true", true) || rect.height > rect.width
     return if (vertical) {
@@ -72,6 +77,11 @@ internal fun V7SkinWindowPreview(
 ) {
     val window = skin.windowLayouts.firstOrNull { it.name.equals(windowName, true) }
         ?: skin.windowLayouts.firstOrNull()
+    val visualTheme = skin.theme.visual
+    val spectrumTopColor = v7SkinColor(visualTheme["spectrumtopcolor"], Color(0xFFE87518))
+    val spectrumMidColor = v7SkinColor(visualTheme["spectrummidcolor"], spectrumTopColor)
+    val spectrumBottomColor = v7SkinColor(visualTheme["spectrumbtmcolor"], spectrumMidColor)
+    val spectrumPeakColor = v7SkinColor(visualTheme["spectrumpeakcolor"], spectrumTopColor)
     var pressedControlName by remember(skin.file.absolutePath, window?.name) { mutableStateOf<String?>(null) }
     var images by remember(skin.file.absolutePath, window?.name) {
         mutableStateOf<Map<String, androidx.compose.ui.graphics.ImageBitmap>>(emptyMap())
@@ -361,10 +371,21 @@ internal fun V7SkinWindowPreview(
                         val barWidth = ((w - barGap * (values.size - 1)) / values.size).coerceAtLeast(1f)
                         values.forEachIndexed { index, raw ->
                             val barHeight = (h * raw.coerceIn(0.03f, 1f)).coerceAtLeast(1f)
+                            val barLeft = left + index * (barWidth + barGap)
+                            val barTop = top + h - barHeight
                             drawRect(
-                                Color(0xFFE87518),
-                                androidx.compose.ui.geometry.Offset(left + index * (barWidth + barGap), top + h - barHeight),
-                                androidx.compose.ui.geometry.Size(barWidth, barHeight)
+                                brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+                                    colors = listOf(spectrumTopColor, spectrumMidColor, spectrumBottomColor),
+                                    startY = top,
+                                    endY = top + h
+                                ),
+                                topLeft = androidx.compose.ui.geometry.Offset(barLeft, barTop),
+                                size = androidx.compose.ui.geometry.Size(barWidth, barHeight)
+                            )
+                            drawRect(
+                                color = spectrumPeakColor,
+                                topLeft = androidx.compose.ui.geometry.Offset(barLeft, barTop),
+                                size = androidx.compose.ui.geometry.Size(barWidth, 1.2f)
                             )
                         }
                     }
@@ -383,7 +404,8 @@ internal fun V7SkinWindowPreview(
                     }
                     val label = textValues[controlName] ?: textValues[valueKey] ?: control.attributes["text"]
                     if (!label.isNullOrBlank()) {
-                        val colorText = control.attributes["text_color"] ?: control.attributes["color"] ?: "#FFFFFFFF"
+                        val colorText = control.attributes["text_color"] ?: control.attributes["color"]
+                            ?: visualTheme["textcolor"] ?: "#FFFFFFFF"
                         val textColor = runCatching { android.graphics.Color.parseColor(colorText) }
                             .getOrDefault(android.graphics.Color.WHITE)
                         val fontStyle = if (control.attributes["bold"].equals("true", true)) {
