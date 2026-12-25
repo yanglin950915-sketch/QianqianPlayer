@@ -156,6 +156,10 @@ internal fun ClassicHomeScreen(
         manageMode = false
         selectedIds = emptySet()
     }
+    // Close the in-list search field before allowing the system back action to leave the app.
+    BackHandler(enabled = query.isNotBlank()) {
+        query = ""
+    }
     val shown = remember(tracks, query) {
         tracks.filter { track ->
             query.isBlank() || track.title.contains(query, true) || track.artist.contains(query, true) || track.album.contains(query, true)
