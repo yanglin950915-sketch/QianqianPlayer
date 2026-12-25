@@ -13,9 +13,16 @@ data class ReplayGainTags(
     val trackPeak: Float? = null,
     val albumPeak: Float? = null
 ) {
-    fun gainDb(useAlbumGain: Boolean = false): Float? =
-        (if (useAlbumGain) albumGainDb ?: trackGainDb else trackGainDb ?: albumGainDb)
-            ?.coerceIn(-20f, 12f)
+    fun gainDb(useAlbumGain: Boolean = false): Float? {
+        val gain = (if (useAlbumGain) albumGainDb ?: trackGainDb else trackGainDb ?: albumGainDb)
+            ?: return null
+        val peak = (if (useAlbumGain) albumPeak ?: trackPeak else trackPeak ?: albumPeak)
+            ?.takeIf { it > 0f }
+        val peakLimitedGain = if (peak != null) {
+            minOf(gain, (-20.0 * kotlin.math.log10(peak.toDouble())).toFloat())
+        } else gain
+        return peakLimitedGain.coerceIn(-20f, 12f)
+    }
 }
 
 object ReplayGainReader {

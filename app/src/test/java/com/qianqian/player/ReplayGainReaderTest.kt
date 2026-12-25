@@ -43,10 +43,12 @@ class ReplayGainReaderTest {
         assertEquals(-5.5f, tags!!.trackGainDb!!, 0.001f)
     }
 
-    @Test fun gainSelectionPrefersRequestedAlbumModeAndClamps() {
-        val tags = ReplayGainTags(trackGainDb = -23f, albumGainDb = -4f)
-        assertEquals(-20f, tags.gainDb()!!, 0.001f)
+    @Test fun gainSelectionPrefersRequestedAlbumModeClampsAndPreventsClipping() {
+        val tags = ReplayGainTags(trackGainDb = 4f, albumGainDb = -4f, trackPeak = 0.5f)
+        assertEquals(4f, tags.gainDb()!!, 0.001f)
         assertEquals(-4f, tags.gainDb(useAlbumGain = true)!!, 0.001f)
+        val clipping = ReplayGainTags(trackGainDb = 6f, trackPeak = 0.8f)
+        assertEquals((-20.0 * kotlin.math.log10(0.8)).toFloat(), clipping.gainDb()!!, 0.001f)
         assertNull(ReplayGainReader.parse(byteArrayOf(1, 2, 3)))
     }
 }
