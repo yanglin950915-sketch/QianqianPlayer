@@ -242,12 +242,34 @@ object LyricsRepository {
         }
     }
 
-    /** Auto-match prefers timed lyrics and tracks whose duration is closest to the current audio. */
-    suspend fun autoMatch(title: String, artist: String, durationMs: Long? = null): OnlineLyric? =
-        search(title, artist, durationMs).sortedWith(
-            compareByDescending<OnlineLyric> { it.syncedLyrics != null }
-                .thenBy { item -> if (durationMs != null && item.durationSeconds != null) kotlin.math.abs(item.durationSeconds * 1000.0 - durationMs) else Double.MAX_VALUE }
+    /** Auto-match ranks identity first, then duration and timed-lyric quality. */
+    suspend fun autoMatch(title: String, artist: String, durationMs: Long? = null): OnlineLyric? {
+        val wantedTitle = normalizeLyricKey(title)
+        val wantedArtist = normalizeLyricKey(artist)
+        return search(title, artist, durationMs).sortedWith(
+            compareBy<OnlineLyric> { item ->
+                val candidate = normalizeLyricKey(item.title)
+                when {
+                    candidate == wantedTitle -> 0
+                    candidate.isNotBlank() && wantedTitle.isNotBlank() &&
+                        (candidate.contains(wantedTitle) || wantedTitle.contains(candidate)) -> 1
+                    else -> 3
+                }
+            }.thenBy { item ->
+                val candidate = normalizeLyricKey(item.artist)
+                when {
+                    wantedArtist.isBlank() || candidate == wantedArtist -> 0
+                    candidate.isNotBlank() &&
+                        (candidate.contains(wantedArtist) || wantedArtist.contains(candidate)) -> 1
+                    else -> 2
+                }
+            }.thenBy { item ->
+                if (durationMs != null && item.durationSeconds != null) {
+                    kotlin.math.abs(item.durationSeconds * 1000.0 - durationMs)
+                } else Double.MAX_VALUE
+            }.thenByDescending { it.syncedLyrics != null }
         ).firstOrNull()
+    }
 
     private fun requestArray(url: String, title: String, artist: String): List<OnlineLyric> {
         val connection = URL(url).openConnection() as HttpURLConnection
