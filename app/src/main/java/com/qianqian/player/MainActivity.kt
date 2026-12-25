@@ -448,6 +448,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     var shuffleEnabled by remember { mutableStateOf(false) }
     var repeatMode by remember { mutableIntStateOf(Player.REPEAT_MODE_OFF) }
     var playbackSpeed by remember { mutableFloatStateOf(playerPrefs.getFloat("playback_speed", 1f).coerceIn(0.5f, 2f)) }
+    var replayGainEnabled by remember { mutableStateOf(playerPrefs.getBoolean("replaygain_enabled", true)) }
     var playbackFadeEnabled by remember { mutableStateOf(playerPrefs.getBoolean("playback_fade_enabled", true)) }
     var playbackFadeDuration by remember { mutableIntStateOf(playerPrefs.getInt("playback_fade_duration", 700).coerceIn(200, 3000)) }
     var preferredAudioQuality by remember { mutableStateOf(playerPrefs.getString("audio_quality", "exhigh") ?: "exhigh") }
@@ -591,6 +592,20 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             fx.setBassStrength(bassStrength.toInt())
             fx.setVirtualizerStrength(playerPrefs.getInt("virtualizer_strength", virtualizerStrength.toInt()).coerceIn(0, 1000))
             fx.setPreampGain(playerPrefs.getInt("eq_preamp_gain", 0).coerceIn(0, 1200))
+        }
+    }
+    LaunchedEffect(audioEffects, currentTrackId, replayGainEnabled, tracks) {
+        val fx = audioEffects ?: return@LaunchedEffect
+        if (!replayGainEnabled) {
+            fx.setReplayGainGain(null)
+        } else {
+            val localTrack = tracks.firstOrNull { it.id == currentTrackId }
+            val gain = if (localTrack != null) withContext(Dispatchers.IO) {
+                ReplayGainReader.read(context, localTrack.uri)?.gainDb(
+                    useAlbumGain = playerPrefs.getBoolean("replaygain_album_mode", false)
+                )
+            } else null
+            fx.setReplayGainGain(gain)
         }
     }
     LaunchedEffect(playbackSpeed, player) {
@@ -2179,6 +2194,28 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                             HorizontalDivider()
                             }
                             if (settingsSection == 3) {
+                                Text("ReplayGain 音量标准化", fontWeight = FontWeight.Bold, color = appColors.onSurface)
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text("自动读取歌曲增益标签", color = appColors.onSurface)
+                                        Text("支持 FLAC Vorbis Comment、MP3 ID3 TXXX 与 APEv2；未写入标签的歌曲保持原音量。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
+                                    }
+                                    Switch(checked = replayGainEnabled, onCheckedChange = {
+                                        replayGainEnabled = it
+                                        playerPrefs.edit().putBoolean("replaygain_enabled", it).apply()
+                                    })
+                                }
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text("专辑增益优先", color = appColors.onSurface, modifier = Modifier.weight(1f))
+                                    Switch(
+                                        checked = playerPrefs.getBoolean("replaygain_album_mode", false),
+                                        onCheckedChange = {
+                                            playerPrefs.edit().putBoolean("replaygain_album_mode", it).apply()
+                                            replayGainEnabled = replayGainEnabled
+                                        }
+                                    )
+                                }
+                                HorizontalDivider()
                                 Text("播放淡入淡出", fontWeight = FontWeight.Bold, color = appColors.onSurface)
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Column(Modifier.weight(1f)) {

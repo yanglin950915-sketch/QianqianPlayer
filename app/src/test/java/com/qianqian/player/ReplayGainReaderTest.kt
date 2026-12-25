@@ -1,0 +1,52 @@
+package com.qianqian.player
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Test
+import java.io.ByteArrayOutputStream
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+
+class ReplayGainReaderTest {
+    @Test fun parsesFlacVorbisComments() {
+        val vendor = "test".toByteArray()
+        val comments = listOf("REPLAYGAIN_TRACK_GAIN=-7.25 dB", "REPLAYGAIN_TRACK_PEAK=0.98")
+        val block = ByteArrayOutputStream().apply {
+            write(ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(vendor.size).array())
+            write(vendor)
+            write(ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(comments.size).array())
+            comments.forEach { value ->
+                val bytes = value.toByteArray()
+                write(ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(bytes.size).array())
+                write(bytes)
+            }
+        }.toByteArray()
+        val flac = byteArrayOf(0x66, 0x4c, 0x61, 0x43) + byteArrayOf(0x84.toByte(),
+            ((block.size shr 16) and 0xff).toByte(), ((block.size shr 8) and 0xff).toByte(), (block.size and 0xff).toByte()) + block
+        val tags = ReplayGainReader.parse(flac)
+        assertNotNull(tags)
+        assertEquals(-7.25f, tags!!.trackGainDb!!, 0.001f)
+        assertEquals(0.98f, tags.trackPeak!!, 0.001f)
+    }
+
+    @Test fun parsesId3UserTextFrames() {
+        val description = "REPLAYGAIN_TRACK_GAIN".toByteArray()
+        val value = "-5.50 dB".toByteArray()
+        val frameBody = byteArrayOf(3) + description + byteArrayOf(0) + value
+        val frame = "TXXX".toByteArray() + byteArrayOf(
+            0, 0, 0, frameBody.size.toByte(), 0, 0
+        ) + frameBody
+        val tag = byteArrayOf(0x49, 0x44, 0x33, 3, 0, 0, 0, 0, 0, (frame.size).toByte()) + frame
+        val tags = ReplayGainReader.parse(tag)
+        assertNotNull(tags)
+        assertEquals(-5.5f, tags!!.trackGainDb!!, 0.001f)
+    }
+
+    @Test fun gainSelectionPrefersRequestedAlbumModeAndClamps() {
+        val tags = ReplayGainTags(trackGainDb = -23f, albumGainDb = -4f)
+        assertEquals(-20f, tags.gainDb()!!, 0.001f)
+        assertEquals(-4f, tags.gainDb(useAlbumGain = true)!!, 0.001f)
+        assertNull(ReplayGainReader.parse(byteArrayOf(1, 2, 3)))
+    }
+}
