@@ -265,9 +265,9 @@ internal fun ClassicHomeScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(Icons.Default.Headphones, contentDescription = "千千静听经典耳机图标",
-                    tint = if (darkMode) Color.White else Color(0xFF34383E), modifier = Modifier.size(18.dp))
+                    tint = Color(0xFF435466), modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("千千静听", color = if (darkMode) Color.White else Color(0xFF30343A), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text("千千静听", color = Color(0xFF202832), fontSize = 14.sp, fontWeight = FontWeight.Bold)
             }
         }
         if (activeSkin != null) {
