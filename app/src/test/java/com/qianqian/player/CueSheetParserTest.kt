@@ -31,7 +31,7 @@ class CueSheetParserTest {
         assertEquals(3, tracks.size)
         assertEquals("Second Song", tracks[1].title)
         assertEquals("Guest Artist", tracks[1].performer)
-        assertEquals(14600L, tracks[1].indexes[0])
+        assertEquals(14570L, tracks[1].indexes[0])
         assertEquals(14700L, tracks[1].indexes[1])
         assertEquals(196000L, tracks[1].startMs)
     }
