@@ -142,7 +142,10 @@ internal fun ClassicHomeScreen(
         mutableStateOf(panelPrefs.getBoolean("playlist_panel_visible", skinVisibility(activeSkin?.theme?.player?.get("playlistvisible"), true)))
     }
     var lyricsVisible by remember(appContext) {
-        mutableStateOf(panelPrefs.getBoolean("lyrics_panel_visible", skinVisibility(activeSkin?.theme?.player?.get("lyricvisible"), true)))
+        mutableStateOf(
+            panelPrefs.getBoolean("lyrics_panel_visible", skinVisibility(activeSkin?.theme?.player?.get("lyricvisible"), true)) &&
+                !panelPrefs.getBoolean("playlist_panel_visible", skinVisibility(activeSkin?.theme?.player?.get("playlistvisible"), true))
+        )
     }
     var expandedPlaylistGroups by remember(appContext) {
         mutableStateOf(setOf("本地歌单") + when {
@@ -153,11 +156,19 @@ internal fun ClassicHomeScreen(
     }
     fun setPlaylistVisible(value: Boolean) {
         playlistVisible = value
-        panelPrefs.edit().putBoolean("playlist_panel_visible", value).apply()
+        if (value) lyricsVisible = false
+        panelPrefs.edit()
+            .putBoolean("playlist_panel_visible", value)
+            .putBoolean("lyrics_panel_visible", if (value) false else lyricsVisible)
+            .apply()
     }
     fun setLyricsVisible(value: Boolean) {
         lyricsVisible = value
-        panelPrefs.edit().putBoolean("lyrics_panel_visible", value).apply()
+        if (value) playlistVisible = false
+        panelPrefs.edit()
+            .putBoolean("lyrics_panel_visible", value)
+            .putBoolean("playlist_panel_visible", if (value) false else playlistVisible)
+            .apply()
     }
     var miniWindowOpen by remember { mutableStateOf(false) }
     var lyricSkinWindowOpen by remember { mutableStateOf(false) }
@@ -387,7 +398,7 @@ internal fun ClassicHomeScreen(
         }
 
         Column(
-            Modifier.weight(1.12f).fillMaxWidth()
+            Modifier.weight(0.78f).fillMaxWidth()
                 .shadow(6.dp, RoundedCornerShape(14.dp), ambientColor = Color.Black.copy(alpha = .10f), spotColor = Color.Black.copy(alpha = .10f))
                 .clip(RoundedCornerShape(14.dp))
                 .background(panelSurface.copy(alpha = if (activeSkin != null) if (darkMode) .78f else .72f else if (darkMode) .94f else .98f))
@@ -528,7 +539,7 @@ internal fun ClassicHomeScreen(
         Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         if (playlistVisible && !(activeSkin != null && hasSkinPlaylistWindow)) {
             Column(
-                Modifier.weight(if (lyricsVisible) 1.2f else 1f).fillMaxHeight()
+                Modifier.fillMaxWidth().weight(1f)
                     .shadow(5.dp, RoundedCornerShape(20.dp), ambientColor = Color.Black.copy(alpha = .07f), spotColor = Color.Black.copy(alpha = .07f))
                     .clip(RoundedCornerShape(20.dp))
                     .background(panelSurface.copy(alpha = if (activeSkin != null) if (darkMode) .76f else .70f else if (darkMode) .96f else .98f), RoundedCornerShape(20.dp))
@@ -851,7 +862,7 @@ internal fun ClassicHomeScreen(
         }
         if (lyricsVisible && !(activeSkin != null && hasSkinLyricsWindow)) {
             Column(
-                Modifier.weight(if (playlistVisible) .9f else 1f).fillMaxHeight()
+                Modifier.fillMaxWidth().weight(1f)
                     .clip(RoundedCornerShape(18.dp))
                     .background(panelSurface.copy(alpha = if (darkMode) .96f else .98f), RoundedCornerShape(18.dp))
                     .border(1.4.dp, borderTone.copy(alpha = if (darkMode) .95f else .9f), RoundedCornerShape(18.dp))
