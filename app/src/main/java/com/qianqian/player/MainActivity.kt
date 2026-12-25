@@ -1254,7 +1254,21 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             val byPath = trackPaths.associate { it.first to it.second } + tracks.associateBy { it.uri.toString() }
             val byName = trackPaths.groupBy { File(it.first).name }.mapValues { (_, values) -> values.first().second }
             val matched = parsed.entries.mapNotNull { entry ->
-                byPath[entry.path] ?: byName[entry.path.substringAfterLast('/').substringAfterLast('\\')]
+                val baseTrack = byPath[entry.path] ?: byName[entry.path.substringAfterLast('/').substringAfterLast('\\')]
+                if (baseTrack == null) null else if (entry.clipStartMs == null) baseTrack else {
+                    val start = entry.clipStartMs
+                    val end = entry.clipEndMs
+                    val stableId = (entry.path + ":" + start + ":" + end + ":" + entry.title).hashCode().toLong()
+                    baseTrack.copy(
+                        id = if (stableId >= 0L) -stableId - 2L else stableId,
+                        title = entry.title.substringBefore(" - ").ifBlank { baseTrack.title },
+                        duration = entry.durationSeconds.takeIf { it > 0L }?.times(1000L) ?: ((end ?: baseTrack.duration) - start).coerceAtLeast(0L),
+                        source = "CUE分轨",
+                        sourceId = "m3u:" + entry.path + "#" + start,
+                        clipStartMs = start,
+                        clipEndMs = end
+                    )
+                }
             }.distinctBy { it.id }
             require(matched.isNotEmpty()) { "歌单中的路径没有匹配到本机曲库歌曲" }
             val displayName = context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null } ?: "导入歌单.m3u"
@@ -1277,7 +1291,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             val entries = exportTracks.mapNotNull { track ->
                 val path = context.contentResolver.query(track.uri, arrayOf(MediaStore.MediaColumns.DATA), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
                     ?: track.uri.toString().takeIf { it.startsWith("content://") }
-                path?.let { M3uEntry(it, track.title + " - " + track.artist, track.duration.takeIf { d -> d > 0L }?.div(1000L) ?: -1L) }
+                path?.let { M3uEntry(it, track.title + " - " + track.artist, track.duration.takeIf { d -> d > 0L }?.div(1000L) ?: -1L, track.clipStartMs, track.clipEndMs) }
             }
             val encoded = M3uPlaylistCodec.encode(entries)
             context.contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use { it.write(encoded) } ?: error("无法写入 M3U 文件")
