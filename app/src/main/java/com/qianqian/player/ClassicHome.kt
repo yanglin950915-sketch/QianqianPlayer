@@ -151,6 +151,15 @@ internal fun ClassicHomeScreen(
     val displaySurface = if (darkMode) Color(0xFF17110C) else Color(0xFFFFF1E2)
     val hasSkinPlaylistWindow = activeSkin?.windowNames?.any { it.equals("playlist_window", true) } == true
     val hasSkinLyricsWindow = activeSkin?.windowNames?.any { it.equals("lyric_window", true) } == true
+    val screenWidthDp = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
+    val miniWindowWidthDp = run {
+        val miniWidth = activeSkin?.windowLayouts?.firstOrNull { it.name.equals("mini_window", true) }?.position?.width
+        val mainWidth = activeSkin?.windowLayouts?.firstOrNull { it.name.equals("player_window", true) }?.position?.width
+            ?: activeSkin?.playerWindowWidth
+        if (miniWidth != null && mainWidth != null && mainWidth > 0) {
+            (screenWidthDp * 0.92f * miniWidth / mainWidth).coerceIn(180f, screenWidthDp * 0.95f)
+        } else 320f.coerceAtMost(screenWidthDp * 0.95f)
+    }
     Column(
         modifier.fillMaxSize()
             .background(Brush.verticalGradient(shellBrush))
@@ -656,7 +665,7 @@ internal fun ClassicHomeScreen(
             properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
         ) {
             Box(
-                Modifier.width(320.dp)
+                Modifier.width(miniWindowWidthDp.dp)
                     .background(Color.Transparent)
             ) {
                 V7SkinWindowPreview(
