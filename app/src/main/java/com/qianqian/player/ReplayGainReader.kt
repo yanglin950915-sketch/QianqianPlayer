@@ -68,25 +68,59 @@ object ReplayGainReader {
         return parseApeV2(bytes)
     }
 
-    /** Reads Vorbis-comment metadata from Ogg Vorbis and OpusTags packets. */
+    /** Reads Vorbis comments from Ogg pages, including packets split across page segments. */
     private fun parseOggComments(bytes: ByteArray): ReplayGainTags? {
+        val packets = mutableListOf<ByteArray>()
+        val packet = java.io.ByteArrayOutputStream()
+        var offset = 0
+        var parsedOggPage = false
+        while (offset + 27 <= bytes.size) {
+            if (bytes[offset] != 'O'.code.toByte() || bytes[offset + 1] != 'g'.code.toByte() ||
+                bytes[offset + 2] != 'g'.code.toByte() || bytes[offset + 3] != 'S'.code.toByte()
+            ) {
+                offset++
+                continue
+            }
+            val segmentCount = bytes[offset + 26].toInt() and 0xff
+            val tableStart = offset + 27
+            val bodyStart = tableStart + segmentCount
+            if (bodyStart > bytes.size) break
+            val bodyLength = (0 until segmentCount).sumOf { bytes[tableStart + it].toInt() and 0xff }
+            if (bodyStart.toLong() + bodyLength > bytes.size) break
+            parsedOggPage = true
+            var bodyOffset = bodyStart
+            for (segment in 0 until segmentCount) {
+                val length = bytes[tableStart + segment].toInt() and 0xff
+                packet.write(bytes, bodyOffset, length)
+                bodyOffset += length
+                if (length < 255) {
+                    packets += packet.toByteArray()
+                    packet.reset()
+                }
+            }
+            offset = bodyStart + bodyLength
+        }
+        if (!parsedOggPage) {
+            // Keep the parser useful for raw Vorbis-comment packets and focused unit tests.
+            return parseVorbisCommentPacket(bytes)
+        }
         val vorbisMarker = byteArrayOf(3, 0x76, 0x6f, 0x72, 0x62, 0x69, 0x73)
         val opusMarker = "OpusTags".toByteArray(Charsets.US_ASCII)
-        fun find(marker: ByteArray): Int {
-            if (marker.size > bytes.size) return -1
-            for (index in 0..(bytes.size - marker.size)) {
-                var matches = true
-                for (offset in marker.indices) {
-                    if (bytes[index + offset] != marker[offset]) { matches = false; break }
-                }
-                if (matches) return index + marker.size
+        return packets.firstNotNullOfOrNull { candidate ->
+            when {
+                candidate.size >= vorbisMarker.size && candidate.copyOfRange(0, vorbisMarker.size).contentEquals(vorbisMarker) ->
+                    parseVorbisCommentPacket(candidate, vorbisMarker.size)
+                candidate.size >= opusMarker.size && candidate.copyOfRange(0, opusMarker.size).contentEquals(opusMarker) ->
+                    parseVorbisCommentPacket(candidate, opusMarker.size)
+                else -> null
             }
-            return -1
         }
-        val commentStart = find(vorbisMarker).takeIf { it >= 0 } ?: find(opusMarker)
-        if (commentStart < 0 || commentStart + 8 > bytes.size) return null
+    }
+
+    private fun parseVorbisCommentPacket(packet: ByteArray, start: Int = 0): ReplayGainTags? {
+        if (start < 0 || start + 8 > packet.size) return null
         return runCatching {
-            val buffer = ByteBuffer.wrap(bytes, commentStart, bytes.size - commentStart)
+            val buffer = ByteBuffer.wrap(packet, start, packet.size - start)
                 .slice().order(ByteOrder.LITTLE_ENDIAN)
             val vendorLength = buffer.int
             require(vendorLength >= 0 && vendorLength <= buffer.remaining())
