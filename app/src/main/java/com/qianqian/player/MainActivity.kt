@@ -2046,7 +2046,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                             }
                             "播放体验与设备" -> { settingsSection = 3; settingsOpen = true }
                             "音效与均衡器" -> { settingsSection = 1; settingsOpen = true }
-                            "账号与授权", "曲库与音乐来源" -> { settingsSection = 2; settingsOpen = true }
+                            "曲库与音乐来源" -> { settingsSection = 2; settingsOpen = true }
                             "歌词与字幕" -> { settingsSection = 4; settingsOpen = true }
                             "皮肤与界面" -> skinManagerOpen = true
                             "播放统计" -> historyOpen = true
@@ -2740,7 +2740,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     ) {
                         IconButton(onClick = { settingsOpen = false }) { Icon(Icons.Default.ArrowBack, "返回", tint = appColors.onSurface) }
                         Column(Modifier.weight(1f)) {
-                            Text(mapOf(0 to "播放与定时", 1 to "音效与均衡器", 2 to "账号与音乐来源", 3 to "播放体验与设备", 4 to "歌词与字幕")[settingsSection] ?: "设置", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = appColors.onSurface)
+                            Text(mapOf(0 to "播放与定时", 1 to "音效与均衡器", 2 to "曲库与音乐来源", 3 to "播放体验与设备", 4 to "歌词与字幕")[settingsSection] ?: "设置", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = appColors.onSurface)
                             Text("设置详情", fontSize = 11.sp, color = appColors.onSurfaceVariant)
                         }
                     }
@@ -3424,7 +3424,6 @@ private fun SettingsHomePage(
         Triple("下载与存储", "下载目录、缓存管理、离线音乐", Icons.Default.Download),
         Triple("播放统计", "收听记录、歌曲/歌手统计与报告", Icons.Default.BarChart),
         Triple("皮肤与界面", "白天模式、夜间模式与系统外观", Icons.Default.Brush),
-        Triple("账号与授权", "音乐来源授权状态与账号管理", Icons.Default.AccountCircle),
         Triple("关于千千静听", "版本信息、开源许可与更新", Icons.Default.Info)
     )
     var settingsSearch by remember { mutableStateOf("") }

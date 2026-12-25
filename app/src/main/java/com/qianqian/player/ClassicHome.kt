@@ -169,7 +169,15 @@ internal fun ClassicHomeScreen(
     }
     val anim = rememberInfiniteTransition(label = "tt-spectrum")
     val pulse by anim.animateFloat(.7f, 1f, infiniteRepeatable(tween(520), RepeatMode.Reverse), label = "pulse")
-    var visualizerMode by remember { mutableStateOf("spectrum") }
+    val playerPreferences = remember(appContext) { appContext.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE) }
+    var visualizerMode by remember(appContext) {
+        mutableStateOf(playerPreferences.getString("visualizer_mode", "spectrum") ?: "spectrum")
+    }
+    val playlistTrackListState = rememberLazyListState()
+    LaunchedEffect(currentTrackId, shown) {
+        val selectedIndex = shown.indexOfFirst { it.id == currentTrackId }
+        if (selectedIndex >= 0) playlistTrackListState.animateScrollToItem(selectedIndex)
+    }
     val shellBrush = if (darkMode) listOf(Color(0xFF15100C), Color(0xFF19130E), Color(0xFF15100C)) else listOf(Color(0xFFFFF8F0), Color(0xFFFFFBF6), Color(0xFFFFF8F0))
     val topBarBrush = if (darkMode) listOf(Color(0xFF3A2415), Color(0xFF2A1B10), Color(0xFF21160E)) else listOf(Color(0xFFFFFCF7), Color(0xFFFFF5EA), Color(0xFFF5E4D1))
     val panelBrush = if (darkMode) listOf(Color(0xFF211810), Color(0xFF1E160F), Color(0xFF211810)) else listOf(Color(0xFFFFFCF8), Color(0xFFFFFAF4), Color(0xFFFFFCF8))
@@ -390,6 +398,7 @@ internal fun ClassicHomeScreen(
                                     "scope" -> "dream"
                                     else -> "spectrum"
                                 }
+                                playerPreferences.edit().putString("visualizer_mode", visualizerMode).apply()
                             }
                             .padding(horizontal = 4.dp, vertical = 3.dp)
                     ) {
@@ -581,7 +590,8 @@ internal fun ClassicHomeScreen(
                             IconButton(onClick = { query = if (query.isBlank()) " " else "" }, modifier = Modifier.size(25.dp)) { Icon(Icons.Default.Search, "搜索歌曲", tint = panelMuted, modifier = Modifier.size(15.dp)) }
                         }
                         LazyColumn(
-                            Modifier.fillMaxSize(),
+                            state = playlistTrackListState,
+                            modifier = Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(top = 3.dp, bottom = 96.dp)
                         ) {
                             itemsIndexed(shown, key = { _, track -> track.id }) { index, track ->
@@ -664,7 +674,11 @@ internal fun ClassicHomeScreen(
                                         IconButton(onClick = { actionTrack = track }, modifier = Modifier.size(27.dp)) {
                                             Icon(Icons.Default.MoreVert, "更多操作", tint = panelMuted, modifier = Modifier.size(15.dp))
                                         }
-                                        GlassDropdownMenu(expanded = actionTrack?.id == track.id, onDismissRequest = { actionTrack = null }) {
+                                        GlassDropdownMenu(
+                                            expanded = actionTrack?.id == track.id,
+                                            onDismissRequest = { actionTrack = null },
+                                            modifier = Modifier.widthIn(max = 224.dp).heightIn(max = 300.dp).verticalScroll(rememberScrollState())
+                                        ) {
                                             if (track.source == "本地音乐") {
                                                 DropdownMenuItem(text = { Text("编辑歌曲标签") }, onClick = {
                                                     onEditMetadata(track)
@@ -678,7 +692,10 @@ internal fun ClassicHomeScreen(
                                                 })
                                             }
                                             playlistNames.filter { it !in listOf("本地音乐", "我喜欢的音乐") }.forEach { name ->
-                                                DropdownMenuItem(text = { Text("添加到：$name") }, onClick = { onAddToPlaylist(track.id, name); actionTrack = null })
+                                                DropdownMenuItem(
+                                                    text = { Text("添加到：$name", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                                    onClick = { onAddToPlaylist(track.id, name); actionTrack = null }
+                                                )
                                             }
                                             DropdownMenuItem(text = { Text(if (activePlaylist == "本地音乐") "从本地音乐移除" else "从当前歌单移除") }, onClick = {
                                                 onRemoveFromPlaylist(track.id, activePlaylist); actionTrack = null
