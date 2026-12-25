@@ -39,7 +39,8 @@ data class SkinPackageInfo(
     val playerWindowWidth: Int = 0,
     val playerWindowHeight: Int = 0,
     val imageResources: List<String> = emptyList(),
-    val windowNames: List<String> = emptyList()
+    val windowNames: List<String> = emptyList(),
+    val windowLayouts: List<SkinWindowLayout> = emptyList()
 )
 
 /**
