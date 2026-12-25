@@ -149,7 +149,17 @@ internal fun ClassicHomeScreen(
                 onSeek = onSeek,
                 onLyrics = onLyrics,
                 onQueue = onQueue,
-                onEqualizer = onEqualizer
+                onEqualizer = onEqualizer,
+                textValues = mapOf(
+                    "title" to currentTitle,
+                    "song_title" to currentTitle,
+                    "artist" to currentArtist,
+                    "song_artist" to currentArtist,
+                    "time" to formatClassic(position),
+                    "position" to formatClassic(position),
+                    "duration" to formatClassic(duration),
+                    "status" to if (isPlaying) "Playing" else "Stopped"
+                )
             )
         }
         Row(

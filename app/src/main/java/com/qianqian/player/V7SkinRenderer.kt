@@ -1,6 +1,7 @@
 package com.qianqian.player
 
 import android.graphics.BitmapFactory
+import android.graphics.Paint
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -21,6 +22,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.drawscope.scale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -42,7 +44,8 @@ internal fun V7SkinWindowPreview(
     onSeek: (Long) -> Unit = {},
     onLyrics: () -> Unit = {},
     onQueue: () -> Unit = {},
-    onEqualizer: () -> Unit = {}
+    onEqualizer: () -> Unit = {},
+    textValues: Map<String, String> = emptyMap()
 ) {
     val window = skin.windowLayouts.firstOrNull { it.name.equals(windowName, true) }
         ?: skin.windowLayouts.firstOrNull()
@@ -146,6 +149,21 @@ internal fun V7SkinWindowPreview(
                             androidx.compose.ui.geometry.Offset(left, top + h - 3f),
                             androidx.compose.ui.geometry.Size(w * fraction, 3f)
                         )
+                    }
+                    val label = textValues[control.name.lowercase()] ?: control.attributes["text"]
+                    if (!label.isNullOrBlank()) {
+                        val colorText = control.attributes["color"] ?: "#FFFFFFFF"
+                        val textColor = runCatching { android.graphics.Color.parseColor(colorText) }
+                            .getOrDefault(android.graphics.Color.WHITE)
+                        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                            color = textColor
+                            textSize = control.attributes["font_size"]?.toFloatOrNull()?.coerceIn(6f, 96f) ?: (h * .58f).coerceIn(8f, 48f)
+                            typeface = android.graphics.Typeface.create(
+                                control.attributes["font"] ?: "sans-serif",
+                                android.graphics.Typeface.NORMAL
+                            )
+                        }
+                        drawContext.canvas.nativeCanvas.drawText(label, left, top + h * .78f, paint)
                     }
                 }
             }
