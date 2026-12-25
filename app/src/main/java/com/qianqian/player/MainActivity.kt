@@ -1628,7 +1628,8 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     ?: stableLyricsCache.get(currentTrackId, prefs.getString("source_$currentTrackId", "LRCLIB") ?: "LRCLIB")
                     ?: prefs.getString("online_$currentTrackId", null)
             } else {
-                stableLyricsCache.get(currentTrackId, lyricsSource)
+                activeLyricTrack?.let { stableLyricsCache.get(it, lyricsSource) }
+                    ?: stableLyricsCache.get(currentTrackId, lyricsSource)
                     ?: prefs.getString("online_$currentTrackId", null)
                         ?.takeIf { prefs.getString("source_$currentTrackId", "") == lyricsSource }
             }
@@ -2265,8 +2266,13 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                                 prefs.edit().putString("source_$currentTrackId", value).apply()
                                                 val localUri = prefs.getString("track_$currentTrackId", null)
                                                 val localRaw = localUri?.let { uri -> runCatching { context.contentResolver.openInputStream(android.net.Uri.parse(uri))?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } }.getOrNull() }
-                                                val onlineRaw = LyricsCache(context).get(currentTrackId, value)
-                                                    ?: LyricsCache(context).get(currentTrackId, "LRCLIB")
+                                                val selectedTrack = queueTracks.firstOrNull { it.id == currentTrackId }
+                                                    ?: tracks.firstOrNull { it.id == currentTrackId }
+                                                val lyricCache = LyricsCache(context)
+                                                val onlineRaw = selectedTrack?.let { lyricCache.get(it, value) }
+                                                    ?: lyricCache.get(currentTrackId, value)
+                                                    ?: selectedTrack?.let { lyricCache.get(it, "LRCLIB") }
+                                                    ?: lyricCache.get(currentTrackId, "LRCLIB")
                                                     ?: prefs.getString("online_$currentTrackId", null)
                                                 val selectedRaw = when (value) { "local" -> localRaw; "auto" -> localRaw ?: onlineRaw; else -> onlineRaw }
                                                 lyrics = selectedRaw?.let { LrcParser.parse(it) }.orEmpty()
