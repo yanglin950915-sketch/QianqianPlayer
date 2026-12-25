@@ -87,8 +87,7 @@ internal fun ClassicHomeScreen(
     onRemoveManyFromPlaylist: (List<Long>, String) -> Unit,
     onRemoveFromLibrary: (List<Long>) -> Unit,
     onDownload: () -> Unit,
-    activeSkin: SkinPackageInfo? = null,
-    audioEffects: AudioEffects? = null
+    activeSkin: SkinPackageInfo? = null
 ) {
     var playlistVisible by remember { mutableStateOf(true) }
     var lyricsVisible by remember { mutableStateOf(true) }
@@ -96,11 +95,6 @@ internal fun ClassicHomeScreen(
     var lyricSkinWindowOpen by remember { mutableStateOf(false) }
     var playlistSkinWindowOpen by remember { mutableStateOf(false) }
     var equalizerSkinWindowOpen by remember { mutableStateOf(false) }
-    var equalizerRefresh by remember { mutableIntStateOf(0) }
-    var eqPresetMenuExpanded by remember { mutableStateOf(false) }
-    var eqPresetIndex by remember { mutableIntStateOf(-1) }
-    var bassBoostLevel by remember { mutableFloatStateOf(350f) }
-    var surroundLevel by remember { mutableFloatStateOf(250f) }
     val appContext = androidx.compose.ui.platform.LocalContext.current
     var query by remember { mutableStateOf("") }
     var createPlaylistOpen by remember { mutableStateOf(false) }
@@ -659,100 +653,22 @@ internal fun ClassicHomeScreen(
             onDismissRequest = { equalizerSkinWindowOpen = false },
             title = { Text("千千静听 V7 均衡器") },
             text = {
-                Column(Modifier.fillMaxWidth().heightIn(max = 440.dp)) {
-                    V7SkinWindowPreview(
-                        skin = activeSkin, windowName = "equalizer_window", modifier = Modifier.fillMaxWidth(),
-                        onControl = { action ->
-                            if (action == "close" || action == "mini") equalizerSkinWindowOpen = false
-                            else if (action == "eq_reset") audioEffects?.let { fx ->
-                                for (index in 0 until fx.bandCount) fx.setBandLevel(index, 0)
-                                equalizerRefresh++
-                                persistEqualizerSettings(appContext, fx)
-                            }
-                        }
-                    )
-                    val fx = audioEffects
-                    if (fx == null || fx.bandCount <= 0) {
-                        Text("当前音频会话暂时无法提供系统均衡器。", color = panelMuted, fontSize = 12.sp)
-                    } else {
-                        LaunchedEffect(fx) {
-                            bassBoostLevel = fx.bassStrength.toFloat()
-                            surroundLevel = fx.virtualizerStrength.toFloat()
-                        }
-                        if (fx.presetCount > 0) {
-                            val selectedPreset = eqPresetIndex.takeIf { it in 0 until fx.presetCount } ?: fx.currentPreset
-                            Box {
-                                TextButton(onClick = { eqPresetMenuExpanded = true }) {
-                                    Text("预设：${fx.presetName(selectedPreset.coerceIn(0, fx.presetCount - 1))}")
-                                }
-                                DropdownMenu(expanded = eqPresetMenuExpanded, onDismissRequest = { eqPresetMenuExpanded = false }) {
-                                    (0 until fx.presetCount).forEach { preset ->
-                                        DropdownMenuItem(
-                                            text = { Text(fx.presetName(preset)) },
-                                            onClick = {
-                                                fx.usePreset(preset)
-                                                eqPresetIndex = preset
-                                                equalizerRefresh++
-                                                persistEqualizerSettings(appContext, fx)
-                                                eqPresetMenuExpanded = false
-                                            }
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                        val range = fx.bandRange()
-                        Text("频段调节", color = panelText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                        for (index in 0 until fx.bandCount) {
-                            val minLevel = range.first
-                            val maxLevel = range.last
-                            val level = fx.bandLevel(index)
-                            val normalized = if (maxLevel > minLevel) ((level - minLevel).toFloat() / (maxLevel - minLevel)).coerceIn(0f, 1f) else .5f
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(fx.bandLabel(index), modifier = Modifier.width(54.dp), color = panelText, fontSize = 10.sp)
-                                Slider(value = normalized, onValueChange = { value ->
-                                    fx.setBandLevel(index, (minLevel + value * (maxLevel - minLevel)).toInt())
-                                    equalizerRefresh++
-                                    persistEqualizerSettings(appContext, fx)
-                                }, modifier = Modifier.weight(1f))
-                                Text("${level / 100} dB", modifier = Modifier.width(42.dp), color = panelMuted, fontSize = 9.sp)
-                            }
-                        }
-                        Text("低音增强", color = panelText, fontSize = 11.sp)
-                        Slider(
-                            value = bassBoostLevel.coerceIn(0f, 1000f),
-                            onValueChange = { value ->
-                                bassBoostLevel = value
-                                fx.setBassStrength(value.toInt())
-                                persistEqualizerSettings(appContext, fx)
-                            }
-                        )
-                        Text("环绕声", color = panelText, fontSize = 11.sp)
-                        Slider(
-                            value = surroundLevel.coerceIn(0f, 1000f),
-                            onValueChange = { value ->
-                                surroundLevel = value
-                                fx.setVirtualizerStrength(value.toInt())
-                                persistEqualizerSettings(appContext, fx)
-                            }
-                        )
-                    }
-                    Text("刷新：$equalizerRefresh", color = panelMuted, fontSize = 1.sp)
-                }
+                V7SkinWindowPreview(
+                    skin = activeSkin,
+                    windowName = "equalizer_window",
+                    modifier = Modifier.fillMaxWidth(),
+                    onControl = { action -> if (action == "close" || action == "mini") equalizerSkinWindowOpen = false }
+                )
             },
             confirmButton = {
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(onClick = {
-                        audioEffects?.let { fx ->
-                            for (index in 0 until fx.bandCount) fx.setBandLevel(index, 0)
-                            equalizerRefresh++
-                            persistEqualizerSettings(appContext, fx)
-                        }
-                    }) { Text("重置") }
-                    TextButton(onClick = { equalizerSkinWindowOpen = false }) { Text("完成") }
-                }
+                TextButton(onClick = {
+                    equalizerSkinWindowOpen = false
+                    onEqualizer()
+                }) { Text("打开完整均衡器") }
             },
-            dismissButton = { TextButton(onClick = { equalizerSkinWindowOpen = false; onEqualizer() }) { Text("完整设置") } }
+            dismissButton = {
+                TextButton(onClick = { equalizerSkinWindowOpen = false }) { Text("关闭") }
+            }
         )
     }
 }
