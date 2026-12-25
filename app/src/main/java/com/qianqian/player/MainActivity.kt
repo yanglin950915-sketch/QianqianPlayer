@@ -1133,6 +1133,96 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             authBusy = false
         }
     }
+
+    val cueImportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) runCatching {
+            val cuePath = context.contentResolver.query(uri, arrayOf(MediaStore.MediaColumns.DATA), null, null, null)?.use { c ->
+                if (c.moveToFirst()) c.getString(0) else null
+            }?.takeIf { it.isNotBlank() } ?: error("系统没有提供 CUE 文件的本地路径。请从手机内部存储中的音乐文件夹选择 CUE。")
+            val cueFile = File(cuePath)
+            val sheet = CueSheetParser.parse(context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: error("无法读取 CUE 文件"))
+            val imported = mutableListOf<Track>()
+            sheet.files.forEach { cueAudio ->
+                val audioPath = File(cueFile.parentFile, cueAudio.name).canonicalPath
+                val audio = context.contentResolver.query(
+                    MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                    arrayOf(MediaStore.Audio.Media._ID, MediaStore.Audio.Media.TITLE, MediaStore.Audio.Media.ARTIST, MediaStore.Audio.Media.ALBUM, MediaStore.Audio.Media.DURATION),
+                    "${MediaStore.Audio.Media.DATA} = ?", arrayOf(audioPath), null
+                )?.use { c ->
+                    if (c.moveToFirst()) {
+                        val id = c.getLong(0)
+                        arrayOf(id.toString(), c.getString(1).orEmpty(), c.getString(2).orEmpty(), c.getString(3).orEmpty(), c.getLong(4).toString())
+                    } else null
+                } ?: error("找不到 CUE 对应的音频文件：${cueAudio.name}。请确认音频已被系统扫描并授予音乐访问权限。")
+                val sourceId = audio[0].toLong()
+                val sourceUri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, sourceId)
+                val mediaDuration = audio[4].toLongOrNull() ?: 0L
+                cueAudio.clipRanges().forEach { (cueTrack, range) ->
+                    val end = range.endMs?.coerceAtMost(mediaDuration.takeIf { it > 0L } ?: Long.MAX_VALUE)
+                    val effectiveEnd = end?.takeIf { it > range.startMs }
+                    val clipDuration = (effectiveEnd ?: mediaDuration.takeIf { it > range.startMs } ?: range.startMs) - range.startMs
+                    val stable = (sourceId.toString() + ":" + cueTrack.number + ":" + cuePath).hashCode().toLong().let { if (it == Long.MIN_VALUE) Long.MIN_VALUE + 1 else -kotlin.math.abs(it) - 2L }
+                    imported += Track(
+                        stable,
+                        cueTrack.title.ifBlank { "Track ${cueTrack.number.toString().padStart(2, '0')}" },
+                        cueTrack.performer.ifBlank { sheet.performer.ifBlank { audio[2].ifBlank { "未知歌手" } } },
+                        sheet.title.ifBlank { audio[3].ifBlank { cueFile.nameWithoutExtension } },
+                        cueFile.parentFile?.name ?: "CUE 分轨",
+                        clipDuration.coerceAtLeast(0L),
+                        sourceUri,
+                        source = "CUE分轨",
+                        sourceId = cuePath + "#" + cueTrack.number,
+                        clipStartMs = range.startMs,
+                        clipEndMs = effectiveEnd
+                    )
+                }
+            }
+            require(imported.isNotEmpty()) { "CUE 中没有可导入的音轨" }
+            tracks = (tracks.filterNot { it.source == "CUE分轨" && it.sourceId?.substringBeforeLast('#') == cuePath } + imported)
+            activePlaylist = "本地音乐"
+            settingsMessage = "已导入 ${imported.size} 首 CUE 分轨。"
+        }.onFailure { settingsMessage = "CUE 导入失败：" + (it.message ?: "文件格式或权限错误") }
+    }
+    val m3uImportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) runCatching {
+            val raw = context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: error("无法读取 M3U 文件")
+            val parsed = M3uPlaylistCodec.parse(raw)
+            val byPath = tracks.associateBy { track ->
+                context.contentResolver.query(track.uri, arrayOf(MediaStore.MediaColumns.DATA), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null } ?: track.uri.toString()
+            }
+            val byName = tracks.groupBy { it.uri.lastPathSegment.orEmpty() }
+            val matched = parsed.entries.mapNotNull { entry ->
+                byPath[entry.path] ?: byName[entry.path.substringAfterLast('/').substringAfterLast('\\')].orEmpty().firstOrNull()
+            }.distinctBy { it.id }
+            require(matched.isNotEmpty()) { "歌单中的路径没有匹配到本机曲库歌曲" }
+            val displayName = context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null } ?: "导入歌单.m3u"
+            val baseName = File(displayName).nameWithoutExtension.ifBlank { "导入歌单" }
+            var name = baseName
+            var suffix = 2
+            while (name in playlistSnapshot.playlists) { name = "$baseName ($suffix)"; suffix++ }
+            savePlaylistSnapshot(playlistSnapshot.copy(playlists = playlistSnapshot.playlists + (name to matched.map { it.id })))
+            activePlaylist = name
+            settingsMessage = "已导入歌单「$name」：匹配 ${matched.size}/${parsed.entries.size} 首。"
+        }.onFailure { settingsMessage = "M3U 导入失败：" + (it.message ?: "文件格式或路径错误") }
+    }
+    val m3uExportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/x-mpegurl")) { uri ->
+        if (uri != null) runCatching {
+            val exportTracks = when {
+                activePlaylist == "我喜欢的音乐" -> tracks.filter { it.id in playlistSnapshot.favorites }
+                activePlaylist == "本地音乐" -> tracks
+                else -> tracks.filter { it.id in playlistSnapshot.playlists[activePlaylist].orEmpty() }
+            }
+            val entries = exportTracks.mapNotNull { track ->
+                val path = context.contentResolver.query(track.uri, arrayOf(MediaStore.MediaColumns.DATA), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
+                    ?: track.uri.toString().takeIf { it.startsWith("content://") }
+                path?.let { M3uEntry(it, track.title + " - " + track.artist, track.duration.takeIf { d -> d > 0L }?.div(1000L) ?: -1L) }
+            }
+            val encoded = M3uPlaylistCodec.encode(entries)
+            context.contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use { it.write(encoded) } ?: error("无法写入 M3U 文件")
+            settingsMessage = "已导出 ${entries.size} 首歌曲。"
+        }.onFailure { settingsMessage = "M3U 导出失败：" + (it.message ?: "未知错误") }
+    }
+
     val backupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) runCatching {
             val root = org.json.JSONObject()
@@ -2755,6 +2845,15 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                 )
                             }
                             if (settingsSection == 2) {
+                            Text("本地歌单与分轨", fontWeight = FontWeight.Bold, color = appColors.onSurface)
+                            Text("兼容常见 M3U/M3U8 歌单；CUE 可将整张无损专辑按 INDEX 时间拆分为独立曲目。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedButton(onClick = { m3uImportLauncher.launch(arrayOf("audio/x-mpegurl", "audio/mpegurl", "application/x-mpegURL", "text/plain", "*/*")) }, modifier = Modifier.weight(1f)) { Text("导入 M3U") }
+                                OutlinedButton(onClick = { m3uExportLauncher.launch((activePlaylist.takeIf { it !in listOf("本地音乐", "我喜欢的音乐") } ?: "千千静听歌单") + ".m3u") }, modifier = Modifier.weight(1f)) { Text("导出当前歌单") }
+                            }
+                            Button(onClick = { cueImportLauncher.launch(arrayOf("application/x-cue", "text/plain", "*/*")) }, modifier = Modifier.fillMaxWidth()) { Text("导入 CUE 并生成分轨") }
+                            if (settingsMessage.isNotBlank()) Text(settingsMessage, color = appColors.onSurfaceVariant, fontSize = 11.sp)
+                            HorizontalDivider()
                             Text("第三方平台账号", fontWeight = FontWeight.Bold, color = appColors.onSurface)
                             listOf("netease" to "网易云音乐", "bilibili" to "哔哩哔哩").forEach { (provider, label) ->
                                 val account = remember(accountRefresh, provider) { PlatformAuthStore.state(context, provider) }
