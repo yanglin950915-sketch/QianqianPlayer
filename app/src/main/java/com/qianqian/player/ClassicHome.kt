@@ -263,11 +263,11 @@ internal fun ClassicHomeScreen(
                     .shadow(8.dp, RoundedCornerShape(12.dp), ambientColor = Color.Black.copy(alpha = .10f), spotColor = Color.Black.copy(alpha = .10f))
                     .clip(RoundedCornerShape(12.dp))
                     .background(Brush.verticalGradient(listOf(
-                        if (darkMode) Color(0xAAFFFFFF) else Color(0xBFFFFFFF),
-                        if (darkMode) Color(0x552A2D32) else Color(0x99E9EDF2),
-                        if (darkMode) Color(0x7721262C) else Color(0x88FFFFFF)
+                        Color(0xBFFFFFFF),
+                        Color(0x99DCE4EC),
+                        Color(0x88FFFFFF)
                     )))
-                    .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = if (darkMode) .38f else .72f), appColors.outlineVariant.copy(alpha = .28f))), RoundedCornerShape(12.dp))
+                    .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = .76f), Color(0xFFB8C3CF).copy(alpha = .28f))), RoundedCornerShape(12.dp))
                     .padding(horizontal = 15.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -344,8 +344,8 @@ internal fun ClassicHomeScreen(
                 Modifier.fillMaxWidth().height(playerHeaderHeight).clipToBounds()
                     .shadow(6.dp, RoundedCornerShape(14.dp), ambientColor = Color.Black.copy(alpha = .10f), spotColor = Color.Black.copy(alpha = .10f))
                     .clip(RoundedCornerShape(14.dp))
-                    .background(Brush.verticalGradient(listOf(if (darkMode) Color(0xCC25272B) else Color(0xEFFFFFFF), if (darkMode) Color(0xAA17191D) else Color(0xBFE9EDF2))), RoundedCornerShape(14.dp))
-                    .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = if (darkMode) .34f else .68f), appColors.outlineVariant.copy(alpha = .26f))), RoundedCornerShape(14.dp))
+                    .background(Brush.verticalGradient(listOf(Color(0xBFFFFFFF), Color(0x99DCE4EC))), RoundedCornerShape(14.dp))
+                    .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = .76f), Color(0xFFB8C3CF).copy(alpha = .28f))), RoundedCornerShape(14.dp))
             ) {
                 if (playerHeaderHeight <= 54.dp) {
                     Row(
@@ -540,8 +540,8 @@ internal fun ClassicHomeScreen(
                 Modifier.fillMaxWidth().weight(1f)
                     .shadow(5.dp, RoundedCornerShape(20.dp), ambientColor = Color.Black.copy(alpha = .07f), spotColor = Color.Black.copy(alpha = .07f))
                     .clip(RoundedCornerShape(20.dp))
-                    .background(Brush.verticalGradient(listOf(if (darkMode) Color(0xCC25272B) else Color(0xEFFFFFFF), if (darkMode) Color(0xAA17191D) else Color(0xBFE9EDF2))), RoundedCornerShape(20.dp))
-                    .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = if (darkMode) .34f else .68f), appColors.outlineVariant.copy(alpha = .26f))), RoundedCornerShape(20.dp))
+                    .background(Brush.verticalGradient(listOf(Color(0xBFFFFFFF), Color(0x99DCE4EC))), RoundedCornerShape(20.dp))
+                    .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = .76f), Color(0xFFB8C3CF).copy(alpha = .28f))), RoundedCornerShape(20.dp))
                     .padding(horizontal = 5.dp, vertical = 5.dp)
             ) {
                 PanelCaption(if (activePlaylist == "本地音乐") "音乐列表" else activePlaylist.substringAfter(" · ", activePlaylist), if (remotePlaylistLoading) "正在加载" else "共 ${tracks.size} 首")
@@ -861,8 +861,8 @@ internal fun ClassicHomeScreen(
                 Modifier.fillMaxWidth().weight(1f)
                     .shadow(5.dp, RoundedCornerShape(18.dp), ambientColor = Color.Black.copy(alpha = .07f), spotColor = Color.Black.copy(alpha = .07f))
                     .clip(RoundedCornerShape(18.dp))
-                    .background(Brush.verticalGradient(listOf(if (darkMode) Color(0xCC25272B) else Color(0xEFFFFFFF), if (darkMode) Color(0xAA17191D) else Color(0xBFE9EDF2))), RoundedCornerShape(18.dp))
-                    .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = if (darkMode) .34f else .68f), appColors.outlineVariant.copy(alpha = .26f))), RoundedCornerShape(18.dp))
+                    .background(Brush.verticalGradient(listOf(Color(0xBFFFFFFF), Color(0x99DCE4EC))), RoundedCornerShape(18.dp))
+                    .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = .76f), Color(0xFFB8C3CF).copy(alpha = .28f))), RoundedCornerShape(18.dp))
                     .padding(horizontal = 7.dp, vertical = 6.dp)
             ) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
