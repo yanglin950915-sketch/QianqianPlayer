@@ -89,8 +89,7 @@ internal fun ClassicHomeScreen(
     onDownload: () -> Unit,
     activeSkin: SkinPackageInfo? = null,
     audioEffects: AudioEffects? = null,
-    onEqualizerBandsChanged: () -> Unit = {},
-    onBassVirtualizerChanged: (Int, Int) -> Unit = { _, _ -> }
+    onEqualizerBandsChanged: () -> Unit = {}
 ) {
     var playlistVisible by remember { mutableStateOf(true) }
     var lyricsVisible by remember { mutableStateOf(true) }
@@ -103,7 +102,6 @@ internal fun ClassicHomeScreen(
     var eqPresetIndex by remember { mutableIntStateOf(-1) }
     var bassBoostLevel by remember { mutableFloatStateOf(350f) }
     var surroundLevel by remember { mutableFloatStateOf(250f) }
-    val appContext = androidx.compose.ui.platform.LocalContext.current
     var query by remember { mutableStateOf("") }
     var createPlaylistOpen by remember { mutableStateOf(false) }
     var newPlaylistName by remember { mutableStateOf("") }
@@ -676,6 +674,10 @@ internal fun ClassicHomeScreen(
                     if (fx == null || fx.bandCount <= 0) {
                         Text("当前音频会话暂时无法提供系统均衡器。", color = panelMuted, fontSize = 12.sp)
                     } else {
+                        LaunchedEffect(fx) {
+                            bassBoostLevel = fx.bassStrength.toFloat()
+                            surroundLevel = fx.virtualizerStrength.toFloat()
+                        }
                         if (fx.presetCount > 0) {
                             val selectedPreset = eqPresetIndex.takeIf { it in 0 until fx.presetCount } ?: fx.currentPreset
                             Box {
@@ -721,10 +723,7 @@ internal fun ClassicHomeScreen(
                             onValueChange = { value ->
                                 bassBoostLevel = value
                                 fx.setBassStrength(value.toInt())
-                                appContext.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE).edit()
-                                    .putInt("bass_strength", value.toInt())
-                                    .putInt("virtualizer_strength", surroundLevel.toInt())
-                                    .apply()
+                                onEqualizerBandsChanged()
                             }
                         )
                         Text("环绕声", color = panelText, fontSize = 11.sp)
@@ -733,10 +732,7 @@ internal fun ClassicHomeScreen(
                             onValueChange = { value ->
                                 surroundLevel = value
                                 fx.setVirtualizerStrength(value.toInt())
-                                appContext.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE).edit()
-                                    .putInt("bass_strength", bassBoostLevel.toInt())
-                                    .putInt("virtualizer_strength", value.toInt())
-                                    .apply()
+                                onEqualizerBandsChanged()
                             }
                         )
                     }

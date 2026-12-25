@@ -483,7 +483,11 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     fun persistEqualizerBands(fx: AudioEffects) {
         val values = org.json.JSONArray()
         for (index in 0 until fx.bandCount) values.put(fx.bandLevel(index))
-        playerPrefs.edit().putString("eq_band_levels", values.toString()).apply()
+        playerPrefs.edit()
+            .putString("eq_band_levels", values.toString())
+            .putInt("bass_strength", fx.bassStrength)
+            .putInt("virtualizer_strength", fx.virtualizerStrength)
+            .apply()
     }
     androidx.compose.runtime.DisposableEffect(audioEffects) {
         onDispose { audioEffects?.close() }
@@ -500,8 +504,8 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     LaunchedEffect(audioEffects, effectsEnabled, bassStrength, virtualizerStrength) {
         audioEffects?.let { fx ->
             fx.setEnabled(effectsEnabled)
-            fx.setBassStrength(bassStrength.toInt())
-            fx.setVirtualizerStrength(virtualizerStrength.toInt())
+            fx.setBassStrength(playerPrefs.getInt("bass_strength", bassStrength.toInt()))
+            fx.setVirtualizerStrength(playerPrefs.getInt("virtualizer_strength", virtualizerStrength.toInt()))
         }
     }
     LaunchedEffect(playbackSpeed, player) {
@@ -1174,10 +1178,6 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     activeSkin = skinPackage,
                     audioEffects = audioEffects,
                     onEqualizerBandsChanged = { audioEffects?.let { persistEqualizerBands(it) } },
-                    onBassVirtualizerChanged = { bass, surround ->
-                        bassStrength = bass.toFloat()
-                        virtualizerStrength = surround.toFloat()
-                    },
                     onBassVirtualizerChanged = { bass, surround ->
                         bassStrength = bass.toFloat()
                         virtualizerStrength = surround.toFloat()
