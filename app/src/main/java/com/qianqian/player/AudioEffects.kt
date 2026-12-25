@@ -3,6 +3,7 @@ package com.qianqian.player
 import android.content.Context
 import android.media.audiofx.BassBoost
 import android.media.audiofx.Equalizer
+import android.media.audiofx.LoudnessEnhancer
 import android.media.audiofx.Virtualizer
 import android.media.audiofx.Visualizer
 
@@ -14,6 +15,7 @@ class AudioEffects(sessionId: Int) : AutoCloseable {
     private val equalizer: Equalizer? = runCatching { Equalizer(0, sessionId).apply { enabled = true } }.getOrNull()
     private val bass: BassBoost? = runCatching { BassBoost(0, sessionId).apply { enabled = true } }.getOrNull()
     private val virtualizer: Virtualizer? = runCatching { Virtualizer(0, sessionId).apply { enabled = true } }.getOrNull()
+    private val loudness: LoudnessEnhancer? = runCatching { LoudnessEnhancer(0, sessionId).apply { enabled = true } }.getOrNull()
     private val visualizer: Visualizer? = runCatching {
         Visualizer(sessionId).apply {
             captureSize = Visualizer.getCaptureSizeRange()[1]
@@ -59,16 +61,20 @@ class AudioEffects(sessionId: Int) : AutoCloseable {
     }
     fun setBassStrength(value: Int) { bass?.setStrength(value.coerceIn(0, 1000).toShort()) }
     fun setVirtualizerStrength(value: Int) { virtualizer?.setStrength(value.coerceIn(0, 1000).toShort()) }
+    /** V7 preamp control, expressed in millibels (-12 dB .. +12 dB). */
+    fun setPreampGain(millibels: Int) { loudness?.setTargetGain(millibels.coerceIn(-1200, 1200)) }
     fun setEnabled(enabled: Boolean) {
         equalizer?.enabled = enabled
         bass?.enabled = enabled
         virtualizer?.enabled = enabled
+        loudness?.enabled = enabled
     }
     override fun close() {
         runCatching { visualizer?.enabled = false; visualizer?.release() }
         runCatching { equalizer?.release() }
         runCatching { bass?.release() }
         runCatching { virtualizer?.release() }
+        runCatching { loudness?.release() }
     }
 }
 

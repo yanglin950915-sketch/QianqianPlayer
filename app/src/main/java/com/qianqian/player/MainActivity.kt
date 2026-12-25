@@ -323,6 +323,7 @@ private fun createV7SkinControlHandler(
         action == "eqreset" -> applyV7EqualizerReset(effects, prefs)
         action.startsWith("eqslider:") -> applyV7EqualizerSlider(action, effects, prefs)
         action.startsWith("eqpreset:") -> applyV7EqualizerPreset(action, effects, prefs)
+        action.startsWith("eqaux:") -> applyV7EqualizerAuxSlider(action, effects, prefs)
         else -> false
     }
     if (handled) onEqualizerChanged() else delegate(action)
@@ -341,6 +342,27 @@ private fun applyV7EqualizerPreset(action: String, effects: AudioEffects?, prefs
     val values = org.json.JSONArray()
     for (band in 0 until fx.bandCount) values.put(fx.bandLevel(band))
     prefs.edit().putString("eq_band_levels", values.toString()).apply()
+    return true
+}
+
+private fun applyV7EqualizerAuxSlider(action: String, effects: AudioEffects?, prefs: android.content.SharedPreferences): Boolean {
+    val parts = action.split(':', limit = 3)
+    val name = parts.getOrNull(1)?.lowercase().orEmpty()
+    val fraction = parts.getOrNull(2)?.toFloatOrNull()?.coerceIn(0f, 1f) ?: return false
+    val fx = effects ?: return false
+    when {
+        name.contains("surround") -> {
+            val value = (fraction * 1000f).toInt()
+            fx.setVirtualizerStrength(value)
+            prefs.edit().putInt("virtualizer_strength", value).apply()
+        }
+        name.contains("preamp") -> {
+            val value = (fraction * 2400f - 1200f).toInt()
+            fx.setPreampGain(value)
+            prefs.edit().putInt("eq_preamp_gain", value).apply()
+        }
+        else -> return false
+    }
     return true
 }
 

@@ -135,6 +135,10 @@ internal fun V7SkinWindowPreview(
                             name.contains("minimize") -> onControl("minimize")
                             name.contains("lyric") && hit.attributes["image"]?.contains("ontop", true) == true -> onControl("ontop")
                             name.contains("lyric") -> onLyrics()
+                            name.contains("balance") || name.contains("surround") || name.contains("preamp") -> {
+                                val rect = hit.position ?: return@detectTapGestures
+                                onControl("eqaux:" + hit.name + ":" + v7SliderFraction(rect, hit.attributes, px, py))
+                            }
                             name.contains("eqfactor") || name.contains("equalizerband") -> {
                                 val rect = hit.position ?: return@detectTapGestures
                                 val bandIndex = v7EqualizerBandIndex(window, hit)
@@ -180,7 +184,10 @@ internal fun V7SkinWindowPreview(
                                     control.name.contains("position", true) ||
                                     control.name.contains("volume", true) ||
                                     control.name.contains("eqfactor", true) ||
-                                    control.name.contains("equalizerband", true)
+                                    control.name.contains("equalizerband", true) ||
+                                    control.name.contains("balance", true) ||
+                                    control.name.contains("surround", true) ||
+                                    control.name.contains("preamp", true)
                                 slider && px >= rect.left && px <= rect.right && py >= rect.top && py <= rect.bottom
                             }
                         },
@@ -192,6 +199,8 @@ internal fun V7SkinWindowPreview(
                             val fraction = v7SliderFraction(rect, control.attributes, px, py)
                             if (control.name.contains("volume", true)) {
                                 onControl("volume:$fraction")
+                            } else if (control.name.contains("balance", true) || control.name.contains("surround", true) || control.name.contains("preamp", true)) {
+                                onControl("eqaux:" + control.name + ":" + fraction)
                             } else if (control.name.contains("eqfactor", true) || control.name.contains("equalizerband", true)) {
                                 val bandIndex = v7EqualizerBandIndex(window, control)
                                 if (bandIndex >= 0) onControl("eqslider:$bandIndex:$fraction")
