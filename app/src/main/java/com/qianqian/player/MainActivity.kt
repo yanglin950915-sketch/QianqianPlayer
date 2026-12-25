@@ -1208,12 +1208,24 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
         if (uri != null) runCatching {
             val cuePath = context.contentResolver.query(uri, arrayOf(MediaStore.MediaColumns.DATA), null, null, null)?.use { c ->
                 if (c.moveToFirst()) c.getString(0) else null
-            }?.takeIf { it.isNotBlank() } ?: error("系统没有提供 CUE 文件的本地路径。请从手机内部存储中的音乐文件夹选择 CUE。")
+            }?.takeIf { it.isNotBlank() } ?: run {
+                val documentId = runCatching { android.provider.DocumentsContract.getDocumentId(uri) }.getOrNull().orEmpty()
+                when {
+                    documentId.startsWith("raw:", true) -> documentId.substringAfter(':')
+                    documentId.startsWith("primary:", true) -> File(
+                        android.os.Environment.getExternalStorageDirectory(),
+                        documentId.substringAfter(':')
+                    ).absolutePath
+                    else -> error("系统没有提供 CUE 文件的本地路径。请从手机内部存储的音乐文件夹选择 CUE。")
+                }
+            }
             val cueFile = File(cuePath)
             val sheet = CueSheetParser.parse(context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: error("无法读取 CUE 文件"))
             val imported = mutableListOf<Track>()
             sheet.files.forEach { cueAudio ->
-                val cueAudioFile = File(cueAudio.name).let { if (it.isAbsolute) it else File(cueFile.parentFile, cueAudio.name) }
+                val normalizedCueName = cueAudio.name.replace('\\\\', '/')
+                val resolvedCueName = if (Regex("^[A-Za-z]:/").containsMatchIn(normalizedCueName)) normalizedCueName.substringAfterLast('/') else normalizedCueName
+                val cueAudioFile = File(resolvedCueName).let { if (it.isAbsolute) it else File(cueFile.parentFile, resolvedCueName) }
                 val audioPath = cueAudioFile.canonicalPath
                 val audio = context.contentResolver.query(
                     MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
