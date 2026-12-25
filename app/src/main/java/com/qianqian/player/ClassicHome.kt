@@ -176,6 +176,7 @@ internal fun ClassicHomeScreen(
                 onRepeat = onRepeat,
                 onSettings = onSettings,
                 onDownload = onDownload,
+                spectrumValues = spectrum,
                 textValues = mapOf(
                     "title" to currentTitle,
                     "song_title" to currentTitle,
@@ -603,6 +604,7 @@ internal fun ClassicHomeScreen(
                     onRepeat = onRepeat,
                     onSettings = onSettings,
                     onDownload = onDownload,
+                    spectrumValues = spectrum,
                     textValues = mapOf(
                         "title" to currentTitle, "artist" to currentArtist,
                         "time" to formatClassic(position), "duration" to formatClassic(duration),

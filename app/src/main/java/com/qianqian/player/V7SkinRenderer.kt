@@ -46,6 +46,7 @@ internal fun V7SkinWindowPreview(
     onRepeat: () -> Unit = {},
     onSettings: () -> Unit = {},
     onDownload: () -> Unit = {},
+    spectrumValues: List<Float> = emptyList(),
     textValues: Map<String, String> = emptyMap()
 ) {
     val window = skin.windowLayouts.firstOrNull { it.name.equals(windowName, true) }
@@ -229,6 +230,19 @@ internal fun V7SkinWindowPreview(
                             androidx.compose.ui.geometry.Offset(left, top + h - 3f),
                             androidx.compose.ui.geometry.Size(w * fraction, 3f)
                         )
+                    }
+                    if (control.name.contains("visual", true) || control.name.contains("spectrum", true)) {
+                        val values = spectrumValues.ifEmpty { List(24) { 0.12f } }
+                        val barGap = (w * 0.025f).coerceAtLeast(1f)
+                        val barWidth = ((w - barGap * (values.size - 1)) / values.size).coerceAtLeast(1f)
+                        values.forEachIndexed { index, raw ->
+                            val barHeight = (h * raw.coerceIn(0.03f, 1f)).coerceAtLeast(1f)
+                            drawRect(
+                                Color(0xFFE87518),
+                                androidx.compose.ui.geometry.Offset(left + index * (barWidth + barGap), top + h - barHeight),
+                                androidx.compose.ui.geometry.Size(barWidth, barHeight)
+                            )
+                        }
                     }
                     if (control.name.contains("volume", true) && rect.width > 0) {
                         val fraction = textValues["volume"]?.toFloatOrNull()?.coerceIn(0f, 1f)
