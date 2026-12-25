@@ -40,7 +40,8 @@ data class SkinPackageInfo(
     val playerWindowHeight: Int = 0,
     val imageResources: List<String> = emptyList(),
     val windowNames: List<String> = emptyList(),
-    val windowLayouts: List<SkinWindowLayout> = emptyList()
+    val windowLayouts: List<SkinWindowLayout> = emptyList(),
+    val transparentColor: Int? = null
 )
 
 /**
@@ -82,6 +83,8 @@ object SkinPackageReader {
         require(version == 2) { "不支持的千千静听皮肤格式版本：$version（当前仅支持 V7 Skin.xml version=2）" }
         val name = attribute(rootTag, "name").ifBlank { file.nameWithoutExtension }
         val author = attribute(rootTag, "author").ifBlank { "未知作者" }
+        val transparentColor = attribute(rootTag, "transparent_color").takeIf { it.isNotBlank() }
+            ?.let { runCatching { android.graphics.Color.parseColor(it) }.getOrNull() }
         val playerTag = Regex("<player_window\\b([^>]*)>", RegexOption.IGNORE_CASE).find(xml)?.groupValues?.get(1).orEmpty()
         val preferredImage = attribute(playerTag, "image")
         val imageResources = entries.keys.filter {
@@ -90,7 +93,7 @@ object SkinPackageReader {
         val imageEntry = imageResources.firstOrNull { it.equals(preferredImage, true) || it.endsWith("/$preferredImage", true) }
             ?: imageResources.firstOrNull()
         val preview = imageEntry?.let { key ->
-            entries[key]?.let { decodeImageBytes(it) }
+            entries[key]?.let { decodeImageBytes(it, transparentColor) }
         }
         val previewSize = preview
         val width = previewSize?.width ?: 0
@@ -99,7 +102,7 @@ object SkinPackageReader {
         val windowNames = windowLayouts.map { it.name }
         return SkinPackageInfo(
             file, name, author, entries.size, preview, imageEntry,
-            width, height, imageResources, windowNames, windowLayouts
+            width, height, imageResources, windowNames, windowLayouts, transparentColor
         )
     }
 
@@ -147,7 +150,7 @@ object SkinPackageReader {
         return SkinRect(parts[0], parts[1], parts[2], parts[3])
     }
 
-    internal fun decodeImageBytes(bytes: ByteArray): Bitmap? {
+    internal fun decodeImageBytes(bytes: ByteArray, transparentColor: Int? = null): Bitmap? {
         if (bytes.size >= 54 && bytes[0] == 'B'.code.toByte() && bytes[1] == 'M'.code.toByte()) {
             fun intAt(offset: Int): Int = (bytes[offset].toInt() and 0xff) or
                 ((bytes[offset + 1].toInt() and 0xff) shl 8) or
@@ -182,6 +185,7 @@ object SkinPackageReader {
                     } else null
                     val pixels = IntArray(width * height)
                     var hasAlpha = false
+                    val transparentRgb = transparentColor?.and(0x00ffffff)
                     for (y in 0 until height) {
                         val sourceY = if (rawHeight > 0) height - 1 - y else y
                         var p = pixelOffset + sourceY * stride
@@ -218,7 +222,12 @@ object SkinPackageReader {
                                     (alpha shl 24) or (red shl 16) or (green shl 8) or blue
                                 }
                             }
-                            pixels[y * width + x] = color
+                            if (transparentRgb != null && (color and 0x00ffffff) == transparentRgb) {
+                                hasAlpha = true
+                                pixels[y * width + x] = 0
+                            } else {
+                                pixels[y * width + x] = color
+                            }
                         }
                     }
                     if (bits == 32 && !hasAlpha) {
@@ -236,7 +245,17 @@ object SkinPackageReader {
                 bounds.outWidth.toLong() * bounds.outHeight > 20_000_000L) {
                 null
             } else {
-                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return@runCatching null
+                val key = transparentColor?.and(0x00ffffff) ?: return@runCatching decoded
+                val mutable = decoded.copy(Config.ARGB_8888, true) ?: return@runCatching decoded
+                val pixels = IntArray(mutable.width * mutable.height)
+                mutable.getPixels(pixels, 0, mutable.width, 0, 0, mutable.width, mutable.height)
+                for (index in pixels.indices) {
+                    if ((pixels[index] and 0x00ffffff) == key) pixels[index] = 0
+                }
+                mutable.setPixels(pixels, 0, mutable.width, 0, 0, mutable.width, mutable.height)
+                if (decoded !== mutable) decoded.recycle()
+                mutable
             }
         }.getOrNull()
     }
