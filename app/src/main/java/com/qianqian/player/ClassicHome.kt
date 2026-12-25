@@ -704,7 +704,10 @@ internal fun ClassicHomeScreen(
                     skin = activeSkin,
                     windowName = "equalizer_window",
                     modifier = Modifier.fillMaxWidth(),
-                    onControl = { action -> if (action == "close" || action == "mini") equalizerSkinWindowOpen = false }
+                    onControl = { action ->
+                        if (action == "close" || action == "mini") equalizerSkinWindowOpen = false
+                        else onEqualizer()
+                    }
                 )
             },
             confirmButton = {
