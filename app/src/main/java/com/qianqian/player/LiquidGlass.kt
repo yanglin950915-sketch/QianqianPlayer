@@ -73,8 +73,10 @@ fun Modifier.liquidGlassBackdropSurface(
                 drawLayer(glassLayer)
             }
 
-            val tintTop = if (darkMode) Color.White.copy(alpha = .16f) else Color.White.copy(alpha = .42f)
-            val tintBottom = if (darkMode) Color(0xFF252A31).copy(alpha = .22f) else Color(0xFFE8EDF3).copy(alpha = .16f)
+            // A frosted-glass surface keeps one neutral material in every theme.
+            // The live scene remains visible through the same translucent tint in light and dark mode.
+            val tintTop = Color.White.copy(alpha = .28f)
+            val tintBottom = Color(0xFFDCE4EC).copy(alpha = .22f)
             drawRect(Brush.verticalGradient(listOf(tintTop, tintBottom)))
             // No bright rim strokes: they produced a persistent horizontal white seam
             // on some displays. The tinted live backdrop and host outline define the capsule.
