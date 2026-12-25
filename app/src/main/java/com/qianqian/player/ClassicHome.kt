@@ -267,6 +267,7 @@ internal fun ClassicHomeScreen(
                         if (darkMode) Color(0x552A2D32) else Color(0x99E9EDF2),
                         if (darkMode) Color(0x7721262C) else Color(0x88FFFFFF)
                     )))
+                    .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = if (darkMode) .38f else .72f), appColors.outlineVariant.copy(alpha = .28f))), RoundedCornerShape(12.dp))
                     .padding(horizontal = 15.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -344,6 +345,7 @@ internal fun ClassicHomeScreen(
                     .shadow(6.dp, RoundedCornerShape(14.dp), ambientColor = Color.Black.copy(alpha = .10f), spotColor = Color.Black.copy(alpha = .10f))
                     .clip(RoundedCornerShape(14.dp))
                     .background(Brush.verticalGradient(listOf(if (darkMode) Color(0xCC25272B) else Color(0xEFFFFFFF), if (darkMode) Color(0xAA17191D) else Color(0xBFE9EDF2))), RoundedCornerShape(14.dp))
+                    .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = if (darkMode) .34f else .68f), appColors.outlineVariant.copy(alpha = .26f))), RoundedCornerShape(14.dp))
             ) {
                 if (playerHeaderHeight <= 54.dp) {
                     Row(
@@ -466,8 +468,8 @@ internal fun ClassicHomeScreen(
                                 fontSize = 6.sp
                             )
                         }
-                        Row(Modifier.fillMaxWidth().height(14.dp * contentScale), verticalAlignment = Alignment.CenterVertically) {
-                            Text(formatClassic(position), color = panelMuted, fontSize = 9.sp * contentScale, modifier = Modifier.width(34.dp * contentScale))
+                        Row(Modifier.fillMaxWidth().height(12.dp * contentScale), verticalAlignment = Alignment.CenterVertically) {
+                            Text(formatClassic(position), color = panelMuted, fontSize = 7.sp * contentScale, modifier = Modifier.width(30.dp * contentScale))
                             val seekProgress = if (duration > 0L) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
                             // Material3 Slider enforces a 48dp minimum interactive height.
                             // This row is intentionally compact, so that minimum forced the
@@ -497,7 +499,7 @@ internal fun ClassicHomeScreen(
                                 Box(Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(3.dp)).background(borderTone.copy(alpha = .45f)))
                                 Box(Modifier.fillMaxWidth(seekProgress).height(3.dp).clip(RoundedCornerShape(3.dp)).background(MaterialTheme.colorScheme.primary))
                             }
-                            Text(formatClassic(duration), color = panelMuted, fontSize = 9.sp * contentScale, modifier = Modifier.width(34.dp * contentScale), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                            Text(formatClassic(duration), color = panelMuted, fontSize = 7.sp * contentScale, modifier = Modifier.width(30.dp * contentScale), textAlign = androidx.compose.ui.text.style.TextAlign.End)
                         }
                         Row(Modifier.fillMaxWidth().height(28.dp * contentScale), verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.weight(1f).fillMaxHeight().clickable {
@@ -539,6 +541,7 @@ internal fun ClassicHomeScreen(
                     .shadow(5.dp, RoundedCornerShape(20.dp), ambientColor = Color.Black.copy(alpha = .07f), spotColor = Color.Black.copy(alpha = .07f))
                     .clip(RoundedCornerShape(20.dp))
                     .background(Brush.verticalGradient(listOf(if (darkMode) Color(0xCC25272B) else Color(0xEFFFFFFF), if (darkMode) Color(0xAA17191D) else Color(0xBFE9EDF2))), RoundedCornerShape(20.dp))
+                    .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = if (darkMode) .34f else .68f), appColors.outlineVariant.copy(alpha = .26f))), RoundedCornerShape(20.dp))
                     .padding(horizontal = 5.dp, vertical = 5.dp)
             ) {
                 PanelCaption(if (activePlaylist == "本地音乐") "音乐列表" else activePlaylist.substringAfter(" · ", activePlaylist), if (remotePlaylistLoading) "正在加载" else "共 ${tracks.size} 首")
@@ -859,6 +862,7 @@ internal fun ClassicHomeScreen(
                     .shadow(5.dp, RoundedCornerShape(18.dp), ambientColor = Color.Black.copy(alpha = .07f), spotColor = Color.Black.copy(alpha = .07f))
                     .clip(RoundedCornerShape(18.dp))
                     .background(Brush.verticalGradient(listOf(if (darkMode) Color(0xCC25272B) else Color(0xEFFFFFFF), if (darkMode) Color(0xAA17191D) else Color(0xBFE9EDF2))), RoundedCornerShape(18.dp))
+                    .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = if (darkMode) .34f else .68f), appColors.outlineVariant.copy(alpha = .26f))), RoundedCornerShape(18.dp))
                     .padding(horizontal = 7.dp, vertical = 6.dp)
             ) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
