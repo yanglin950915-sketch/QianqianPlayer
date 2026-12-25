@@ -1177,6 +1177,10 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     onBassVirtualizerChanged = { bass, surround ->
                         bassStrength = bass.toFloat()
                         virtualizerStrength = surround.toFloat()
+                    },
+                    onBassVirtualizerChanged = { bass, surround ->
+                        bassStrength = bass.toFloat()
+                        virtualizerStrength = surround.toFloat()
                     }
                 )
             }

@@ -89,7 +89,8 @@ internal fun ClassicHomeScreen(
     onDownload: () -> Unit,
     activeSkin: SkinPackageInfo? = null,
     audioEffects: AudioEffects? = null,
-    onEqualizerBandsChanged: () -> Unit = {}
+    onEqualizerBandsChanged: () -> Unit = {},
+    onBassVirtualizerChanged: (Int, Int) -> Unit = { _, _ -> }
 ) {
     var playlistVisible by remember { mutableStateOf(true) }
     var lyricsVisible by remember { mutableStateOf(true) }
