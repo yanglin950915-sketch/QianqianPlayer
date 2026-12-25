@@ -58,6 +58,42 @@ class ReplayGainReaderTest {
         assertEquals(-8f, tags!!.trackGainDb!!, 0.001f)
     }
 
+    private fun vorbisCommentPacket(marker: ByteArray, comments: List<String>): ByteArray {
+        val vendor = "QianqianTest".toByteArray()
+        return ByteArrayOutputStream().apply {
+            write(marker)
+            write(ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(vendor.size).array())
+            write(vendor)
+            write(ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(comments.size).array())
+            comments.forEach { value ->
+                val bytes = value.toByteArray()
+                write(ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(bytes.size).array())
+                write(bytes)
+            }
+        }.toByteArray()
+    }
+
+    @Test fun parsesOggVorbisReplayGainComments() {
+        val packet = vorbisCommentPacket(
+            byteArrayOf(3, 0x76, 0x6f, 0x72, 0x62, 0x69, 0x73),
+            listOf("REPLAYGAIN_TRACK_GAIN=-6.25 dB", "REPLAYGAIN_TRACK_PEAK=0.95")
+        )
+        val tags = ReplayGainReader.parse(packet)
+        assertNotNull(tags)
+        assertEquals(-6.25f, tags!!.trackGainDb!!, 0.001f)
+        assertEquals(0.95f, tags.trackPeak!!, 0.001f)
+    }
+
+    @Test fun parsesOpusTagsReplayGainComments() {
+        val packet = vorbisCommentPacket(
+            "OpusTags".toByteArray(Charsets.US_ASCII),
+            listOf("REPLAYGAIN_ALBUM_GAIN=-3.00 dB")
+        )
+        val tags = ReplayGainReader.parse(packet)
+        assertNotNull(tags)
+        assertEquals(-3f, tags!!.albumGainDb!!, 0.001f)
+    }
+
     @Test fun gainSelectionPrefersRequestedAlbumModeClampsAndPreventsClipping() {
         val tags = ReplayGainTags(trackGainDb = 4f, albumGainDb = -4f, trackPeak = 0.5f)
         assertEquals(4f, tags.gainDb()!!, 0.001f)
