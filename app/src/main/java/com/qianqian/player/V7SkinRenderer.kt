@@ -235,7 +235,18 @@ internal fun V7SkinWindowPreview(
                             androidx.compose.ui.geometry.Size(w * fraction, 3f)
                         )
                     }
-                    val label = textValues[control.name.lowercase()] ?: control.attributes["text"]
+                    val controlName = control.name.lowercase()
+                    val valueKey = when {
+                        "artist" in controlName -> "artist"
+                        "title" in controlName || "track" in controlName && "count" !in controlName -> "title"
+                        "duration" in controlName || "length" in controlName -> "duration"
+                        "time" in controlName || "position" in controlName -> "time"
+                        "lyric" in controlName -> "lyric"
+                        "count" in controlName -> "track_count"
+                        "status" in controlName -> "status"
+                        else -> controlName
+                    }
+                    val label = textValues[controlName] ?: textValues[valueKey] ?: control.attributes["text"]
                     if (!label.isNullOrBlank()) {
                         val colorText = control.attributes["text_color"] ?: control.attributes["color"] ?: "#FFFFFFFF"
                         val textColor = runCatching { android.graphics.Color.parseColor(colorText) }
