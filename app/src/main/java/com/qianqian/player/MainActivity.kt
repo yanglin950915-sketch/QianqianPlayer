@@ -1591,15 +1591,20 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             }.getOrDefault(emptyList())
             lyricsSource = prefs.getString("source_$currentTrackId", "auto") ?: "auto"
             val local = prefs.getString("track_$currentTrackId", null)
+            val activeLyricTrack = queueTracks.firstOrNull { it.id == currentTrackId }
+                ?: tracks.firstOrNull { it.id == currentTrackId }
+            val stableLyricsCache = LyricsCache(context)
             val cachedOnline = if (lyricsSource == "auto") {
-                LyricsCache(context).get(currentTrackId, "auto")
-                    ?: LyricsCache(context).get(currentTrackId, prefs.getString("source_$currentTrackId", "LRCLIB") ?: "LRCLIB")
+                activeLyricTrack?.let { stableLyricsCache.get(it, "auto") }
+                    ?: stableLyricsCache.get(currentTrackId, "auto")
+                    ?: stableLyricsCache.get(currentTrackId, prefs.getString("source_$currentTrackId", "LRCLIB") ?: "LRCLIB")
                     ?: prefs.getString("online_$currentTrackId", null)
             } else {
-                LyricsCache(context).get(currentTrackId, lyricsSource)
+                stableLyricsCache.get(currentTrackId, lyricsSource)
                     ?: prefs.getString("online_$currentTrackId", null)
                         ?.takeIf { prefs.getString("source_$currentTrackId", "") == lyricsSource }
             }
+            val autoLookupSuppressed = activeLyricTrack?.let { stableLyricsCache.hasNoMatch(it) } == true
             val localRaw = local?.let { runCatching { context.contentResolver.openInputStream(android.net.Uri.parse(it))?.bufferedReader(Charsets.UTF_8)?.use { reader -> reader.readText() } }.getOrNull() }
             val raw = when (lyricsSource) {
                 "local" -> localRaw
@@ -1612,7 +1617,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             plainLyricsText = if (lyrics.isEmpty()) raw.orEmpty() else ""
 
             // Auto-match lyrics only after local and cached lyrics have missed.
-            if (raw.isNullOrBlank() && currentTitle.isNotBlank()) {
+            if (raw.isNullOrBlank() && currentTitle.isNotBlank() && !autoLookupSuppressed) {
                 lyricsLoading = true
                 lyricsMessage = "正在自动匹配《${currentTitle}》的歌词…"
                 val matched = runCatching {
@@ -1624,6 +1629,10 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     if (matchedRaw.isNotBlank()) {
                         LyricsCache(context).put(currentTrackId, matchedRaw, matched.source)
                         LyricsCache(context).put(currentTrackId, matchedRaw, "auto")
+                        activeLyricTrack?.let {
+                            stableLyricsCache.put(it, matchedRaw, matched.source)
+                            stableLyricsCache.put(it, matchedRaw, "auto")
+                        }
                         prefs.edit()
                             .putString("online_$currentTrackId", matchedRaw)
                             .putString("source_$currentTrackId", matched.source)
@@ -1634,9 +1643,12 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         lyricsMessage = "已自动匹配 · ${matched.source}"
                     }
                 } else {
-                    lyricsMessage = "暂未匹配到歌词，可稍后重试或手动选择来源"
+                    activeLyricTrack?.let { stableLyricsCache.markNoMatch(it) }
+                    lyricsMessage = "暂未匹配到歌词，可手动搜索；自动匹配结果已缓存 12 小时"
                 }
                 lyricsLoading = false
+            } else if (raw.isNullOrBlank() && autoLookupSuppressed) {
+                lyricsMessage = "已缓存暂无匹配结果，可手动搜索"
             }
         }
     }
