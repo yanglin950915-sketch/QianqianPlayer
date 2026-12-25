@@ -1322,10 +1322,11 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         }
                         context.contentResolver.update(target.uri, values, null, null)
                     }
-                    val updated = target.copy(
-                        title = metadataTitle.trim().ifBlank { target.title },
-                        artist = metadataArtist.trim().ifBlank { target.artist },
-                        album = metadataAlbum.trim().ifBlank { target.album }
+                    val baseTrack = tracks.firstOrNull { it.id == target.id } ?: target
+                    val updated = baseTrack.copy(
+                        title = metadataTitle.trim().ifBlank { baseTrack.title },
+                        artist = metadataArtist.trim().ifBlank { baseTrack.artist },
+                        album = metadataAlbum.trim().ifBlank { baseTrack.album }
                     )
                     tracks = tracks.map { if (it.id == target.id) updated else it }
                     queueTracks = queueTracks.map { if (it.id == target.id) updated else it }
