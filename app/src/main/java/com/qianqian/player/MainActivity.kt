@@ -110,12 +110,15 @@ class MainActivity : ComponentActivity() {
             onPlay = { track, queue ->
                 val selectedIndex = queue.indexOf(track).coerceAtLeast(0)
                 val savedQueue = org.json.JSONArray().apply { queue.forEach { put(it.id) } }
-                getSharedPreferences("qianqian_player", MODE_PRIVATE).edit()
+                val startPrefs = getSharedPreferences("qianqian_player", MODE_PRIVATE)
+                val restoreOnly = startPrefs.getBoolean("restore_without_autoplay", false)
+                if (restoreOnly) startPrefs.edit().remove("restore_without_autoplay").apply()
+                startPrefs.edit()
                     .putString("last_queue_ids", savedQueue.toString())
                     .putString("last_queue_tracks", writeCatalogTracks(queue))
                     .putLong("last_track_id", track.id)
-                    .putLong("last_position_ms", 0L)
-                    .putBoolean("last_was_playing", true)
+                    .putLong("last_position_ms", if (restoreOnly) startPrefs.getLong("last_position_ms", 0L) else 0L)
+                    .putBoolean("last_was_playing", !restoreOnly)
                     .putInt("last_queue_index", selectedIndex)
                     .apply()
                 lifecycleScope.launch {
@@ -197,10 +200,15 @@ class MainActivity : ComponentActivity() {
                         .apply()
                     val fadeEnabled = playbackPrefs.getBoolean("playback_fade_enabled", true)
                     val fadeDuration = playbackPrefs.getInt("playback_fade_duration", 700).toLong().coerceIn(200L, 3000L)
-                    activeController.volume = if (fadeEnabled) 0f else 1f
+                    activeController.volume = if (!restoreOnly && fadeEnabled) 0f else 1f
                     activeController.setMediaItems(items, playableIndex.coerceIn(0, (items.size - 1).coerceAtLeast(0)), 0L)
                     activeController.prepare()
-                    activeController.play()
+                    if (restoreOnly) {
+                        activeController.playWhenReady = false
+                        activeController.pause()
+                    } else {
+                        activeController.play()
+                    }
                     // Load the selected track's artwork after playback starts, then publish
                     // the bitmap in MediaSession metadata for Android's notification/lock screen.
                     lifecycleScope.launch {
@@ -228,7 +236,7 @@ class MainActivity : ComponentActivity() {
                             currentItem.buildUpon().setMediaMetadata(updatedMetadata).build()
                         )
                     }
-                    if (fadeEnabled) fadeVolume(1f, fadeDuration)
+                    if (fadeEnabled && !restoreOnly) fadeVolume(1f, fadeDuration)
                 }
             },
             onControl = { action ->
@@ -1694,6 +1702,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 }
                 if (player() != null && player()?.mediaItemCount == 0) {
                     queueTracks = restoredQueue
+                    playerPrefs.edit().putBoolean("restore_without_autoplay", true).apply()
                     onPlay(restoreTrack, restoredQueue)
                     // Online streams must be re-resolved before seeking; a fixed short delay
                     // races the asynchronous provider request and used to leave playback at 0.
@@ -1706,8 +1715,14 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     if (restoredPlayer?.currentMediaItem?.mediaId == restoreTrack.id.toString()) {
                         restoredPlayer.playWhenReady = false
                         if (safePosition > 0L) restoredPlayer.seekTo(safePosition)
+                        restoredPlayer.playWhenReady = false
                         restoredPlayer.pause()
                     }
+                    playerPrefs.edit()
+                        .putLong("last_position_ms", safePosition)
+                        .putBoolean("last_was_playing", false)
+                        .remove("restore_without_autoplay")
+                        .apply()
                     currentTrackId = restoreTrack.id
                     currentTitle = restoreTrack.title
                     currentArtist = restoreTrack.artist
