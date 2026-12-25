@@ -743,6 +743,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     var enhancedLyrics by remember { mutableStateOf(emptyList<EnhancedLyricLine>()) }
     var plainLyricsText by remember { mutableStateOf("") }
     var lyricsOpen by remember { mutableStateOf(false) }
+    var fullScreenLyricsOpen by remember { mutableStateOf(false) }
     var lyricEditorOpen by remember { mutableStateOf(false) }
     var lyricEditorText by remember { mutableStateOf("") }
     var onlineLyrics by remember { mutableStateOf(emptyList<OnlineLyric>()) }
@@ -2184,7 +2185,16 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     titleContentColor = appColors.onSurface,
                     textContentColor = appColors.onSurface,
                     onDismissRequest = { lyricsOpen = false },
-                    title = { Text("同步歌词") },
+                    title = {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text("同步歌词", modifier = Modifier.weight(1f))
+                            TextButton(onClick = { fullScreenLyricsOpen = true }) {
+                                Icon(Icons.Default.Fullscreen, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("全屏")
+                            }
+                        }
+                    },
                     text = {
                         Column(Modifier.fillMaxWidth().heightIn(max = 430.dp).verticalScroll(rememberScrollState())) {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -2369,6 +2379,15 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         }
                     },
                     dismissButton = { TextButton(onClick = { lyricsOpen = false }) { Text("关闭") } }
+                )
+            }
+            if (fullScreenLyricsOpen) {
+                FullScreenLyricsDialog(
+                    title = currentTitle,
+                    artist = currentArtist,
+                    lines = lyrics.map { it.text }.ifEmpty { plainLyricsText.lines().filter { it.isNotBlank() } },
+                    activeIndex = lyrics.indexOfLast { it.timeMs + lyricsOffsetMs <= position },
+                    onDismiss = { fullScreenLyricsOpen = false }
                 )
             }
             if (lyricEditorOpen) {
