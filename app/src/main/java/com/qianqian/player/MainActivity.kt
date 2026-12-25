@@ -3562,62 +3562,84 @@ Text("背景缩放 · %.1f×".format(backgroundScale), color = appColors.onSurfa
                 )
             }
             if (queueOpen) {
-                GlassAlertDialog(
-                    containerColor = appColors.surface,
-                    titleContentColor = appColors.onSurface,
-                    textContentColor = appColors.onSurfaceVariant,
-                    onDismissRequest = { queueOpen = false },
-                    title = { Text("播放队列（${queueTracks.size} 首）") },
-                    text = {
-                        LazyColumn(modifier = Modifier.heightIn(max = 420.dp)) {
-                            itemsIndexed(queueTracks, key = { _, item -> item.id }) { index, queued ->
-                                QueueReorderRow(
-                                    track = queued,
-                                    index = index,
-                                    onClick = {
-                                        currentTitle = queued.title
-                                        currentArtist = queued.artist
-                                        currentTrackId = queued.id
-                                        onPlay(queued, queueTracks)
-                                        queueOpen = false
-                                    },
-                                    onMove = { targetIndex ->
-                                        val fromIndex = queueTracks.indexOfFirst { it.id == queued.id }
-                                        if (fromIndex >= 0 && targetIndex in queueTracks.indices && targetIndex != fromIndex) {
-                                            val reordered = queueTracks.toMutableList().apply {
-                                                add(targetIndex, removeAt(fromIndex))
-                                            }
-                                            queueTracks = reordered
-                                            player()?.moveMediaItem(fromIndex, targetIndex)
-                                            playerPrefs.edit()
-                                                .putString("last_queue_ids", org.json.JSONArray().apply { reordered.forEach { put(it.id) } }.toString())
-                                                .putString("last_queue_tracks", writeCatalogTracks(reordered))
-                                                .apply()
-                                        }
-                                    },
-                                    onRemove = {
-                                        val removeIndex = queueTracks.indexOfFirst { it.id == queued.id }
-                                        if (removeIndex >= 0) {
-                                            val remaining = queueTracks.toMutableList().apply { removeAt(removeIndex) }
-                                            queueTracks = remaining
-                                            player()?.removeMediaItem(removeIndex)
-                                            playerPrefs.edit()
-                                                .putString("last_queue_ids", org.json.JSONArray().apply { remaining.forEach { put(it.id) } }.toString())
-                                                .putString("last_queue_tracks", writeCatalogTracks(remaining))
-                                                .apply()
-                                        }
-                                    },
-                                    artistColor = appColors.onSurfaceVariant
-                                )
-                            }
-                        }
+                PlayerQueueDialog(
+                    queueTracks = queueTracks,
+                    onQueueTracksChange = { queueTracks = it },
+                    player = player,
+                    playerPrefs = playerPrefs,
+                    artistColor = appColors.onSurfaceVariant,
+                    onSelectTrack = { queued ->
+                        currentTitle = queued.title
+                        currentArtist = queued.artist
+                        currentTrackId = queued.id
+                        onPlay(queued, queueTracks)
+                        queueOpen = false
                     },
-                    confirmButton = { TextButton(onClick = { queueOpen = false }) { Text("关闭") } }
+                    onDismiss = { queueOpen = false }
                 )
             }
         }
 }
 }
+}
+
+
+@Composable
+private fun PlayerQueueDialog(
+    queueTracks: List<Track>,
+    onQueueTracksChange: (List<Track>) -> Unit,
+    player: () -> Player?,
+    playerPrefs: android.content.SharedPreferences,
+    artistColor: Color,
+    onSelectTrack: (Track) -> Unit,
+    onDismiss: () -> Unit
+) {
+    GlassAlertDialog(
+        containerColor = MaterialTheme.colorScheme.surface,
+        titleContentColor = MaterialTheme.colorScheme.onSurface,
+        textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        onDismissRequest = onDismiss,
+        title = { Text("播放队列（${queueTracks.size} 首）") },
+        text = {
+            LazyColumn(modifier = Modifier.heightIn(max = 420.dp)) {
+                itemsIndexed(queueTracks, key = { _, item -> item.id }) { index, queued ->
+                    QueueReorderRow(
+                        track = queued,
+                        index = index,
+                        onClick = { onSelectTrack(queued) },
+                        onMove = { targetIndex ->
+                            val fromIndex = queueTracks.indexOfFirst { it.id == queued.id }
+                            if (fromIndex >= 0 && targetIndex in queueTracks.indices && targetIndex != fromIndex) {
+                                val reordered = queueTracks.toMutableList().apply {
+                                    add(targetIndex, removeAt(fromIndex))
+                                }
+                                onQueueTracksChange(reordered)
+                                player()?.moveMediaItem(fromIndex, targetIndex)
+                                playerPrefs.edit()
+                                    .putString("last_queue_ids", org.json.JSONArray().apply { reordered.forEach { put(it.id) } }.toString())
+                                    .putString("last_queue_tracks", writeCatalogTracks(reordered))
+                                    .apply()
+                            }
+                        },
+                        onRemove = {
+                            val removeIndex = queueTracks.indexOfFirst { it.id == queued.id }
+                            if (removeIndex >= 0) {
+                                val remaining = queueTracks.toMutableList().apply { removeAt(removeIndex) }
+                                onQueueTracksChange(remaining)
+                                player()?.removeMediaItem(removeIndex)
+                                playerPrefs.edit()
+                                    .putString("last_queue_ids", org.json.JSONArray().apply { remaining.forEach { put(it.id) } }.toString())
+                                    .putString("last_queue_tracks", writeCatalogTracks(remaining))
+                                    .apply()
+                            }
+                        },
+                        artistColor = artistColor
+                    )
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("关闭") } }
+    )
 }
 
 @Composable
