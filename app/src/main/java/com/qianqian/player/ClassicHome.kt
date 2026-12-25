@@ -42,6 +42,13 @@ private val SkinBlue = Color(0xFFE87518)
 private val ScreenBlack = Color(0xFF1B120B)
 private val ScreenText = Color(0xFF4A2C19)
 
+private fun skinVisibility(value: String?, fallback: Boolean): Boolean =
+    when (value?.trim()?.lowercase()) {
+        "1", "true", "yes", "on" -> true
+        "0", "false", "no", "off" -> false
+        else -> fallback
+    }
+
 private fun skinPaletteColor(value: String?, fallback: Color): Color {
     val hex = value?.trim()?.removePrefix("#") ?: return fallback
     return runCatching {
@@ -123,8 +130,12 @@ internal fun ClassicHomeScreen(
         mutableFloatStateOf(appContext.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE)
             .getFloat("player_volume", 1f).coerceIn(0f, 1f))
     }
-    var playlistVisible by remember { mutableStateOf(true) }
-    var lyricsVisible by remember { mutableStateOf(true) }
+    var playlistVisible by remember(activeSkin?.file?.absolutePath, activeSkin?.theme?.player) {
+        mutableStateOf(skinVisibility(activeSkin?.theme?.player?.get("playlistvisible"), true))
+    }
+    var lyricsVisible by remember(activeSkin?.file?.absolutePath, activeSkin?.theme?.player) {
+        mutableStateOf(skinVisibility(activeSkin?.theme?.player?.get("lyricvisible"), true))
+    }
     var miniWindowOpen by remember { mutableStateOf(false) }
     var lyricSkinWindowOpen by remember { mutableStateOf(false) }
     var playlistSkinWindowOpen by remember { mutableStateOf(false) }
@@ -163,6 +174,7 @@ internal fun ClassicHomeScreen(
     val panelSurface = skinPaletteColor(playlistTheme["color_bkgnd"], if (darkMode) Color(0xFF1B140E) else Color(0xFFFFFBF6))
     val panelText = skinPaletteColor(playlistTheme["color_text"], if (darkMode) Color(0xFFF6E9DC) else Color(0xFF392719))
     val panelMuted = skinPaletteColor(playlistTheme["color_duration"], if (darkMode) Color(0xFFC7B5A4) else Color(0xFF806B58))
+    val playlistHighlight = skinPaletteColor(playlistTheme["color_hilight"], SkinBlue)
     val sidebarSurface = skinPaletteColor(playlistTheme["color_bkgnd2"], if (darkMode) Color(0xFF281B12) else Color(0xFFF4E3D0))
     val rowHeaderSurface = skinPaletteColor(playlistTheme["color_bkgnd2"], if (darkMode) Color(0xFF3A281A) else Color(0xFFF1DDC8))
     val rowSurfaceA = skinPaletteColor(playlistTheme["color_bkgnd"], if (darkMode) Color(0xFF1B130D) else Color(0xFFFFFEFB))
@@ -398,7 +410,7 @@ internal fun ClassicHomeScreen(
                                             if (selected) Box(Modifier.width(3.dp).height(25.dp).background(SkinBlue, RoundedCornerShape(3.dp)))
                                             Spacer(Modifier.width(if (selected) 4.dp else 7.dp))
                                             Column(Modifier.weight(1f)) {
-                                                Text(name, color = if (selected) SkinBlue else panelText, fontSize = 9.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                                Text(name, color = if (selected) playlistHighlight else panelText, fontSize = 9.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                                 Text("$count 首", color = panelMuted, fontSize = 8.sp)
                                             }
                                         }
@@ -485,7 +497,7 @@ internal fun ClassicHomeScreen(
                                             Icon(
                                                 if (selected && isPlaying) Icons.Default.GraphicEq else Icons.Default.MusicNote,
                                                 contentDescription = null,
-                                                tint = if (selected) SkinBlue else panelMuted,
+                                                tint = if (selected) playlistHighlight else panelMuted,
                                                 modifier = Modifier.size(18.dp)
                                             )
                                         }
@@ -749,7 +761,7 @@ internal fun ClassicHomeScreen(
                                 Text(
                                     line,
                                     Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp),
-                                    color = if (index == activeLyricIndex) SkinBlue else panelText,
+                                    color = if (index == activeLyricIndex) lyricActive else panelText,
                                     fontSize = if (index == activeLyricIndex) 11.sp else 9.sp,
                                     fontWeight = if (index == activeLyricIndex) FontWeight.Bold else FontWeight.Normal,
                                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
