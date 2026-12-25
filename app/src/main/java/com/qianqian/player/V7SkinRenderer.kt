@@ -372,11 +372,11 @@ internal fun V7SkinWindowPreview(
             val scaleY = maxHeight / height.toFloat()
             Box(
                 Modifier.offset(
-                    x = scaleX * overlayRect.left,
-                    y = scaleY * overlayRect.top
+                    x = scaleX * overlayRect.left.toFloat(),
+                    y = scaleY * overlayRect.top.toFloat()
                 ).size(
-                    width = scaleX * overlayRect.width,
-                    height = scaleY * overlayRect.height
+                    width = scaleX * overlayRect.width.toFloat(),
+                    height = scaleY * overlayRect.height.toFloat()
                 )
             ) {
                 Box(Modifier.fillMaxSize()) {
