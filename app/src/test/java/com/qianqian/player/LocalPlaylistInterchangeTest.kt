@@ -20,6 +20,17 @@ class M3uPlaylistCodecTest {
         assertEquals(original, restored.entries)
     }
 
+    @Test fun matchesRelativeAndWindowsPathsWithoutGuessingAmbiguousNames() {
+        val catalog = listOf(
+            "/storage/emulated/0/Music/Artist/Album/song.mp3" to "track-a",
+            "/storage/emulated/0/Other/song.mp3" to "track-b"
+        )
+        assertEquals("track-a", M3uTrackMatcher.match("Artist\\Album\\song.mp3", catalog))
+        assertEquals("track-a", M3uTrackMatcher.match("D:\\Music\\Artist\\Album\\song.mp3", catalog))
+        assertEquals(null, M3uTrackMatcher.match("song.mp3", catalog))
+        assertEquals("track-a", M3uTrackMatcher.match("content://media/audio/1", catalog, mapOf("content://media/audio/1" to "track-a")))
+    }
+
     @Test fun rejectsEmptyOrCommentOnlyFiles() {
         assertTrue(runCatching { M3uPlaylistCodec.parse("#EXTM3U\n#PLAYLIST:Empty") }.isFailure)
         assertTrue(runCatching { M3uPlaylistCodec.encode(emptyList()) }.isFailure)

@@ -1282,10 +1282,9 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 }.getOrNull()
                 path?.let { it to track }
             }
-            val byPath = trackPaths.associate { it.first to it.second } + tracks.associateBy { it.uri.toString() }
-            val byName = trackPaths.groupBy { File(it.first).name }.mapValues { (_, values) -> values.first().second }
+            val byUri = tracks.associateBy { it.uri.toString() }
             val matched = parsed.entries.mapNotNull { entry ->
-                val baseTrack = byPath[entry.path] ?: byName[entry.path.substringAfterLast('/').substringAfterLast('\\')]
+                val baseTrack = M3uTrackMatcher.match(entry.path, trackPaths, byUri)
                 if (baseTrack == null) null else if (entry.clipStartMs == null) baseTrack else {
                     val start = entry.clipStartMs
                     val end = entry.clipEndMs

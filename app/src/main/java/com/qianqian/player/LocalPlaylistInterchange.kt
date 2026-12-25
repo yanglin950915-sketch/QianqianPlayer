@@ -87,3 +87,46 @@ object M3uPlaylistCodec {
         }
     }
 }
+
+/**
+ * Resolves M3U paths against the Android media catalog. V7-era playlists commonly
+ * contain Windows paths, while Android exports may contain absolute paths, SAF URIs,
+ * or paths relative to the playlist's music folder.
+ */
+object M3uTrackMatcher {
+    fun <T> match(
+        entryPath: String,
+        pathCandidates: List<Pair<String, T>>,
+        uriCandidates: Map<String, T> = emptyMap()
+    ): T? {
+        if (entryPath.isBlank()) return null
+        uriCandidates[entryPath]?.let { return it }
+        val entry = normalize(entryPath)
+        pathCandidates.firstOrNull { normalize(it.first) == entry }?.let { return it.second }
+
+        val portableEntry = entry.replace(Regex("^[a-zA-Z]:/"), "").trimStart('/')
+        val segments = portableEntry.split('/').filter { it.isNotBlank() }
+        if (segments.size >= 2) {
+            val suffix = "/" + segments.joinToString("/")
+            val suffixMatches = pathCandidates.filter {
+                normalize(it.first).endsWith(suffix, ignoreCase = true)
+            }.distinctBy { it.second }
+            if (suffixMatches.size == 1) return suffixMatches.single().second
+            if (suffixMatches.size > 1) return null
+        }
+
+        val fileName = entry.substringAfterLast('/').substringAfterLast('\\')
+        val nameMatches = pathCandidates.filter {
+            normalize(it.first).substringAfterLast('/').substringAfterLast('\\')
+                .equals(fileName, ignoreCase = true)
+        }.distinctBy { it.second }
+        return nameMatches.singleOrNull()?.second
+    }
+
+    private fun normalize(value: String): String {
+        var path = value.trim().replace('\\', '/')
+        if (path.startsWith("file://", ignoreCase = true)) path = path.removePrefix("file://")
+        while ("//" in path && !path.startsWith("content://", true)) path = path.replace("//", "/")
+        return path.trimEnd('/')
+    }
+}
