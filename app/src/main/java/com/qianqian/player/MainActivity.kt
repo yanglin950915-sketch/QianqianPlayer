@@ -524,34 +524,35 @@ private fun QueueReorderRow(
 }
 
 @Composable
-private fun LyricsEditorPanel(
-    editing: Boolean,
+private fun LyricsEditorDialog(
     text: String,
-    onToggle: () -> Unit,
     onTextChange: (String) -> Unit,
     onExport: () -> Unit,
+    onDismiss: () -> Unit,
     onSave: () -> Unit
 ) {
-    Column(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            TextButton(onClick = onToggle) { Text(if (editing) "收起编辑" else "编辑歌词") }
-        }
-        if (editing) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("编辑歌词") },
+        text = {
             OutlinedTextField(
                 value = text,
                 onValueChange = onTextChange,
                 modifier = Modifier.fillMaxWidth(),
-                minLines = 6,
-                maxLines = 12,
+                minLines = 8,
+                maxLines = 14,
                 label = { Text("LRC / 纯文本歌词") },
                 placeholder = { Text("[00:12.34]歌词内容") }
             )
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+        },
+        confirmButton = {
+            Row {
                 TextButton(onClick = onExport) { Text("导出 LRC") }
                 TextButton(onClick = onSave) { Text("保存歌词") }
             }
-        }
-    }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } }
+    )
 }
 
 private fun persistEditedLyrics(context: android.content.Context, trackId: Long, raw: String) {
@@ -1872,29 +1873,12 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                     }
                                 }
                             }
-                            LyricsEditorPanel(
-                                editing = lyricEditorOpen,
-                                text = lyricEditorText,
-                                onToggle = {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                                TextButton(onClick = {
                                     lyricEditorText = if (plainLyricsText.isNotBlank()) plainLyricsText else LrcEditor.serialize(lyrics)
-                                    lyricEditorOpen = !lyricEditorOpen
-                                },
-                                onTextChange = { lyricEditorText = it },
-                                onExport = { lyricExportLauncher.launch("${currentTitle.ifBlank { "lyrics" }}.lrc") },
-                                onSave = {
-                                    if (!LrcEditor.validate(lyricEditorText)) {
-                                        lyricsMessage = "歌词内容为空"
-                                    } else {
-                                        persistEditedLyrics(context, currentTrackId, lyricEditorText)
-                                        lyricsSource = "edited"
-                                        lyrics = LrcParser.parse(lyricEditorText)
-                                        enhancedLyrics = EnhancedLrcParser.parse(lyricEditorText)
-                                        plainLyricsText = if (lyrics.isEmpty()) lyricEditorText else ""
-                                        lyricsMessage = "已保存当前歌曲的手动歌词"
-                                        lyricEditorOpen = false
-                                    }
-                                }
-                            )
+                                    lyricEditorOpen = true
+                                }) { Text("编辑歌词") }
+                            }
                             Card(
                                 modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
                                 colors = CardDefaults.cardColors(containerColor = appColors.surfaceVariant),
@@ -2040,6 +2024,27 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         }
                     },
                     dismissButton = { TextButton(onClick = { lyricsOpen = false }) { Text("关闭") } }
+                )
+            }
+            if (lyricEditorOpen) {
+                LyricsEditorDialog(
+                    text = lyricEditorText,
+                    onTextChange = { lyricEditorText = it },
+                    onExport = { lyricExportLauncher.launch("${currentTitle.ifBlank { "lyrics" }}.lrc") },
+                    onDismiss = { lyricEditorOpen = false },
+                    onSave = {
+                        if (!LrcEditor.validate(lyricEditorText)) {
+                            lyricsMessage = "歌词内容为空"
+                        } else {
+                            persistEditedLyrics(context, currentTrackId, lyricEditorText)
+                            lyricsSource = "edited"
+                            lyrics = LrcParser.parse(lyricEditorText)
+                            enhancedLyrics = EnhancedLrcParser.parse(lyricEditorText)
+                            plainLyricsText = if (lyrics.isEmpty()) lyricEditorText else ""
+                            lyricsMessage = "已保存当前歌曲的手动歌词"
+                            lyricEditorOpen = false
+                        }
+                    }
                 )
             }
             if (historyOpen) {
