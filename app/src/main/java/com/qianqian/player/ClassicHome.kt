@@ -89,8 +89,7 @@ internal fun ClassicHomeScreen(
     onDownload: () -> Unit,
     activeSkin: SkinPackageInfo? = null,
     audioEffects: AudioEffects? = null,
-    onEqualizerBandsChanged: () -> Unit = {},
-    onBassVirtualizerChanged: (Int, Int) -> Unit = { _, _ -> }
+    onEqualizerBandsChanged: () -> Unit = {}
 ) {
     var playlistVisible by remember { mutableStateOf(true) }
     var lyricsVisible by remember { mutableStateOf(true) }
@@ -103,6 +102,7 @@ internal fun ClassicHomeScreen(
     var eqPresetIndex by remember { mutableIntStateOf(-1) }
     var bassBoostLevel by remember { mutableFloatStateOf(350f) }
     var surroundLevel by remember { mutableFloatStateOf(250f) }
+    val appContext = androidx.compose.ui.platform.LocalContext.current
     var query by remember { mutableStateOf("") }
     var createPlaylistOpen by remember { mutableStateOf(false) }
     var newPlaylistName by remember { mutableStateOf("") }
@@ -720,7 +720,10 @@ internal fun ClassicHomeScreen(
                             onValueChange = { value ->
                                 bassBoostLevel = value
                                 fx.setBassStrength(value.toInt())
-                                onBassVirtualizerChanged(value.toInt(), surroundLevel.toInt())
+                                appContext.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE).edit()
+                                    .putInt("bass_strength", value.toInt())
+                                    .putInt("virtualizer_strength", surroundLevel.toInt())
+                                    .apply()
                             }
                         )
                         Text("环绕声", color = panelText, fontSize = 11.sp)
@@ -729,7 +732,10 @@ internal fun ClassicHomeScreen(
                             onValueChange = { value ->
                                 surroundLevel = value
                                 fx.setVirtualizerStrength(value.toInt())
-                                onBassVirtualizerChanged(bassBoostLevel.toInt(), value.toInt())
+                                appContext.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE).edit()
+                                    .putInt("bass_strength", bassBoostLevel.toInt())
+                                    .putInt("virtualizer_strength", value.toInt())
+                                    .apply()
                             }
                         )
                     }
