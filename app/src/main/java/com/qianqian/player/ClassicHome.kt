@@ -42,7 +42,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 private val SkinEdge = Color(0xFFE2B88D)
-private val MaterialTheme.colorScheme.primary = Color(0xFFE87518)
 private val ScreenBlack = Color(0xFF1B120B)
 private val ScreenText = Color(0xFF4A2C19)
 
@@ -217,7 +216,7 @@ internal fun ClassicHomeScreen(
     val panelSurface = skinPaletteColor(playlistTheme["color_bkgnd"], if (darkMode) Color(0xFF1B140E) else Color(0xFFFFFBF6))
     val panelText = skinPaletteColor(playlistTheme["color_text"], if (darkMode) Color(0xFFF6E9DC) else Color(0xFF392719))
     val panelMuted = skinPaletteColor(playlistTheme["color_duration"], if (darkMode) Color(0xFFC7B5A4) else Color(0xFF806B58))
-    val playlistHighlight = skinPaletteColor(playlistTheme["color_hilight"], SkinBlue)
+    val playlistHighlight = skinPaletteColor(playlistTheme["color_hilight"], MaterialTheme.colorScheme.primary)
     val sidebarSurface = skinPaletteColor(playlistTheme["color_bkgnd2"], if (darkMode) Color(0xFF281B12) else Color(0xFFF4E3D0))
     val rowHeaderSurface = skinPaletteColor(playlistTheme["color_bkgnd2"], if (darkMode) Color(0xFF3A281A) else Color(0xFFF1DDC8))
     val rowSurfaceA = skinPaletteColor(playlistTheme["color_bkgnd"], if (darkMode) Color(0xFF1B130D) else Color(0xFFFFFEFB))
@@ -225,7 +224,7 @@ internal fun ClassicHomeScreen(
     val selectedSurface = skinPaletteColor(playlistTheme["color_select"], if (darkMode) Color(0xFF5B3218) else Color(0xFFFFE1C2))
     val borderTone = if (darkMode) Color(0xFF65442C) else Color(0xFFD8B99B)
     val lyricInactive = skinPaletteColor(lyricTheme["text_color"], if (darkMode) Color(0xFFBDA58E) else Color(0xFF8F725B))
-    val lyricActive = skinPaletteColor(lyricTheme["hilight_color"], SkinBlue)
+    val lyricActive = skinPaletteColor(lyricTheme["hilight_color"], MaterialTheme.colorScheme.primary)
     val displaySurface = skinPaletteColor(lyricTheme["bkgnd_color"], if (darkMode) Color(0xFF17110C) else Color(0xFFFFF1E2))
     val hasSkinPlaylistWindow = activeSkin?.windowNames?.any { it.equals("playlist_window", true) } == true
     val hasSkinLyricsWindow = activeSkin?.windowNames?.any { it.equals("lyric_window", true) } == true
@@ -355,7 +354,7 @@ internal fun ClassicHomeScreen(
                             if (currentArtwork != null) {
                                 Image(bitmap = currentArtwork.asImageBitmap(), contentDescription = "当前歌曲专辑封面", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                             } else {
-                                Icon(Icons.Default.Album, null, tint = SkinBlue, modifier = Modifier.size(14.dp))
+                                Icon(Icons.Default.Album, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(14.dp))
                             }
                         }
                         Text(
@@ -370,7 +369,7 @@ internal fun ClassicHomeScreen(
                             }
                         }
                         CompactControl(if (shuffleEnabled) Icons.Default.ShuffleOn else Icons.Default.Repeat, "随机/循环模式",
-                            if (shuffleEnabled || repeatMode != 0) SkinBlue else panelText) {
+                            if (shuffleEnabled || repeatMode != 0) MaterialTheme.colorScheme.primary else panelText) {
                             if (shuffleEnabled) { onShuffle(); onRepeat() }
                             else if (repeatMode != 0) onRepeat() else onShuffle()
                         }
@@ -378,14 +377,14 @@ internal fun ClassicHomeScreen(
                         CompactControl(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, "播放/暂停") { onControl("play") }
                         CompactControl(Icons.Default.SkipNext, "下一首") { onControl("next") }
                         CompactControl(Icons.Default.Download, "下载当前在线歌曲") { onDownload() }
-                        CompactControl(Icons.Default.QueueMusic, "列表", if (playlistVisible) SkinBlue else panelText) { setPlaylistVisible(!playlistVisible) }
-                        CompactControl(Icons.Default.Lyrics, "歌词", if (lyricsVisible) SkinBlue else panelText) { setLyricsVisible(!lyricsVisible) }
+                        CompactControl(Icons.Default.QueueMusic, "列表", if (playlistVisible) MaterialTheme.colorScheme.primary else panelText) { setPlaylistVisible(!playlistVisible) }
+                        CompactControl(Icons.Default.Lyrics, "歌词", if (lyricsVisible) MaterialTheme.colorScheme.primary else panelText) { setLyricsVisible(!lyricsVisible) }
                         CompactControl(Icons.Default.Equalizer, "均衡器") { onEqualizer() }
                     }
                     // A thin seek-progress indicator remains visible without consuming a row.
                     Box(Modifier.align(Alignment.BottomStart).fillMaxWidth(
                         if (duration > 0L) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
-                    ).height(2.dp).background(SkinBlue))
+                    ).height(2.dp).background(MaterialTheme.colorScheme.primary))
                 } else {
                     // Scale all three rows together to consume the measured card height.
                     // The old 1f ceiling left a large empty header on tall portrait screens,
@@ -405,7 +404,7 @@ internal fun ClassicHomeScreen(
                                     Image(bitmap = currentArtwork.asImageBitmap(), contentDescription = "当前歌曲专辑封面", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                                 } else {
                                     Box(Modifier.fillMaxSize().background(displaySurface), contentAlignment = Alignment.Center) {
-                                        Icon(Icons.Default.Album, null, tint = SkinBlue, modifier = Modifier.size(24.dp * contentScale))
+                                        Icon(Icons.Default.Album, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp * contentScale))
                                     }
                                 }
                             }
@@ -495,7 +494,7 @@ internal fun ClassicHomeScreen(
                                 contentAlignment = Alignment.CenterStart
                             ) {
                                 Box(Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(3.dp)).background(borderTone.copy(alpha = .45f)))
-                                Box(Modifier.fillMaxWidth(seekProgress).height(3.dp).clip(RoundedCornerShape(3.dp)).background(SkinBlue))
+                                Box(Modifier.fillMaxWidth(seekProgress).height(3.dp).clip(RoundedCornerShape(3.dp)).background(MaterialTheme.colorScheme.primary))
                             }
                             Text(formatClassic(duration), color = panelMuted, fontSize = 9.sp * contentScale, modifier = Modifier.width(34.dp * contentScale), textAlign = androidx.compose.ui.text.style.TextAlign.End)
                         }
@@ -504,7 +503,7 @@ internal fun ClassicHomeScreen(
                                 if (shuffleEnabled) { onShuffle(); onRepeat() }
                                 else if (repeatMode != 0) onRepeat() else onShuffle()
                             }, contentAlignment = Alignment.Center) {
-                                Icon(when { shuffleEnabled -> Icons.Default.ShuffleOn; repeatMode == 1 -> Icons.Default.RepeatOne; else -> Icons.Default.Repeat }, "随机/循环模式", tint = if (shuffleEnabled || repeatMode != 0) SkinBlue else panelText, modifier = Modifier.size(15.dp * contentScale))
+                                Icon(when { shuffleEnabled -> Icons.Default.ShuffleOn; repeatMode == 1 -> Icons.Default.RepeatOne; else -> Icons.Default.Repeat }, "随机/循环模式", tint = if (shuffleEnabled || repeatMode != 0) MaterialTheme.colorScheme.primary else panelText, modifier = Modifier.size(15.dp * contentScale))
                             }
                             Box(Modifier.weight(1f).fillMaxHeight().clickable { onControl("prev") }, contentAlignment = Alignment.Center) {
                                 Icon(Icons.Default.SkipPrevious, "上一首", tint = panelText, modifier = Modifier.size(17.dp * contentScale))
@@ -519,10 +518,10 @@ internal fun ClassicHomeScreen(
                                 Icon(Icons.Default.Download, "下载当前在线歌曲", tint = panelText, modifier = Modifier.size(15.dp * contentScale))
                             }
                             Box(Modifier.weight(1f).fillMaxHeight().clickable { setPlaylistVisible(!playlistVisible) }, contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.QueueMusic, "列表", tint = if (playlistVisible) SkinBlue else panelText, modifier = Modifier.size(15.dp * contentScale))
+                                Icon(Icons.Default.QueueMusic, "列表", tint = if (playlistVisible) MaterialTheme.colorScheme.primary else panelText, modifier = Modifier.size(15.dp * contentScale))
                             }
                             Box(Modifier.weight(1f).fillMaxHeight().clickable { setLyricsVisible(!lyricsVisible) }, contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.Lyrics, "歌词", tint = if (lyricsVisible) SkinBlue else panelText, modifier = Modifier.size(15.dp * contentScale))
+                                Icon(Icons.Default.Lyrics, "歌词", tint = if (lyricsVisible) MaterialTheme.colorScheme.primary else panelText, modifier = Modifier.size(15.dp * contentScale))
                             }
                             Box(Modifier.weight(1f).fillMaxHeight().clickable { onEqualizer() }, contentAlignment = Alignment.Center) {
                                 Icon(Icons.Default.Equalizer, "均衡器", tint = panelText, modifier = Modifier.size(15.dp * contentScale))
@@ -598,7 +597,7 @@ internal fun ClassicHomeScreen(
                                             .padding(start = 5.dp, end = 3.dp, top = 7.dp, bottom = 7.dp)
                                     ) {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
-                                            if (selected) Box(Modifier.width(3.dp).height(25.dp).background(SkinBlue, RoundedCornerShape(3.dp)))
+                                            if (selected) Box(Modifier.width(3.dp).height(25.dp).background(MaterialTheme.colorScheme.primary, RoundedCornerShape(3.dp)))
                                             Spacer(Modifier.width(if (selected) 4.dp else 7.dp))
                                             Column(Modifier.weight(1f)) {
                                                 Text(if (isRemote) name.substringAfter(" · ", name) else name, color = if (selected) playlistHighlight else panelText, fontSize = 9.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -674,13 +673,13 @@ internal fun ClassicHomeScreen(
                                     } else {
                                         Box(
                                             Modifier.width(3.dp).height(32.dp)
-                                                .background(if (selected) SkinBlue else Color.Transparent, RoundedCornerShape(3.dp))
+                                                .background(if (selected) MaterialTheme.colorScheme.primary else Color.Transparent, RoundedCornerShape(3.dp))
                                         )
                                         Spacer(Modifier.width(6.dp))
                                         Box(
                                             Modifier.size(34.dp)
                                                 .background(
-                                                    if (selected) SkinBlue.copy(alpha = if (darkMode) .25f else .13f)
+                                                    if (selected) MaterialTheme.colorScheme.primary.copy(alpha = if (darkMode) .25f else .13f)
                                                     else if (darkMode) Color(0xFF4A2C19) else Color(0xFFF6E8DA),
                                                     RoundedCornerShape(9.dp)
                                                 ),
@@ -698,7 +697,7 @@ internal fun ClassicHomeScreen(
                                     Column(Modifier.weight(1f)) {
                                         Text(
                                             track.title,
-                                            color = if (selected) SkinBlue else panelText,
+                                            color = if (selected) MaterialTheme.colorScheme.primary else panelText,
                                             fontSize = 11.sp,
                                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                             maxLines = 1,
@@ -717,7 +716,7 @@ internal fun ClassicHomeScreen(
                                         Icon(
                                             if (track.id in favoriteIds) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                                             "收藏",
-                                            tint = if (track.id in favoriteIds) SkinBlue else panelMuted,
+                                            tint = if (track.id in favoriteIds) MaterialTheme.colorScheme.primary else panelMuted,
                                             modifier = Modifier.size(14.dp)
                                         )
                                     }
@@ -878,7 +877,7 @@ internal fun ClassicHomeScreen(
                         .clickable { onLyrics() }.padding(horizontal = 8.dp, vertical = 2.dp)
                 ) {
                     if (lyricLines.isEmpty()) {
-                        Text("正在自动匹配歌词…", modifier = Modifier.align(Alignment.Center), color = SkinBlue, fontSize = 12.sp)
+                        Text("正在自动匹配歌词…", modifier = Modifier.align(Alignment.Center), color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
                     } else {
                         LazyColumn(
                             state = lyricListState,
@@ -924,15 +923,15 @@ internal fun ClassicHomeScreen(
                         Row(
                             Modifier.fillMaxWidth()
                                 .clip(RoundedCornerShape(5.dp))
-                                .background(if (selected) SkinBlue.copy(alpha = .14f) else Color.Transparent)
+                                .background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = .14f) else Color.Transparent)
                                 .clickable { onPlay(track, tracks) }
                                 .padding(vertical = 3.dp, horizontal = 5.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            if (selected) Text("▶", color = SkinBlue, fontSize = 8.sp, modifier = Modifier.width(12.dp))
+                            if (selected) Text("▶", color = MaterialTheme.colorScheme.primary, fontSize = 8.sp, modifier = Modifier.width(12.dp))
                             else Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(track.title, color = if (selected) SkinBlue else panelText, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(track.title, color = if (selected) MaterialTheme.colorScheme.primary else panelText, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(track.artist.ifBlank { "未知艺术家" }, color = panelMuted, fontSize = 8.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                             Text(formatClassic(track.duration), color = panelMuted, fontSize = 8.sp)
@@ -1079,18 +1078,18 @@ internal fun ClassicHomeScreen(
                                 Row(
                                     Modifier.fillMaxWidth()
                                         .clip(RoundedCornerShape(5.dp))
-                                        .background(if (selected) SkinBlue.copy(alpha = .14f) else Color.Transparent)
+                                        .background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = .14f) else Color.Transparent)
                                         .clickable { onPlay(track, tracks); playlistSkinWindowOpen = false }
                                         .padding(vertical = 2.dp, horizontal = 4.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     if (selected) {
-                                        Text("▶", color = SkinBlue, fontSize = 8.sp, modifier = Modifier.width(12.dp))
+                                        Text("▶", color = MaterialTheme.colorScheme.primary, fontSize = 8.sp, modifier = Modifier.width(12.dp))
                                     } else {
                                         Spacer(Modifier.width(12.dp))
                                     }
                                     Column(Modifier.weight(1f)) {
-                                        Text(track.title, color = if (selected) SkinBlue else panelText, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(track.title, color = if (selected) MaterialTheme.colorScheme.primary else panelText, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         Text(track.artist.ifBlank { "未知艺术家" }, color = panelMuted, fontSize = 8.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     }
                                     Text(formatClassic(track.duration), color = panelMuted, fontSize = 8.sp)
