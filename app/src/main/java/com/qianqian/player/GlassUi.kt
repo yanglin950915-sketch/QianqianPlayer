@@ -111,10 +111,12 @@ internal fun GlassAlertDialog(
         title = if (title == null) null else dialogTitle,
         text = if (text == null) null else dialogText,
         shape = shape,
-        containerColor = containerColor.copy(alpha = containerColor.alpha.coerceAtMost(0.97f)),
-        iconContentColor = iconContentColor,
-        titleContentColor = titleContentColor,
-        textContentColor = textContentColor,
+        // All shared glass dialogs use the same neutral frosted face in both themes.
+        // Foreground contrast is kept dark because this material remains light.
+        containerColor = Color(0xF4F3F7FA),
+        iconContentColor = Color(0xFF435466),
+        titleContentColor = Color(0xFF202832),
+        textContentColor = Color(0xFF4F5C69),
         tonalElevation = tonalElevation,
         properties = properties
     )
