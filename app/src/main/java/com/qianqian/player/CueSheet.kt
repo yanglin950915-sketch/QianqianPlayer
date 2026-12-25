@@ -12,6 +12,8 @@ data class CueTrack(
     val pregapMs: Long? = null
 ) {
     val startMs: Long? get() = indexes[1]?.let(::framesToMs) ?: indexes[0]?.let(::framesToMs)
+    /** INDEX 01 is the audible start; INDEX 00 is only a fallback for unusual sheets. */
+    val audibleStartMs: Long? get() = indexes[1]?.let(::framesToMs) ?: indexes[0]?.let(::framesToMs)
     private fun framesToMs(frames: Long) = frames * 1000L / 75L
 }
 
@@ -115,5 +117,21 @@ object CueSheetParser {
         val indexes: MutableMap<Int, Long> = linkedMapOf(), var pregapMs: Long? = null
     ) {
         val startFrames: Long? get() = indexes[1] ?: indexes[0]
+    }
+}
+
+
+/** Playback boundaries for one CUE track. A null end means play to source-file end. */
+data class CueClipRange(val startMs: Long, val endMs: Long?) {
+    init { require(startMs >= 0L); require(endMs == null || endMs > startMs) }
+}
+
+/** Returns ranges in the original file timeline; tracks never bleed into the next track. */
+fun CueFile.clipRanges(): List<Pair<CueTrack, CueClipRange>> {
+    val ordered = tracks.sortedBy { it.audibleStartMs ?: Long.MAX_VALUE }
+    return ordered.mapIndexed { index, track ->
+        val start = requireNotNull(track.audibleStartMs) { "音轨 ${track.number} 缺少可用起始索引" }
+        val end = ordered.getOrNull(index + 1)?.audibleStartMs
+        track to CueClipRange(start, end)
     }
 }

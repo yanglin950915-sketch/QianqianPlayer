@@ -80,7 +80,7 @@ private val Blue = Color(0xFFE87518)
 private val Paper = Color(0xFFFFF6EC)
 private const val EXTRA_OPEN_HOME = "open_player_home"
 
-data class Track(val id: Long, val title: String, val artist: String, val album: String, val folder: String, val duration: Long, val uri: android.net.Uri, val artworkUrl: String? = null, val source: String = "本地音乐", val sourceId: String? = null)
+data class Track(val id: Long, val title: String, val artist: String, val album: String, val folder: String, val duration: Long, val uri: android.net.Uri, val artworkUrl: String? = null, val source: String = "本地音乐", val sourceId: String? = null, val clipStartMs: Long? = null, val clipEndMs: Long? = null)
 
 class MainActivity : ComponentActivity() {
     private var controller: MediaController? = null
@@ -175,7 +175,15 @@ class MainActivity : ComponentActivity() {
                         item.artworkUrl?.takeIf { it.startsWith("http://", true) || it.startsWith("https://", true) }
                             ?.let { metadata.setArtworkUri(android.net.Uri.parse(it)) }
                         MediaItem.Builder().setMediaId(item.id.toString()).setUri(item.uri)
-                            .setMediaMetadata(metadata.build()).build()
+                            .setMediaMetadata(metadata.build())
+                            .apply {
+                                item.clipStartMs?.let { start ->
+                                    val clipping = androidx.media3.common.MediaItem.ClippingConfiguration.Builder()
+                                        .setStartPositionMs(start.coerceAtLeast(0L))
+                                    item.clipEndMs?.takeIf { it > start }?.let(clipping::setEndPositionMs)
+                                    setClippingConfiguration(clipping.build())
+                                }
+                            }.build()
                     }
                     val playbackPrefs = getSharedPreferences("qianqian_player", MODE_PRIVATE)
                     // Persist online provider IDs and the resolved queue, not just local MediaStore IDs.
@@ -3057,7 +3065,8 @@ private fun writeCatalogTracks(tracks: List<Track>): String = org.json.JSONArray
         put(org.json.JSONObject().put("id", track.id).put("title", track.title).put("artist", track.artist)
             .put("album", track.album).put("folder", track.folder).put("duration", track.duration)
             .put("uri", track.uri.toString()).put("artwork", track.artworkUrl ?: "")
-            .put("source", track.source).put("sourceId", track.sourceId ?: ""))
+            .put("source", track.source).put("sourceId", track.sourceId ?: "")
+            .put("clipStartMs", track.clipStartMs ?: -1L).put("clipEndMs", track.clipEndMs ?: -1L))
     }
 }.toString()
 
@@ -3069,7 +3078,9 @@ private fun readCatalogTracks(prefs: android.content.SharedPreferences, key: Str
             Track(item.optLong("id"), item.optString("title"), item.optString("artist"), item.optString("album"),
                 item.optString("folder"), item.optLong("duration"), android.net.Uri.parse(item.optString("uri")),
                 item.optString("artwork").takeIf { it.isNotBlank() }, item.optString("source", "网易云音乐"),
-                item.optString("sourceId").takeIf { it.isNotBlank() })
+                item.optString("sourceId").takeIf { it.isNotBlank() },
+                item.optLong("clipStartMs", -1L).takeIf { it >= 0L },
+                item.optLong("clipEndMs", -1L).takeIf { it >= 0L })
         }
     }.getOrDefault(emptyList())
 

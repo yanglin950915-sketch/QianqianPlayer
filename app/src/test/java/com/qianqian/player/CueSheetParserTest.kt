@@ -78,3 +78,38 @@ class CueSheetParserTest {
         assertNull(track.indexes[1])
     }
 }
+
+
+class CueClipRangeTest {
+    @org.junit.Test fun calculatesTrackBoundariesWithinEachSourceFile() {
+        val sheet = CueSheetParser.parse("""
+            FILE "disc.flac" WAVE
+            TRACK 01 AUDIO
+            TITLE "First"
+            INDEX 01 00:00:00
+            TRACK 02 AUDIO
+            TITLE "Second"
+            INDEX 01 03:14:20
+            TRACK 03 AUDIO
+            TITLE "Third"
+            INDEX 01 05:00:00
+        """.trimIndent())
+        val ranges = sheet.files.single().clipRanges()
+        org.junit.Assert.assertEquals(CueClipRange(0L, 194266L), ranges[0].second)
+        org.junit.Assert.assertEquals(CueClipRange(194266L, 300000L), ranges[1].second)
+        org.junit.Assert.assertEquals(CueClipRange(300000L, null), ranges[2].second)
+    }
+
+    @org.junit.Test fun doesNotJoinBoundariesAcrossSeparateFiles() {
+        val sheet = CueSheetParser.parse("""
+            FILE "one.flac" WAVE
+            TRACK 01 AUDIO
+            INDEX 01 00:00:00
+            FILE "two.flac" WAVE
+            TRACK 02 AUDIO
+            INDEX 01 00:00:15
+        """.trimIndent())
+        org.junit.Assert.assertEquals(CueClipRange(0L, null), sheet.files[0].clipRanges().single().second)
+        org.junit.Assert.assertEquals(CueClipRange(200L, null), sheet.files[1].clipRanges().single().second)
+    }
+}
