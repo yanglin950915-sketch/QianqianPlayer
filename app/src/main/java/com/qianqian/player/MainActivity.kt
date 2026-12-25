@@ -2382,7 +2382,14 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                                 enhancedLyrics = EnhancedLrcParser.parse(raw)
                                                 plainLyricsText = if (parsed.isEmpty()) raw else ""
                                                 context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putString("online_$currentTrackId", raw).apply()
-                                                LyricsCache(context).put(currentTrackId, raw, item.source)
+                                                val lyricCache = LyricsCache(context)
+                                                lyricCache.put(currentTrackId, raw, item.source)
+                                                lyricCache.put(currentTrackId, raw, "auto")
+                                                (queueTracks.firstOrNull { it.id == currentTrackId }
+                                                    ?: tracks.firstOrNull { it.id == currentTrackId })?.let { selectedTrack ->
+                                                    lyricCache.put(selectedTrack, raw, item.source)
+                                                    lyricCache.put(selectedTrack, raw, "auto")
+                                                }
                                                 lyricsSource = item.source
                                                 context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putString("source_$currentTrackId", item.source).apply()
                                                 lyricsOffsetMs = 0L
