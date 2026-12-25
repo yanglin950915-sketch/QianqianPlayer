@@ -35,9 +35,9 @@ import androidx.compose.ui.window.DialogWindowProvider
  * Theme changes only affect foreground content; this avoids the glass itself
  * jumping between unrelated white and blue surfaces.
  */
-private val GlassTop = Color(0xEAFBFDFF)
-private val GlassMid = Color(0xDDEBF1F6)
-private val GlassBottom = Color(0xE8F5F8FA)
+private val GlassTop = Color(0xD8FBFDFF)
+private val GlassMid = Color(0xC7E5EDF4)
+private val GlassBottom = Color(0xD2F4F8FA)
 private val GlassRimTop = Color(0xF7FFFFFF)
 private val GlassRimBottom = Color(0x6693A4B4)
 
