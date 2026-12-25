@@ -217,7 +217,7 @@ internal fun ClassicHomeScreen(
     val panelSurface = skinPaletteColor(playlistTheme["color_bkgnd"], Color(0xFFF7F9FB))
     val panelText = skinPaletteColor(playlistTheme["color_text"], GlassPalette.textPrimary)
     val panelMuted = skinPaletteColor(playlistTheme["color_duration"], GlassPalette.textSecondary)
-    val playlistHighlight = skinPaletteColor(playlistTheme["color_hilight"], MaterialTheme.colorScheme.primary)
+    val playlistHighlight = skinPaletteColor(playlistTheme["color_hilight"], GlassPalette.accentText(MaterialTheme.colorScheme.primary))
     val sidebarSurface = skinPaletteColor(playlistTheme["color_bkgnd2"], Color(0xFFEAF0F5))
     val rowHeaderSurface = skinPaletteColor(playlistTheme["color_bkgnd2"], Color(0xFFEAF0F5))
     val rowSurfaceA = skinPaletteColor(playlistTheme["color_bkgnd"], Color(0xFFF9FBFC))
@@ -225,7 +225,7 @@ internal fun ClassicHomeScreen(
     val selectedSurface = skinPaletteColor(playlistTheme["color_select"], appColors.primary.copy(alpha = .14f))
     val borderTone = Color(0xFFD5DDE5)
     val lyricInactive = skinPaletteColor(lyricTheme["text_color"], Color(0xFF596574))
-    val lyricActive = skinPaletteColor(lyricTheme["hilight_color"], MaterialTheme.colorScheme.primary)
+    val lyricActive = skinPaletteColor(lyricTheme["hilight_color"], GlassPalette.accentText(MaterialTheme.colorScheme.primary))
     val displaySurface = skinPaletteColor(lyricTheme["bkgnd_color"], Color(0xFFE8EDF2))
     val hasSkinPlaylistWindow = activeSkin?.windowNames?.any { it.equals("playlist_window", true) } == true
     val hasSkinLyricsWindow = activeSkin?.windowNames?.any { it.equals("lyric_window", true) } == true
@@ -863,7 +863,7 @@ internal fun ClassicHomeScreen(
                         .clickable { onLyrics() }.padding(horizontal = 8.dp, vertical = 2.dp)
                 ) {
                     if (lyricLines.isEmpty()) {
-                        Text("正在自动匹配歌词…", modifier = Modifier.align(Alignment.Center), color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
+                        Text("正在自动匹配歌词…", modifier = Modifier.align(Alignment.Center), color = GlassPalette.accentText(MaterialTheme.colorScheme.primary), fontSize = 12.sp)
                     } else {
                         LazyColumn(
                             state = lyricListState,
