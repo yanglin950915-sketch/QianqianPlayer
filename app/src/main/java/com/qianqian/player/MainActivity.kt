@@ -1644,10 +1644,11 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             if (raw.isNullOrBlank() && currentTitle.isNotBlank() && !autoLookupSuppressed) {
                 lyricsLoading = true
                 lyricsMessage = "正在自动匹配《${currentTitle}》的歌词…"
-                val matched = runCatching {
+                val matchResult = runCatching {
                     val trackDuration = queueTracks.firstOrNull { it.id == currentTrackId }?.duration ?: duration
                     LyricsRepository.autoMatch(currentTitle, currentArtist, trackDuration.takeIf { it > 0L })
-                }.getOrNull()
+                }
+                val matched = matchResult.getOrNull()
                 if (matched != null) {
                     val matchedRaw = matched.syncedLyrics ?: matched.plainLyrics.orEmpty()
                     if (matchedRaw.isNotBlank()) {
@@ -1665,10 +1666,15 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         enhancedLyrics = EnhancedLrcParser.parse(matchedRaw)
                         plainLyricsText = if (lyrics.isEmpty()) matchedRaw else ""
                         lyricsMessage = "已自动匹配 · ${matched.source}"
+                    } else {
+                        activeLyricTrack?.let { stableLyricsCache.markNoMatch(it) }
+                        lyricsMessage = "未获取到有效歌词，可手动搜索"
                     }
-                } else {
+                } else if (matchResult.isSuccess) {
                     activeLyricTrack?.let { stableLyricsCache.markNoMatch(it) }
                     lyricsMessage = "暂未匹配到歌词，可手动搜索；自动匹配结果已缓存 12 小时"
+                } else {
+                    lyricsMessage = "歌词服务暂时连接失败，可稍后重试；本次不会缓存失败结果"
                 }
                 lyricsLoading = false
             } else if (raw.isNullOrBlank() && autoLookupSuppressed) {
