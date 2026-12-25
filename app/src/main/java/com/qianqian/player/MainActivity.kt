@@ -2436,7 +2436,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                     text = {
                         Column(Modifier.fillMaxWidth().heightIn(max = 430.dp).verticalScroll(rememberScrollState())) {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Text("歌词来源", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
+                                Text("歌词来源", color = GlassPalette.accentText(MaterialTheme.colorScheme.primary), fontWeight = FontWeight.Medium)
                                 Spacer(Modifier.width(8.dp))
                                 val selectedTrackForLyrics = queueTracks.firstOrNull { it.id == currentTrackId }
                                     ?: tracks.firstOrNull { it.id == currentTrackId }
@@ -2573,7 +2573,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                             }
                             if (onlineLyrics.isNotEmpty()) {
                                 Spacer(Modifier.height(8.dp))
-                                Text("在线搜索结果", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                                Text("在线搜索结果", fontWeight = FontWeight.Bold, color = GlassPalette.accentText(MaterialTheme.colorScheme.primary))
                                 LazyColumn(Modifier.heightIn(max = 180.dp)) {
                                     items(onlineLyrics) { item ->
                                         Text(item.title + " · " + item.artist,
@@ -4054,7 +4054,7 @@ private fun DiscoverMusicPage(
                             Row(Modifier.fillMaxWidth().softLightGlass(RoundedCornerShape(14.dp), elevation = 3.dp)
                                 .clickable { onTrackClick(track, hotTracks) }.padding(horizontal = 10.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically) {
-                                Text((index + 1).toString(), color = appColors.primary, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(25.dp))
+                                Text((index + 1).toString(), color = GlassPalette.accentText(appColors.primary), fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(25.dp))
                                 TrackArtwork(track, Modifier.size(42.dp), appColors.primary)
                                 Spacer(Modifier.width(10.dp))
                                 Column(Modifier.weight(1f)) {
@@ -4082,7 +4082,7 @@ private fun DiscoverMusicPage(
                         Column(Modifier.weight(1f)) {
                             Text(track.title, color = GlassPalette.textPrimary, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(track.artist + " · " + track.album, color = GlassPalette.textSecondary, fontSize = 11.sp, maxLines = 1)
-                            Text(track.source, color = appColors.primary, fontSize = 9.sp)
+                            Text(track.source, color = GlassPalette.accentText(appColors.primary), fontSize = 9.sp)
                         }
                         Icon(Icons.Default.PlayCircle, "播放", tint = appColors.primary)
                     }
