@@ -14,6 +14,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.result.IntentSenderRequest
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -758,6 +759,12 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     var settingsInfoOpen by remember { mutableStateOf(false) }
     BackHandler(enabled = settingsOpen || settingsInfoOpen) { if (settingsInfoOpen) settingsInfoOpen = false else settingsOpen = false }
     var settingsMessage by remember { mutableStateOf("") }
+    var metadataEditTrack by remember { mutableStateOf<Track?>(null) }
+    var metadataPendingTrack by remember { mutableStateOf<Track?>(null) }
+    var metadataTitle by remember { mutableStateOf("") }
+    var metadataArtist by remember { mutableStateOf("") }
+    var metadataAlbum by remember { mutableStateOf("") }
+    var metadataMessage by remember { mutableStateOf("") }
     var settingsInfoAction by remember { mutableStateOf("") }
     var cacheBytes by remember { mutableLongStateOf(0L) }
     var openSourceLicensesOpen by remember { mutableStateOf(false) }
@@ -1131,6 +1138,53 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     .onFailure { authMessage = "登录凭据安全保存失败：" + it.message }
             }.onFailure { authMessage = it.message ?: "网易云登录失败" }
             authBusy = false
+        }
+    }
+
+    val metadataWriteLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
+        val target = metadataPendingTrack
+        metadataPendingTrack = null
+        if (result.resultCode == android.app.Activity.RESULT_OK && target != null) {
+            runCatching {
+                val values = android.content.ContentValues().apply {
+                    put(MediaStore.Audio.Media.TITLE, metadataTitle.trim())
+                    put(MediaStore.Audio.Media.ARTIST, metadataArtist.trim())
+                    put(MediaStore.Audio.Media.ALBUM, metadataAlbum.trim())
+                }
+                val changed = context.contentResolver.update(target.uri, values, null, null)
+                require(changed > 0) { "系统未允许修改该音频文件的媒体信息" }
+                val updated = target.copy(
+                    title = metadataTitle.trim().ifBlank { target.title },
+                    artist = metadataArtist.trim().ifBlank { target.artist },
+                    album = metadataAlbum.trim().ifBlank { target.album }
+                )
+                tracks = tracks.map { if (it.id == target.id) updated else it }
+                queueTracks = queueTracks.map { if (it.id == target.id) updated else it }
+                if (currentTrackId == target.id) {
+                    currentTitle = updated.title
+                    currentArtist = updated.artist
+                }
+                metadataMessage = "标签已保存。"
+                android.widget.Toast.makeText(context, metadataMessage, android.widget.Toast.LENGTH_SHORT).show()
+            }.onFailure {
+                android.widget.Toast.makeText(context, "标签保存失败：${it.message}", android.widget.Toast.LENGTH_LONG).show()
+            }
+        } else if (target != null) {
+            android.widget.Toast.makeText(context, "未获得修改音乐文件的授权", android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
+    fun requestMetadataWrite(track: Track) {
+        if (Build.VERSION.SDK_INT < 30) {
+            android.widget.Toast.makeText(context, "标签编辑需要 Android 11 或更高版本的系统媒体授权", android.widget.Toast.LENGTH_LONG).show()
+            return
+        }
+        runCatching {
+            metadataPendingTrack = track
+            val request = MediaStore.createWriteRequest(context.contentResolver, listOf(track.uri))
+            metadataWriteLauncher.launch(IntentSenderRequest.Builder(request.intentSender).build())
+        }.onFailure {
+            metadataPendingTrack = null
+            android.widget.Toast.makeText(context, "无法请求标签修改权限：${it.message}", android.widget.Toast.LENGTH_LONG).show()
         }
     }
 
@@ -1688,6 +1742,12 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         tracks = tracks.filterNot { it.id in ids }
                     },
                     onDownload = { downloadCurrentTrack() },
+                    onEditMetadata = { track ->
+                        metadataEditTrack = track
+                        metadataTitle = track.title
+                        metadataArtist = track.artist
+                        metadataAlbum = track.album
+                    },
                     activeSkin = skinPackage,
                     equalizerState = EqualizerSkinState(audioEffects, effectsRefresh)
                 )
@@ -2279,6 +2339,30 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                             lyricEditorOpen = false
                         }
                     }
+                )
+            }
+            metadataEditTrack?.let { track ->
+                AlertDialog(
+                    containerColor = appColors.surface,
+                    onDismissRequest = { metadataEditTrack = null },
+                    title = { Text("编辑歌曲标签") },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                            Text(track.title, color = appColors.onSurfaceVariant, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            OutlinedTextField(value = metadataTitle, onValueChange = { metadataTitle = it }, label = { Text("歌曲名称") }, singleLine = true)
+                            OutlinedTextField(value = metadataArtist, onValueChange = { metadataArtist = it }, label = { Text("歌手") }, singleLine = true)
+                            OutlinedTextField(value = metadataAlbum, onValueChange = { metadataAlbum = it }, label = { Text("专辑") }, singleLine = true)
+                            Text("保存时 Android 会弹出系统授权窗口。当前仅编辑标题、歌手和专辑，不会改动音频内容。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            metadataPendingTrack = track
+                            metadataEditTrack = null
+                            requestMetadataWrite(track)
+                        }) { Text("保存标签") }
+                    },
+                    dismissButton = { TextButton(onClick = { metadataEditTrack = null }) { Text("取消") } }
                 )
             }
             if (historyOpen) {

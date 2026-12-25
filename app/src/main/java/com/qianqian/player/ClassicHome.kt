@@ -107,6 +107,7 @@ internal fun ClassicHomeScreen(
     onRemoveManyFromPlaylist: (List<Long>, String) -> Unit,
     onRemoveFromLibrary: (List<Long>) -> Unit,
     onDownload: () -> Unit,
+    onEditMetadata: (Track) -> Unit,
     activeSkin: SkinPackageInfo? = null,
     equalizerState: EqualizerSkinState = EqualizerSkinState(null)
 ) {
@@ -534,6 +535,12 @@ internal fun ClassicHomeScreen(
                                             Icon(Icons.Default.MoreVert, "更多操作", tint = panelMuted, modifier = Modifier.size(15.dp))
                                         }
                                         DropdownMenu(expanded = actionTrack?.id == track.id, onDismissRequest = { actionTrack = null }) {
+                                            if (track.source == "本地音乐") {
+                                                DropdownMenuItem(text = { Text("编辑歌曲标签") }, onClick = {
+                                                    onEditMetadata(track)
+                                                    actionTrack = null
+                                                })
+                                            }
                                             playlistNames.filter { it !in listOf("本地音乐", "我喜欢的音乐") }.forEach { name ->
                                                 DropdownMenuItem(text = { Text("添加到：$name") }, onClick = { onAddToPlaylist(track.id, name); actionTrack = null })
                                             }
