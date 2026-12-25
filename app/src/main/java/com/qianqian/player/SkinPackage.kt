@@ -89,7 +89,7 @@ object SkinPackageReader {
         val rootTag = Regex("<([A-Za-z_][A-Za-z0-9_.:-]*)(?=\\s|/?>)([^>]*)>", RegexOption.IGNORE_CASE)
             .find(documentBody)?.groupValues?.get(2).orEmpty()
         val version = attribute(rootTag, "version").toIntOrNull() ?: 0
-        require(version == 2) { "不支持的千千静听皮肤格式版本：$version（当前仅支持 V7 Skin.xml version=2）" }
+        require(version in 0..2) { "不支持的千千静听皮肤格式版本：$version（支持旧版与 V7 version=2 皮肤）" }
         val name = attribute(rootTag, "name").ifBlank { file.nameWithoutExtension }
         val author = attribute(rootTag, "author").ifBlank { "未知作者" }
         val transparentColor = attribute(rootTag, "transparent_color").takeIf { it.isNotBlank() }
@@ -161,13 +161,13 @@ object SkinPackageReader {
                 val semanticName = attrs["action"] ?: attrs["command"] ?: attrs["name"] ?: match.groupValues[1]
                 SkinControlLayout(
                     name = semanticName,
-                    position = parseRect(attrs["position"]),
+                    position = parseRect(attrs),
                     attributes = attrs
                 )
             }.toList()
             SkinWindowLayout(
                 name = windowName,
-                position = parseRect(windowAttributes["position"]),
+                position = parseRect(windowAttributes),
                 backgroundImage = windowAttributes["image"]?.takeIf { it.isNotBlank() },
                 attributes = windowAttributes,
                 controls = controls
@@ -181,9 +181,24 @@ object SkinPackageReader {
     }
 
     private fun parseRect(value: String?): SkinRect? {
-        val parts = value?.split(',')?.map { it.trim().toIntOrNull() ?: return null } ?: return null
+        val raw = value?.trim()?.takeIf { it.isNotBlank() } ?: return null
+        val parts = raw.split(Regex("[,;\\s]+")).map { it.trim().toIntOrNull() ?: return null }
         if (parts.size != 4) return null
+        // Skin.xml uses left,top,right,bottom. Width/height forms are normalized below
+        // when supplied as separate x/y/width/height attributes.
         return SkinRect(parts[0], parts[1], parts[2], parts[3])
+    }
+
+    private fun parseRect(attributes: Map<String, String>): SkinRect? {
+        val packed = attributes["position"] ?: attributes["rect"] ?: attributes["pos"] ?: attributes["bounds"]
+        parseRect(packed)?.let { return it }
+        val left = attributes["left"]?.toIntOrNull() ?: attributes["x"]?.toIntOrNull() ?: return null
+        val top = attributes["top"]?.toIntOrNull() ?: attributes["y"]?.toIntOrNull() ?: return null
+        val right = attributes["right"]?.toIntOrNull()
+            ?: attributes["width"]?.toIntOrNull()?.let { left + it } ?: return null
+        val bottom = attributes["bottom"]?.toIntOrNull()
+            ?: attributes["height"]?.toIntOrNull()?.let { top + it } ?: return null
+        return SkinRect(left, top, right, bottom)
     }
 
     internal fun decodeImageBytes(bytes: ByteArray, transparentColor: Int? = null): Bitmap? {

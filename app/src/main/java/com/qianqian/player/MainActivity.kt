@@ -2264,11 +2264,11 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                 Spacer(Modifier.width(8.dp))
                                 Box {
                                     TextButton(onClick = { lyricsSourceMenu = true }) {
-                                        Text(when (lyricsSource) { "local" -> "本地歌词"; "edited" -> "手动编辑"; "LRCLIB" -> "LRCLIB"; "网易云音乐" -> "网易云音乐"; "酷狗音乐" -> "酷狗音乐"; "AMLL TTML（网易云/QQ 聚合）" -> "AMLL TTML"; else -> "自动选择" })
+                                        Text(when (lyricsSource) { "local" -> "本地歌词"; "edited" -> "手动编辑"; "LRCLIB" -> "LRCLIB"; "网易云音乐" -> "网易云音乐"; "酷狗音乐" -> "酷狗音乐"; "QQ音乐" -> "QQ音乐"; "Lyrics.ovh" -> "Lyrics.ovh"; "AMLL TTML（网易云/QQ 聚合）" -> "AMLL TTML"; else -> "自动选择" })
                                         Icon(Icons.Default.ArrowDropDown, null)
                                     }
                                     GlassDropdownMenu(expanded = lyricsSourceMenu, onDismissRequest = { lyricsSourceMenu = false }) {
-                                        listOf("auto" to "自动选择", "local" to "本地歌词", "edited" to "手动编辑", "网易云音乐" to "网易云音乐", "LRCLIB" to "LRCLIB", "AMLL TTML（网易云/QQ 聚合）" to "AMLL TTML", "酷狗音乐" to "酷狗音乐").forEach { (value, label) ->
+                                        listOf("auto" to "自动选择", "local" to "本地歌词", "edited" to "手动编辑", "网易云音乐" to "网易云音乐", "LRCLIB" to "LRCLIB", "AMLL TTML（网易云/QQ 聚合）" to "AMLL TTML", "酷狗音乐" to "酷狗音乐", "QQ音乐" to "QQ音乐", "Lyrics.ovh" to "Lyrics.ovh").forEach { (value, label) ->
                                             DropdownMenuItem(text = { Text(label) }, onClick = {
                                                 lyricsSource = value
                                                 lyricsSourceMenu = false
@@ -2429,8 +2429,15 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                             }) { Text("自动匹配") }
                             TextButton(onClick = {
                                 lyricsLoading = true
-                                lyricsMessage = "正在搜索网易云/QQ 聚合、酷狗、AMLL TTML 与 LRCLIB…"
+                                lyricsMessage = "正在搜索网易云、QQ、酷狗、AMLL TTML、LRCLIB 与 Lyrics.ovh…"
                                 scope.launch {
+                                    if (currentArtwork == null) {
+                                        currentArtwork = runCatching {
+                                            ArtworkRepository.load(context, currentTrackId, currentTitle, currentArtist,
+                                                queueTracks.firstOrNull { it.id == currentTrackId }?.artworkUrl,
+                                                queueTracks.firstOrNull { it.id == currentTrackId }?.uri?.takeIf { it.scheme == "content" })
+                                        }.getOrNull()
+                                    }
                                     val results = runCatching { LyricsRepository.search(currentTitle, currentArtist, duration.takeIf { it > 0L }) }.getOrDefault(emptyList())
                                     onlineLyrics = results
                                     lyricsLoading = false

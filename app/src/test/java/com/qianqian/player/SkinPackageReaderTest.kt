@@ -118,9 +118,23 @@ class SkinPackageReaderTest {
         assertEquals(config, info.settingsFile)
     }
 
-    @Test fun rejectsUnsupportedSkinVersion() {
-        val file = skinFile("""<skin version="1" name="Old"/>""")
-        val error = runCatching { SkinPackageReader.inspect(file) }.exceptionOrNull()
-        assertTrue(error?.message?.contains("不支持的千千静听皮肤格式版本") == true)
+    @Test fun acceptsLegacySkinVersionAndXyWidthHeightCoordinates() {
+        val file = skinFile("""<skin version="1" name="Legacy">
+            <player_window x="2" y="3" width="320" height="180">
+                <button name="play" x="10" y="12" width="30" height="24" image="play.bmp"/>
+            </player_window>
+        </skin>""")
+        val info = SkinPackageReader.inspect(file)
+        assertEquals(SkinRect(2, 3, 322, 183), info.windowLayouts.first().position)
+        assertEquals(SkinRect(10, 12, 40, 36), info.windowLayouts.first().controls.single().position)
+    }
+
+    @Test fun parsesRectanglesWithWhitespaceAndSemicolonSeparators() {
+        val file = skinFile("""<skin version="2" name="Rect">
+            <player_window position="0; 0; 400; 200">
+                <play position=" 10 20 40 50 " image="play.bmp"/>
+            </player_window>
+        </skin>""")
+        assertEquals(SkinRect(10, 20, 40, 50), SkinPackageReader.inspect(file).windowLayouts.first().controls.single().position)
     }
 }

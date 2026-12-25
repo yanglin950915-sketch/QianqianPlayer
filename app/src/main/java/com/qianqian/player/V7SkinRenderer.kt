@@ -46,6 +46,9 @@ private fun v7SkinColor(value: String?, fallback: Color): Color {
     return runCatching { Color(android.graphics.Color.parseColor(value)) }.getOrDefault(fallback)
 }
 
+private fun normalizeSkinResourceName(value: String): String =
+    value.replace('\\', '/').trim().removePrefix("./").trimStart('/').lowercase()
+
 private fun v7SliderFraction(rect: SkinRect, attrs: Map<String, String>, px: Float, py: Float): Float {
     val vertical = attrs["vertical"].equals("true", true) || rect.height > rect.width
     return if (vertical) {
@@ -104,19 +107,21 @@ internal fun V7SkinWindowPreview(
             runCatching {
                 ZipFile(skin.file).use { zip ->
                     names.mapNotNull { requested ->
+                        val requestedKey = normalizeSkinResourceName(requested)
                         val entry = zip.entries().asSequence().firstOrNull {
-                            it.name.equals(requested, true) || it.name.endsWith("/$requested", true)
+                            val entryKey = normalizeSkinResourceName(it.name)
+                            entryKey == requestedKey || entryKey.endsWith("/$requestedKey")
                         } ?: return@mapNotNull null
                         val bitmap = zip.getInputStream(entry).use { SkinPackageReader.decodeImageBytes(it.readBytes(), skin.transparentColor) }
                             ?: return@mapNotNull null
-                        requested.lowercase() to bitmap.asImageBitmap()
+                        requestedKey to bitmap.asImageBitmap()
                     }.toMap()
                 }
             }.getOrDefault(emptyMap())
         }
     }
 
-    val backgroundBitmap = window?.backgroundImage?.let { images[it.lowercase()] }
+    val backgroundBitmap = window?.backgroundImage?.let { images[normalizeSkinResourceName(it)] }
     val touchTargetPx = with(LocalDensity.current) { 12.dp.toPx() }
     val width = window?.position?.width?.takeIf { it > 0 } ?: backgroundBitmap?.width ?: skin.playerWindowWidth.takeIf { it > 0 } ?: 600
     val height = window?.position?.height?.takeIf { it > 0 } ?: backgroundBitmap?.height ?: skin.playerWindowHeight.takeIf { it > 0 } ?: 180
@@ -245,7 +250,7 @@ internal fun V7SkinWindowPreview(
             val sx = size.width / width.toFloat()
             val sy = size.height / height.toFloat()
             scale(sx, sy, pivot = androidx.compose.ui.geometry.Offset.Zero) {
-                val background = window?.backgroundImage?.let { images[it.lowercase()] }
+                val background = window?.backgroundImage?.let { images[normalizeSkinResourceName(it)] }
                 if (background != null) {
                     drawImage(background, dstSize = androidx.compose.ui.unit.IntSize(width, height))
                 } else {
@@ -299,7 +304,7 @@ internal fun V7SkinWindowPreview(
                     val pressedImage = attrs["image_down"] ?: attrs["down_image"] ?: attrs["pressed_image"]
                     val normalImage = stateImage ?: control.image
                     val imageName = if (pressedControlName == control.name) pressedImage ?: normalImage else normalImage
-                    val bitmap = if (control.name.contains("led", true)) null else imageName?.let { images[it.lowercase()] }
+                    val bitmap = if (control.name.contains("led", true)) null else imageName?.let { images[normalizeSkinResourceName(it)] }
                     if (bitmap != null) {
                         val sourceRectValue = if (pressedControlName == control.name) {
                             attrs["image_down_rect"] ?: attrs["down_image_rect"] ?: attrs["image_rect"] ?: attrs["src_rect"]
@@ -366,7 +371,7 @@ internal fun V7SkinWindowPreview(
                             isEqualizerBand && equalizerBandIndex >= 0 -> textValues["eq_band_$equalizerBandIndex"]?.toFloatOrNull()?.coerceIn(0f, 1f)
                             else -> 0.5f
                         } ?: 0.5f
-                        val barBitmap = attrs["bar_image"]?.takeIf { it.isNotBlank() }?.let { images[it.lowercase()] }
+                        val barBitmap = attrs["bar_image"]?.takeIf { it.isNotBlank() }?.let { images[normalizeSkinResourceName(it)] }
                         if (barBitmap != null) {
                             drawImage(
                                 barBitmap,
@@ -374,7 +379,7 @@ internal fun V7SkinWindowPreview(
                                 dstSize = androidx.compose.ui.unit.IntSize(w.toInt(), h.toInt())
                             )
                         }
-                        val fillBitmap = attrs["fill_image"]?.takeIf { it.isNotBlank() }?.let { images[it.lowercase()] }
+                        val fillBitmap = attrs["fill_image"]?.takeIf { it.isNotBlank() }?.let { images[normalizeSkinResourceName(it)] }
                         if (fillBitmap != null) {
                             if (vertical) {
                                 val srcHeight = (fillBitmap.height * fraction).toInt().coerceIn(1, fillBitmap.height)
@@ -412,7 +417,7 @@ internal fun V7SkinWindowPreview(
                                 )
                             }
                         }
-                        val thumbBitmap = attrs["thumb_image"]?.takeIf { it.isNotBlank() }?.let { images[it.lowercase()] }
+                        val thumbBitmap = attrs["thumb_image"]?.takeIf { it.isNotBlank() }?.let { images[normalizeSkinResourceName(it)] }
                         if (thumbBitmap != null) {
                             val thumbX = if (vertical) left + (w - thumbBitmap.width) / 2f else left + (w - thumbBitmap.width) * fraction
                             val thumbY = if (vertical) top + (h - thumbBitmap.height) * (1f - fraction) else top + (h - thumbBitmap.height) / 2f
