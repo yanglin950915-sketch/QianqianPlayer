@@ -3510,57 +3510,25 @@ Text("背景缩放 · %.1f×".format(backgroundScale), color = appColors.onSurfa
                     }
                 }
             }
-            if (neteasePasswordDialogOpen) {
-                GlassAlertDialog(
-                    onDismissRequest = { neteasePasswordDialogOpen = false; neteasePassword = "" },
-                    title = { Text("网易云音乐 · 手机号密码登录") },
-                    text = {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("登录请求通过网易云 WebAPI 加密传输；密码只用于本次请求，不会保存在本机。若账号触发风控，请改用扫码登录。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedTextField(value = neteaseCountryCode, onValueChange = { neteaseCountryCode = it.filter(Char::isDigit).take(4) }, modifier = Modifier.width(88.dp), singleLine = true, label = { Text("区号") })
-                                OutlinedTextField(value = neteasePhone, onValueChange = { neteasePhone = it }, modifier = Modifier.weight(1f), singleLine = true, label = { Text("手机号") })
-                            }
-                            OutlinedTextField(value = neteasePassword, onValueChange = { neteasePassword = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("密码") }, visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation())
-                        }
-                    },
-                    confirmButton = { TextButton(enabled = neteasePhone.isNotBlank() && neteasePassword.isNotBlank() && !authBusy, onClick = { loginNeteaseWithPassword() }) { Text("登录") } },
-                    dismissButton = { TextButton(onClick = { neteasePasswordDialogOpen = false; neteasePassword = "" }) { Text("取消") } }
-                )
-            }
-            if (cookieDialogOpen) {
-                GlassAlertDialog(
-                    onDismissRequest = { cookieDialogOpen = false },
-                    title = { Text("导入" + (mapOf("netease" to "网易云音乐", "bilibili" to "哔哩哔哩", "qq" to "QQ音乐", "kugou" to "酷狗音乐")[cookieImportProvider] ?: "平台") + " Cookie") },
-                    text = {
-                        Column {
-                            Text("粘贴从你本人已登录的浏览器复制的 Cookie 请求头。应用会先校验账号，再加密保存。", fontSize = 12.sp, color = appColors.onSurfaceVariant)
-                            Spacer(Modifier.height(8.dp))
-                            OutlinedTextField(
-                                value = cookieImportText,
-                                onValueChange = { cookieImportText = it },
-                                modifier = Modifier.fillMaxWidth(),
-                                minLines = 3,
-                                maxLines = 5,
-                                placeholder = { Text("Cookie: key=value; key2=value2") }
-                            )
-                        }
-                    },
-                    confirmButton = {
-                        TextButton(
-                            enabled = cookieImportText.isNotBlank() && !authBusy,
-                            onClick = {
-                                val cookies = PlatformAuthStore.parseCookieHeader(cookieImportText)
-                                cookieDialogOpen = false
-                                importPlatformCookies(cookieImportProvider, cookies)
-                            }
-                        ) { Text("校验并保存") }
-                    },
-                    dismissButton = {
-                        TextButton(onClick = { cookieDialogOpen = false }) { Text("取消") }
-                    }
-                )
-            }
+            PlatformCredentialDialogs(
+                colors = appColors,
+                authBusy = authBusy,
+                neteasePasswordDialogOpen = neteasePasswordDialogOpen,
+                onNeteasePasswordDialogOpenChange = { neteasePasswordDialogOpen = it },
+                neteaseCountryCode = neteaseCountryCode,
+                onNeteaseCountryCodeChange = { neteaseCountryCode = it },
+                neteasePhone = neteasePhone,
+                onNeteasePhoneChange = { neteasePhone = it },
+                neteasePassword = neteasePassword,
+                onNeteasePasswordChange = { neteasePassword = it },
+                onLoginNetease = ::loginNeteaseWithPassword,
+                cookieDialogOpen = cookieDialogOpen,
+                onCookieDialogOpenChange = { cookieDialogOpen = it },
+                cookieImportProvider = cookieImportProvider,
+                cookieImportText = cookieImportText,
+                onCookieImportTextChange = { cookieImportText = it },
+                onImportCookies = ::importPlatformCookies
+            )
             if (queueOpen) {
                 PlayerQueueDialog(
                     queueTracks = queueTracks,
@@ -3640,6 +3608,129 @@ private fun PlayerQueueDialog(
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("关闭") } }
     )
+}
+
+
+@Composable
+private fun PlatformCredentialDialogs(
+    colors: ColorScheme,
+    authBusy: Boolean,
+    neteasePasswordDialogOpen: Boolean,
+    onNeteasePasswordDialogOpenChange: (Boolean) -> Unit,
+    neteaseCountryCode: String,
+    onNeteaseCountryCodeChange: (String) -> Unit,
+    neteasePhone: String,
+    onNeteasePhoneChange: (String) -> Unit,
+    neteasePassword: String,
+    onNeteasePasswordChange: (String) -> Unit,
+    onLoginNetease: () -> Unit,
+    cookieDialogOpen: Boolean,
+    onCookieDialogOpenChange: (Boolean) -> Unit,
+    cookieImportProvider: String,
+    cookieImportText: String,
+    onCookieImportTextChange: (String) -> Unit,
+    onImportCookies: (String, Map<String, String>) -> Unit
+) {
+    if (neteasePasswordDialogOpen) {
+        GlassAlertDialog(
+            onDismissRequest = {
+                onNeteasePasswordDialogOpenChange(false)
+                onNeteasePasswordChange("")
+            },
+            title = { Text("网易云音乐 · 手机号密码登录") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "登录请求通过网易云 WebAPI 加密传输；密码只用于本次请求，不会保存在本机。若账号触发风控，请改用扫码登录。",
+                        color = colors.onSurfaceVariant,
+                        fontSize = 11.sp
+                    )
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = neteaseCountryCode,
+                            onValueChange = { onNeteaseCountryCodeChange(it.filter(Char::isDigit).take(4)) },
+                            modifier = Modifier.width(88.dp),
+                            singleLine = true,
+                            label = { Text("区号") }
+                        )
+                        OutlinedTextField(
+                            value = neteasePhone,
+                            onValueChange = onNeteasePhoneChange,
+                            modifier = Modifier.weight(1f),
+                            singleLine = true,
+                            label = { Text("手机号") }
+                        )
+                    }
+                    OutlinedTextField(
+                        value = neteasePassword,
+                        onValueChange = onNeteasePasswordChange,
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        label = { Text("密码") },
+                        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation()
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = neteasePhone.isNotBlank() && neteasePassword.isNotBlank() && !authBusy,
+                    onClick = onLoginNetease
+                ) { Text("登录") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    onNeteasePasswordDialogOpenChange(false)
+                    onNeteasePasswordChange("")
+                }) { Text("取消") }
+            }
+        )
+    }
+    if (cookieDialogOpen) {
+        GlassAlertDialog(
+            onDismissRequest = { onCookieDialogOpenChange(false) },
+            title = {
+                Text(
+                    "导入" + (mapOf(
+                        "netease" to "网易云音乐",
+                        "bilibili" to "哔哩哔哩",
+                        "qq" to "QQ音乐",
+                        "kugou" to "酷狗音乐"
+                    )[cookieImportProvider] ?: "平台") + " Cookie"
+                )
+            },
+            text = {
+                Column {
+                    Text(
+                        "粘贴从你本人已登录的浏览器复制的 Cookie 请求头。应用会先校验账号，再加密保存。",
+                        fontSize = 12.sp,
+                        color = colors.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = cookieImportText,
+                        onValueChange = onCookieImportTextChange,
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 3,
+                        maxLines = 5,
+                        placeholder = { Text("Cookie: key=value; key2=value2") }
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = cookieImportText.isNotBlank() && !authBusy,
+                    onClick = {
+                        val cookies = PlatformAuthStore.parseCookieHeader(cookieImportText)
+                        onCookieDialogOpenChange(false)
+                        onImportCookies(cookieImportProvider, cookies)
+                    }
+                ) { Text("校验并保存") }
+            },
+            dismissButton = {
+                TextButton(onClick = { onCookieDialogOpenChange(false) }) { Text("取消") }
+            }
+        )
+    }
 }
 
 @Composable
