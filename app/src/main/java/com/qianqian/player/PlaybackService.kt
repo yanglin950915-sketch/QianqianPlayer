@@ -110,6 +110,8 @@ class PlaybackService : MediaSessionService() {
                     }
                 host.contains("qq.com") || host.contains("y.qq.com") ->
                     mapOf("Referer" to "https://y.qq.com/")
+                host.contains("kugou.com") ->
+                    mapOf("Referer" to "https://www.kugou.com/")
                 else -> emptyMap()
             }
             dataSpec.buildUpon()

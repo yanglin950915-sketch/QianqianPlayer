@@ -162,6 +162,7 @@ class MainActivity : ComponentActivity() {
                         item.source !in setOf(
                             OnlineMusicRepository.PROVIDER_NETEASE,
                             OnlineMusicRepository.PROVIDER_QQ,
+                            OnlineMusicRepository.PROVIDER_KUGOU,
                             OnlineMusicRepository.PROVIDER_BILIBILI
                         ) || item.uri.scheme in setOf("http", "https")
                     }
@@ -816,7 +817,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     var settingsSection by remember { mutableIntStateOf(0) }
     var exploreQuery by remember { mutableStateOf("") }
     var onlineQuery by remember { mutableStateOf("") }
-    var onlineProvider by remember { mutableStateOf(OnlineMusicRepository.PROVIDER_NETEASE) }
+    var onlineProvider by remember { mutableStateOf(OnlineMusicRepository.PROVIDER_ALL) }
     var onlineResults by remember { mutableStateOf(emptyList<Track>()) }
     var onlineFeatured by remember { mutableStateOf(readCatalogPlaylists(playerPrefs, "catalog_featured")) }
     var onlineRadar by remember { mutableStateOf(readCatalogTracks(playerPrefs, "catalog_radar")) }
@@ -1905,6 +1906,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         playerPrefs.edit().putInt("repeat_mode", next).apply()
                     },
                     onLyrics = { lyricsOpen = true },
+                    onFullScreenLyrics = { fullScreenLyricsOpen = true },
                     onQueue = { queueOpen = true },
                     onEqualizer = { equalizerDialogOpen = true },
                     onSettings = { mainTab = 4 },
@@ -1916,6 +1918,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         remotePlaylists.groupBy { it.source }.toSortedMap().flatMap { (provider, playlists) ->
                             listOf("##" + provider) + playlists.map { remotePlaylistLabel(it) }
                         },
+                    localPlaylistNames = playlistSnapshot.playlists.keys,
                     favoriteIds = playlistSnapshot.favorites,
                     playlistCounts = playlistSnapshot.playlists.mapValues { it.value.size } +
                         remotePlaylists.associate { remotePlaylistLabel(it) to it.trackCount },
@@ -2046,14 +2049,17 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     },
                     onSearch = {
                         onlineLoading = true
-                        onlineMessage = "正在连接" + onlineProvider + "…"
+                        onlineMessage = if (onlineProvider == OnlineMusicRepository.PROVIDER_ALL) "正在搜索全部可用平台…" else "正在连接" + onlineProvider + "…"
                         scope.launch {
+                            val cookieProvider = if (onlineProvider == OnlineMusicRepository.PROVIDER_BILIBILI) "bilibili" else "netease"
                             val result = runCatching {
-                                OnlineMusicRepository.search(onlineQuery.trim(), onlineProvider,
-                                    PlatformAuthStore.cookies(context, if (onlineProvider == OnlineMusicRepository.PROVIDER_BILIBILI) "bilibili" else "netease"))
+                                OnlineMusicRepository.search(onlineQuery.trim(), onlineProvider, PlatformAuthStore.cookies(context, cookieProvider))
                             }
                             onlineResults = result.getOrDefault(emptyList())
-                            onlineMessage = result.exceptionOrNull()?.message ?: "找到 " + onlineResults.size + " 首歌曲"
+                            onlineMessage = result.exceptionOrNull()?.message ?: buildString {
+                                append("找到 ").append(onlineResults.size).append(" 首歌曲")
+                                if (onlineProvider == OnlineMusicRepository.PROVIDER_ALL) append(" · 汽水音乐 Android 接口暂未可用")
+                            }
                             onlineLoading = false
                         }
                     },
@@ -2247,11 +2253,6 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     title = {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Text("同步歌词", modifier = Modifier.weight(1f))
-                            TextButton(onClick = { fullScreenLyricsOpen = true }) {
-                                Icon(Icons.Default.Fullscreen, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text("全屏")
-                            }
                         }
                     },
                     text = {
@@ -2513,32 +2514,43 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                             scope.launch {
                                 val matchResult = runCatching {
                                     withContext(Dispatchers.IO) {
-                                        NeteaseApi.matchLocalTrack(
+                                        val neteaseMatch = NeteaseApi.matchLocalTrack(
                                             track.title, track.artist, track.album, track.duration,
                                             PlatformAuthStore.cookies(context, "netease")
                                         )
+                                        val fallbackMatch = if (neteaseMatch == null || neteaseMatch.title.isBlank() ||
+                                            neteaseMatch.artist.isBlank() || neteaseMatch.album.isBlank()) {
+                                            OnlineMusicRepository.matchOtherPlatformTrack(track.title, track.artist, track.album, track.duration)
+                                        } else null
+                                        neteaseMatch to fallbackMatch
                                     }
                                 }
-                                matchResult.onSuccess { match ->
+                                matchResult.onSuccess { pair ->
+                                    val neteaseMatch = pair.first
+                                    val fallbackMatch = pair.second
+                                    val match = neteaseMatch ?: fallbackMatch
                                     if (match != null) {
-                                        metadataTitle = match.title
-                                        metadataArtist = match.artist
-                                        metadataAlbum = match.album
-                                        match.artworkUrl?.takeIf { it.startsWith("https://", true) || it.startsWith("http://", true) }?.let { cover ->
-                                            val enrichedTrack = track.copy(
-                                                title = match.title, artist = match.artist, album = match.album,
-                                                artworkUrl = cover
-                                            )
-                                            tracks = tracks.map { if (it.id == track.id) enrichedTrack else it }
-                                            queueTracks = queueTracks.map { if (it.id == track.id) enrichedTrack else it }
-                                            playerPrefs.edit().putString("artwork_override_${track.id}", cover).apply()
+                                        metadataTitle = neteaseMatch?.title?.takeIf { it.isNotBlank() }
+                                            ?: fallbackMatch?.title?.takeIf { it.isNotBlank() } ?: metadataTitle
+                                        metadataArtist = neteaseMatch?.artist?.takeIf { it.isNotBlank() }
+                                            ?: fallbackMatch?.artist?.takeIf { it.isNotBlank() } ?: metadataArtist
+                                        metadataAlbum = neteaseMatch?.album?.takeIf { it.isNotBlank() }
+                                            ?: fallbackMatch?.album?.takeIf { it.isNotBlank() } ?: metadataAlbum
+                                        val cover = neteaseMatch?.artworkUrl?.takeIf { it.startsWith("https://", true) || it.startsWith("http://", true) }
+                                            ?: fallbackMatch?.artworkUrl?.takeIf { it.startsWith("https://", true) || it.startsWith("http://", true) }
+                                        cover?.let {
+                                            val enrichedTrack = track.copy(title = metadataTitle, artist = metadataArtist, album = metadataAlbum, artworkUrl = it)
+                                            tracks = tracks.map { item -> if (item.id == track.id) enrichedTrack else item }
+                                            queueTracks = queueTracks.map { item -> if (item.id == track.id) enrichedTrack else item }
+                                            playerPrefs.edit().putString("artwork_override_${track.id}", it).apply()
                                         }
-                                        metadataMessage = "已匹配网易云曲库：${match.title} · ${match.artist}。请核对后保存。"
+                                        val source = neteaseMatch?.source ?: fallbackMatch?.source ?: "其他平台"
+                                        metadataMessage = "已匹配${source}曲库：${metadataTitle} · ${metadataArtist}。请核对后保存。"
                                     } else {
-                                        metadataMessage = "没有找到足够可信的匹配结果，未自动修改任何字段。"
+                                        metadataMessage = "网易云、QQ 音乐和酷狗音乐均未找到足够可信的匹配结果，未自动修改任何字段。"
                                     }
                                 }.onFailure { error ->
-                                    metadataMessage = "网易云匹配失败：${error.message ?: "网络错误"}"
+                                    metadataMessage = "多平台匹配失败：${error.message ?: "网络错误"}"
                                 }
                                 metadataAutoFillLoading = false
                             }
@@ -3567,8 +3579,16 @@ private fun DiscoverMusicPage(
             singleLine = true, shape = RoundedCornerShape(18.dp),
             placeholder = { Text("搜索歌曲、歌手或专辑") }, leadingIcon = { Icon(Icons.Default.Search, null) },
             trailingIcon = {
-                if (query.isNotBlank()) IconButton(onClick = { onQueryChange("") }) { Icon(Icons.Default.Close, "清空") }
-                TextButton(enabled = query.isNotBlank() && !loading, onClick = onSearch) { Text("搜索") }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(0.dp)) {
+                    if (query.isNotBlank()) {
+                        IconButton(onClick = { onQueryChange("") }, modifier = Modifier.size(40.dp)) {
+                            Icon(Icons.Default.Close, "清空")
+                        }
+                    }
+                    IconButton(enabled = query.isNotBlank() && !loading, onClick = onSearch, modifier = Modifier.size(40.dp)) {
+                        Icon(Icons.Default.Search, "搜索")
+                    }
+                }
             }
         )
         LazyColumn(
@@ -3578,7 +3598,7 @@ private fun DiscoverMusicPage(
         ) {
             item {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(listOf(OnlineMusicRepository.PROVIDER_NETEASE, OnlineMusicRepository.PROVIDER_QQ, OnlineMusicRepository.PROVIDER_BILIBILI)) { itemProvider ->
+                    items(listOf(OnlineMusicRepository.PROVIDER_ALL, OnlineMusicRepository.PROVIDER_NETEASE, OnlineMusicRepository.PROVIDER_QQ, OnlineMusicRepository.PROVIDER_KUGOU, OnlineMusicRepository.PROVIDER_QISHUI, OnlineMusicRepository.PROVIDER_BILIBILI)) { itemProvider ->
                         FilterChip(selected = provider == itemProvider, onClick = { onProviderChange(itemProvider) },
                             label = { Text(itemProvider, fontSize = 12.sp) },
                             leadingIcon = if (provider == itemProvider) ({ Icon(Icons.Default.Check, null, Modifier.size(16.dp)) }) else null)

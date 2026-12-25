@@ -1,6 +1,7 @@
 package com.qianqian.player
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +23,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -47,6 +49,7 @@ internal fun FullScreenLyricsDialog(
     onDismiss: () -> Unit
 ) {
     val listState = rememberLazyListState()
+    BackHandler(enabled = true) { onDismiss() }
     LaunchedEffect(activeIndex, lines.size) {
         if (activeIndex in lines.indices) listState.animateScrollToItem(activeIndex)
     }
@@ -58,17 +61,18 @@ internal fun FullScreenLyricsDialog(
     }
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     ) {
         GlassDialogWindowEffect()
         Box(
             Modifier.fillMaxSize()
                 .background(Brush.verticalGradient(background))
+                .clickable(onClick = onDismiss)
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .padding(horizontal = 20.dp, vertical = 12.dp)
         ) {
-            Column(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize().clickable(onClick = {})) {
                 Row(
                     Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically

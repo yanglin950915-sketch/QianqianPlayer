@@ -27,15 +27,25 @@ object OnlineMusicRepository {
     const val PROVIDER_BILIBILI = "哔哩哔哩"
     const val PROVIDER_NETEASE = "网易云音乐"
     const val PROVIDER_QQ = "QQ音乐"
+    const val PROVIDER_KUGOU = "酷狗音乐"
+    const val PROVIDER_QISHUI = "汽水音乐"
+    const val PROVIDER_ALL = "全部平台"
 
     suspend fun search(term: String, provider: String, cookies: Map<String, String> = emptyMap()): List<Track> =
         withContext(Dispatchers.IO) {
             val query = term.trim()
             if (query.isEmpty()) return@withContext emptyList()
             when (provider) {
+                PROVIDER_ALL -> coroutineScope {
+                    listOf(PROVIDER_NETEASE, PROVIDER_QQ, PROVIDER_KUGOU, PROVIDER_BILIBILI)
+                        .map { source -> async { runCatching { search(query, source, cookies) }.getOrDefault(emptyList()) } }
+                        .awaitAll().flatten().distinctBy { it.source + ":" + (it.sourceId ?: it.id.toString()) }.take(100)
+                }
                 PROVIDER_NETEASE -> NeteaseApi.search(query, cookies).take(50)
                 PROVIDER_QQ -> searchQQ(query).take(50)
+                PROVIDER_KUGOU -> searchKugou(query).take(50)
                 PROVIDER_BILIBILI -> searchBilibili(query).take(50)
+                PROVIDER_QISHUI -> throw IllegalStateException("汽水音乐当前 Android 端缺少可用的官方签名组件，暂不能直接搜索；不会返回伪造结果。")
                 else -> emptyList()
             }
         }
@@ -191,6 +201,16 @@ object OnlineMusicRepository {
                     }
                 }
             }
+            val kugou = queue.filter { it.source == PROVIDER_KUGOU && !it.sourceId.isNullOrBlank() }
+            if (kugou.isNotEmpty()) {
+                val urls = runCatching { resolveKugouUrls(kugou) }.getOrDefault(emptyMap())
+                kugou.forEach { track ->
+                    urls[track.sourceId]?.let { url ->
+                        val index = resolved.indexOfFirst { it.id == track.id }
+                        if (index >= 0) { resolved[index] = track.copy(uri = Uri.parse(url)); resolvedOnlineIds += track.id }
+                    }
+                }
+            }
             val bilibili = queue.filter { it.source == PROVIDER_BILIBILI && !it.sourceId.isNullOrBlank() }
             if (bilibili.isNotEmpty()) {
                 val urls = bilibili.mapNotNull { track ->
@@ -206,7 +226,7 @@ object OnlineMusicRepository {
                     }
                 }
             }
-            val onlineTracks = queue.filter { it.source in setOf(PROVIDER_NETEASE, PROVIDER_QQ, PROVIDER_BILIBILI) }
+            val onlineTracks = queue.filter { it.source in setOf(PROVIDER_NETEASE, PROVIDER_QQ, PROVIDER_KUGOU, PROVIDER_BILIBILI) }
             val unresolved = onlineTracks.filterNot { it.id in resolvedOnlineIds }
             unresolved.forEach { track ->
                 val index = resolved.indexOfFirst { it.id == track.id }
@@ -374,6 +394,94 @@ object OnlineMusicRepository {
             audioFrom(play)?.let { return it }
         }
         return null
+    }
+
+
+    /** Public mobile search endpoint; catalogue metadata is kept separate from stream resolution. */
+    private fun searchKugou(query: String): List<Track> {
+        val endpoint = "https://mobilecdn.kugou.com/api/v3/search/song?format=json&plat=0&keyword=" + enc(query) + "&page=1&pagesize=40&showtype=1&version=9108"
+        val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 10000
+            readTimeout = 15000
+            setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/124.0 Mobile Safari/537.36")
+            setRequestProperty("Referer", "https://www.kugou.com/")
+            setRequestProperty("Accept", "application/json")
+        }
+        return try {
+            if (connection.responseCode !in 200..299) return emptyList()
+            val root = JSONObject(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
+            val data = root.optJSONObject("data") ?: return emptyList()
+            val items = data.optJSONArray("info") ?: data.optJSONArray("lists") ?: data.optJSONArray("list") ?: return emptyList()
+            buildList {
+                for (i in 0 until items.length()) {
+                    val item = items.optJSONObject(i) ?: continue
+                    val hash = item.optString("FileHash").ifBlank { item.optString("filehash") }.ifBlank { item.optString("Hash") }
+                    if (hash.isBlank()) continue
+                    val title = item.optString("SongName").ifBlank { item.optString("songname") }.ifBlank { item.optString("FileName") }.trim()
+                    if (title.isBlank()) continue
+                    val artist = item.optString("SingerName").ifBlank { item.optString("singername") }.ifBlank { item.optString("Singer") }.ifBlank { "未知歌手" }
+                    val album = item.optString("AlbumName").ifBlank { item.optString("album_name") }
+                    val albumId = item.optString("AlbumID").ifBlank { item.optString("album_id") }
+                    val seconds = item.optLong("Duration", item.optLong("duration", 0L)).coerceAtLeast(0L)
+                    val image = item.optString("Image").ifBlank { item.optString("img") }.replace("{size}", "400").replace("{SIZE}", "400").let { if (it.startsWith("//")) "https:$it" else it }.takeIf { it.startsWith("https://") || it.startsWith("http://") }
+                    val stableId = -5_000_000_000L - (hash.hashCode().toLong() and 0x7fffffffL)
+                    add(Track(stableId, title, artist, album.ifBlank { "酷狗音乐" }, "在线曲库 · 酷狗音乐", seconds * 1000L, Uri.parse("https://www.kugou.com/song/#hash=$hash"), image, PROVIDER_KUGOU, hash + "|" + albumId))
+                }
+            }
+        } finally { connection.disconnect() }
+    }
+
+    private fun resolveKugouUrls(tracks: List<Track>): Map<String, String> {
+        val resolved = linkedMapOf<String, String>()
+        tracks.distinctBy { it.sourceId }.forEach { track ->
+            val parts = track.sourceId.orEmpty().split("|", limit = 2)
+            val hash = parts.firstOrNull().orEmpty()
+            if (hash.isBlank()) return@forEach
+            val albumId = parts.getOrNull(1).orEmpty()
+            val endpoint = "https://wwwapi.kugou.com/yy/index.php?r=play/getdata&hash=" + enc(hash) + if (albumId.isNotBlank()) "&album_id=" + enc(albumId) else ""
+            val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 9000
+                readTimeout = 12000
+                setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/124.0 Mobile Safari/537.36")
+                setRequestProperty("Referer", "https://www.kugou.com/")
+            }
+            try {
+                if (connection.responseCode !in 200..299) return@forEach
+                val root = JSONObject(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
+                val data = root.optJSONObject("data") ?: return@forEach
+                val url = data.optString("play_url").ifBlank { data.optString("play_backup_url") }
+                if (url.startsWith("https://") || url.startsWith("http://")) resolved[track.sourceId.orEmpty()] = url
+            } finally { connection.disconnect() }
+        }
+        return resolved
+    }
+
+    fun matchOtherPlatformTrack(title: String, artist: String, album: String, durationMs: Long): Track? {
+        if (title.isBlank()) return null
+        val query = listOf(title, artist, album).filter { it.isNotBlank() }.joinToString(" ")
+        fun normalize(value: String) = value.lowercase().replace(Regex("[\\p{P}\\s·・、，。！？：；（）【】《》「」『』_-]"), "")
+        val wantedTitle = normalize(title)
+        val wantedArtist = normalize(artist)
+        val wantedAlbum = normalize(album)
+        val candidates = runCatching { searchQQ(query) }.getOrDefault(emptyList()) + runCatching { searchKugou(query) }.getOrDefault(emptyList())
+        val ranked = candidates.mapNotNull { candidate ->
+            val candidateTitle = normalize(candidate.title)
+            val candidateArtist = normalize(candidate.artist)
+            val candidateAlbum = normalize(candidate.album)
+            if (candidateTitle.isBlank() || (candidateTitle != wantedTitle && !candidateTitle.contains(wantedTitle) && !wantedTitle.contains(candidateTitle))) return@mapNotNull null
+            var score = if (candidateTitle == wantedTitle) 6 else 3
+            if (wantedArtist.isNotBlank()) score += when { candidateArtist == wantedArtist -> 4; candidateArtist.contains(wantedArtist) || wantedArtist.contains(candidateArtist) -> 2; else -> -3 }
+            if (wantedAlbum.isNotBlank()) score += when { candidateAlbum == wantedAlbum -> 3; candidateAlbum.contains(wantedAlbum) || wantedAlbum.contains(candidateAlbum) -> 1; else -> -1 }
+            if (durationMs > 0L && candidate.duration > 0L) {
+                val delta = kotlin.math.abs(candidate.duration - durationMs)
+                score += when { delta <= 2500L -> 3; delta <= 6000L -> 2; delta <= 12000L -> 1; delta > 30000L -> -3; else -> 0 }
+            }
+            candidate to score
+        }.sortedByDescending { it.second }
+        val best = ranked.firstOrNull() ?: return null
+        val second = ranked.getOrNull(1)?.second ?: Int.MIN_VALUE
+        if (best.second < 8 || (second != Int.MIN_VALUE && best.second - second < 2)) return null
+        return best.first
     }
 
     private fun searchQQ(query: String): List<Track> {

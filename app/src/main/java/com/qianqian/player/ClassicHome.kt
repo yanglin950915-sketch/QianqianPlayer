@@ -88,6 +88,7 @@ internal fun ClassicHomeScreen(
     onShuffle: () -> Unit,
     onRepeat: () -> Unit,
     onLyrics: () -> Unit,
+    onFullScreenLyrics: () -> Unit,
     onQueue: () -> Unit,
     onEqualizer: () -> Unit,
     onSettings: () -> Unit,
@@ -96,6 +97,7 @@ internal fun ClassicHomeScreen(
     activePlaylist: String,
     remotePlaylistLoading: Boolean = false,
     playlistNames: List<String>,
+    localPlaylistNames: Set<String>,
     favoriteIds: Set<Long>,
     playlistCounts: Map<String, Int>,
     onSelectPlaylist: (String) -> Unit,
@@ -151,6 +153,7 @@ internal fun ClassicHomeScreen(
     var selectedIds by remember { mutableStateOf(setOf<Long>()) }
     var manageMode by remember { mutableStateOf(false) }
     var actionTrack by remember { mutableStateOf<Track?>(null) }
+    var favoritePlaylistTrack by remember { mutableStateOf<Track?>(null) }
     var playlistMenuName by remember { mutableStateOf<String?>(null) }
     BackHandler(enabled = manageMode) {
         manageMode = false
@@ -712,13 +715,13 @@ internal fun ClassicHomeScreen(
                                 Text("更换专辑封面", modifier = Modifier.fillMaxWidth())
                             }
                         }
-                        playlistNames.filter { it !in listOf("本地音乐", "我喜欢的音乐") }.forEach { name ->
-                            TextButton(
-                                onClick = { onAddToPlaylist(selectedTrack.id, name); actionTrack = null },
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text("添加到：$name", modifier = Modifier.fillMaxWidth(), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
+                        TextButton(
+                            onClick = { favoritePlaylistTrack = selectedTrack; actionTrack = null },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Default.PlaylistAdd, contentDescription = null, modifier = Modifier.size(17.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text("收藏到歌单", modifier = Modifier.fillMaxWidth())
                         }
                         TextButton(
                             onClick = { onRemoveFromPlaylist(selectedTrack.id, activePlaylist); actionTrack = null },
@@ -729,6 +732,40 @@ internal fun ClassicHomeScreen(
                     }
                 },
                 confirmButton = { TextButton(onClick = { actionTrack = null }) { Text("关闭") } }
+            )
+        }
+
+
+        if (favoritePlaylistTrack != null) {
+            val target = favoritePlaylistTrack!!
+            GlassAlertDialog(
+                modifier = Modifier.widthIn(max = 340.dp),
+                onDismissRequest = { favoritePlaylistTrack = null },
+                title = { Text("收藏到歌单") },
+                text = {
+                    Column(Modifier.fillMaxWidth().heightIn(max = 340.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(target.title, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        TextButton(onClick = {
+                            if (target.id !in favoriteIds) onToggleFavorite(target.id)
+                            favoritePlaylistTrack = null
+                        }, modifier = Modifier.fillMaxWidth()) {
+                            Icon(Icons.Default.Favorite, contentDescription = null, modifier = Modifier.size(17.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text("我喜欢的音乐", modifier = Modifier.fillMaxWidth())
+                        }
+                        localPlaylistNames.sorted().forEach { name ->
+                            TextButton(onClick = { onAddToPlaylist(target.id, name); favoritePlaylistTrack = null }, modifier = Modifier.fillMaxWidth()) {
+                                Icon(Icons.Default.PlaylistAdd, contentDescription = null, modifier = Modifier.size(17.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(name, modifier = Modifier.fillMaxWidth(), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                        if (localPlaylistNames.isEmpty()) {
+                            Text("还没有自建歌单，请先在播放列表中新建歌单。", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                        }
+                    }
+                },
+                confirmButton = { TextButton(onClick = { favoritePlaylistTrack = null }) { Text("取消") } }
             )
         }
 
@@ -769,7 +806,14 @@ internal fun ClassicHomeScreen(
                     .border(1.4.dp, borderTone.copy(alpha = if (darkMode) .95f else .9f), RoundedCornerShape(18.dp))
                     .padding(horizontal = 7.dp, vertical = 6.dp)
             ) {
-                PanelCaption("歌词秀", if (activeLyricIndex < 0) "自动匹配中" else "${activeLyricIndex + 1} / ${lyricLines.size}")
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) {
+                        PanelCaption("歌词秀", if (activeLyricIndex < 0) "自动匹配中" else "${activeLyricIndex + 1} / ${lyricLines.size}")
+                    }
+                    IconButton(onClick = onFullScreenLyrics, modifier = Modifier.size(28.dp)) {
+                        Icon(Icons.Default.Fullscreen, contentDescription = "全屏歌词", tint = panelText, modifier = Modifier.size(19.dp))
+                    }
+                }
                 Box(
                     Modifier.fillMaxSize().clip(RoundedCornerShape(14.dp))
                         .background(displaySurface.copy(alpha = .28f), RoundedCornerShape(14.dp))
