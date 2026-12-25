@@ -200,8 +200,28 @@ internal fun V7SkinWindowPreview(
                     val imageName = if (pressedControlName == control.name) pressedImage ?: normalImage else normalImage
                     val bitmap = imageName?.let { images[it.lowercase()] }
                     if (bitmap != null) {
-                        drawImage(bitmap, dstOffset = androidx.compose.ui.unit.IntOffset(left.toInt(), top.toInt()),
-                            dstSize = androidx.compose.ui.unit.IntSize(w.toInt(), h.toInt()))
+                        val sourceRectValue = if (pressedControlName == control.name) {
+                            attrs["image_down_rect"] ?: attrs["down_image_rect"] ?: attrs["image_rect"] ?: attrs["src_rect"]
+                        } else {
+                            attrs["image_rect"] ?: attrs["src_rect"] ?: attrs["source_rect"]
+                        }
+                        val sourceParts = sourceRectValue?.split(',')?.mapNotNull { it.trim().toIntOrNull() }.orEmpty()
+                        val sourceOffset = if (sourceParts.size == 4) {
+                            androidx.compose.ui.unit.IntOffset(sourceParts[0], sourceParts[1])
+                        } else androidx.compose.ui.unit.IntOffset.Zero
+                        val sourceSize = if (sourceParts.size == 4) {
+                            androidx.compose.ui.unit.IntSize(
+                                (sourceParts[2] - sourceParts[0]).coerceAtLeast(1),
+                                (sourceParts[3] - sourceParts[1]).coerceAtLeast(1)
+                            )
+                        } else androidx.compose.ui.unit.IntSize(bitmap.width, bitmap.height)
+                        drawImage(
+                            bitmap,
+                            srcOffset = sourceOffset,
+                            srcSize = sourceSize,
+                            dstOffset = androidx.compose.ui.unit.IntOffset(left.toInt(), top.toInt()),
+                            dstSize = androidx.compose.ui.unit.IntSize(w.toInt(), h.toInt())
+                        )
                     } else {
                         drawRect(Color(0xAA7C563B), androidx.compose.ui.geometry.Offset(left, top),
                             androidx.compose.ui.geometry.Size(w, h))
@@ -217,18 +237,28 @@ internal fun V7SkinWindowPreview(
                     }
                     val label = textValues[control.name.lowercase()] ?: control.attributes["text"]
                     if (!label.isNullOrBlank()) {
-                        val colorText = control.attributes["color"] ?: "#FFFFFFFF"
+                        val colorText = control.attributes["text_color"] ?: control.attributes["color"] ?: "#FFFFFFFF"
                         val textColor = runCatching { android.graphics.Color.parseColor(colorText) }
                             .getOrDefault(android.graphics.Color.WHITE)
+                        val fontStyle = if (control.attributes["bold"].equals("true", true)) {
+                            android.graphics.Typeface.BOLD
+                        } else android.graphics.Typeface.NORMAL
                         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                             color = textColor
                             textSize = control.attributes["font_size"]?.toFloatOrNull()?.coerceIn(6f, 96f) ?: (h * .58f).coerceIn(8f, 48f)
-                            typeface = android.graphics.Typeface.create(
-                                control.attributes["font"] ?: "sans-serif",
-                                android.graphics.Typeface.NORMAL
-                            )
+                            typeface = android.graphics.Typeface.create(control.attributes["font"] ?: "sans-serif", fontStyle)
+                            textAlign = when (control.attributes["align"]?.lowercase()) {
+                                "center" -> Paint.Align.CENTER
+                                "right" -> Paint.Align.RIGHT
+                                else -> Paint.Align.LEFT
+                            }
                         }
-                        drawContext.canvas.nativeCanvas.drawText(label, left, top + h * .78f, paint)
+                        val textX = when (paint.textAlign) {
+                            Paint.Align.CENTER -> left + w / 2f
+                            Paint.Align.RIGHT -> left + w
+                            else -> left
+                        }
+                        drawContext.canvas.nativeCanvas.drawText(label, textX, top + h * .78f, paint)
                     }
                 }
             }
