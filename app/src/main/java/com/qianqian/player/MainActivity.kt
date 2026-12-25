@@ -581,7 +581,8 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
         audioEffects?.let { fx ->
             fx.setEnabled(effectsEnabled)
             fx.setBassStrength(bassStrength.toInt())
-            fx.setVirtualizerStrength(virtualizerStrength.toInt())
+            fx.setVirtualizerStrength(playerPrefs.getInt("virtualizer_strength", virtualizerStrength.toInt()).coerceIn(0, 1000))
+            fx.setPreampGain(playerPrefs.getInt("eq_preamp_gain", 0).coerceIn(0, 1200))
         }
     }
     LaunchedEffect(playbackSpeed, player) {
