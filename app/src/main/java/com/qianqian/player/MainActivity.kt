@@ -2308,7 +2308,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                                 val sourceIndex = if (fx.bandCount <= 1) 0 else (i * 9f / (fx.bandCount - 1)).toInt()
                                                 fx.setBandLevel(i, values[sourceIndex] * 100)
                                             }
-                                            persistEqualizerBands(fx)
+                                            persistEqualizerSettings(context, fx)
                                         }
                                         effectsRefresh++
                                     }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text(name, fontSize = 10.sp) }
@@ -2322,7 +2322,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                                 val sourceIndex = if (fx.bandCount <= 1) 0 else (i * 9f / (fx.bandCount - 1)).toInt()
                                                 fx.setBandLevel(i, values[sourceIndex] * 100)
                                             }
-                                            persistEqualizerBands(fx)
+                                            persistEqualizerSettings(context, fx)
                                         }
                                         effectsRefresh++
                                     }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text(name, fontSize = 10.sp) }
@@ -2330,7 +2330,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                 TextButton(onClick = {
                                     audioEffects?.let { fx ->
                                         for (i in 0 until fx.bandCount) fx.setBandLevel(i, 0)
-                                        persistEqualizerBands(fx)
+                                        persistEqualizerSettings(context, fx)
                                     }
                                     effectsRefresh++
                                 }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text("重置", fontSize = 10.sp) }
@@ -2356,7 +2356,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                                 Text(label, modifier = Modifier.width(54.dp), color = appColors.onSurface, fontSize = 11.sp, maxLines = 1)
                                                 Slider(
                                                     value = level,
-                                                    onValueChange = { level = it; audioEffects.setBandLevel(band, it.toInt()); persistEqualizerBands(audioEffects) },
+                                                    onValueChange = { level = it; audioEffects.setBandLevel(band, it.toInt()); persistEqualizerSettings(context, audioEffects) },
                                                     valueRange = range.first.toFloat()..range.last.toFloat(),
                                                     modifier = Modifier.weight(1f).height(28.dp),
                                                     colors = SliderDefaults.colors(thumbColor = appColors.primary, activeTrackColor = appColors.primary, inactiveTrackColor = appColors.outlineVariant)
