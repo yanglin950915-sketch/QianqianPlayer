@@ -1171,7 +1171,9 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         tracks = tracks.filterNot { it.id in ids }
                     },
                     onDownload = { downloadCurrentTrack() },
-                    activeSkin = skinPackage
+                    activeSkin = skinPackage,
+                    audioEffects = audioEffects,
+                    onEqualizerBandsChanged = { audioEffects?.let { persistEqualizerBands(it) } }
                 )
             }
             

@@ -87,13 +87,17 @@ internal fun ClassicHomeScreen(
     onRemoveManyFromPlaylist: (List<Long>, String) -> Unit,
     onRemoveFromLibrary: (List<Long>) -> Unit,
     onDownload: () -> Unit,
-    activeSkin: SkinPackageInfo? = null
+    activeSkin: SkinPackageInfo? = null,
+    audioEffects: AudioEffects? = null,
+    onEqualizerBandsChanged: () -> Unit = {}
 ) {
     var playlistVisible by remember { mutableStateOf(true) }
     var lyricsVisible by remember { mutableStateOf(true) }
     var miniWindowOpen by remember { mutableStateOf(false) }
     var lyricSkinWindowOpen by remember { mutableStateOf(false) }
     var playlistSkinWindowOpen by remember { mutableStateOf(false) }
+    var equalizerSkinWindowOpen by remember { mutableStateOf(false) }
+    var equalizerRefresh by remember { mutableIntStateOf(0) }
     var query by remember { mutableStateOf("") }
     var createPlaylistOpen by remember { mutableStateOf(false) }
     var newPlaylistName by remember { mutableStateOf("") }
@@ -158,7 +162,10 @@ internal fun ClassicHomeScreen(
                     if (activeSkin?.windowNames?.any { it.equals("playlist_window", true) } == true) playlistSkinWindowOpen = true
                     else onQueue()
                 },
-                onEqualizer = onEqualizer,
+                onEqualizer = {
+                    if (activeSkin?.windowNames?.any { it.equals("equalizer_window", true) } == true) equalizerSkinWindowOpen = true
+                    else onEqualizer()
+                },
                 textValues = mapOf(
                     "title" to currentTitle,
                     "song_title" to currentTitle,
@@ -269,7 +276,10 @@ internal fun ClassicHomeScreen(
                 Spacer(Modifier.weight(1f))
                 WindowToggle("列表", playlistVisible) { playlistVisible = !playlistVisible }
                 WindowToggle("歌词", lyricsVisible) { lyricsVisible = !lyricsVisible }
-                WindowToggle("均衡器") { onEqualizer() }
+                WindowToggle("均衡器") {
+                    if (activeSkin?.windowNames?.any { it.equals("equalizer_window", true) } == true) equalizerSkinWindowOpen = true
+                    else onEqualizer()
+                }
                 if (activeSkin?.windowNames?.any { it.equals("mini_window", true) } == true) {
                     WindowToggle("迷你") { miniWindowOpen = true }
                 }
@@ -606,6 +616,42 @@ internal fun ClassicHomeScreen(
                 }
             },
             confirmButton = { TextButton(onClick = { playlistSkinWindowOpen = false }) { Text("关闭") } }
+        )
+    }
+    if (equalizerSkinWindowOpen && activeSkin?.windowNames?.any { it.equals("equalizer_window", true) } == true) {
+        AlertDialog(
+            onDismissRequest = { equalizerSkinWindowOpen = false },
+            title = { Text("千千静听 V7 均衡器") },
+            text = {
+                Column(Modifier.fillMaxWidth().heightIn(max = 440.dp)) {
+                    V7SkinWindowPreview(skin = activeSkin, windowName = "equalizer_window", modifier = Modifier.fillMaxWidth())
+                    val fx = audioEffects
+                    if (fx == null || fx.bandCount <= 0) {
+                        Text("当前音频会话暂时无法提供系统均衡器。", color = panelMuted, fontSize = 12.sp)
+                    } else {
+                        val range = fx.bandRange()
+                        Text("频段调节", color = panelText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        for (index in 0 until fx.bandCount) {
+                            val minLevel = range.first
+                            val maxLevel = range.last
+                            val level = fx.bandLevel(index)
+                            val normalized = if (maxLevel > minLevel) ((level - minLevel).toFloat() / (maxLevel - minLevel)).coerceIn(0f, 1f) else .5f
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(fx.bandLabel(index), modifier = Modifier.width(54.dp), color = panelText, fontSize = 10.sp)
+                                Slider(value = normalized, onValueChange = { value ->
+                                    fx.setBandLevel(index, (minLevel + value * (maxLevel - minLevel)).toInt())
+                                    equalizerRefresh++
+                                    onEqualizerBandsChanged()
+                                }, modifier = Modifier.weight(1f))
+                                Text("${level / 100} dB", modifier = Modifier.width(42.dp), color = panelMuted, fontSize = 9.sp)
+                            }
+                        }
+                    }
+                    Text("刷新：$equalizerRefresh", color = panelMuted, fontSize = 1.sp)
+                }
+            },
+            confirmButton = { TextButton(onClick = { equalizerSkinWindowOpen = false }) { Text("完成") } },
+            dismissButton = { TextButton(onClick = { equalizerSkinWindowOpen = false; onEqualizer() }) { Text("完整设置") } }
         )
     }
 }
