@@ -408,8 +408,8 @@ internal fun ClassicHomeScreen(
                 .padding(horizontal = 7.dp, vertical = 2.dp),
             verticalArrangement = Arrangement.spacedBy(1.dp)
         ) {
-            Row(Modifier.fillMaxWidth().height(40.dp), horizontalArrangement = Arrangement.spacedBy(11.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
+            Row(Modifier.fillMaxWidth().height(34.dp), horizontalArrangement = Arrangement.spacedBy(11.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
                     if (currentArtwork != null) {
                         Image(bitmap = currentArtwork.asImageBitmap(), contentDescription = "当前歌曲专辑封面", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                     } else {
@@ -473,7 +473,7 @@ internal fun ClassicHomeScreen(
                     }
                 }
             }
-            Row(Modifier.fillMaxWidth().height(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().height(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(formatClassic(position), color = panelMuted, fontSize = 10.sp, modifier = Modifier.width(40.dp))
                 Slider(value = if (duration > 0L) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f,
                     onValueChange = { if (duration > 0L) onSeek((it * duration).toLong()) }, enabled = duration > 0L,
@@ -481,7 +481,7 @@ internal fun ClassicHomeScreen(
                     colors = SliderDefaults.colors(thumbColor = SkinBlue, activeTrackColor = SkinBlue, inactiveTrackColor = borderTone.copy(alpha = .45f)))
                 Text(formatClassic(duration), color = panelMuted, fontSize = 10.sp, modifier = Modifier.width(40.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
             }
-            Row(Modifier.fillMaxWidth().height(24.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().height(22.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(
                     onClick = {
                         if (shuffleEnabled) {
@@ -519,11 +519,11 @@ internal fun ClassicHomeScreen(
                     Icon(Icons.Default.Download, "下载当前在线歌曲", tint = panelText, modifier = Modifier.size(21.dp))
                 }
             }
-            Row(Modifier.fillMaxWidth().height(24.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().height(20.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { setPlaylistVisible(!playlistVisible) }, modifier = Modifier.size(24.dp)) { Icon(Icons.Default.QueueMusic, "列表", tint = if (playlistVisible) SkinBlue else panelText, modifier = Modifier.size(17.dp)) }
                 IconButton(onClick = { setLyricsVisible(!lyricsVisible) }, modifier = Modifier.size(24.dp)) { Icon(Icons.Default.Lyrics, "歌词", tint = if (lyricsVisible) SkinBlue else panelText, modifier = Modifier.size(17.dp)) }
                 IconButton(onClick = { if (activeSkin?.windowNames?.any { it.equals("equalizer_window", true) } == true) equalizerSkinWindowOpen = true else onEqualizer() }, modifier = Modifier.size(24.dp)) { Icon(Icons.Default.Equalizer, "均衡器", tint = panelText, modifier = Modifier.size(17.dp)) }
-                if (activeSkin?.windowNames?.any { it.equals("mini_window", true) } == true) IconButton(onClick = { miniWindowOpen = true }, modifier = Modifier.size(24.dp)) { Icon(Icons.Default.PictureInPictureAlt, "迷你", tint = panelText, modifier = Modifier.size(17.dp)) }
+                if (activeSkin?.windowNames?.any { it.equals("mini_window", true) } == true) IconButton(onClick = { miniWindowOpen = true }, modifier = Modifier.size(24.dp)) { Icon(Icons.Default.MoreHoriz, "迷你", tint = panelText, modifier = Modifier.size(17.dp)) }
             }
         }
         }
