@@ -40,6 +40,8 @@ android {
     }
     kotlinOptions {
         jvmTarget = "17"
+        // Avoid invalid register-type rewrites in large Compose-generated methods.
+        freeCompilerArgs += listOf("-Xno-optimize")
     }
     buildFeatures { compose = true }
 }
