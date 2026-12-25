@@ -239,14 +239,17 @@ object Mp3Id3Writer {
                     cursor += 10
                     continue
                 }
-                val encoding = body[cursor + 10].toInt() and 0xff
-                val charset = when (encoding) {
-                    1 -> Charsets.UTF_16
-                    3 -> Charsets.UTF_8
-                    else -> Charsets.ISO_8859_1
+                if (id.startsWith("T")) {
+                    val encoding = body[cursor + 10].toInt() and 0xff
+                    val charset = when (encoding) {
+                        1 -> Charsets.UTF_16
+                        3 -> Charsets.UTF_8
+                        else -> Charsets.ISO_8859_1
+                    }
+                    val value = String(body, cursor + 11, size - 1, charset)
+                        .trim('\u0000', '\uFEFF', ' ', '\n', '\r')
+                    result[id] = value
                 }
-                val value = String(body, cursor + 11, size - 1, charset).trim('\u0000', '\uFEFF', ' ', '\n', '\r')
-                result[id] = value
                 cursor += 10 + size
             }
             return result
