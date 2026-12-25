@@ -104,7 +104,12 @@ internal fun V7SkinWindowPreview(
                             name.contains("stop") -> onControl("stop")
                             name.contains("next") -> onControl("next")
                             name.contains("prev") -> onControl("prev")
-                            name.contains("volume") || name.contains("mute") -> onControl("volume:0.5")
+                            name.contains("volume") -> {
+                                val rect = hit.position ?: return@detectTapGestures
+                                val value = if (rect.width > 0) ((px - rect.left) / rect.width).coerceIn(0f, 1f) else 0f
+                                onControl("volume:$value")
+                            }
+                            name.contains("mute") -> onControl("volume:0")
                             name.contains("open") || name.contains("add") -> onQueue()
                         }
                     }
