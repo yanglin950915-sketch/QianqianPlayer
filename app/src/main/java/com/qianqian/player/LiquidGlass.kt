@@ -48,7 +48,7 @@ fun Modifier.liquidGlassBackdropSurface(
 ): Modifier {
     val backdrop = LocalLiquidGlassBackdrop.current
     val density = LocalDensity.current
-    val blurRadius = with(density) { 19.dp.toPx() }
+    val blurRadius = with(density) { 24.dp.toPx() }
     val glassShape = remember(shape) { shape }
     val position = remember { mutableStateOf(Offset.Zero) }
     val glassLayer = rememberGraphicsLayer()
@@ -75,8 +75,8 @@ fun Modifier.liquidGlassBackdropSurface(
 
             // A frosted-glass surface keeps one neutral material in every theme.
             // The live scene remains visible through the same translucent tint in light and dark mode.
-            val tintTop = Color.White.copy(alpha = .28f)
-            val tintBottom = Color(0xFFDCE4EC).copy(alpha = .22f)
+            val tintTop = Color.White.copy(alpha = .48f)
+            val tintBottom = Color(0xFFDCE4EC).copy(alpha = .38f)
             drawRect(Brush.verticalGradient(listOf(tintTop, tintBottom)))
             // No bright rim strokes: they produced a persistent horizontal white seam
             // on some displays. The tinted live backdrop and host outline define the capsule.
