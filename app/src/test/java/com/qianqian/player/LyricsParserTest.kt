@@ -28,6 +28,13 @@ class LyricsParserTest {
         val shifted = LyricsTiming.shift(listOf(LrcLine(200L, "a")), -500L)
         assertEquals(0L, shifted.single().timeMs)
     }
+
+    @Test fun serializesEditableLrcWithCentisecondTimestamps() {
+        val raw = LrcEditor.serialize(listOf(LrcLine(1234L, "第一句"), LrcLine(61_005L, "第二句")))
+        assertEquals("[00:01.23]第一句\\n[01:01.00]第二句", raw)
+        assertEquals(2, LrcParser.parse(raw).size)
+        assertEquals(true, LrcEditor.validate("无时间戳歌词也允许保存"))
+    }
 }
 
 

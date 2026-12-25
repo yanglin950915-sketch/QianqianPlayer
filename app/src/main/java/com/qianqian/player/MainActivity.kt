@@ -938,6 +938,8 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
         lyrics = emptyList()
         enhancedLyrics = emptyList()
         plainLyricsText = ""
+        lyricEditorOpen = false
+        lyricEditorText = ""
         translatedLines = emptyList()
         if (currentTrackId != -1L && currentTitle.isNotBlank()) {
             currentArtwork = null
