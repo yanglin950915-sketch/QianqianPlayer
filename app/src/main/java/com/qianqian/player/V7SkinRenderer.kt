@@ -110,7 +110,9 @@ internal fun V7SkinWindowPreview(
                                 }
                             }
                             name.contains("close") || name.contains("exit") -> onControl("close")
-                            name.contains("minimode") || name.contains("mini") -> onControl("mini")
+                            name == "minimode" || name == "mini" -> onControl("mini")
+                            name.contains("minimize") -> onControl("minimize")
+                            name.contains("lyric") && hit.attributes["image"]?.contains("ontop", true) == true -> onControl("ontop")
                             name.contains("lyric") -> onLyrics()
                             name.contains("equalizer") || name == "eq" -> onEqualizer()
                             name.contains("shuffle") || name.contains("random") -> onShuffle()
