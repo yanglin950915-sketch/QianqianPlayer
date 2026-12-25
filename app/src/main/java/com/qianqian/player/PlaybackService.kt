@@ -30,10 +30,21 @@ class PlaybackService : MediaSessionService() {
             val active = mediaSession?.player
             if (active != null) {
                 val metadata = active.mediaMetadata
+                val position = active.currentPosition.coerceAtLeast(0L)
                 getSharedPreferences("qianqian_lyrics", MODE_PRIVATE).edit()
-                    .putLong("display_position", active.currentPosition.coerceAtLeast(0L))
+                    .putLong("display_position", position)
                     .putString("display_title", metadata.title?.toString().orEmpty().ifBlank { "千千静听" })
                     .apply()
+                if (active.currentMediaItem != null) {
+                    getSharedPreferences("qianqian_player", MODE_PRIVATE).edit()
+                        .putLong("last_track_id", active.currentMediaItem?.mediaId?.toLongOrNull() ?: -1L)
+                        .putLong("last_position_ms", position)
+                        .putInt("last_queue_index", active.currentMediaItemIndex.coerceAtLeast(0))
+                        .putBoolean("last_was_playing", active.isPlaying || active.playWhenReady)
+                        .putBoolean("shuffle_enabled", active.shuffleModeEnabled)
+                        .putInt("repeat_mode", active.repeatMode)
+                        .putFloat("player_volume", active.volume).apply()
+                }
             }
             lyricSyncHandler.postDelayed(this, 500L)
         }

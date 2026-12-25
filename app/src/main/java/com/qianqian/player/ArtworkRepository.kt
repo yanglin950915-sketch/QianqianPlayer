@@ -84,6 +84,26 @@ object ArtworkRepository {
         return runCatching { findDeezerArtwork(title, artist) }.getOrNull()
             ?: runCatching { findQQArtwork(title, artist) }.getOrNull()
             ?: runCatching { NeteaseApi.search("$title $artist").firstOrNull()?.artworkUrl }.getOrNull()
+            ?: runCatching { findItunesArtwork(title, artist) }.getOrNull()
+    }
+
+    private fun findItunesArtwork(title: String, artist: String): String? {
+        val query = URLEncoder.encode("$title $artist", "UTF-8")
+        val connection = (URL("https://itunes.apple.com/search?term=$query&entity=song&limit=20").openConnection() as HttpURLConnection).apply {
+            connectTimeout = 6000; readTimeout = 8000; setRequestProperty("User-Agent", "QianqianPlayer/1.0 Android")
+        }
+        return try {
+            if (connection.responseCode !in 200..299) return null
+            val results = JSONObject(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }).optJSONArray("results") ?: return null
+            val wantedTitle = normalize(title); val wantedArtist = normalize(artist)
+            (0 until results.length()).mapNotNull { index ->
+                val item = results.optJSONObject(index) ?: return@mapNotNull null
+                if (normalize(item.optString("trackName")) != wantedTitle) return@mapNotNull null
+                val image = item.optString("artworkUrl100").takeIf { it.startsWith("https://", true) } ?: return@mapNotNull null
+                val candidateArtist = normalize(item.optString("artistName"))
+                (if (wantedArtist.isBlank() || candidateArtist == wantedArtist || candidateArtist.contains(wantedArtist) || wantedArtist.contains(candidateArtist)) 3 else 1) to image.replace("100x100bb", "600x600bb")
+            }.maxByOrNull { it.first }?.second
+        } finally { connection.disconnect() }
     }
 
     private fun findDeezerArtwork(title: String, artist: String): String? {

@@ -115,6 +115,7 @@ class MainActivity : ComponentActivity() {
                     .putString("last_queue_tracks", writeCatalogTracks(queue))
                     .putLong("last_track_id", track.id)
                     .putLong("last_position_ms", 0L)
+                    .putBoolean("last_was_playing", true)
                     .putInt("last_queue_index", selectedIndex)
                     .apply()
                 lifecycleScope.launch {
@@ -903,6 +904,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     var bassStrength by remember { mutableFloatStateOf(playerPrefs.getInt("bass_strength", 350).toFloat()) }
     var virtualizerStrength by remember { mutableFloatStateOf(playerPrefs.getInt("virtualizer_strength", 250).toFloat()) }
     var effectsRefresh by remember { mutableIntStateOf(0) }
+    var equalizerDialogOpen by remember { mutableStateOf(false) }
     var spectrumBars by remember { mutableStateOf(emptyList<Float>()) }
     var waveformBars by remember { mutableStateOf(emptyList<Float>()) }
     var audioSessionId by remember { mutableIntStateOf(0) }
@@ -1199,14 +1201,22 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     put(MediaStore.Audio.Media.TITLE, metadataTitle.trim())
                     put(MediaStore.Audio.Media.ARTIST, metadataArtist.trim())
                     put(MediaStore.Audio.Media.ALBUM, metadataAlbum.trim())
-                    put("album_artist", metadataAlbumArtist.trim())
-                    put("composer", metadataComposer.trim())
-                    metadataYear.trim().toIntOrNull()?.let { put("year", it) }
-                    metadataTrackNumber.trim().toIntOrNull()?.let { put("track", it) }
-                    metadataDiscNumber.trim().toIntOrNull()?.let { put("disc_number", it) }
                 }
                 val changed = context.contentResolver.update(target.uri, values, null, null)
-                require(changed > 0) { "系统未允许修改该音频文件的媒体信息" }
+                val verified = context.contentResolver.query(target.uri,
+                    arrayOf(MediaStore.Audio.Media.TITLE, MediaStore.Audio.Media.ARTIST, MediaStore.Audio.Media.ALBUM), null, null, null
+                )?.use { cursor -> cursor.moveToFirst() && cursor.getString(0).orEmpty() == metadataTitle.trim() &&
+                    cursor.getString(1).orEmpty() == metadataArtist.trim() && cursor.getString(2).orEmpty() == metadataAlbum.trim() } ?: false
+                require(changed > 0 || verified) { "系统媒体库未接受写入。请确认已在系统授权弹窗中允许修改，且该文件位于系统媒体库可编辑的位置。" }
+                runCatching {
+                    val extended = android.content.ContentValues().apply {
+                        put("album_artist", metadataAlbumArtist.trim()); put("composer", metadataComposer.trim())
+                        metadataYear.trim().toIntOrNull()?.let { put("year", it) }
+                        metadataTrackNumber.trim().toIntOrNull()?.let { put("track", it) }
+                        metadataDiscNumber.trim().toIntOrNull()?.let { put("disc_number", it) }
+                    }
+                    context.contentResolver.update(target.uri, extended, null, null)
+                }
                 val updated = target.copy(
                     title = metadataTitle.trim().ifBlank { target.title },
                     artist = metadataArtist.trim().ifBlank { target.artist },
@@ -1581,7 +1591,8 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     val safePosition = savedPosition.coerceAtMost((restoreTrack.duration - 1000L).coerceAtLeast(0L))
                     if (restoredPlayer?.currentMediaItem?.mediaId == restoreTrack.id.toString()) {
                         if (safePosition > 0L) restoredPlayer.seekTo(safePosition)
-                        restoredPlayer.pause()
+                        if (playerPrefs.getBoolean("last_was_playing", true)) restoredPlayer.play()
+                        else restoredPlayer.pause()
                     }
                     currentTrackId = restoreTrack.id
                     currentTitle = restoreTrack.title
@@ -1610,6 +1621,10 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     playerPrefs.edit()
                         .putLong("last_track_id", currentTrackId)
                         .putLong("last_position_ms", position)
+                        .putBoolean("last_was_playing", active.isPlaying || active.playWhenReady)
+                        .putBoolean("shuffle_enabled", active.shuffleModeEnabled)
+                        .putInt("repeat_mode", active.repeatMode)
+                        .putFloat("player_volume", active.volume)
                         .putInt("last_queue_index", active.currentMediaItemIndex.coerceAtLeast(0))
                         .apply()
                     lastProgressSave = System.currentTimeMillis()
@@ -1745,7 +1760,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     },
                     onLyrics = { lyricsOpen = true },
                     onQueue = { queueOpen = true },
-                    onEqualizer = { settingsSection = 1; settingsOpen = true },
+                    onEqualizer = { equalizerDialogOpen = true },
                     onSettings = { mainTab = 4 },
                     onLyricsAdjust = { lyricsOpen = true },
                     onSkins = { skinManagerOpen = true },
@@ -2460,26 +2475,26 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             }
             metadataEditTrack?.let { track ->
                 GlassAlertDialog(
-                    containerColor = appColors.surface,
+                    modifier = Modifier.widthIn(max = 390.dp),
+                    containerColor = appColors.surface.copy(alpha = 0.92f),
                     onDismissRequest = { metadataEditTrack = null },
                     title = { Text("编辑歌曲标签") },
                     text = {
-                        Column(
-                            Modifier.fillMaxWidth().heightIn(max = 460.dp).verticalScroll(rememberScrollState()),
-                            verticalArrangement = Arrangement.spacedBy(9.dp)
-                        ) {
-                            Text(track.title, color = appColors.onSurfaceVariant, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            OutlinedTextField(value = metadataTitle, onValueChange = { metadataTitle = it }, label = { Text("歌曲名称") }, singleLine = true)
-                            OutlinedTextField(value = metadataArtist, onValueChange = { metadataArtist = it }, label = { Text("歌手") }, singleLine = true)
-                            OutlinedTextField(value = metadataAlbum, onValueChange = { metadataAlbum = it }, label = { Text("专辑") }, singleLine = true)
-                            OutlinedTextField(value = metadataAlbumArtist, onValueChange = { metadataAlbumArtist = it }, label = { Text("专辑艺术家") }, singleLine = true)
-                            OutlinedTextField(value = metadataComposer, onValueChange = { metadataComposer = it }, label = { Text("作曲") }, singleLine = true)
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(Modifier.fillMaxWidth().heightIn(max = 360.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(track.title, color = appColors.onSurfaceVariant, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            OutlinedTextField(value = metadataTitle, onValueChange = { metadataTitle = it }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), label = { Text("歌曲名称") }, singleLine = true)
+                            OutlinedTextField(value = metadataArtist, onValueChange = { metadataArtist = it }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), label = { Text("歌手") }, singleLine = true)
+                            OutlinedTextField(value = metadataAlbum, onValueChange = { metadataAlbum = it }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), label = { Text("专辑") }, singleLine = true)
+                            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                OutlinedTextField(value = metadataAlbumArtist, onValueChange = { metadataAlbumArtist = it }, modifier = Modifier.weight(1f), label = { Text("专辑艺术家") }, singleLine = true)
+                                OutlinedTextField(value = metadataComposer, onValueChange = { metadataComposer = it }, modifier = Modifier.weight(1f), label = { Text("作曲") }, singleLine = true)
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                                 OutlinedTextField(value = metadataYear, onValueChange = { metadataYear = it.filter(Char::isDigit).take(4) }, modifier = Modifier.weight(1f), label = { Text("年份") }, singleLine = true)
-                                OutlinedTextField(value = metadataTrackNumber, onValueChange = { metadataTrackNumber = it.filter(Char::isDigit).take(4) }, modifier = Modifier.weight(1f), label = { Text("音轨序号") }, singleLine = true)
+                                OutlinedTextField(value = metadataTrackNumber, onValueChange = { metadataTrackNumber = it.filter(Char::isDigit).take(4) }, modifier = Modifier.weight(1f), label = { Text("音轨") }, singleLine = true)
                                 OutlinedTextField(value = metadataDiscNumber, onValueChange = { metadataDiscNumber = it.filter(Char::isDigit).take(3) }, modifier = Modifier.weight(1f), label = { Text("碟号") }, singleLine = true)
                             }
-                            Text("保存前 Android 会弹出系统媒体授权。可写字段取决于系统 MediaStore 与文件格式；这不是对音频文件所有私有标签字段的通用写入器。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
+                            Text("保存时会请求系统媒体写入授权；实际可写字段由 Android 和音频格式决定。", color = appColors.onSurfaceVariant, fontSize = 10.sp)
                         }
                     },
                     confirmButton = {
@@ -2490,6 +2505,29 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         }) { Text("保存标签") }
                     },
                     dismissButton = { TextButton(onClick = { metadataEditTrack = null }) { Text("取消") } }
+                )
+            }
+            if (equalizerDialogOpen) {
+                GlassAlertDialog(
+                    modifier = Modifier.widthIn(max = 430.dp),
+                    containerColor = appColors.surface.copy(alpha = 0.90f),
+                    onDismissRequest = { equalizerDialogOpen = false },
+                    title = { Text("千千静听 · 均衡器") },
+                    text = {
+                        Column(Modifier.fillMaxWidth().heightIn(max = 570.dp).verticalScroll(rememberScrollState())) {
+                            EqualizerSettingsPanel(
+                                context = context, colors = appColors, audioEffects = audioEffects,
+                                effectsRefresh = effectsRefresh, effectsEnabled = effectsEnabled,
+                                bassStrength = bassStrength, virtualizerStrength = virtualizerStrength,
+                                onRequestVisualizerPermission = onRequestVisualizerPermission,
+                                onPersistBands = ::persistEqualizerBands, onRefresh = { effectsRefresh++ },
+                                onEffectsEnabledChange = { enabled -> effectsEnabled = enabled; playerPrefs.edit().putBoolean("effects_enabled", enabled).apply(); audioEffects?.setEnabled(enabled) },
+                                onBassStrengthChange = { strength -> bassStrength = strength; playerPrefs.edit().putInt("bass_strength", strength.toInt()).apply(); audioEffects?.setBassStrength(strength.toInt()) },
+                                onVirtualizerStrengthChange = { strength -> virtualizerStrength = strength; playerPrefs.edit().putInt("virtualizer_strength", strength.toInt()).apply(); audioEffects?.setVirtualizerStrength(strength.toInt()) }
+                            )
+                        }
+                    },
+                    confirmButton = { TextButton(onClick = { equalizerDialogOpen = false }) { Text("完成") } }
                 )
             }
             if (historyOpen) {

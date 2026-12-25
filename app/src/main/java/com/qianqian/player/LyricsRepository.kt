@@ -36,7 +36,9 @@ object LyricsRepository {
             val netease = async { withTimeoutOrNull(7_000L) { runCatching { searchNetease(title, artist) }.getOrDefault(emptyList()) } ?: emptyList() }
             val amll = async { withTimeoutOrNull(7_000L) { runCatching { searchAmll(title, artist) }.getOrDefault(emptyList()) } ?: emptyList() }
             val kugou = async { withTimeoutOrNull(7_000L) { runCatching { searchKugou(title, artist) }.getOrDefault(emptyList()) } ?: emptyList() }
-            lrclib.await() + netease.await() + amll.await() + kugou.await()
+            val qq = async { withTimeoutOrNull(7_000L) { runCatching { searchQQ(title, artist) }.getOrDefault(emptyList()) } ?: emptyList() }
+            val lyricsOvh = async { withTimeoutOrNull(6_000L) { runCatching { searchLyricsOvh(title, artist) }.getOrDefault(emptyList()) } ?: emptyList() }
+            lrclib.await() + netease.await() + amll.await() + kugou.await() + qq.await() + lyricsOvh.await()
         }
         results.distinctBy { listOf(it.source, it.title, it.artist, it.syncedLyrics ?: it.plainLyrics) }
             .sortedWith(compareBy<OnlineLyric> { item ->
@@ -136,6 +138,57 @@ object LyricsRepository {
             }
         }
     }
+
+    private fun searchQQ(title: String, artist: String): List<OnlineLyric> {
+        val keyword = enc(listOf(title, artist).filter { it.isNotBlank() }.joinToString(" "))
+        val searchUrl = "https://c.y.qq.com/soso/fcgi-bin/client_search_cp?format=json&p=1&n=10&w=$keyword&aggr=1&lossless=1&cr=1&new_json=1"
+        val connection = URL(searchUrl).openConnection() as HttpURLConnection
+        connection.connectTimeout = 4000; connection.readTimeout = 5000
+        connection.setRequestProperty("User-Agent", "Mozilla/5.0 QianqianPlayer/1.0")
+        connection.setRequestProperty("Referer", "https://y.qq.com/")
+        val root = try {
+            if (connection.responseCode !in 200..299) return emptyList()
+            JSONObject(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
+        } finally { connection.disconnect() }
+        val songs = root.optJSONObject("data")?.optJSONObject("song")?.optJSONArray("list") ?: JSONArray()
+        val wantedTitle = normalizeLyricKey(title); val wantedArtist = normalizeLyricKey(artist)
+        val candidates = (0 until minOf(songs.length(), 10)).mapNotNull { index ->
+            val item = songs.optJSONObject(index) ?: return@mapNotNull null
+            val songName = item.optString("songname", item.optString("name"))
+            val songKey = normalizeLyricKey(songName)
+            if (songKey.isBlank() || wantedTitle.isBlank() || (songKey != wantedTitle && !songKey.contains(wantedTitle) && !wantedTitle.contains(songKey))) return@mapNotNull null
+            val singers = item.optJSONArray("singer") ?: JSONArray()
+            val singer = (0 until singers.length()).mapNotNull { singers.optJSONObject(it)?.optString("name") }.filter { it.isNotBlank() }.joinToString("/")
+            val artistKey = normalizeLyricKey(singer); val mid = item.optString("songmid").ifBlank { item.optString("mid") }
+            if (mid.isBlank()) return@mapNotNull null
+            val score = (if (songKey == wantedTitle) 0 else 2) + (if (wantedArtist.isBlank() || artistKey.contains(wantedArtist) || wantedArtist.contains(artistKey)) 0 else 3)
+            Triple(score, mid, Triple(songName, singer, item.optInt("interval", 0)))
+        }.sortedBy { it.first }.take(3)
+        return buildList {
+            for ((_, mid, details) in candidates) {
+                val lyricUrl = "https://c.y.qq.com/lyric/fcgi-bin/fcg_query_lyric_new.fcg?songmid=$mid&format=json&nobase64=1"
+                val payload = runCatching {
+                    val c = URL(lyricUrl).openConnection() as HttpURLConnection
+                    c.connectTimeout = 3500; c.readTimeout = 4500
+                    c.setRequestProperty("User-Agent", "Mozilla/5.0 QianqianPlayer/1.0"); c.setRequestProperty("Referer", "https://y.qq.com/")
+                    try { if (c.responseCode !in 200..299) null else JSONObject(c.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }) }
+                    finally { c.disconnect() }
+                }.getOrNull() ?: continue
+                val raw = payload.optString("lyric").takeIf { it.isNotBlank() && it != "null" }.orEmpty()
+                if (raw.isNotBlank()) add(OnlineLyric(details.first, details.second.ifBlank { artist }, raw, null, details.third.takeIf { it > 0 }?.toDouble(), "QQ音乐"))
+            }
+        }
+    }
+
+    private fun searchLyricsOvh(title: String, artist: String): List<OnlineLyric> {
+        if (title.isBlank() || artist.isBlank()) return emptyList()
+        val url = "https://api.lyrics.ovh/v1/" + encPath(artist) + "/" + encPath(title)
+        val raw = JSONObject(requestText(url)).optString("lyrics").trim()
+        return if (raw.isBlank() || raw == "null") emptyList() else listOf(OnlineLyric(title, artist, null, raw, null, "Lyrics.ovh"))
+    }
+
+    private fun normalizeLyricKey(value: String): String = value.lowercase().replace(Regex("[^\\p{L}\\p{N}]"), "")
+    private fun encPath(value: String): String = URLEncoder.encode(value, "UTF-8").replace("+", "%20")
 
     private fun requestText(url: String): String {
         val connection = URL(url).openConnection() as HttpURLConnection
