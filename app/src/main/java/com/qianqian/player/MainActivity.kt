@@ -317,15 +317,10 @@ private fun applyV7EqualizerSlider(action: String, effects: AudioEffects?, prefs
     val parts = action.split(':', limit = 3)
     val controlName = parts.getOrNull(1).orEmpty()
     val fraction = parts.getOrNull(2)?.toFloatOrNull()?.coerceIn(0f, 1f) ?: return false
-    val rawBand = controlName.filter(Char::isDigit).toIntOrNull() ?: return false
+    val rawBand = controlName.toIntOrNull() ?: return false
     val fx = effects ?: return false
     if (fx.bandCount <= 0) return false
-    val bandIndex = when {
-        rawBand in 1..fx.bandCount -> rawBand - 1
-        rawBand in 0 until fx.bandCount -> rawBand
-        else -> -1
-    }
-    if (bandIndex < 0) return false
+    val bandIndex = rawBand.takeIf { it in 0 until fx.bandCount } ?: return false
     val range = fx.bandRange()
     fx.setBandLevel(bandIndex, (range.first + (range.last - range.first) * fraction).toInt())
     val values = org.json.JSONArray()

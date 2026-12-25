@@ -35,6 +35,20 @@ import java.util.zip.ZipFile
  * Native Android rendering pass for the V7 Skin.xml layout.
  * V7 image resources are decoded from the original ZIP; no Windows DLL or GDI code is used.
  */
+private fun v7SliderFraction(rect: SkinRect, attrs: Map<String, String>, px: Float, py: Float): Float {
+    val vertical = attrs["vertical"].equals("true", true) || rect.height > rect.width
+    return if (vertical) {
+        if (rect.height > 0) ((rect.bottom - py) / rect.height).coerceIn(0f, 1f) else 0f
+    } else {
+        if (rect.width > 0) ((px - rect.left) / rect.width).coerceIn(0f, 1f) else 0f
+    }
+}
+
+private fun v7EqualizerBandIndex(window: SkinWindowLayout?, control: SkinControlLayout): Int =
+    window?.controls.orEmpty().filter {
+        it.name.contains("eqfactor", true) || it.name.contains("equalizerband", true)
+    }.indexOf(control)
+
 @Composable
 internal fun V7SkinWindowPreview(
     skin: SkinPackageInfo,
@@ -112,8 +126,8 @@ internal fun V7SkinWindowPreview(
                         when {
                             name.contains("progress") || name.contains("seek") || name.contains("position") -> {
                                 val rect = hit.position ?: return@detectTapGestures
-                                if (duration > 0L && rect.width > 0) {
-                                    onSeek(((px - rect.left) / rect.width).coerceIn(0f, 1f).times(duration).toLong())
+                                if (duration > 0L) {
+                                    onSeek((v7SliderFraction(rect, hit.attributes, px, py) * duration).toLong())
                                 }
                             }
                             name.contains("close") || name.contains("exit") -> onControl("close")
@@ -134,13 +148,12 @@ internal fun V7SkinWindowPreview(
                             name.contains("mute") -> onControl("volume:0")
                             name.contains("volume") -> {
                                 val rect = hit.position ?: return@detectTapGestures
-                                val value = if (rect.width > 0) ((px - rect.left) / rect.width).coerceIn(0f, 1f) else 0f
-                                onControl("volume:$value")
+                                onControl("volume:${v7SliderFraction(rect, hit.attributes, px, py)}")
                             }
                             name.contains("eqfactor") || name.contains("equalizerband") -> {
                                 val rect = hit.position ?: return@detectTapGestures
-                                val value = if (rect.width > 0) ((px - rect.left) / rect.width).coerceIn(0f, 1f) else 0.5f
-                                onControl("eqslider:" + hit.name + ":" + value)
+                                val bandIndex = v7EqualizerBandIndex(window, hit)
+                                if (bandIndex >= 0) onControl("eqslider:$bandIndex:${v7SliderFraction(rect, hit.attributes, px, py)}")
                             }
                             name.contains("open") || name.contains("add") -> onQueue()
                         }
@@ -167,11 +180,13 @@ internal fun V7SkinWindowPreview(
                             val control = dragging ?: return@detectDragGestures
                             val rect = control.position ?: return@detectDragGestures
                             val px = change.position.x * width / size.width
-                            val fraction = if (rect.width > 0) ((px - rect.left) / rect.width).coerceIn(0f, 1f) else 0f
+                            val py = change.position.y * height / size.height
+                            val fraction = v7SliderFraction(rect, control.attributes, px, py)
                             if (control.name.contains("volume", true)) {
                                 onControl("volume:$fraction")
                             } else if (control.name.contains("eqfactor", true) || control.name.contains("equalizerband", true)) {
-                                onControl("eqslider:" + control.name + ":" + fraction)
+                                val bandIndex = v7EqualizerBandIndex(window, control)
+                                if (bandIndex >= 0) onControl("eqslider:$bandIndex:$fraction")
                             } else if (duration > 0L) {
                                 onSeek((fraction * duration).toLong())
                             }
