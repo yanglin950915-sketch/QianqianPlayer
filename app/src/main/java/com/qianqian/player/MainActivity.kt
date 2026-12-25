@@ -983,83 +983,34 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
     }
     var historyOpen by remember { mutableStateOf(false) }
     var themeDialogOpen by remember { mutableStateOf(false) }
-    var skinManagerOpen by remember { mutableStateOf(false) }
-    var skinPackage by remember { mutableStateOf<SkinPackageInfo?>(null) }
-    var skinConfigFile by remember { mutableStateOf<File?>(null) }
-    var skinMessage by remember { mutableStateOf("") }
-    SideEffect { onPipSnapshot(currentTitle, currentArtist, currentArtwork, position, duration, isPlaying()) }
-    LaunchedEffect(Unit) {
-        val savedPath = playerPrefs.getString("active_skin_path", null)
-        val savedConfigPath = playerPrefs.getString("active_skin_config_path", null)
-        skinConfigFile = savedConfigPath?.let(::File)?.takeIf { it.isFile }
-        if (!savedPath.isNullOrBlank()) {
-            val savedFile = File(savedPath)
-            if (savedFile.isFile) {
-                skinPackage = runCatching { SkinPackageReader.inspect(savedFile, skinConfigFile) }.getOrElse {
-                    skinMessage = "上次使用的皮肤无法读取：${it.message ?: "文件格式错误"}"
-                    null
-                }
-            }
-        }
-    }
-    val skinImportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            runCatching {
-                val directory = File(context.filesDir, "skins").apply { mkdirs() }
-                val displayName = context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
-                    if (cursor.moveToFirst()) cursor.getString(0) else null
-                }?.takeIf { it.endsWith(".skn", true) } ?: "imported-${System.currentTimeMillis()}.skn"
-                val destination = File(directory, displayName.replace(Regex("[^A-Za-z0-9._\\-\\u4e00-\\u9fff ]"), "_"))
-                context.contentResolver.openInputStream(uri).use { input ->
-                    requireNotNull(input) { "无法读取所选文件" }
-                    destination.outputStream().use { output -> input.copyTo(output) }
-                }
-                val matchingConfig = skinConfigFile?.takeIf { it.isFile && it.name.equals(destination.name + ".xml", true) }
-                if (matchingConfig == null && skinConfigFile != null) {
-                    skinConfigFile = null
-                    playerPrefs.edit().remove("active_skin_config_path").apply()
-                }
-                val parsed = SkinPackageReader.inspect(destination, matchingConfig)
-                skinPackage = parsed
-                skinMessage = ""
-                playerPrefs.edit().putString("active_skin_path", destination.absolutePath).apply()
-            }.onFailure { error ->
-                skinMessage = "导入失败：${error.message ?: "不是受支持的 V7 .skn 皮肤包"}"
-            }
-        }
-    }
-    val skinConfigImportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            runCatching {
-                val currentSkin = skinPackage?.file
-                    ?: playerPrefs.getString("active_skin_path", null)?.let(::File)
-                require(currentSkin?.isFile == true) { "请先导入一个 .skn 皮肤包" }
-                val directory = File(context.filesDir, "skins").apply { mkdirs() }
-                val displayName = context.contentResolver.query(
-                    uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null
-                )?.use { cursor ->
-                    if (cursor.moveToFirst()) cursor.getString(0) else null
-                }?.takeIf { it.endsWith(".skn.xml", true) }
-                    ?: "${currentSkin.name}.xml"
-                val destination = File(
-                    directory,
-                    displayName.replace(Regex("[^A-Za-z0-9._\\-\\u4e00-\\u9fff ]"), "_")
-                )
-                context.contentResolver.openInputStream(uri).use { input ->
-                    requireNotNull(input) { "无法读取所选配置文件" }
-                    destination.outputStream().use { output -> input.copyTo(output) }
-                }
-                val parsed = SkinPackageReader.inspect(currentSkin, destination)
-                skinConfigFile = destination
-                skinPackage = parsed
-                skinMessage = ""
-                playerPrefs.edit().putString("active_skin_config_path", destination.absolutePath).apply()
-            }.onFailure { error ->
-                skinMessage = "配置导入失败：${error.message ?: "请检查配套 .skn.xml 文件"}"
-            }
-        }
-    }
     var themeMode by remember { mutableStateOf(playerPrefs.getString("theme_mode", "system") ?: "system") }
+    var themeAccentId by remember { mutableStateOf(playerPrefs.getString("theme_accent", "classic_gold") ?: "classic_gold") }
+    var backgroundUri by remember { mutableStateOf(playerPrefs.getString("custom_background_uri", null)?.let(android.net.Uri::parse)) }
+    var backgroundBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var backgroundOpacity by remember { mutableFloatStateOf(playerPrefs.getFloat("background_opacity", 0.28f).coerceIn(0.05f, 0.75f)) }
+    var backgroundScale by remember { mutableFloatStateOf(playerPrefs.getFloat("background_scale", 1f).coerceIn(1f, 1.8f)) }
+    val backgroundPickerLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            backgroundUri = uri
+            playerPrefs.edit().putString("custom_background_uri", uri.toString()).apply()
+        }
+    }
+    LaunchedEffect(backgroundUri) {
+        val uri = backgroundUri
+        backgroundBitmap = if (uri == null) null else withContext(Dispatchers.IO) {
+            runCatching {
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+                var sample = 1
+                while (bounds.outWidth / sample > 1800 || bounds.outHeight / sample > 2400) sample *= 2
+                val options = BitmapFactory.Options().apply { inSampleSize = sample.coerceAtLeast(1) }
+                context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+            }.getOrNull()
+        }
+    }
     val darkTheme = when (themeMode) { "light" -> false; "dark" -> true; else -> androidx.compose.foundation.isSystemInDarkTheme() }
     var sleepDeadlineMs by remember { mutableLongStateOf(context.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE).getLong("sleep_deadline", 0L)) }
     var sleepRemainingMinutes by remember { mutableIntStateOf(0) }
@@ -1897,16 +1848,25 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
             .map { track -> track.copy(artworkUrl = playerPrefs.getString("artwork_override_${track.id}", null) ?: track.artworkUrl) }
         catalogLoaded = true
     }
+    val accentOptions = listOf(
+        Triple("classic_gold", "经典金棕", Color(0xFFA77A43)),
+        Triple("qianqian_blue", "千千蓝", Color(0xFF397FC4)),
+        Triple("jade_green", "翡翠绿", Color(0xFF398B72)),
+        Triple("wine_red", "酒红", Color(0xFF9B4B52)),
+        Triple("violet", "紫罗兰", Color(0xFF8068AD)),
+        Triple("black_gold", "黑金", Color(0xFFB08A48))
+    )
+    val accentColor = accentOptions.firstOrNull { it.first == themeAccentId }?.third ?: Color(0xFFA77A43)
     MaterialTheme(colorScheme = if (darkTheme) darkColorScheme(
-        primary = Color(0xFFFFB15C), onPrimary = Color(0xFF321704),
-        secondary = Color(0xFFE9A15E), onSecondary = Color(0xFF321D0D),
+        primary = accentColor, onPrimary = Color(0xFF21170E),
+        secondary = accentColor.copy(alpha = 0.82f), onSecondary = Color(0xFF21170E),
         background = Color(0xFF15100C), surface = Color(0xFF211810),
         surfaceVariant = Color(0xFF302219), onSurface = Color(0xFFF6E9DC),
         onSurfaceVariant = Color(0xFFC7B5A4), outline = Color(0xFF6C4A32),
         outlineVariant = Color(0xFF4B3425)
     ) else lightColorScheme(
-        primary = Blue, onPrimary = Color.White,
-        secondary = Color(0xFFB95B1D), onSecondary = Color.White,
+        primary = accentColor, onPrimary = Color.White,
+        secondary = accentColor.copy(alpha = 0.86f), onSecondary = Color.White,
         background = Paper, surface = Color(0xFFFFFCF8),
         surfaceVariant = Color(0xFFF6E8DA), onSurface = Color(0xFF392719),
         onSurfaceVariant = Color(0xFF806B58), outline = Color(0xFFD8B99B),
@@ -1924,6 +1884,19 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
             }
         }
         Box(Modifier.fillMaxSize().background(pageBackground)) {
+            if (backgroundBitmap != null) {
+                Image(
+                    bitmap = backgroundBitmap!!.asImageBitmap(),
+                    contentDescription = "自定义应用背景",
+                    modifier = Modifier.fillMaxSize().graphicsLayer {
+                        scaleX = backgroundScale
+                        scaleY = backgroundScale
+                    },
+                    contentScale = ContentScale.Crop,
+                    alpha = backgroundOpacity
+                )
+                Box(Modifier.fillMaxSize().background(pageBackground.copy(alpha = 0.48f)))
+            }
             val liquidBackdrop = rememberGraphicsLayer()
             val liquidBackdropState = remember { LiquidGlassBackdropState(liquidBackdrop) }
             CompositionLocalProvider(LocalLiquidGlassBackdrop provides liquidBackdropState) {
@@ -1991,7 +1964,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                     onEqualizer = { equalizerDialogOpen = true },
                     onSettings = { mainTab = 4 },
                     onLyricsAdjust = { lyricsOpen = true },
-                    onSkins = { skinManagerOpen = true },
+                    onSkins = { themeDialogOpen = true },
                     activePlaylist = activePlaylist,
                     remotePlaylistLoading = remotePlaylistLoading,
                     playlistNames = buildList {
@@ -2119,7 +2092,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                             }
                         }
                     },
-                    activeSkin = skinPackage,
+                    activeSkin = null,
                     equalizerState = EqualizerSkinState(audioEffects, effectsRefresh)
                 )
             }
@@ -2230,7 +2203,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                             "音效与均衡器" -> { settingsSection = 1; settingsOpen = true }
                             "曲库与音乐来源" -> { settingsSection = 2; settingsOpen = true }
                             "歌词与字幕" -> { settingsSection = 4; settingsOpen = true }
-                            "皮肤与界面" -> themeDialogOpen = true
+                            "主题与背景" -> themeDialogOpen = true
                             "播放统计" -> historyOpen = true
                             else -> {
                                 settingsInfoAction = item
@@ -2971,18 +2944,94 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
             }
             if (themeDialogOpen) {
                 GlassAlertDialog(
+                    modifier = Modifier.widthIn(max = 440.dp),
                     containerColor = appColors.surface,
                     onDismissRequest = { themeDialogOpen = false },
-                    title = { Text("外观模式", color = appColors.onSurface) },
+                    title = { Text("主题与背景", color = appColors.onSurface) },
                     text = {
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("选择千千静听的界面显示方式", color = appColors.onSurfaceVariant, fontSize = 12.sp)
+                        Column(
+                            Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Text("默认主题色", color = appColors.onSurface, fontWeight = FontWeight.SemiBold)
+                            accentOptions.chunked(3).forEach { rowOptions ->
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    rowOptions.forEach { (id, label, color) ->
+                                        Column(
+                                            Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
+                                                .background(appColors.surfaceVariant.copy(alpha = 0.55f))
+                                                .clickable {
+                                                    themeAccentId = id
+                                                    playerPrefs.edit().putString("theme_accent", id).apply()
+                                                }.padding(8.dp),
+                                            horizontalAlignment = Alignment.CenterHorizontally
+                                        ) {
+                                            Box(
+                                                Modifier.fillMaxWidth().height(34.dp).clip(RoundedCornerShape(8.dp)).background(color),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                if (themeAccentId == id) Icon(Icons.Default.Check, null, tint = Color.White)
+                                            }
+                                            Spacer(Modifier.height(5.dp))
+                                            Text(label, color = appColors.onSurface, fontSize = 10.sp, maxLines = 1)
+                                        }
+                                    }
+                                    repeat(3 - rowOptions.size) { Spacer(Modifier.weight(1f)) }
+                                }
+                            }
+                            HorizontalDivider(color = appColors.outlineVariant)
+                            Text("自定义背景", color = appColors.onSurface, fontWeight = FontWeight.SemiBold)
+                            Text("选择手机相册中的图片作为应用背景。图片会自动裁剪适配屏幕，不会改变播放器布局。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
+                            if (backgroundBitmap != null) {
+                                Image(
+                                    bitmap = backgroundBitmap!!.asImageBitmap(),
+                                    contentDescription = "背景预览",
+                                    modifier = Modifier.fillMaxWidth().height(112.dp).clip(RoundedCornerShape(12.dp)),
+                                    contentScale = ContentScale.Crop
+                                )
+                            }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedButton(onClick = { backgroundPickerLauncher.launch(arrayOf("image/*")) }, modifier = Modifier.weight(1f)) {
+                                    Icon(Icons.Default.PhotoLibrary, null)
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(if (backgroundBitmap == null) "从相册选择" else "更换图片")
+                                }
+                                if (backgroundUri != null) {
+                                    TextButton(onClick = {
+                                        backgroundUri = null
+                                        backgroundBitmap = null
+                                        playerPrefs.edit().remove("custom_background_uri").apply()
+                                    }) { Text("恢复默认") }
+                                }
+                            }
+                            if (backgroundBitmap != null) {
+                                Text("背景显示强度 · ${(backgroundOpacity * 100).toInt()}%", color = appColors.onSurface, fontSize = 12.sp)
+                                Slider(
+                                    value = backgroundOpacity,
+                                    onValueChange = {
+                                        backgroundOpacity = it
+                                        playerPrefs.edit().putFloat("background_opacity", it).apply()
+                                    },
+                                    valueRange = 0.05f..0.75f
+                                )
+                                Text("背景缩放 · %.1f×".format(backgroundScale), color = appColors.onSurface, fontSize = 12.sp)
+                                Slider(
+                                    value = backgroundScale,
+                                    onValueChange = {
+                                        backgroundScale = it
+                                        playerPrefs.edit().putFloat("background_scale", it).apply()
+                                    },
+                                    valueRange = 1f..1.8f
+                                )
+                            }
+                            HorizontalDivider(color = appColors.outlineVariant)
+                            Text("界面模式", color = appColors.onSurface, fontWeight = FontWeight.SemiBold)
                             listOf("system" to "跟随系统", "light" to "白天模式", "dark" to "夜间模式").forEach { (value, label) ->
                                 Row(
                                     Modifier.fillMaxWidth().clickable {
                                         themeMode = value
                                         playerPrefs.edit().putString("theme_mode", value).apply()
-                                    }.padding(vertical = 8.dp),
+                                    }.padding(vertical = 3.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     RadioButton(selected = themeMode == value, onClick = {
@@ -2995,27 +3044,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                             }
                         }
                     },
-                    confirmButton = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            TextButton(onClick = { themeDialogOpen = false; skinManagerOpen = true }) { Text("管理皮肤") }
-                            TextButton(onClick = { themeDialogOpen = false }) { Text("完成") }
-                        }
-                    }
-                )
-            }
-            if (skinManagerOpen) {
-                SkinManagerDialog(
-                    skin = skinPackage,
-                    message = skinMessage,
-                    onImport = { skinImportLauncher.launch(arrayOf("*/*")) },
-                    onImportConfig = { skinConfigImportLauncher.launch(arrayOf("text/xml", "application/xml", "*/*")) },
-                    onApply = {
-                        skinPackage?.let { selected ->
-                            playerPrefs.edit().putString("active_skin_path", selected.file.absolutePath).apply()
-                            skinMessage = "已应用当前 V7 皮肤；原版窗口、控件贴图及已导入的配色配置将用于播放界面。"
-                        }
-                    },
-                    onDismiss = { skinManagerOpen = false }
+                    confirmButton = { TextButton(onClick = { themeDialogOpen = false }) { Text("完成") } }
                 )
             }
             if (settingsOpen) {
@@ -3829,7 +3858,7 @@ private fun SettingsHomePage(
         Triple("曲库与音乐来源", "在线曲库、音乐平台、搜索与来源管理", Icons.Default.LibraryMusic),
         Triple("下载与存储", "下载目录、缓存管理、离线音乐", Icons.Default.Download),
         Triple("播放统计", "收听记录、歌曲/歌手统计与报告", Icons.Default.BarChart),
-        Triple("皮肤与界面", "白天模式、夜间模式与系统外观", Icons.Default.Brush),
+        Triple("主题与背景", "默认主题色、自定义背景与显示模式", Icons.Default.Brush),
         Triple("关于千千静听", "版本信息、开源许可与更新", Icons.Default.Info)
     )
     var settingsSearch by remember { mutableStateOf("") }
