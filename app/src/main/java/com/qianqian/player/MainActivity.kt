@@ -2055,7 +2055,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                             "音效与均衡器" -> { settingsSection = 1; settingsOpen = true }
                             "曲库与音乐来源" -> { settingsSection = 2; settingsOpen = true }
                             "歌词与字幕" -> { settingsSection = 4; settingsOpen = true }
-                            "皮肤与界面" -> skinManagerOpen = true
+                            "皮肤与界面" -> themeDialogOpen = true
                             "播放统计" -> historyOpen = true
                             else -> {
                                 settingsInfoAction = item
@@ -2721,7 +2721,12 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                             }
                         }
                     },
-                    confirmButton = { TextButton(onClick = { themeDialogOpen = false }) { Text("完成") } }
+                    confirmButton = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            TextButton(onClick = { themeDialogOpen = false; skinManagerOpen = true }) { Text("管理皮肤") }
+                            TextButton(onClick = { themeDialogOpen = false }) { Text("完成") }
+                        }
+                    }
                 )
             }
             if (skinManagerOpen) {
