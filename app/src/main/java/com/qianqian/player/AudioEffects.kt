@@ -77,9 +77,12 @@ class AudioEffects(sessionId: Int) : AutoCloseable {
         runCatching { loudness?.setTargetGain((preampGain + replayGainMillibels).coerceIn(-1200, 1200)) }
     }
     fun setEnabled(enabled: Boolean) {
+        // The V7 EQ master switch must not disable ReplayGain normalization.
         equalizer?.enabled = enabled
         bass?.enabled = enabled
         virtualizer?.enabled = enabled
+    }
+    fun setLoudnessEnabled(enabled: Boolean) {
         loudness?.enabled = enabled
     }
     override fun close() {
