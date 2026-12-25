@@ -480,6 +480,8 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     var enhancedLyrics by remember { mutableStateOf(emptyList<EnhancedLyricLine>()) }
     var plainLyricsText by remember { mutableStateOf("") }
     var lyricsOpen by remember { mutableStateOf(false) }
+    var lyricEditorOpen by remember { mutableStateOf(false) }
+    var lyricEditorText by remember { mutableStateOf("") }
     var onlineLyrics by remember { mutableStateOf(emptyList<OnlineLyric>()) }
     var lyricsLoading by remember { mutableStateOf(false) }
     var lyricsMessage by remember { mutableStateOf("") }
@@ -913,6 +915,12 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             sleepDeadlineMs = 0L
         }
     }
+    val lyricExportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+        if (uri != null) runCatching {
+            context.contentResolver.openOutputStream(uri)?.use { it.write(lyricEditorText.toByteArray(Charsets.UTF_8)) }
+            lyricsMessage = "LRC 文件已导出"
+        }.onFailure { lyricsMessage = "导出失败：${it.message ?: "无法写入文件"}" }
+    }
     val lyricPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null && currentTrackId >= 0L) {
             runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
@@ -960,6 +968,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             val raw = when (lyricsSource) {
                 "local" -> localRaw
                 "auto" -> localRaw ?: cachedOnline
+                "edited" -> prefs.getString("edited_$currentTrackId", null) ?: cachedOnline
                 else -> cachedOnline
             }
             lyrics = raw?.let { LrcParser.parse(it) }.orEmpty()
@@ -1669,11 +1678,11 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                 Spacer(Modifier.width(8.dp))
                                 Box {
                                     TextButton(onClick = { lyricsSourceMenu = true }) {
-                                        Text(when (lyricsSource) { "local" -> "本地歌词"; "LRCLIB" -> "LRCLIB"; "网易云音乐" -> "网易云音乐"; "酷狗音乐" -> "酷狗音乐"; "AMLL TTML（网易云/QQ 聚合）" -> "AMLL TTML"; else -> "自动选择" })
+                                        Text(when (lyricsSource) { "local" -> "本地歌词"; "edited" -> "手动编辑"; "LRCLIB" -> "LRCLIB"; "网易云音乐" -> "网易云音乐"; "酷狗音乐" -> "酷狗音乐"; "AMLL TTML（网易云/QQ 聚合）" -> "AMLL TTML"; else -> "自动选择" })
                                         Icon(Icons.Default.ArrowDropDown, null)
                                     }
                                     DropdownMenu(expanded = lyricsSourceMenu, onDismissRequest = { lyricsSourceMenu = false }) {
-                                        listOf("auto" to "自动选择", "local" to "本地歌词", "网易云音乐" to "网易云音乐", "LRCLIB" to "LRCLIB", "AMLL TTML（网易云/QQ 聚合）" to "AMLL TTML", "酷狗音乐" to "酷狗音乐").forEach { (value, label) ->
+                                        listOf("auto" to "自动选择", "local" to "本地歌词", "edited" to "手动编辑", "网易云音乐" to "网易云音乐", "LRCLIB" to "LRCLIB", "AMLL TTML（网易云/QQ 聚合）" to "AMLL TTML", "酷狗音乐" to "酷狗音乐").forEach { (value, label) ->
                                             DropdownMenuItem(text = { Text(label) }, onClick = {
                                                 lyricsSource = value
                                                 lyricsSourceMenu = false
@@ -1693,6 +1702,45 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                             })
                                         }
                                     }
+                                }
+                            }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                                TextButton(onClick = {
+                                    lyricEditorText = if (plainLyricsText.isNotBlank()) plainLyricsText else LrcEditor.serialize(lyrics)
+                                    lyricEditorOpen = !lyricEditorOpen
+                                }) { Text(if (lyricEditorOpen) "收起编辑" else "编辑歌词") }
+                            }
+                            if (lyricEditorOpen) {
+                                OutlinedTextField(
+                                    value = lyricEditorText,
+                                    onValueChange = { lyricEditorText = it },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    minLines = 6,
+                                    maxLines = 12,
+                                    label = { Text("LRC / 纯文本歌词") },
+                                    placeholder = { Text("[00:12.34]歌词内容") }
+                                )
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                                    TextButton(onClick = { lyricExportLauncher.launch("${currentTitle.ifBlank { "lyrics" }}.lrc") }) { Text("导出 LRC") }
+                                    TextButton(onClick = {
+                                        if (!LrcEditor.validate(lyricEditorText)) {
+                                            lyricsMessage = "歌词内容为空"
+                                        } else {
+                                            val prefs = context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE)
+                                            prefs.edit()
+                                                .putString("edited_$currentTrackId", lyricEditorText)
+                                                .putString("online_$currentTrackId", lyricEditorText)
+                                                .putString("source_$currentTrackId", "edited")
+                                                .apply()
+                                            LyricsCache(context).put(currentTrackId, lyricEditorText, "edited")
+                                            lyricsSource = "edited"
+                                            lyrics = LrcParser.parse(lyricEditorText)
+                                            enhancedLyrics = EnhancedLrcParser.parse(lyricEditorText)
+                                            plainLyricsText = if (lyrics.isEmpty()) lyricEditorText else ""
+                                            lyricsMessage = "已保存当前歌曲的手动歌词"
+                                            lyricEditorOpen = false
+                                        }
+                                    }) { Text("保存歌词") }
                                 }
                             }
                             Card(

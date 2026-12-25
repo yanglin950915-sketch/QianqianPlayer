@@ -20,6 +20,20 @@ class LyricsCache(context: Context) {
     private fun key(trackId: Long, source: String) = "${trackId}_${source}"
 }
 
+object LrcEditor {
+    /** Serializes timestamped lines into standard centisecond LRC text. */
+    fun serialize(lines: List<LrcLine>): String = lines.sortedBy { it.timeMs }.joinToString("\n") { line ->
+        val time = line.timeMs.coerceAtLeast(0L)
+        val minutes = time / 60_000L
+        val seconds = (time / 1_000L) % 60L
+        val centiseconds = (time % 1_000L) / 10L
+        "[%02d:%02d.%02d]%s".format(minutes, seconds, centiseconds, line.text)
+    }
+
+    fun validate(source: String): Boolean = source.isNotBlank() &&
+        (LrcParser.parse(source).isNotEmpty() || source.lineSequence().any { it.isNotBlank() })
+}
+
 object LyricsTiming {
     /** Applies a manual offset to every timestamp; positive values move lyrics later. */
     fun shift(lines: List<LrcLine>, offsetMs: Long): List<LrcLine> =
