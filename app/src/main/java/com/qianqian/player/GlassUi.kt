@@ -12,7 +12,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -21,23 +24,31 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContentColor
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 
 /**
- * Shared Soft Light Glass material tokens.
- *
- * The material tint is deliberately independent from light/dark app theme.
- * Theme changes only affect foreground content; this avoids the glass itself
- * jumping between unrelated white and blue surfaces.
+ * One visual language for every frosted surface.
+ * Glass tint is intentionally stable across light/dark mode; content placed on
+ * this light, translucent material always uses the same high-contrast ink.
  */
-private val GlassTop = Color(0xD8FBFDFF)
-private val GlassMid = Color(0xC7E5EDF4)
-private val GlassBottom = Color(0xD2F4F8FA)
+internal object GlassPalette {
+    val textPrimary = Color(0xFF202832)
+    val textSecondary = Color(0xFF536273)
+    val icon = Color(0xFF435466)
+    val subtle = Color(0xFF65717D)
+    val divider = Color(0x2693A4B4)
+    val contentSurface = Color(0xDDF1F5F8)
+    val dialogSurface = Color(0xF4F3F7FA)
+}
+
+private val GlassTop = Color(0xDDFBFDFF)
+private val GlassMid = Color(0xC9E7EEF4)
+private val GlassBottom = Color(0xD4F4F8FA)
 private val GlassRimTop = Color(0xF7FFFFFF)
 private val GlassRimBottom = Color(0x6693A4B4)
 
@@ -55,13 +66,21 @@ internal fun Modifier.softLightGlass(
         ),
         shape
     )
-    // Diffused top-left light is drawn behind content, never over text or controls.
     .drawBehind {
+        // A broad soft reflection and a restrained lower-edge shade create depth
+        // without drawing over labels, artwork, progress indicators, or controls.
         drawRect(
             Brush.linearGradient(
-                colors = listOf(Color.White.copy(alpha = 0.28f), Color.White.copy(alpha = 0.04f), Color.Transparent),
+                colors = listOf(Color.White.copy(alpha = 0.30f), Color.White.copy(alpha = 0.07f), Color.Transparent),
                 start = Offset.Zero,
                 end = Offset(size.width * 0.88f, size.height * 0.72f)
+            )
+        )
+        drawRect(
+            Brush.verticalGradient(
+                colors = listOf(Color.Transparent, Color(0x1493A4B4)),
+                startY = size.height * 0.62f,
+                endY = size.height
             )
         )
     }
@@ -74,8 +93,8 @@ internal fun Modifier.softLightGlass(
     )
 
 /**
- * Dialogs are a thicker regular-glass layer: the system blurs and dims the
- * window behind them, while the dialog face remains stable for readable text.
+ * Dialogs are a thicker regular-glass layer. The window behind is dimmed and
+ * blurred where Android supports it; the dialog face and its text stay stable.
  */
 @Composable
 internal fun GlassAlertDialog(
@@ -87,10 +106,10 @@ internal fun GlassAlertDialog(
     title: (@Composable () -> Unit)? = null,
     text: (@Composable () -> Unit)? = null,
     shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(28.dp),
-    containerColor: Color = Color(0xF4F3F7FA),
-    iconContentColor: Color = Color(0xFF435466),
-    titleContentColor: Color = Color(0xFF202832),
-    textContentColor: Color = Color(0xFF4F5C69),
+    containerColor: Color = GlassPalette.dialogSurface,
+    iconContentColor: Color = GlassPalette.icon,
+    titleContentColor: Color = GlassPalette.textPrimary,
+    textContentColor: Color = GlassPalette.textSecondary,
     tonalElevation: Dp = 0.dp,
     properties: DialogProperties = DialogProperties()
 ) {
@@ -111,12 +130,10 @@ internal fun GlassAlertDialog(
         title = if (title == null) null else dialogTitle,
         text = if (text == null) null else dialogText,
         shape = shape,
-        // All shared glass dialogs use the same neutral frosted face in both themes.
-        // Foreground contrast is kept dark because this material remains light.
-        containerColor = Color(0xF4F3F7FA),
-        iconContentColor = Color(0xFF435466),
-        titleContentColor = Color(0xFF202832),
-        textContentColor = Color(0xFF4F5C69),
+        containerColor = containerColor,
+        iconContentColor = iconContentColor,
+        titleContentColor = titleContentColor,
+        textContentColor = textContentColor,
         tonalElevation = tonalElevation,
         properties = properties
     )
@@ -151,9 +168,15 @@ internal fun GlassPanel(
     content: @Composable BoxScope.() -> Unit
 ) {
     Box(
-        modifier.softLightGlass(shape, elevation = 14.dp).padding(padding),
-        content = content
-    )
+        modifier.softLightGlass(shape, elevation = 14.dp).padding(padding)
+    ) {
+        CompositionLocalProvider(
+            LocalContentColor provides GlassPalette.textPrimary,
+            LocalTextStyle provides MaterialTheme.typography.bodyMedium.copy(color = GlassPalette.textPrimary)
+        ) {
+            content()
+        }
+    }
 }
 
 @Composable
@@ -173,6 +196,13 @@ internal fun GlassDropdownMenu(
         tonalElevation = 0.dp,
         shadowElevation = 0.dp,
         border = null,
-        content = content
+        content = {
+            CompositionLocalProvider(
+                LocalContentColor provides GlassPalette.textPrimary,
+                LocalTextStyle provides MaterialTheme.typography.bodyMedium.copy(color = GlassPalette.textPrimary)
+            ) {
+                content()
+            }
+        }
     )
 }
