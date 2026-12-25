@@ -312,86 +312,127 @@ internal fun ClassicHomeScreen(
             }
         }
         if (activeSkin == null) {
-        Column(
-            Modifier.fillMaxWidth().height(playerHeaderHeight).clipToBounds()
-                .shadow(6.dp, RoundedCornerShape(14.dp), ambientColor = Color.Black.copy(alpha = .10f), spotColor = Color.Black.copy(alpha = .10f))
-                .clip(RoundedCornerShape(14.dp))
-                .background(panelSurface.copy(alpha = if (activeSkin != null) if (darkMode) .78f else .72f else if (darkMode) .94f else .98f))
-                .border(1.dp, borderTone.copy(alpha = .82f), RoundedCornerShape(14.dp))
-                .padding(horizontal = 8.dp, vertical = 3.dp),
-            verticalArrangement = Arrangement.spacedBy(1.dp * playerContentScale)
-        ) {            Row(
-                Modifier.fillMaxWidth().height(36.dp * playerContentScale),
-                horizontalArrangement = Arrangement.spacedBy(9.dp),
-                verticalAlignment = Alignment.CenterVertically
+            // The default player adapts its composition to the actual header budget.
+            // In landscape the 20%-height header can be ~23dp; three fixed rows cannot fit.
+            Box(
+                Modifier.fillMaxWidth().height(playerHeaderHeight).clipToBounds()
+                    .shadow(6.dp, RoundedCornerShape(14.dp), ambientColor = Color.Black.copy(alpha = .10f), spotColor = Color.Black.copy(alpha = .10f))
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(panelSurface.copy(alpha = if (darkMode) .94f else .98f))
+                    .border(1.dp, borderTone.copy(alpha = .82f), RoundedCornerShape(14.dp))
             ) {
-                Box(Modifier.size(36.dp * playerContentScale).clip(RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
-                    if (currentArtwork != null) {
-                        Image(bitmap = currentArtwork.asImageBitmap(), contentDescription = "当前歌曲专辑封面", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                    } else {
-                        Box(Modifier.fillMaxSize().background(displaySurface), contentAlignment = Alignment.Center) {
-                            Icon(Icons.Default.Album, null, tint = SkinBlue, modifier = Modifier.size(24.dp * playerContentScale))
+                if (playerHeaderHeight <= 54.dp) {
+                    Row(
+                        Modifier.fillMaxSize().padding(start = 5.dp, end = 5.dp, top = 1.dp, bottom = 3.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Box(Modifier.size(18.dp).clip(RoundedCornerShape(4.dp)), contentAlignment = Alignment.Center) {
+                            if (currentArtwork != null) {
+                                Image(bitmap = currentArtwork.asImageBitmap(), contentDescription = "当前歌曲专辑封面", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                            } else {
+                                Icon(Icons.Default.Album, null, tint = SkinBlue, modifier = Modifier.size(14.dp))
+                            }
+                        }
+                        Text(
+                            listOf(currentTitle.ifBlank { "千千静听" }, currentArtist.ifBlank { "未知艺术家" }).joinToString(" · "),
+                            color = panelText, fontSize = 9.sp, fontWeight = FontWeight.SemiBold,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
+                        )
+                        @Composable
+                        fun CompactControl(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, tint: Color = panelText, action: () -> Unit) {
+                            Box(Modifier.size(17.dp).clickable(onClick = action), contentAlignment = Alignment.Center) {
+                                Icon(icon, label, tint = tint, modifier = Modifier.size(12.dp))
+                            }
+                        }
+                        CompactControl(if (shuffleEnabled) Icons.Default.ShuffleOn else Icons.Default.Repeat, "随机/循环模式",
+                            if (shuffleEnabled || repeatMode != 0) SkinBlue else panelText) {
+                            if (shuffleEnabled) { onShuffle(); onRepeat() }
+                            else if (repeatMode != 0) onRepeat() else onShuffle()
+                        }
+                        CompactControl(Icons.Default.SkipPrevious, "上一首") { onControl("prev") }
+                        CompactControl(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, "播放/暂停") { onControl("play") }
+                        CompactControl(Icons.Default.SkipNext, "下一首") { onControl("next") }
+                        CompactControl(Icons.Default.Download, "下载当前在线歌曲") { onDownload() }
+                        CompactControl(Icons.Default.QueueMusic, "列表", if (playlistVisible) SkinBlue else panelText) { setPlaylistVisible(!playlistVisible) }
+                        CompactControl(Icons.Default.Lyrics, "歌词", if (lyricsVisible) SkinBlue else panelText) { setLyricsVisible(!lyricsVisible) }
+                        CompactControl(Icons.Default.Equalizer, "均衡器") { onEqualizer() }
+                    }
+                    // A thin seek-progress indicator remains visible without consuming a row.
+                    Box(Modifier.align(Alignment.BottomStart).fillMaxWidth(
+                        if (duration > 0L) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
+                    ).height(2.dp).background(SkinBlue))
+                } else {
+                    val contentScale = ((playerHeaderHeight.value - 8f) / 80f).coerceIn(0.55f, 1f)
+                    Column(
+                        Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 3.dp),
+                        verticalArrangement = Arrangement.spacedBy(1.dp * contentScale)
+                    ) {
+                        Row(
+                            Modifier.fillMaxWidth().height(36.dp * contentScale),
+                            horizontalArrangement = Arrangement.spacedBy(9.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(Modifier.size(36.dp * contentScale).clip(RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
+                                if (currentArtwork != null) {
+                                    Image(bitmap = currentArtwork.asImageBitmap(), contentDescription = "当前歌曲专辑封面", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                                } else {
+                                    Box(Modifier.fillMaxSize().background(displaySurface), contentAlignment = Alignment.Center) {
+                                        Icon(Icons.Default.Album, null, tint = SkinBlue, modifier = Modifier.size(24.dp * contentScale))
+                                    }
+                                }
+                            }
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+                                Text(if (currentTitle.isBlank()) "千千静听" else currentTitle, color = panelText, fontSize = 14.sp * contentScale, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(currentArtist.ifBlank { "未知艺术家" }, color = panelMuted, fontSize = 10.sp * contentScale, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                            Text(if (isPlaying) "播放中" else "已停止", color = panelMuted, fontSize = 8.sp * contentScale)
+                        }
+                        Row(Modifier.fillMaxWidth().height(14.dp * contentScale), verticalAlignment = Alignment.CenterVertically) {
+                            Text(formatClassic(position), color = panelMuted, fontSize = 9.sp * contentScale, modifier = Modifier.width(34.dp * contentScale))
+                            Slider(
+                                value = if (duration > 0L) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f,
+                                onValueChange = { if (duration > 0L) onSeek((it * duration).toLong()) },
+                                enabled = duration > 0L,
+                                modifier = Modifier.weight(1f).height(14.dp * contentScale),
+                                colors = SliderDefaults.colors(thumbColor = SkinBlue, activeTrackColor = SkinBlue, inactiveTrackColor = borderTone.copy(alpha = .45f))
+                            )
+                            Text(formatClassic(duration), color = panelMuted, fontSize = 9.sp * contentScale, modifier = Modifier.width(34.dp * contentScale), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                        }
+                        Row(Modifier.fillMaxWidth().height(28.dp * contentScale), verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.weight(1f).fillMaxHeight().clickable {
+                                if (shuffleEnabled) { onShuffle(); onRepeat() }
+                                else if (repeatMode != 0) onRepeat() else onShuffle()
+                            }, contentAlignment = Alignment.Center) {
+                                Icon(when { shuffleEnabled -> Icons.Default.ShuffleOn; repeatMode == 1 -> Icons.Default.RepeatOne; else -> Icons.Default.Repeat }, "随机/循环模式", tint = if (shuffleEnabled || repeatMode != 0) SkinBlue else panelText, modifier = Modifier.size(18.dp * contentScale))
+                            }
+                            Box(Modifier.weight(1f).fillMaxHeight().clickable { onControl("prev") }, contentAlignment = Alignment.Center) {
+                                Icon(Icons.Default.SkipPrevious, "上一首", tint = panelText, modifier = Modifier.size(21.dp * contentScale))
+                            }
+                            Box(Modifier.weight(1f).fillMaxHeight().clickable { onControl("play") }, contentAlignment = Alignment.Center) {
+                                Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, "播放/暂停", tint = panelText, modifier = Modifier.size(25.dp * contentScale))
+                            }
+                            Box(Modifier.weight(1f).fillMaxHeight().clickable { onControl("next") }, contentAlignment = Alignment.Center) {
+                                Icon(Icons.Default.SkipNext, "下一首", tint = panelText, modifier = Modifier.size(21.dp * contentScale))
+                            }
+                            Box(Modifier.weight(1f).fillMaxHeight().clickable { onDownload() }, contentAlignment = Alignment.Center) {
+                                Icon(Icons.Default.Download, "下载当前在线歌曲", tint = panelText, modifier = Modifier.size(18.dp * contentScale))
+                            }
+                            Box(Modifier.weight(1f).fillMaxHeight().clickable { setPlaylistVisible(!playlistVisible) }, contentAlignment = Alignment.Center) {
+                                Icon(Icons.Default.QueueMusic, "列表", tint = if (playlistVisible) SkinBlue else panelText, modifier = Modifier.size(18.dp * contentScale))
+                            }
+                            Box(Modifier.weight(1f).fillMaxHeight().clickable { setLyricsVisible(!lyricsVisible) }, contentAlignment = Alignment.Center) {
+                                Icon(Icons.Default.Lyrics, "歌词", tint = if (lyricsVisible) SkinBlue else panelText, modifier = Modifier.size(18.dp * contentScale))
+                            }
+                            Box(Modifier.weight(1f).fillMaxHeight().clickable { onEqualizer() }, contentAlignment = Alignment.Center) {
+                                Icon(Icons.Default.Equalizer, "均衡器", tint = panelText, modifier = Modifier.size(18.dp * contentScale))
+                            }
                         }
                     }
                 }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-                    Text(if (currentTitle.isBlank()) "千千静听" else currentTitle, color = panelText, fontSize = 14.sp * playerContentScale, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(currentArtist.ifBlank { "未知艺术家" }, color = panelMuted, fontSize = 10.sp * playerContentScale, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                Text(if (isPlaying) "播放中" else "已停止", color = panelMuted, fontSize = 8.sp * playerContentScale)
-            }
-            Row(Modifier.fillMaxWidth().height(14.dp * playerContentScale), verticalAlignment = Alignment.CenterVertically) {
-                Text(formatClassic(position), color = panelMuted, fontSize = 9.sp * playerContentScale, modifier = Modifier.width(34.dp * playerContentScale))
-                Slider(
-                    value = if (duration > 0L) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f,
-                    onValueChange = { if (duration > 0L) onSeek((it * duration).toLong()) },
-                    enabled = duration > 0L,
-                    modifier = Modifier.weight(1f).height(14.dp * playerContentScale),
-                    colors = SliderDefaults.colors(thumbColor = SkinBlue, activeTrackColor = SkinBlue, inactiveTrackColor = borderTone.copy(alpha = .45f))
-                )
-                Text(formatClassic(duration), color = panelMuted, fontSize = 9.sp * playerContentScale, modifier = Modifier.width(34.dp * playerContentScale), textAlign = androidx.compose.ui.text.style.TextAlign.End)
-            }
-            Row(Modifier.fillMaxWidth().height(28.dp * playerContentScale), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f).fillMaxHeight().clickable {
-                    if (shuffleEnabled) { onShuffle(); onRepeat() }
-                    else if (repeatMode != 0) onRepeat()
-                    else onShuffle()
-                }, contentAlignment = Alignment.Center) {
-                    Icon(when { shuffleEnabled -> Icons.Default.ShuffleOn; repeatMode == 1 -> Icons.Default.RepeatOne; else -> Icons.Default.Repeat }, "随机/循环模式", tint = if (shuffleEnabled || repeatMode != 0) SkinBlue else panelText, modifier = Modifier.size(18.dp * playerContentScale))
-                }
-                Box(Modifier.weight(1f).fillMaxHeight().clickable { onControl("prev") }, contentAlignment = Alignment.Center) {
-                    Icon(Icons.Default.SkipPrevious, "上一首", tint = panelText, modifier = Modifier.size(21.dp * playerContentScale))
-                }
-                Box(Modifier.weight(1f).fillMaxHeight().clickable { onControl("play") }, contentAlignment = Alignment.Center) {
-                    Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, "播放/暂停", tint = panelText, modifier = Modifier.size(25.dp * playerContentScale))
-                }
-                Box(Modifier.weight(1f).fillMaxHeight().clickable { onControl("next") }, contentAlignment = Alignment.Center) {
-                    Icon(Icons.Default.SkipNext, "下一首", tint = panelText, modifier = Modifier.size(21.dp * playerContentScale))
-                }
-                Box(Modifier.weight(1f).fillMaxHeight().clickable { onDownload() }, contentAlignment = Alignment.Center) {
-                    Icon(Icons.Default.Download, "下载当前在线歌曲", tint = panelText, modifier = Modifier.size(18.dp * playerContentScale))
-                }
-                Box(Modifier.weight(1f).fillMaxHeight().clickable { setPlaylistVisible(!playlistVisible) }, contentAlignment = Alignment.Center) {
-                    Icon(Icons.Default.QueueMusic, "列表", tint = if (playlistVisible) SkinBlue else panelText, modifier = Modifier.size(18.dp * playerContentScale))
-                }
-                Box(Modifier.weight(1f).fillMaxHeight().clickable { setLyricsVisible(!lyricsVisible) }, contentAlignment = Alignment.Center) {
-                    Icon(Icons.Default.Lyrics, "歌词", tint = if (lyricsVisible) SkinBlue else panelText, modifier = Modifier.size(18.dp * playerContentScale))
-                }
-                Box(Modifier.weight(1f).fillMaxHeight().clickable {
-                    if (activeSkin?.windowNames?.any { it.equals("equalizer_window", true) } == true) equalizerSkinWindowOpen = true
-                    else onEqualizer()
-                }, contentAlignment = Alignment.Center) {
-                    Icon(Icons.Default.Equalizer, "均衡器", tint = panelText, modifier = Modifier.size(18.dp * playerContentScale))
-                }
-                if (activeSkin?.windowNames?.any { it.equals("mini_window", true) } == true) {
-                    Box(Modifier.weight(1f).fillMaxHeight().clickable { miniWindowOpen = true }, contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.MoreHoriz, "迷你", tint = panelText, modifier = Modifier.size(18.dp * playerContentScale))
-                    }
-                }
             }
         }
         }
-
         Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (playlistVisible && !(activeSkin != null && hasSkinPlaylistWindow)) {
             Column(
