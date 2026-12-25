@@ -51,6 +51,8 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -396,6 +398,52 @@ private fun applyV7EqualizerSlider(action: String, effects: AudioEffects?, prefs
     for (index in 0 until fx.bandCount) values.put(fx.bandLevel(index))
     prefs.edit().putString("eq_band_levels", values.toString()).apply()
     return true
+}
+
+@Composable
+private fun QueueReorderRow(
+    track: Track,
+    index: Int,
+    onClick: () -> Unit,
+    onMove: (Int) -> Unit,
+    artistColor: Color
+) {
+    val threshold = with(androidx.compose.ui.platform.LocalDensity.current) { 44.dp.toPx() }
+    var dragDistance by remember(track.id, index) { mutableFloatStateOf(0f) }
+    Row(
+        Modifier.fillMaxWidth()
+            .pointerInput(track.id, index) {
+                detectDragGesturesAfterLongPress(
+                    onDragStart = { dragDistance = 0f },
+                    onDragEnd = { dragDistance = 0f },
+                    onDragCancel = { dragDistance = 0f },
+                    onDrag = { change, amount ->
+                        dragDistance += amount.y
+                        if (dragDistance >= threshold) {
+                            onMove(index + 1)
+                            dragDistance -= threshold
+                        } else if (dragDistance <= -threshold) {
+                            onMove(index - 1)
+                            dragDistance += threshold
+                        }
+                        change.consume()
+                    }
+                )
+            }
+            .clickable(onClick = onClick)
+            .padding(vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(Icons.Default.MusicNote, null, tint = Blue)
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(track.artist, color = artistColor, fontSize = 12.sp)
+        }
+        Text(formatDuration(track.duration), color = artistColor, fontSize = 11.sp)
+        Spacer(Modifier.width(8.dp))
+        Icon(Icons.Default.DragHandle, contentDescription = "长按拖动排序", tint = artistColor)
+    }
 }
 
 @Composable
@@ -2719,25 +2767,33 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     title = { Text("播放队列（${queueTracks.size} 首）") },
                     text = {
                         LazyColumn(modifier = Modifier.heightIn(max = 420.dp)) {
-                            items(queueTracks, key = { it.id }) { queued ->
-                                Row(
-                                    Modifier.fillMaxWidth().clickable {
+                            itemsIndexed(queueTracks, key = { _, item -> item.id }) { index, queued ->
+                                QueueReorderRow(
+                                    track = queued,
+                                    index = index,
+                                    onClick = {
                                         currentTitle = queued.title
                                         currentArtist = queued.artist
                                         currentTrackId = queued.id
                                         onPlay(queued, queueTracks)
                                         queueOpen = false
-                                    }.padding(vertical = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(Icons.Default.MusicNote, null, tint = Blue)
-                                    Spacer(Modifier.width(10.dp))
-                                    Column(Modifier.weight(1f)) {
-                                        Text(queued.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        Text(queued.artist, color = appColors.onSurfaceVariant, fontSize = 12.sp)
-                                    }
-                                    Text(formatDuration(queued.duration), color = appColors.onSurfaceVariant, fontSize = 11.sp)
-                                }
+                                    },
+                                    onMove = { targetIndex ->
+                                        val fromIndex = queueTracks.indexOfFirst { it.id == queued.id }
+                                        if (fromIndex >= 0 && targetIndex in queueTracks.indices && targetIndex != fromIndex) {
+                                            val reordered = queueTracks.toMutableList().apply {
+                                                add(targetIndex, removeAt(fromIndex))
+                                            }
+                                            queueTracks = reordered
+                                            player()?.moveMediaItem(fromIndex, targetIndex)
+                                            playerPrefs.edit()
+                                                .putString("last_queue_ids", org.json.JSONArray().apply { reordered.forEach { put(it.id) } }.toString())
+                                                .putString("last_queue_tracks", writeCatalogTracks(reordered))
+                                                .apply()
+                                        }
+                                    },
+                                    artistColor = appColors.onSurfaceVariant
+                                )
                             }
                         }
                     },
