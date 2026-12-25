@@ -2130,101 +2130,53 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 }
             }
             if (mainTab == 4 && !settingsOpen && !settingsInfoOpen) {
-                val settingsItems = listOf(
-                    Triple("播放与定时", "播放模式、睡眠定时、播放行为", Icons.Default.PlayCircle),
-                    Triple("播放体验与设备", "淡入淡出、音质、蓝牙与车载", Icons.Default.Bluetooth),
-                    Triple("音效与均衡器", "十段均衡器、预设、低音增强、环绕声", Icons.Default.Equalizer),
-                    Triple("歌词与字幕", "歌词来源、同步偏移、翻译、歌词显示", Icons.Default.Subtitles),
-                    Triple("曲库与音乐来源", "在线曲库、音乐平台、搜索与来源管理", Icons.Default.LibraryMusic),
-                    Triple("下载与存储", "下载目录、缓存管理、离线音乐", Icons.Default.Download),
-                    Triple("播放统计", "收听记录、歌曲/歌手统计与报告", Icons.Default.BarChart),
-                    Triple("皮肤与界面", "白天模式、夜间模式与系统外观", Icons.Default.Brush),
-                    Triple("账号与授权", "音乐来源授权状态与账号管理", Icons.Default.AccountCircle),
-                    Triple("关于千千静听", "版本信息、开源许可与更新", Icons.Default.Info)
-                )
-                Column(Modifier.weight(1f).fillMaxWidth().background(pageBackground)) {
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 9.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column {
-                            Text("设置", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = appColors.onSurface)
-                            Text("千千静听播放器设置", fontSize = 11.sp, color = appColors.onSurfaceVariant)
-                        }
-                    }
-                    var settingsSearch by remember { mutableStateOf("") }
-                    OutlinedTextField(
-                        value = settingsSearch,
-                        onValueChange = { settingsSearch = it },
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
-                        singleLine = true,
-                        placeholder = { Text("搜索设置") },
-                        leadingIcon = { Icon(Icons.Default.Search, null) },
-                        trailingIcon = { if (settingsSearch.isNotEmpty()) IconButton(onClick = { settingsSearch = "" }) { Icon(Icons.Default.Close, "清除") } }
-                    )
-                    LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 96.dp)) {
-                        val visibleItems = settingsItems.filter { settingsSearch.isBlank() || it.first.contains(settingsSearch, true) || it.second.contains(settingsSearch, true) }
-                        items(visibleItems) { item ->
-                            Row(
-                                Modifier.fillMaxWidth().padding(vertical = 3.dp).background(appColors.surface, RoundedCornerShape(14.dp))
-                                    .clickable {
-                                        when (item.first) {
-                                            "播放与定时" -> { settingsSection = 0; settingsOpen = true }
-                                            "下载与存储" -> {
-                                                settingsInfoAction = "下载与存储"
-                                                val selected = playerPrefs.getString("download_tree_uri", null)
-                                                settingsMessage = "在线歌曲下载会保存到你选择的目录。当前目录：" + if (selected.isNullOrBlank()) "尚未设置" else "已设置"
-                                                settingsInfoOpen = true
-                                            }
-                                            "关于千千静听" -> {
-                                                settingsInfoAction = "关于千千静听"
-                                                updateStatus = "尚未检查更新"
-                                                updateAvailable = false
-                                                settingsInfoOpen = true
-                                            }
-                                            "播放体验与设备" -> { settingsSection = 3; settingsOpen = true }
-                                            "音效与均衡器" -> { settingsSection = 1; settingsOpen = true }
-                                            "账号与授权", "曲库与音乐来源" -> { settingsSection = 2; settingsOpen = true }
-                                            "歌词与字幕" -> { settingsSection = 4; settingsOpen = true }
-                                            "皮肤与界面" -> skinManagerOpen = true
-                                            "播放统计" -> historyOpen = true
-                                            else -> {
-                                                settingsInfoAction = item.first
-                                                settingsMessage = when (item.first) {
-                                                    "下载与存储" -> {
-                                                        val bytes = context.cacheDir.walkTopDown().filter { it.isFile }.sumOf { it.length() } +
-                                                            (context.externalCacheDir?.walkTopDown()?.filter { it.isFile }?.sumOf { it.length() } ?: 0L)
-                                                        "当前临时缓存约 " + (bytes / 1024 / 1024) + " MB。清理只会删除临时缓存，不会删除本地音乐。"
-                                                    }
-                                                    "播放统计" -> {
-                                                        val stats = context.getSharedPreferences("qianqian_stats", android.content.Context.MODE_PRIVATE)
-                                                        val total = tracks.sumOf { stats.getInt("plays_" + it.id, 0) }
-                                                        val top = tracks.sortedByDescending { stats.getInt("plays_" + it.id, 0) }.take(8)
-                                                            .filter { stats.getInt("plays_" + it.id, 0) > 0 }
-                                                            .joinToString("\\n") { it.title + " · " + stats.getInt("plays_" + it.id, 0) + " 次" }
-                                                        "累计播放记录：$total 次\\n\\n常听歌曲：\\n" + top.ifBlank { "暂无播放记录" }
-                                                    }
-                                                    else -> "当前版本暂无更多设置。"
-                                                }
-                                                settingsInfoOpen = true
-                                            }
-                                        }
-                                    }.padding(horizontal = 13.dp, vertical = 13.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Box(Modifier.size(38.dp).background(if (darkTheme) Color(0xFF4A2C19) else Color(0xFFFCE8D4), RoundedCornerShape(11.dp)), contentAlignment = Alignment.Center) {
-                                    Icon(item.third, null, tint = Blue, modifier = Modifier.size(21.dp))
+                SettingsHomePage(
+                    darkTheme = darkTheme,
+                    appColors = appColors,
+                    onSelectItem = { item ->
+                        when (item) {
+                            "播放与定时" -> { settingsSection = 0; settingsOpen = true }
+                            "下载与存储" -> {
+                                settingsInfoAction = item
+                                val selected = playerPrefs.getString("download_tree_uri", null)
+                                settingsMessage = "在线歌曲下载会保存到你选择的目录。当前目录：" + if (selected.isNullOrBlank()) "尚未设置" else "已设置"
+                                settingsInfoOpen = true
+                            }
+                            "关于千千静听" -> {
+                                settingsInfoAction = item
+                                updateStatus = "尚未检查更新"
+                                updateAvailable = false
+                                settingsInfoOpen = true
+                            }
+                            "播放体验与设备" -> { settingsSection = 3; settingsOpen = true }
+                            "音效与均衡器" -> { settingsSection = 1; settingsOpen = true }
+                            "账号与授权", "曲库与音乐来源" -> { settingsSection = 2; settingsOpen = true }
+                            "歌词与字幕" -> { settingsSection = 4; settingsOpen = true }
+                            "皮肤与界面" -> skinManagerOpen = true
+                            "播放统计" -> historyOpen = true
+                            else -> {
+                                settingsInfoAction = item
+                                settingsMessage = when (item) {
+                                    "下载与存储" -> {
+                                        val bytes = context.cacheDir.walkTopDown().filter { it.isFile }.sumOf { it.length() } +
+                                            (context.externalCacheDir?.walkTopDown()?.filter { it.isFile }?.sumOf { it.length() } ?: 0L)
+                                        "当前临时缓存约 " + (bytes / 1024 / 1024) + " MB。清理只会删除临时缓存，不会删除本地音乐。"
+                                    }
+                                    "播放统计" -> {
+                                        val stats = context.getSharedPreferences("qianqian_stats", android.content.Context.MODE_PRIVATE)
+                                        val total = tracks.sumOf { stats.getInt("plays_" + it.id, 0) }
+                                        val top = tracks.sortedByDescending { stats.getInt("plays_" + it.id, 0) }.take(8)
+                                            .filter { stats.getInt("plays_" + it.id, 0) > 0 }
+                                            .joinToString("\n") { it.title + " · " + stats.getInt("plays_" + it.id, 0) + " 次" }
+                                        "累计播放记录：$total 次\n\n常听歌曲：\n" + top.ifBlank { "暂无播放记录" }
+                                    }
+                                    else -> "当前版本暂无更多设置。"
                                 }
-                                Spacer(Modifier.width(12.dp))
-                                Column(Modifier.weight(1f)) {
-                                    Text(item.first, color = appColors.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                                    Text(item.second, color = appColors.onSurfaceVariant, fontSize = 11.sp)
-                                }
-                                Icon(Icons.Default.ChevronRight, null, tint = appColors.onSurfaceVariant)
+                                settingsInfoOpen = true
                             }
                         }
                     }
-                }
+                )
             }
             if (mainTab == 3) {
                 Column(Modifier.weight(1f).fillMaxWidth().background(pageBackground).verticalScroll(rememberScrollState()).padding(start = 14.dp, top = 14.dp, end = 14.dp, bottom = 96.dp)) {
@@ -3377,6 +3329,84 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
         }
     }
 }
+}
+
+@Composable
+private fun SettingsHomePage(
+    darkTheme: Boolean,
+    appColors: ColorScheme,
+    onSelectItem: (String) -> Unit
+) {
+    val settingsItems = listOf(
+        Triple("播放与定时", "播放模式、睡眠定时、播放行为", Icons.Default.PlayCircle),
+        Triple("播放体验与设备", "淡入淡出、音质、蓝牙与车载", Icons.Default.Bluetooth),
+        Triple("音效与均衡器", "十段均衡器、预设、低音增强、环绕声", Icons.Default.Equalizer),
+        Triple("歌词与字幕", "歌词来源、同步偏移、翻译、歌词显示", Icons.Default.Subtitles),
+        Triple("曲库与音乐来源", "在线曲库、音乐平台、搜索与来源管理", Icons.Default.LibraryMusic),
+        Triple("下载与存储", "下载目录、缓存管理、离线音乐", Icons.Default.Download),
+        Triple("播放统计", "收听记录、歌曲/歌手统计与报告", Icons.Default.BarChart),
+        Triple("皮肤与界面", "白天模式、夜间模式与系统外观", Icons.Default.Brush),
+        Triple("账号与授权", "音乐来源授权状态与账号管理", Icons.Default.AccountCircle),
+        Triple("关于千千静听", "版本信息、开源许可与更新", Icons.Default.Info)
+    )
+    var settingsSearch by remember { mutableStateOf("") }
+    Column(Modifier.fillMaxWidth().background(appColors.surface.copy(alpha = 0.01f))) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column {
+                Text("设置", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = appColors.onSurface)
+                Text("千千静听播放器设置", fontSize = 11.sp, color = appColors.onSurfaceVariant)
+            }
+        }
+        OutlinedTextField(
+            value = settingsSearch,
+            onValueChange = { settingsSearch = it },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+            singleLine = true,
+            placeholder = { Text("搜索设置") },
+            leadingIcon = { Icon(Icons.Default.Search, null) },
+            trailingIcon = {
+                if (settingsSearch.isNotEmpty()) {
+                    IconButton(onClick = { settingsSearch = "" }) { Icon(Icons.Default.Close, "清除") }
+                }
+            }
+        )
+        LazyColumn(
+            Modifier.weight(1f).fillMaxWidth(),
+            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 96.dp)
+        ) {
+            val visibleItems = settingsItems.filter {
+                settingsSearch.isBlank() || it.first.contains(settingsSearch, true) || it.second.contains(settingsSearch, true)
+            }
+            items(visibleItems) { item ->
+                Row(
+                    Modifier.fillMaxWidth().padding(vertical = 3.dp)
+                        .background(appColors.surface, RoundedCornerShape(14.dp))
+                        .clickable { onSelectItem(item.first) }
+                        .padding(horizontal = 13.dp, vertical = 13.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        Modifier.size(38.dp).background(
+                            if (darkTheme) Color(0xFF4A2C19) else Color(0xFFFCE8D4),
+                            RoundedCornerShape(11.dp)
+                        ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(item.third, null, tint = Blue, modifier = Modifier.size(21.dp))
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(item.first, color = appColors.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                        Text(item.second, color = appColors.onSurfaceVariant, fontSize = 11.sp)
+                    }
+                    Icon(Icons.Default.ChevronRight, null, tint = appColors.onSurfaceVariant)
+                }
+            }
+        }
+    }
 }
 
 @Composable
