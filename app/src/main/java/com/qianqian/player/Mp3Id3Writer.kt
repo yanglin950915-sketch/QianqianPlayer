@@ -20,7 +20,11 @@ import java.nio.ByteOrder
  * a misleading successful MediaStore database-only update.
  */
 object Mp3Id3Writer {
-    fun write(context: Context, uri: Uri, title: String, artist: String, album: String) {
+    fun write(
+        context: Context, uri: Uri, title: String, artist: String, album: String,
+        albumArtist: String = "", composer: String = "", year: String = "",
+        trackNumber: String = "", discNumber: String = ""
+    ) {
         require(uri.scheme == "content") { "歌曲不是可写入的系统媒体文件" }
         val displayName = context.contentResolver.query(
             uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null
@@ -38,7 +42,7 @@ object Mp3Id3Writer {
                 FileOutputStream(source).use { output -> input.copyTo(output) }
             }
             val oldTagBytes = readLeadingId3Length(source)
-            val tag = buildId3v23(title, artist, album)
+            val tag = buildId3v23(title, artist, album, albumArtist, composer, year, trackNumber, discNumber)
             BufferedOutputStream(FileOutputStream(rewritten)).use { output ->
                 output.write(tag)
                 BufferedInputStream(FileInputStream(source)).use { input ->
@@ -57,7 +61,12 @@ object Mp3Id3Writer {
             }
 
             val verified = readTag(context, uri)
-            require(verified["TIT2"] == title && verified["TPE1"] == artist && verified["TALB"] == album) {
+            require(verified["TIT2"] == title && verified["TPE1"] == artist && verified["TALB"] == album &&
+                (albumArtist.isBlank() || verified["TPE2"] == albumArtist) &&
+                (composer.isBlank() || verified["TCOM"] == composer) &&
+                (year.isBlank() || verified["TYER"] == year) &&
+                (trackNumber.isBlank() || verified["TRCK"] == trackNumber) &&
+                (discNumber.isBlank() || verified["TPOS"] == discNumber)) {
                 "音频文件标签写入后校验不一致，请检查文件权限或文件本身"
             }
         } finally {
@@ -66,11 +75,19 @@ object Mp3Id3Writer {
         }
     }
 
-    private fun buildId3v23(title: String, artist: String, album: String): ByteArray {
+    private fun buildId3v23(
+        title: String, artist: String, album: String, albumArtist: String,
+        composer: String, year: String, trackNumber: String, discNumber: String
+    ): ByteArray {
         val frames = ByteArrayOutputStream()
         writeTextFrame(frames, "TIT2", title)
         writeTextFrame(frames, "TPE1", artist)
         writeTextFrame(frames, "TALB", album)
+        if (albumArtist.isNotBlank()) writeTextFrame(frames, "TPE2", albumArtist)
+        if (composer.isNotBlank()) writeTextFrame(frames, "TCOM", composer)
+        if (year.isNotBlank()) writeTextFrame(frames, "TYER", year)
+        if (trackNumber.isNotBlank()) writeTextFrame(frames, "TRCK", trackNumber)
+        if (discNumber.isNotBlank()) writeTextFrame(frames, "TPOS", discNumber)
         val body = frames.toByteArray()
         val header = byteArrayOf(
             'I'.code.toByte(), 'D'.code.toByte(), '3'.code.toByte(), 3, 0, 0,
