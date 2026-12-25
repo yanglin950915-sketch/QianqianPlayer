@@ -34,12 +34,21 @@ internal fun SkinManagerDialog(
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                if (skin?.preview != null) {
-                    Image(
-                        bitmap = skin.preview.asImageBitmap(),
-                        contentDescription = "皮肤预览：${skin.name}",
-                        modifier = Modifier.fillMaxWidth().heightIn(max = 190.dp),
+                if (skin != null) {
+                    Text("原版窗口实时布局预览", fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                    V7SkinWindowPreview(
+                        skin = skin,
+                        windowName = "player_window",
+                        modifier = Modifier.fillMaxWidth()
                     )
+                    skin.preview?.let { bitmap ->
+                        Text("皮肤原始资源图", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Image(
+                            bitmap = bitmap.asImageBitmap(),
+                            contentDescription = "皮肤资源图：${skin.name}",
+                            modifier = Modifier.fillMaxWidth().heightIn(max = 120.dp),
+                        )
+                    }
                 }
                 if (skin != null) {
                     Column(
