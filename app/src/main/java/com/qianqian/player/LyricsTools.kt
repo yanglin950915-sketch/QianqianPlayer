@@ -1,6 +1,7 @@
 package com.qianqian.player
 
 import android.content.Context
+import java.security.MessageDigest
 
 /** Persistent lyric cache, separated by media-store track id and provider/source. */
 class LyricsCache(context: Context) {
@@ -17,7 +18,54 @@ class LyricsCache(context: Context) {
         prefs.edit().remove(key(trackId, source)).apply()
     }
 
+    /** Stable identity avoids repeating lyric searches when MediaStore IDs change after rescans. */
+    fun get(track: Track, source: String = "auto"): String? =
+        prefs.getString(stableKey(track, source), null)
+
+    fun put(track: Track, content: String, source: String = "auto") {
+        if (content.isNotBlank()) {
+            prefs.edit().putString(stableKey(track, source), content).apply()
+            clearNoMatch(track, source)
+        }
+    }
+
+    fun hasNoMatch(track: Track, source: String = "auto", now: Long = System.currentTimeMillis()): Boolean {
+        val key = negativeKey(track, source)
+        val savedAt = prefs.getLong(key, 0L)
+        if (savedAt <= 0L) return false
+        if (now - savedAt > NO_MATCH_TTL_MS) {
+            prefs.edit().remove(key).apply()
+            return false
+        }
+        return true
+    }
+
+    fun markNoMatch(track: Track, source: String = "auto") {
+        prefs.edit().putLong(negativeKey(track, source), System.currentTimeMillis()).apply()
+    }
+
+    private fun clearNoMatch(track: Track, source: String) {
+        prefs.edit().remove(negativeKey(track, source)).apply()
+    }
+
+    private fun stableKey(track: Track, source: String): String {
+        val identity = listOf(
+            track.source, track.sourceId.orEmpty(), track.uri.toString(),
+            track.title.trim().lowercase(), track.artist.trim().lowercase(),
+            track.album.trim().lowercase(), track.duration.toString()
+        ).joinToString("|")
+        val digest = MessageDigest.getInstance("SHA-256")
+            .digest(identity.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+        return "stable_${source}_$digest"
+    }
+
+    private fun negativeKey(track: Track, source: String) = "${stableKey(track, source)}_no_match"
     private fun key(trackId: Long, source: String) = "${trackId}_${source}"
+
+    companion object {
+        private const val NO_MATCH_TTL_MS = 12L * 60L * 60L * 1000L
+    }
 }
 
 object LrcEditor {
