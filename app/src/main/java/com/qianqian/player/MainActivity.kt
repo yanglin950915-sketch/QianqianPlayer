@@ -938,7 +938,7 @@ private fun PlayerBottomNavigation(
                                 tint = if (selected) appColors.primary else GlassPalette.subtle,
                                 modifier = Modifier.size(21.dp))
                             Text(item.first,
-                                color = if (selected) GlassPalette.textPrimary else GlassPalette.subtle,
+                                color = if (selected) GlassPalette.textPrimary else GlassPalette.textSecondary,
                                 fontSize = 10.sp,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
                         }
@@ -3959,7 +3959,7 @@ private fun LocalTrackSearchPage(
                         Text(track.title, color = GlassPalette.textPrimary, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(track.artist + " · " + track.album, color = GlassPalette.textSecondary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         if (track.folder.isNotBlank()) {
-                            Text(track.folder, color = GlassPalette.subtle, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(track.folder, color = GlassPalette.textSecondary, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                     Text(formatDuration(track.duration), color = GlassPalette.textSecondary, fontSize = 11.sp)
