@@ -10,6 +10,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -149,6 +151,8 @@ internal fun ClassicHomeScreen(
     val lyricInactive = if (darkMode) Color(0xFFBDA58E) else Color(0xFF8F725B)
 
     val displaySurface = if (darkMode) Color(0xFF17110C) else Color(0xFFFFF1E2)
+    val skinScrollState = rememberScrollState()
+    val useSkinWindowScroll = activeSkin != null && hasSkinPlaylistWindow && hasSkinLyricsWindow
     val hasSkinPlaylistWindow = activeSkin?.windowNames?.any { it.equals("playlist_window", true) } == true
     val hasSkinLyricsWindow = activeSkin?.windowNames?.any { it.equals("lyric_window", true) } == true
     val screenWidthDp = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
@@ -160,10 +164,12 @@ internal fun ClassicHomeScreen(
             (screenWidthDp * 0.92f * miniWidth / mainWidth).coerceIn(180f, screenWidthDp * 0.95f)
         } else 320f.coerceAtMost(screenWidthDp * 0.95f)
     }
+    val homeColumnModifier = modifier.fillMaxSize()
+        .background(Brush.verticalGradient(shellBrush))
+        .padding(horizontal = 10.dp, vertical = 6.dp)
+        .let { base -> if (useSkinWindowScroll) base.verticalScroll(skinScrollState) else base }
     Column(
-        modifier.fillMaxSize()
-            .background(Brush.verticalGradient(shellBrush))
-            .padding(horizontal = 10.dp, vertical = 6.dp),
+        homeColumnModifier,
         verticalArrangement = Arrangement.spacedBy(9.dp)
     ) {
         if (activeSkin != null) {
