@@ -731,6 +731,7 @@ private fun SongMetadataEditorDialog(
     onTitleChange: (String) -> Unit, onArtistChange: (String) -> Unit, onAlbumChange: (String) -> Unit,
     onAlbumArtistChange: (String) -> Unit, onComposerChange: (String) -> Unit,
     onYearChange: (String) -> Unit, onTrackNumberChange: (String) -> Unit, onDiscNumberChange: (String) -> Unit,
+    autoFillLoading: Boolean, message: String, onAutoFill: () -> Unit,
     onDismiss: () -> Unit, onSave: () -> Unit
 ) {
     GlassAlertDialog(
@@ -741,6 +742,18 @@ private fun SongMetadataEditorDialog(
         text = {
             Column(Modifier.fillMaxWidth().heightIn(max = 360.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(track.title, color = colors.onSurfaceVariant, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                OutlinedButton(onClick = onAutoFill, enabled = !autoFillLoading, modifier = Modifier.fillMaxWidth()) {
+                    if (autoFillLoading) {
+                        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                        Spacer(Modifier.width(8.dp))
+                        Text("正在匹配网易云…")
+                    } else {
+                        Icon(Icons.Default.AutoFixHigh, contentDescription = null, modifier = Modifier.size(17.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("网易云匹配补全")
+                    }
+                }
+                if (message.isNotBlank()) Text(message, color = colors.onSurfaceVariant, fontSize = 10.sp)
                 OutlinedTextField(value = title, onValueChange = onTitleChange, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), label = { Text("歌曲名称") }, singleLine = true)
                 OutlinedTextField(value = artist, onValueChange = onArtistChange, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), label = { Text("歌手") }, singleLine = true)
                 OutlinedTextField(value = album, onValueChange = onAlbumChange, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), label = { Text("专辑") }, singleLine = true)
@@ -873,6 +886,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     var metadataTrackNumber by remember { mutableStateOf("") }
     var metadataDiscNumber by remember { mutableStateOf("") }
     var metadataMessage by remember { mutableStateOf("") }
+    var metadataAutoFillLoading by remember { mutableStateOf(false) }
     var artworkTargetTrack by remember { mutableStateOf<Track?>(null) }
     var settingsInfoAction by remember { mutableStateOf("") }
     var cacheBytes by remember { mutableLongStateOf(0L) }
@@ -1947,6 +1961,8 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     onDownload = { downloadCurrentTrack() },
                     onEditMetadata = { track ->
                         metadataEditTrack = track
+                        metadataAutoFillLoading = false
+                        metadataMessage = ""
                         metadataTitle = track.title
                         metadataArtist = track.artist
                         metadataAlbum = track.album
@@ -2436,6 +2452,37 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     onAlbumChange = { metadataAlbum = it }, onAlbumArtistChange = { metadataAlbumArtist = it },
                     onComposerChange = { metadataComposer = it }, onYearChange = { metadataYear = it },
                     onTrackNumberChange = { metadataTrackNumber = it }, onDiscNumberChange = { metadataDiscNumber = it },
+                    autoFillLoading = metadataAutoFillLoading,
+                    message = metadataMessage,
+                    onAutoFill = {
+                        if (!metadataAutoFillLoading) {
+                            metadataAutoFillLoading = true
+                            metadataMessage = "正在按歌曲名、歌手、专辑和时长匹配网易云曲库…"
+                            scope.launch {
+                                val matchResult = runCatching {
+                                    withContext(Dispatchers.IO) {
+                                        NeteaseApi.matchLocalTrack(
+                                            track.title, track.artist, track.album, track.duration,
+                                            PlatformAuthStore.cookies(context, "netease")
+                                        )
+                                    }
+                                }
+                                matchResult.onSuccess { match ->
+                                    if (match != null) {
+                                        metadataTitle = match.title
+                                        metadataArtist = match.artist
+                                        metadataAlbum = match.album
+                                        metadataMessage = "已匹配网易云曲库：${match.title} · ${match.artist}。请核对后保存。"
+                                    } else {
+                                        metadataMessage = "没有找到足够可信的匹配结果，未自动修改任何字段。"
+                                    }
+                                }.onFailure { error ->
+                                    metadataMessage = "网易云匹配失败：${error.message ?: "网络错误"}"
+                                }
+                                metadataAutoFillLoading = false
+                            }
+                        }
+                    },
                     onDismiss = { metadataEditTrack = null },
                     onSave = { metadataPendingTrack = track; metadataEditTrack = null; requestMetadataWrite(track) }
                 )
