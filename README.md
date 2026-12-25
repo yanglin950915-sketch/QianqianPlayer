@@ -14,7 +14,7 @@
 - 在线歌词缓存、自动匹配、按曲目切换本地/LRCLIB 来源、逐句高亮、增强 LRC 逐字高亮
 - 翻译服务地址与目标语言设置持久化、逐曲保存翻译结果
 - 歌词手动时间校准、可配置 LibreTranslate 兼容翻译服务
-- Android Equalizer / BassBoost / Virtualizer 音效、预设、频谱可视化、ReplayGain（MP3 ID3 / FLAC Vorbis / APEv2）音量标准化与削波保护
+- Android Equalizer / BassBoost / Virtualizer 音效、预设、频谱可视化、ReplayGain（MP3 ID3 / FLAC Vorbis / APEv2）标签读取、Android 解码器 RMS/峰值扫描与削波保护
 - V7 风格扩展播放面板、千千静听橙色耳机波形启动图标
 - 睡眠定时（15/30/45/60/90 分钟，重启后恢复倒计时）、耳机/蓝牙音频设备断开自动暂停
 - 音频焦点管理，接收其他音频应用抢占时按 Android 系统策略处理

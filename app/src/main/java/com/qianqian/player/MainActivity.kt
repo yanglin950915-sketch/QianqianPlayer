@@ -414,8 +414,12 @@ private fun ReplayGainSettingsPanel(
     enabled: Boolean,
     albumMode: Boolean,
     colors: androidx.compose.material3.ColorScheme,
+    currentTrackTitle: String,
+    scanBusy: Boolean,
+    scanMessage: String,
     onEnabledChange: (Boolean) -> Unit,
-    onAlbumModeChange: (Boolean) -> Unit
+    onAlbumModeChange: (Boolean) -> Unit,
+    onScanCurrent: () -> Unit
 ) {
     Column {
         Text("ReplayGain 音量标准化", fontWeight = FontWeight.Bold, color = colors.onSurface)
@@ -434,6 +438,21 @@ private fun ReplayGainSettingsPanel(
             Text("专辑增益优先", color = colors.onSurface, modifier = Modifier.weight(1f))
             Switch(checked = albumMode, onCheckedChange = onAlbumModeChange)
         }
+        Button(
+            onClick = onScanCurrent,
+            enabled = currentTrackTitle.isNotBlank() && !scanBusy,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(if (scanBusy) "正在扫描当前歌曲…" else "扫描当前歌曲增益")
+        }
+        if (scanMessage.isNotBlank()) {
+            Text(scanMessage, color = colors.onSurfaceVariant, fontSize = 11.sp)
+        }
+        Text(
+            "扫描结果保存在本机并用于无内嵌增益标签的歌曲；这是 Android 解码器的 RMS/峰值估算，不会改写原音频文件。",
+            color = colors.onSurfaceVariant,
+            fontSize = 10.sp
+        )
     }
 }
 
@@ -713,6 +732,9 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     var playbackSpeed by remember { mutableFloatStateOf(playerPrefs.getFloat("playback_speed", 1f).coerceIn(0.5f, 2f)) }
     var replayGainEnabled by remember { mutableStateOf(playerPrefs.getBoolean("replaygain_enabled", true)) }
     var replayGainAlbumMode by remember { mutableStateOf(playerPrefs.getBoolean("replaygain_album_mode", false)) }
+    var replayGainScanBusy by remember { mutableStateOf(false) }
+    var replayGainScanMessage by remember { mutableStateOf("") }
+    var replayGainScanRevision by remember { mutableIntStateOf(0) }
     var playbackFadeEnabled by remember { mutableStateOf(playerPrefs.getBoolean("playback_fade_enabled", true)) }
     var playbackFadeDuration by remember { mutableIntStateOf(playerPrefs.getInt("playback_fade_duration", 700).coerceIn(200, 3000)) }
     var preferredAudioQuality by remember { mutableStateOf(playerPrefs.getString("audio_quality", "exhigh") ?: "exhigh") }
@@ -912,7 +934,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             fx.setPreampGain(playerPrefs.getInt("eq_preamp_gain", 0).coerceIn(0, 1200))
         }
     }
-    LaunchedEffect(audioEffects, currentTrackId, replayGainEnabled, replayGainAlbumMode, tracks) {
+    LaunchedEffect(audioEffects, currentTrackId, replayGainEnabled, replayGainAlbumMode, tracks, replayGainScanRevision) {
         val fx = audioEffects ?: return@LaunchedEffect
         fx.setLoudnessEnabled(
             replayGainEnabled || playerPrefs.getInt("eq_preamp_gain", 0).coerceIn(0, 1200) > 0
@@ -924,7 +946,8 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             val gain = if (localTrack != null) withContext(Dispatchers.IO) {
                 ReplayGainReader.read(context, localTrack.uri)?.gainDb(
                     useAlbumGain = replayGainAlbumMode
-                )
+                ) ?: playerPrefs.getFloat("replaygain_scan_gain_${localTrack.id}", Float.NaN)
+                    .takeIf { it.isFinite() }
             } else null
             fx.setReplayGainGain(gain)
         }
@@ -2805,6 +2828,9 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                     enabled = replayGainEnabled,
                                     albumMode = replayGainAlbumMode,
                                     colors = appColors,
+                                    currentTrackTitle = tracks.firstOrNull { it.id == currentTrackId }?.title.orEmpty(),
+                                    scanBusy = replayGainScanBusy,
+                                    scanMessage = replayGainScanMessage,
                                     onEnabledChange = {
                                         replayGainEnabled = it
                                         playerPrefs.edit().putBoolean("replaygain_enabled", it).apply()
@@ -2812,6 +2838,30 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                     onAlbumModeChange = {
                                         replayGainAlbumMode = it
                                         playerPrefs.edit().putBoolean("replaygain_album_mode", it).apply()
+                                    },
+                                    onScanCurrent = {
+                                        val target = tracks.firstOrNull { it.id == currentTrackId }
+                                        if (target == null) {
+                                            replayGainScanMessage = "当前没有可扫描的本地歌曲"
+                                        } else if (!replayGainScanBusy) {
+                                            replayGainScanBusy = true
+                                            replayGainScanMessage = "正在通过 Android 音频解码器扫描…"
+                                            scope.launch {
+                                                runCatching { ReplayGainScanner.scan(context, target.uri) }
+                                                    .onSuccess { result ->
+                                                        playerPrefs.edit()
+                                                            .putFloat("replaygain_scan_gain_${target.id}", result.gainDb)
+                                                            .putFloat("replaygain_scan_peak_${target.id}", result.peak)
+                                                            .apply()
+                                                        replayGainScanMessage = "扫描完成：增益 ${"%+.1f".format(result.gainDb)} dB · 峰值 ${"%.3f".format(result.peak)}"
+                                                        replayGainScanRevision++
+                                                    }
+                                                    .onFailure { error ->
+                                                        replayGainScanMessage = "扫描失败：${error.message ?: "格式不受系统解码器支持"}"
+                                                    }
+                                                replayGainScanBusy = false
+                                            }
+                                        }
                                     }
                                 )
                                 HorizontalDivider()
