@@ -449,6 +449,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     var repeatMode by remember { mutableIntStateOf(Player.REPEAT_MODE_OFF) }
     var playbackSpeed by remember { mutableFloatStateOf(playerPrefs.getFloat("playback_speed", 1f).coerceIn(0.5f, 2f)) }
     var replayGainEnabled by remember { mutableStateOf(playerPrefs.getBoolean("replaygain_enabled", true)) }
+    var replayGainAlbumMode by remember { mutableStateOf(playerPrefs.getBoolean("replaygain_album_mode", false)) }
     var playbackFadeEnabled by remember { mutableStateOf(playerPrefs.getBoolean("playback_fade_enabled", true)) }
     var playbackFadeDuration by remember { mutableIntStateOf(playerPrefs.getInt("playback_fade_duration", 700).coerceIn(200, 3000)) }
     var preferredAudioQuality by remember { mutableStateOf(playerPrefs.getString("audio_quality", "exhigh") ?: "exhigh") }
@@ -594,7 +595,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             fx.setPreampGain(playerPrefs.getInt("eq_preamp_gain", 0).coerceIn(0, 1200))
         }
     }
-    LaunchedEffect(audioEffects, currentTrackId, replayGainEnabled, tracks) {
+    LaunchedEffect(audioEffects, currentTrackId, replayGainEnabled, replayGainAlbumMode, tracks) {
         val fx = audioEffects ?: return@LaunchedEffect
         if (!replayGainEnabled) {
             fx.setReplayGainGain(null)
@@ -602,7 +603,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             val localTrack = tracks.firstOrNull { it.id == currentTrackId }
             val gain = if (localTrack != null) withContext(Dispatchers.IO) {
                 ReplayGainReader.read(context, localTrack.uri)?.gainDb(
-                    useAlbumGain = playerPrefs.getBoolean("replaygain_album_mode", false)
+                    useAlbumGain = replayGainAlbumMode
                 )
             } else null
             fx.setReplayGainGain(gain)
@@ -2208,10 +2209,10 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text("专辑增益优先", color = appColors.onSurface, modifier = Modifier.weight(1f))
                                     Switch(
-                                        checked = playerPrefs.getBoolean("replaygain_album_mode", false),
+                                        checked = replayGainAlbumMode,
                                         onCheckedChange = {
+                                            replayGainAlbumMode = it
                                             playerPrefs.edit().putBoolean("replaygain_album_mode", it).apply()
-                                            replayGainEnabled = replayGainEnabled
                                         }
                                     )
                                 }

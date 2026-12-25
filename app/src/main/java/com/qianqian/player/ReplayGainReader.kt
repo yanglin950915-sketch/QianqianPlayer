@@ -27,8 +27,16 @@ object ReplayGainReader {
             val size = descriptor.statSize
             if (size <= 0L) {
                 context.contentResolver.openInputStream(uri)?.use { input ->
-                    val bytes = input.readNBytes(MAX_HEAD)
-                    parse(bytes)
+                    val output = java.io.ByteArrayOutputStream()
+                    val buffer = ByteArray(16 * 1024)
+                    var remaining = MAX_HEAD
+                    while (remaining > 0) {
+                        val count = input.read(buffer, 0, minOf(buffer.size, remaining))
+                        if (count <= 0) break
+                        output.write(buffer, 0, count)
+                        remaining -= count
+                    }
+                    parse(output.toByteArray())
                 }
             } else {
                 fun readAt(offset: Long, count: Int): ByteArray {
