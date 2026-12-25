@@ -88,6 +88,9 @@ class MainActivity : ComponentActivity() {
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var openHomeRequest by mutableIntStateOf(0)
     private var pipMode by mutableStateOf(false)
+    private val pipPlaybackListener = object : Player.Listener {
+        override fun onIsPlayingChanged(isPlaying: Boolean) { updatePictureInPictureParams() }
+    }
     private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> if (granted) recreate() }
     private val visualizerPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> if (granted) recreate() }
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -100,14 +103,17 @@ class MainActivity : ComponentActivity() {
         controllerFuture?.addListener({
             runCatching {
                 controller = controllerFuture?.get()
+                controller?.addListener(pipPlaybackListener)
                 val prefs = getSharedPreferences("qianqian_player", MODE_PRIVATE)
                 controller?.shuffleModeEnabled = prefs.getBoolean("shuffle_enabled", false)
                 controller?.repeatMode = prefs.getInt("repeat_mode", Player.REPEAT_MODE_OFF)
                 controller?.volume = prefs.getFloat("player_volume", 1f).coerceIn(0f, 1f)
+                updatePictureInPictureParams()
             }
         }, ContextCompat.getMainExecutor(this))
         setContent { PlayerHome(
             pipMode = pipMode,
+            onPipSettingChanged = { enabled -> getSharedPreferences("qianqian_player", MODE_PRIVATE).edit().putBoolean("pip_enabled", enabled).apply(); updatePictureInPictureParams() },
             openHomeRequest = openHomeRequest,
             onPlay = { track, queue ->
                 val selectedIndex = queue.indexOf(track).coerceAtLeast(0)
@@ -328,12 +334,19 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         applyEdgeToEdgeSystemBars()
     }
+    private fun updatePictureInPictureParams() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val enabled = getSharedPreferences("qianqian_player", MODE_PRIVATE).getBoolean("pip_enabled", false)
+        val builder = android.app.PictureInPictureParams.Builder().setAspectRatio(android.util.Rational(16, 9))
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) builder.setAutoEnterEnabled(enabled && controller?.isPlaying == true)
+        runCatching { setPictureInPictureParams(builder.build()) }
+    }
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && getSharedPreferences("qianqian_player", MODE_PRIVATE).getBoolean("pip_enabled", false) && controller?.isPlaying == true) {
-            runCatching {
-                val params = android.app.PictureInPictureParams.Builder().setAspectRatio(android.util.Rational(16, 9)).build()
-                enterPictureInPictureMode(params)
+            updatePictureInPictureParams()
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) runCatching {
+                enterPictureInPictureMode(android.app.PictureInPictureParams.Builder().setAspectRatio(android.util.Rational(16, 9)).build())
             }
         }
     }
@@ -346,7 +359,7 @@ class MainActivity : ComponentActivity() {
         setIntent(intent)
         if (intent.getBooleanExtra(EXTRA_OPEN_HOME, false)) openHomeRequest++
     }
-    override fun onDestroy() { controllerFuture?.let { MediaController.releaseFuture(it) }; controller = null; super.onDestroy() }
+    override fun onDestroy() { controller?.removeListener(pipPlaybackListener); controllerFuture?.let { MediaController.releaseFuture(it) }; controller = null; super.onDestroy() }
 }
 
 private fun createV7SkinControlHandler(
@@ -802,7 +815,7 @@ private fun SongMetadataEditorDialog(
 }
 
 @Composable
-private fun PlayerHome(pipMode: Boolean, openHomeRequest: Int, onPlay: (Track, List<Track>) -> Unit, onControl: (String) -> Unit, isPlaying: () -> Boolean, player: () -> Player?, onRequestVisualizerPermission: () -> Unit) {
+private fun PlayerHome(pipMode: Boolean, onPipSettingChanged: (Boolean) -> Unit, openHomeRequest: Int, onPlay: (Track, List<Track>) -> Unit, onControl: (String) -> Unit, isPlaying: () -> Boolean, player: () -> Player?, onRequestVisualizerPermission: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val playerPrefs = remember(context) { context.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE) }
     var tracks by remember { mutableStateOf(emptyList<Track>()) }
@@ -3087,11 +3100,12 @@ private fun PlayerHome(pipMode: Boolean, openHomeRequest: Int, onPlay: (Track, L
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Column(Modifier.weight(1f)) {
                                         Text("后台时以小窗显示播放器", color = appColors.onSurface)
-                                        Text("播放中按 Home 或手势返回桌面时进入系统画中画；使用系统展开按钮或小窗中的展开按钮返回应用。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
+                                        Text("播放中按 Home 或手势返回桌面时进入系统画中画；点击系统画中画窗口的展开按钮即可返回应用。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
                                     }
                                     Switch(checked = pictureInPictureEnabled, onCheckedChange = { enabled ->
                                         pictureInPictureEnabled = enabled
                                         playerPrefs.edit().putBoolean("pip_enabled", enabled).apply()
+                                        onPipSettingChanged(enabled)
                                     })
                                 }
                                 HorizontalDivider()
