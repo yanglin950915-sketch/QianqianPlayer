@@ -246,8 +246,9 @@ internal fun ClassicHomeScreen(
     BoxWithConstraints(
         modifier = modifier.fillMaxSize()
             .background(Brush.verticalGradient(shellBrush))
-    ) {        val headerGap = if (activeSkin != null) 4.dp else 9.dp
-        // The default brand strip is part of the same 20% player budget,
+    ) {
+        val headerGap = if (activeSkin != null) 4.dp else 9.dp
+        // The default brand strip is part of the same 22% player budget,
         // not extra height stacked above it. Imported V7 skins keep their own title.
         val brandHeaderHeight = if (activeSkin == null) 20.dp else 0.dp
         val playerHeaderHeight = (maxHeight * 0.22f - 6.dp - headerGap - brandHeaderHeight).coerceAtLeast(36.dp)
@@ -335,7 +336,7 @@ internal fun ClassicHomeScreen(
         }
         if (activeSkin == null) {
             // The default player adapts its composition to the actual header budget.
-            // In landscape the 20%-height header can be ~23dp; three fixed rows cannot fit.
+            // In landscape the compact-height header can be ~23dp; three fixed rows cannot fit.
             Box(
                 Modifier.fillMaxWidth().height(playerHeaderHeight).clipToBounds()
                     .shadow(6.dp, RoundedCornerShape(14.dp), ambientColor = Color.Black.copy(alpha = .10f), spotColor = Color.Black.copy(alpha = .10f))
@@ -495,7 +496,8 @@ internal fun ClassicHomeScreen(
                                 Box(Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(3.dp)).background(borderTone.copy(alpha = .45f)))
                                 Box(Modifier.fillMaxWidth(seekProgress).height(3.dp).clip(RoundedCornerShape(3.dp)).background(SkinBlue))
                             }
-                            Text(formatClassic(duration), color = panelMuted, fontSize = 9.sp * contentScale, modifier = Modifier.width(34.dp * contentScale), textAlign = androidx.compose.ui.text.style.TextAlign.End)                        }
+                            Text(formatClassic(duration), color = panelMuted, fontSize = 9.sp * contentScale, modifier = Modifier.width(34.dp * contentScale), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                        }
                         Row(Modifier.fillMaxWidth().height(28.dp * contentScale), verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.weight(1f).fillMaxHeight().clickable {
                                 if (shuffleEnabled) { onShuffle(); onRepeat() }
@@ -744,7 +746,8 @@ internal fun ClassicHomeScreen(
         }
 
         if (actionTrack != null) {
-            val selectedTrack = actionTrack!!            GlassAlertDialog(
+            val selectedTrack = actionTrack!!
+            GlassAlertDialog(
                 modifier = Modifier.widthIn(max = 360.dp),
                 onDismissRequest = { actionTrack = null },
                 title = { Text("歌曲操作", maxLines = 1, overflow = TextOverflow.Ellipsis) },
@@ -995,3 +998,208 @@ internal fun ClassicHomeScreen(
                         if (action == "mini" || action == "close") miniWindowOpen = false else onControl(action)
                     },
                     onSeek = onSeek,
+                    onLyrics = {
+                        if (hasSkinLyricsWindow) setLyricsVisible(!lyricsVisible) else onLyrics()
+                    },
+                    onQueue = {
+                        if (hasSkinPlaylistWindow) setPlaylistVisible(!playlistVisible) else onQueue()
+                    },
+                    onEqualizer = {
+                        if (activeSkin?.windowNames?.any { it.equals("equalizer_window", true) } == true) equalizerSkinWindowOpen = true
+                        else onEqualizer()
+                    },
+                    onShuffle = onShuffle,
+                    onRepeat = onRepeat,
+                    onSettings = onSettings,
+                    onDownload = onDownload,
+                    spectrumValues = spectrum,
+                    textValues = mapOf(
+                        "title" to currentTitle, "artist" to currentArtist,
+                        "time" to formatClassic(position), "duration" to formatClassic(duration),
+                        "is_playing" to isPlaying.toString(),
+                        "shuffle_enabled" to shuffleEnabled.toString(),
+                        "repeat_mode" to repeatMode.toString(),
+                        "volume" to volumeLevel.toString()
+                    ) + equalizerBandFractions.mapValues { it.value.toString() }
+                )
+            }
+        }
+    }
+    if (lyricSkinWindowOpen && activeSkin?.windowNames?.any { it.equals("lyric_window", true) } == true) {
+        GlassAlertDialog(
+            onDismissRequest = { lyricSkinWindowOpen = false },
+            title = { Text("千千静听 V7 歌词窗口") },
+            text = {
+                V7SkinWindowPreview(
+                    skin = activeSkin, windowName = "lyric_window", modifier = Modifier.fillMaxWidth(),
+                    onControl = { action -> if (action == "close" || action == "mini") lyricSkinWindowOpen = false else onControl(action) },
+                    onLyrics = { lyricSkinWindowOpen = false },
+                    overlayControlName = "lyric",
+                    overlayContent = {
+                        LazyColumn(Modifier.fillMaxSize(), state = lyricListState) {
+                            itemsIndexed(lyricLines) { index, line ->
+                                Text(
+                                    line,
+                                    Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp),
+                                    color = if (index == activeLyricIndex) lyricActive else panelText,
+                                    fontSize = if (index == activeLyricIndex) 11.sp else 9.sp,
+                                    fontWeight = if (index == activeLyricIndex) FontWeight.Bold else FontWeight.Normal,
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    },
+                    textValues = mapOf(
+                        "title" to currentTitle, "artist" to currentArtist,
+                        "lyric" to lyricLines.getOrNull(activeLyricIndex).orEmpty(),
+                        "current_lyric" to lyricLines.getOrNull(activeLyricIndex).orEmpty()
+                    )
+                )
+            },
+            confirmButton = { TextButton(onClick = { lyricSkinWindowOpen = false }) { Text("关闭") } }
+        )
+    }
+    if (playlistSkinWindowOpen && activeSkin?.windowNames?.any { it.equals("playlist_window", true) } == true) {
+        GlassAlertDialog(
+            onDismissRequest = { playlistSkinWindowOpen = false },
+            title = { Text("千千静听 V7 播放列表") },
+            text = {
+                V7SkinWindowPreview(
+                    skin = activeSkin, windowName = "playlist_window", modifier = Modifier.fillMaxWidth(),
+                    onControl = { action -> if (action == "close" || action == "mini") playlistSkinWindowOpen = false else onControl(action) },
+                    onQueue = { playlistSkinWindowOpen = false },
+                    overlayControlName = "playlist",
+                    overlayContent = {
+                        LazyColumn(Modifier.fillMaxSize()) {
+                            items(tracks, key = { it.id }) { track ->
+                                val selected = track.id == currentTrackId
+                                Row(
+                                    Modifier.fillMaxWidth()
+                                        .clip(RoundedCornerShape(5.dp))
+                                        .background(if (selected) SkinBlue.copy(alpha = .14f) else Color.Transparent)
+                                        .clickable { onPlay(track, tracks); playlistSkinWindowOpen = false }
+                                        .padding(vertical = 2.dp, horizontal = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    if (selected) {
+                                        Text("▶", color = SkinBlue, fontSize = 8.sp, modifier = Modifier.width(12.dp))
+                                    } else {
+                                        Spacer(Modifier.width(12.dp))
+                                    }
+                                    Column(Modifier.weight(1f)) {
+                                        Text(track.title, color = if (selected) SkinBlue else panelText, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(track.artist.ifBlank { "未知艺术家" }, color = panelMuted, fontSize = 8.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    }
+                                    Text(formatClassic(track.duration), color = panelMuted, fontSize = 8.sp)
+                                }
+                            }
+                        }
+                    },
+                    textValues = mapOf("title" to "播放列表", "track_count" to tracks.size.toString())
+                )
+            },
+            confirmButton = { TextButton(onClick = { playlistSkinWindowOpen = false }) { Text("关闭") } }
+        )
+    }
+    if (equalizerSkinWindowOpen && activeSkin?.windowNames?.any { it.equals("equalizer_window", true) } == true) {
+        androidx.compose.ui.window.Dialog(
+            onDismissRequest = { equalizerSkinWindowOpen = false },
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            val equalizerWidth = run {
+                val skinWidth = activeSkin.windowLayouts.firstOrNull { it.name.equals("equalizer_window", true) }?.position?.width
+                val mainWidth = activeSkin.windowLayouts.firstOrNull { it.name.equals("player_window", true) }?.position?.width
+                    ?: activeSkin.playerWindowWidth
+                if (skinWidth != null && mainWidth != null && mainWidth > 0) {
+                    (screenWidthDp * 0.92f * skinWidth / mainWidth).coerceIn(200f, screenWidthDp * 0.95f)
+                } else (screenWidthDp * 0.92f).coerceAtMost(460f)
+            }
+            GlassDialogWindowEffect()
+            GlassPanel(
+                modifier = Modifier.width(equalizerWidth.dp),
+                shape = RoundedCornerShape(18.dp),
+                padding = 5.dp
+            ) {
+                V7SkinWindowPreview(
+                    skin = activeSkin,
+                    windowName = "equalizer_window",
+                    modifier = Modifier.fillMaxWidth(),
+                    textValues = equalizerBandFractions.mapValues { it.value.toString() },
+                    onControl = { action ->
+                        if (action == "close" || action == "mini") equalizerSkinWindowOpen = false
+                        else if (action.startsWith("eqslider:") || action.startsWith("eqpreset:") || action.startsWith("eqaux:") || action == "eqreset") onControl(action)
+                        else onEqualizer()
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun WindowToggle(label: String, selected: Boolean = false, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(7.dp)
+    Text(
+        label,
+        Modifier.padding(horizontal = 3.dp).height(30.dp)
+            .clip(shape)
+            .background(
+                if (selected) MaterialTheme.colorScheme.primary.copy(alpha = .14f)
+                else MaterialTheme.colorScheme.surface.copy(alpha = .72f),
+                shape
+            )
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .8f), shape)
+            .clickable { onClick() }
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        color = MaterialTheme.colorScheme.onSurface,
+        fontSize = 8.sp,
+        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+    )
+}
+
+@Composable
+private fun PanelCaption(title: String, detail: String) {
+    Row(Modifier.fillMaxWidth().height(28.dp)
+        .padding(horizontal = 9.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Text(title, color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.weight(1f))
+        Text(detail, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 9.sp)
+    }
+}
+
+@Composable
+private fun ClassicButton(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    large: Boolean = false,
+    active: Boolean = false,
+    compact: Boolean = false,
+    onClick: () -> Unit
+) {
+    val size = when {
+        compact -> 32.dp
+        large -> 50.dp
+        else -> 46.dp
+    }
+    val buttonModifier = if (large) {
+        Modifier.size(size)
+    } else {
+        Modifier.size(size)
+            .background(if (active) MaterialTheme.colorScheme.primary.copy(alpha = .18f) else MaterialTheme.colorScheme.surface, CircleShape)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+    }
+    Box(
+        modifier = buttonModifier.clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(icon, label, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(when { compact -> 15.dp; large -> 28.dp; else -> 22.dp }))
+    }
+}
+
+private fun formatClassic(ms: Long): String {
+    val seconds = ms.coerceAtLeast(0L) / 1000L
+    return "%02d:%02d".format(seconds / 60L, seconds % 60L)
+}
