@@ -88,7 +88,7 @@ internal fun V7SkinWindowPreview(
         Canvas(
             Modifier.fillMaxWidth()
                 .aspectRatio(width.toFloat() / height.coerceAtLeast(1))
-                .pointerInput(window, duration, onControl, onSeek, onLyrics, onQueue, onEqualizer) {
+                .pointerInput(window, duration, onControl, onSeek, onLyrics, onQueue, onEqualizer, onShuffle, onRepeat, onSettings, onDownload) {
                     detectTapGestures(onPress = { tap ->
                         val px = tap.x * width / size.width
                         val py = tap.y * height / size.height

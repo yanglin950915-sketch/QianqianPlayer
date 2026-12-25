@@ -166,6 +166,10 @@ internal fun ClassicHomeScreen(
                     if (activeSkin?.windowNames?.any { it.equals("equalizer_window", true) } == true) equalizerSkinWindowOpen = true
                     else onEqualizer()
                 },
+                onShuffle = onShuffle,
+                onRepeat = onRepeat,
+                onSettings = onSettings,
+                onDownload = onDownload,
                 textValues = mapOf(
                     "title" to currentTitle,
                     "song_title" to currentTitle,
