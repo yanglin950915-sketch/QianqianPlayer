@@ -79,7 +79,7 @@ import com.google.common.util.concurrent.ListenableFuture
 
 private val Navy = Color(0xFFA94F12)
 private val Blue = Color(0xFFE87518)
-private val Paper = Color(0xFFFFF6EC)
+private val Paper = Color(0xFFFFFFFF)
 private const val EXTRA_OPEN_HOME = "open_player_home"
 
 data class Track(val id: Long, val title: String, val artist: String, val album: String, val folder: String, val duration: Long, val uri: android.net.Uri, val artworkUrl: String? = null, val source: String = "本地音乐", val sourceId: String? = null, val clipStartMs: Long? = null, val clipEndMs: Long? = null)
@@ -987,7 +987,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
     var themeAccentId by remember { mutableStateOf(playerPrefs.getString("theme_accent", "classic_gold") ?: "classic_gold") }
     var backgroundUri by remember { mutableStateOf(playerPrefs.getString("custom_background_uri", null)?.let(android.net.Uri::parse)) }
     var backgroundBitmap by remember { mutableStateOf<Bitmap?>(null) }
-    var backgroundOpacity by remember { mutableFloatStateOf(playerPrefs.getFloat("background_opacity", 0.28f).coerceIn(0.05f, 0.75f)) }
+    
     var backgroundScale by remember { mutableFloatStateOf(playerPrefs.getFloat("background_scale", 1f).coerceIn(1f, 1.8f)) }
     val backgroundPickerLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -1860,20 +1860,20 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
     MaterialTheme(colorScheme = if (darkTheme) darkColorScheme(
         primary = accentColor, onPrimary = Color(0xFF21170E),
         secondary = accentColor.copy(alpha = 0.82f), onSecondary = Color(0xFF21170E),
-        background = Color(0xFF15100C), surface = Color(0xFF211810),
-        surfaceVariant = Color(0xFF302219), onSurface = Color(0xFFF6E9DC),
-        onSurfaceVariant = Color(0xFFC7B5A4), outline = Color(0xFF6C4A32),
-        outlineVariant = Color(0xFF4B3425)
+        background = Color(0xFF121212), surface = Color(0xFF1E1E1E),
+        surfaceVariant = Color(0xFF2A2A2A), onSurface = Color(0xFFF2F2F2),
+        onSurfaceVariant = Color(0xFFBDBDBD), outline = Color(0xFF555555),
+        outlineVariant = Color(0xFF3A3A3A)
     ) else lightColorScheme(
         primary = accentColor, onPrimary = Color.White,
         secondary = accentColor.copy(alpha = 0.86f), onSecondary = Color.White,
-        background = Paper, surface = Color(0xFFFFFCF8),
-        surfaceVariant = Color(0xFFF6E8DA), onSurface = Color(0xFF392719),
-        onSurfaceVariant = Color(0xFF806B58), outline = Color(0xFFD8B99B),
-        outlineVariant = Color(0xFFE9D5C0)
+        background = Color.White, surface = Color.White,
+        surfaceVariant = Color(0xFFF5F5F5), onSurface = Color(0xFF202124),
+        onSurfaceVariant = Color(0xFF5F6368), outline = Color(0xFFDADCE0),
+        outlineVariant = Color(0xFFE8EAED)
     )) {
         val appColors = MaterialTheme.colorScheme
-        val pageBackground = if (darkTheme) Color(0xFF15100C) else Paper
+        val pageBackground = if (darkTheme) Color(0xFF121212) else Color.White
         androidx.compose.runtime.SideEffect {
             (context as? android.app.Activity)?.window?.let { activeWindow ->
                 activeWindow.statusBarColor = android.graphics.Color.TRANSPARENT
@@ -1893,9 +1893,8 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                         scaleY = backgroundScale
                     },
                     contentScale = ContentScale.Crop,
-                    alpha = backgroundOpacity
+                    alpha = 1f
                 )
-                Box(Modifier.fillMaxSize().background(pageBackground.copy(alpha = 0.48f)))
             }
             val liquidBackdrop = rememberGraphicsLayer()
             val liquidBackdropState = remember { LiquidGlassBackdropState(liquidBackdrop) }
@@ -1915,6 +1914,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                 ClassicHomeScreen(
                     modifier = Modifier.weight(1f),
                     darkMode = darkTheme,
+                    hasCustomBackground = backgroundBitmap != null,
                     tracks = visiblePlaylistTracks,
                     currentTitle = currentTitle,
                     currentArtist = currentArtist,
