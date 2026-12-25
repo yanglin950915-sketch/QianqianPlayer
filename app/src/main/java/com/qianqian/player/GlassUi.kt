@@ -14,6 +14,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
@@ -121,22 +122,39 @@ internal fun GlassAlertDialog(
         if (title == null) GlassDialogWindowEffect()
         text?.invoke()
     }
-    AlertDialog(
-        onDismissRequest = onDismissRequest,
-        confirmButton = confirmButton,
-        modifier = modifier,
-        dismissButton = dismissButton,
-        icon = icon,
-        title = if (title == null) null else dialogTitle,
-        text = if (text == null) null else dialogText,
-        shape = shape,
-        containerColor = GlassPalette.dialogSurface,
-        iconContentColor = GlassPalette.icon,
-        titleContentColor = GlassPalette.textPrimary,
-        textContentColor = GlassPalette.textSecondary,
-        tonalElevation = tonalElevation,
-        properties = properties
+    val accent = MaterialTheme.colorScheme.primary
+    val glassDialogColors = lightColorScheme(
+        primary = accent,
+        onPrimary = Color.White,
+        secondary = accent,
+        onSecondary = Color.White,
+        background = GlassPalette.dialogSurface,
+        onBackground = GlassPalette.textPrimary,
+        surface = GlassPalette.dialogSurface,
+        onSurface = GlassPalette.textPrimary,
+        surfaceVariant = GlassPalette.contentSurface,
+        onSurfaceVariant = GlassPalette.textSecondary,
+        outline = Color(0xFF8796A5),
+        outlineVariant = Color(0xFFD3DCE4)
     )
+    MaterialTheme(colorScheme = glassDialogColors) {
+        AlertDialog(
+            onDismissRequest = onDismissRequest,
+            confirmButton = confirmButton,
+            modifier = modifier,
+            dismissButton = dismissButton,
+            icon = icon,
+            title = if (title == null) null else dialogTitle,
+            text = if (text == null) null else dialogText,
+            shape = shape,
+            containerColor = GlassPalette.dialogSurface,
+            iconContentColor = GlassPalette.icon,
+            titleContentColor = GlassPalette.textPrimary,
+            textContentColor = GlassPalette.textSecondary,
+            tonalElevation = tonalElevation,
+            properties = properties
+        )
+    }
 }
 
 @Composable
