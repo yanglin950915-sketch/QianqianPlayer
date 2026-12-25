@@ -2339,12 +2339,12 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
 
         val settingsHubTabContent: @Composable (Modifier) -> Unit = { pageModifier ->
                 Column(pageModifier.fillMaxWidth().background(pageBackground).verticalScroll(rememberScrollState()).padding(start = 14.dp, top = 14.dp, end = 14.dp, bottom = 96.dp)) {
-                    Row(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(appColors.primary, appColors.secondary))).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Settings, null, tint = appColors.onPrimary)
+                    Row(Modifier.fillMaxWidth().softLightGlass(RoundedCornerShape(18.dp), elevation = 5.dp).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Settings, null, tint = Color(0xFF435466))
                         Spacer(Modifier.width(10.dp))
                         Column {
-                            Text("设置中心", color = appColors.onPrimary, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                            Text("分类管理 · 独立设置页面", color = appColors.onPrimary.copy(alpha = .78f), fontSize = 10.sp)
+                            Text("设置中心", color = Color(0xFF202832), fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                            Text("分类管理 · 独立设置页面", color = Color(0xFF5D6874), fontSize = 10.sp)
                         }
                     }
                     Spacer(Modifier.height(16.dp))
@@ -2846,7 +2846,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
             }
             if (settingsInfoOpen) {
                 Column(Modifier.fillMaxSize().background(pageBackground).statusBarsPadding()) {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).softLightGlass(RoundedCornerShape(16.dp), elevation = 4.dp).padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         IconButton(onClick = { settingsInfoOpen = false }) { Icon(Icons.Default.ArrowBack, "返回", tint = appColors.onSurface) }
                         Column(Modifier.weight(1f)) {
                             Text(settingsInfoAction, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = appColors.onSurface)
