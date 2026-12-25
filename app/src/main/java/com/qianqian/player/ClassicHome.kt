@@ -208,24 +208,25 @@ internal fun ClassicHomeScreen(
         val selectedIndex = shown.indexOfFirst { it.id == currentTrackId }
         if (selectedIndex >= 0) playlistTrackListState.animateScrollToItem(selectedIndex)
     }
-    val shellBrush = if (darkMode) listOf(Color(0xFF121212), Color(0xFF181818), Color(0xFF121212)) else listOf(Color.White, Color.White, Color.White)
-    val topBarBrush = if (darkMode) listOf(Color(0xFF3A2415), Color(0xFF2A1B10), Color(0xFF21160E)) else listOf(Color(0xFFFFFCF7), Color(0xFFFFF5EA), Color(0xFFF5E4D1))
-    val panelBrush = if (darkMode) listOf(Color(0xFF211810), Color(0xFF1E160F), Color(0xFF211810)) else listOf(Color(0xFFFFFCF8), Color(0xFFFFFAF4), Color(0xFFFFFCF8))
+    val appColors = MaterialTheme.colorScheme
+    val shellBrush = if (darkMode) listOf(Color(0xFF101114), Color(0xFF17191D), Color(0xFF101114)) else listOf(Color.White, Color(0xFFFCFCFD), Color.White)
+    val topBarBrush = listOf(appColors.primary.copy(alpha = if (darkMode) .28f else .14f), appColors.surface.copy(alpha = .92f), appColors.surface.copy(alpha = .84f))
+    val panelBrush = listOf(appColors.surface.copy(alpha = .78f), appColors.surface.copy(alpha = .68f), appColors.surface.copy(alpha = .78f))
     val playlistTheme = activeSkin?.theme?.playlist.orEmpty()
     val lyricTheme = activeSkin?.theme?.lyric.orEmpty()
-    val panelSurface = skinPaletteColor(playlistTheme["color_bkgnd"], if (darkMode) Color(0xFF1B140E) else Color(0xFFFFFBF6))
-    val panelText = skinPaletteColor(playlistTheme["color_text"], if (darkMode) Color(0xFFF6E9DC) else Color(0xFF392719))
-    val panelMuted = skinPaletteColor(playlistTheme["color_duration"], if (darkMode) Color(0xFFC7B5A4) else Color(0xFF806B58))
+    val panelSurface = skinPaletteColor(playlistTheme["color_bkgnd"], appColors.surface)
+    val panelText = skinPaletteColor(playlistTheme["color_text"], appColors.onSurface)
+    val panelMuted = skinPaletteColor(playlistTheme["color_duration"], appColors.onSurfaceVariant)
     val playlistHighlight = skinPaletteColor(playlistTheme["color_hilight"], MaterialTheme.colorScheme.primary)
-    val sidebarSurface = skinPaletteColor(playlistTheme["color_bkgnd2"], if (darkMode) Color(0xFF281B12) else Color(0xFFF4E3D0))
-    val rowHeaderSurface = skinPaletteColor(playlistTheme["color_bkgnd2"], if (darkMode) Color(0xFF3A281A) else Color(0xFFF1DDC8))
-    val rowSurfaceA = skinPaletteColor(playlistTheme["color_bkgnd"], if (darkMode) Color(0xFF1B130D) else Color(0xFFFFFEFB))
-    val rowSurfaceB = skinPaletteColor(playlistTheme["color_bkgnd2"], if (darkMode) Color(0xFF211810) else Color(0xFFF8EBDD))
-    val selectedSurface = skinPaletteColor(playlistTheme["color_select"], if (darkMode) Color(0xFF5B3218) else Color(0xFFFFE1C2))
-    val borderTone = if (darkMode) Color(0xFF65442C) else Color(0xFFD8B99B)
+    val sidebarSurface = skinPaletteColor(playlistTheme["color_bkgnd2"], appColors.surfaceVariant)
+    val rowHeaderSurface = skinPaletteColor(playlistTheme["color_bkgnd2"], appColors.surfaceVariant)
+    val rowSurfaceA = skinPaletteColor(playlistTheme["color_bkgnd"], appColors.surface)
+    val rowSurfaceB = skinPaletteColor(playlistTheme["color_bkgnd2"], appColors.surfaceVariant.copy(alpha = .72f))
+    val selectedSurface = skinPaletteColor(playlistTheme["color_select"], appColors.primary.copy(alpha = .14f))
+    val borderTone = appColors.outlineVariant
     val lyricInactive = skinPaletteColor(lyricTheme["text_color"], if (darkMode) Color(0xFFBDA58E) else Color(0xFF8F725B))
     val lyricActive = skinPaletteColor(lyricTheme["hilight_color"], MaterialTheme.colorScheme.primary)
-    val displaySurface = skinPaletteColor(lyricTheme["bkgnd_color"], if (darkMode) Color(0xFF17110C) else Color(0xFFFFF1E2))
+    val displaySurface = skinPaletteColor(lyricTheme["bkgnd_color"], appColors.surfaceVariant)
     val hasSkinPlaylistWindow = activeSkin?.windowNames?.any { it.equals("playlist_window", true) } == true
     val hasSkinLyricsWindow = activeSkin?.windowNames?.any { it.equals("lyric_window", true) } == true
     val screenConfiguration = androidx.compose.ui.platform.LocalConfiguration.current
@@ -260,17 +261,17 @@ internal fun ClassicHomeScreen(
             Row(
                 Modifier.fillMaxWidth().height(brandHeaderHeight)
                     .clip(RoundedCornerShape(7.dp))
-                    .background(Brush.horizontalGradient(listOf(Color(0xFF2A1A10), Color(0xFF8B471D), Color(0xFF3A2415))))
-                    .border(1.dp, Color(0xFFB9783F).copy(alpha = .72f), RoundedCornerShape(7.dp))
+                    .background(Brush.horizontalGradient(listOf(appColors.primary.copy(alpha = .92f), appColors.primary.copy(alpha = .72f), appColors.secondary.copy(alpha = .86f))))
+                    .border(1.dp, appColors.primary.copy(alpha = .62f), RoundedCornerShape(7.dp))
                     .padding(horizontal = 9.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(Icons.Default.Headphones, contentDescription = "千千静听经典耳机图标",
-                    tint = Color(0xFFFFD7A8), modifier = Modifier.size(14.dp))
+                    tint = appColors.onPrimary, modifier = Modifier.size(14.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("千千静听 V7", color = Color(0xFFFFE8CE), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text("千千静听 V7", color = appColors.onPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.weight(1f))
-                Text("CLASSIC PLAYER", color = Color(0xFFFFD7A8).copy(alpha = .78f),
+                Text("CLASSIC PLAYER", color = appColors.onPrimary.copy(alpha = .78f),
                     fontSize = 7.sp, fontWeight = FontWeight.SemiBold)
             }
         }
@@ -341,8 +342,8 @@ internal fun ClassicHomeScreen(
                 Modifier.fillMaxWidth().height(playerHeaderHeight).clipToBounds()
                     .shadow(6.dp, RoundedCornerShape(14.dp), ambientColor = Color.Black.copy(alpha = .10f), spotColor = Color.Black.copy(alpha = .10f))
                     .clip(RoundedCornerShape(14.dp))
-                    .background(panelSurface.copy(alpha = if (darkMode) .94f else .98f))
-                    .border(1.dp, borderTone.copy(alpha = .82f), RoundedCornerShape(14.dp))
+                    .liquidGlassBackdropSurface(darkMode)
+                    .border(1.dp, appColors.outline.copy(alpha = if (darkMode) .42f else .30f), RoundedCornerShape(14.dp))
             ) {
                 if (playerHeaderHeight <= 54.dp) {
                     Row(
@@ -450,7 +451,7 @@ internal fun ClassicHomeScreen(
                                     val colors = when (visualizerMode) {
                                         "scope" -> listOf(Color(0xAA6FD6D1), Color(0xAA3E9FAE))
                                         "dream" -> listOf(Color(0xBCEB9C45), Color(0xBCEB5E73), Color(0xBC8666D8))
-                                        else -> if (darkMode) listOf(Color(0x99FFFFC0), Color(0x99E87518)) else listOf(Color(0x99FFC078), Color(0x99E87518))
+                                        else -> listOf(appColors.primary.copy(alpha = .92f), appColors.secondary.copy(alpha = .72f))
                                     }
                                     Box(
                                         Modifier.weight(1f).fillMaxHeight(height)
@@ -537,8 +538,8 @@ internal fun ClassicHomeScreen(
                 Modifier.fillMaxWidth().weight(1f)
                     .shadow(5.dp, RoundedCornerShape(20.dp), ambientColor = Color.Black.copy(alpha = .07f), spotColor = Color.Black.copy(alpha = .07f))
                     .clip(RoundedCornerShape(20.dp))
-                    .background(panelSurface.copy(alpha = if (activeSkin != null) if (darkMode) .76f else .70f else if (darkMode) .96f else .98f), RoundedCornerShape(20.dp))
-                    .border(1.dp, borderTone.copy(alpha = if (darkMode) .82f else .72f), RoundedCornerShape(20.dp))
+                    .liquidGlassBackdropSurface(darkMode)
+                    .border(1.dp, appColors.outline.copy(alpha = if (darkMode) .42f else .30f), RoundedCornerShape(20.dp))
                     .padding(horizontal = 5.dp, vertical = 5.dp)
             ) {
                 PanelCaption(if (activePlaylist == "本地音乐") "音乐列表" else activePlaylist.substringAfter(" · ", activePlaylist), if (remotePlaylistLoading) "正在加载" else "共 ${tracks.size} 首")
@@ -859,8 +860,8 @@ internal fun ClassicHomeScreen(
             Column(
                 Modifier.fillMaxWidth().weight(1f)
                     .clip(RoundedCornerShape(18.dp))
-                    .background(panelSurface.copy(alpha = if (darkMode) .96f else .98f), RoundedCornerShape(18.dp))
-                    .border(1.4.dp, borderTone.copy(alpha = if (darkMode) .95f else .9f), RoundedCornerShape(18.dp))
+                    .liquidGlassBackdropSurface(darkMode)
+                    .border(1.dp, appColors.outline.copy(alpha = if (darkMode) .42f else .30f), RoundedCornerShape(18.dp))
                     .padding(horizontal = 7.dp, vertical = 6.dp)
             ) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
