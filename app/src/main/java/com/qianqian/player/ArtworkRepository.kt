@@ -24,12 +24,22 @@ object ArtworkRepository {
     ): Bitmap? = withContext(Dispatchers.IO) {
         if (title.isBlank()) return@withContext null
         val folder = File(context.cacheDir, "album_art").apply { mkdirs() }
-        val cacheKey = "${trackId}_${(title + "|" + artist).hashCode().toUInt().toString(16)}"
+        val cacheKey = "${trackId}_${(title + "|" + artist + "|" + preferredUrl.orEmpty()).hashCode().toUInt().toString(16)}"
         val cacheFile = File(folder, "$cacheKey.jpg")
         if (cacheFile.isFile && cacheFile.length() > 1024L) {
             BitmapFactory.decodeFile(cacheFile.absolutePath)?.let { return@withContext it }
         }
         if (cacheFile.exists()) cacheFile.delete()
+        if (preferredUrl?.startsWith("content://", true) == true) {
+            val custom = runCatching {
+                context.contentResolver.openInputStream(android.net.Uri.parse(preferredUrl))?.use { input ->
+                    BitmapFactory.decodeStream(input)?.also { bitmap ->
+                        cacheFile.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 92, it) }
+                    }
+                }
+            }.getOrNull()
+            if (custom != null) return@withContext custom
+        }
         if (localUri != null) {
             val embedded = runCatching {
                 MediaMetadataRetriever().let { retriever ->

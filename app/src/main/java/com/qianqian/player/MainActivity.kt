@@ -765,6 +765,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     var metadataArtist by remember { mutableStateOf("") }
     var metadataAlbum by remember { mutableStateOf("") }
     var metadataMessage by remember { mutableStateOf("") }
+    var artworkTargetTrack by remember { mutableStateOf<Track?>(null) }
     var settingsInfoAction by remember { mutableStateOf("") }
     var cacheBytes by remember { mutableLongStateOf(0L) }
     var openSourceLicensesOpen by remember { mutableStateOf(false) }
@@ -1141,6 +1142,21 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
         }
     }
 
+    val artworkPickerLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        val target = artworkTargetTrack
+        artworkTargetTrack = null
+        if (uri != null && target != null) runCatching {
+            context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            val value = uri.toString()
+            playerPrefs.edit().putString("artwork_override_${target.id}", value).apply()
+            val updated = target.copy(artworkUrl = value)
+            tracks = tracks.map { if (it.id == target.id) updated else it }
+            queueTracks = queueTracks.map { if (it.id == target.id) updated else it }
+            android.widget.Toast.makeText(context, "专辑封面已更新", android.widget.Toast.LENGTH_SHORT).show()
+        }.onFailure {
+            android.widget.Toast.makeText(context, "封面设置失败：${it.message}", android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
     val metadataWriteLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
         val target = metadataPendingTrack
         metadataPendingTrack = null
@@ -1578,6 +1594,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
         val savedCueTracks = readCatalogTracks(playerPrefs, "cue_tracks").filter { it.source == "CUE分轨" }
         tracks = (found.filterNot { it.id in playlistSnapshot.hiddenLocalIds } + savedCueTracks.filterNot { it.id in playlistSnapshot.hiddenLocalIds })
             .distinctBy { it.id }
+            .map { track -> track.copy(artworkUrl = playerPrefs.getString("artwork_override_${track.id}", null) ?: track.artworkUrl) }
         catalogLoaded = true
     }
     MaterialTheme(colorScheme = if (darkTheme) darkColorScheme(
@@ -1761,6 +1778,10 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         metadataTitle = track.title
                         metadataArtist = track.artist
                         metadataAlbum = track.album
+                    },
+                    onEditArtwork = { track ->
+                        artworkTargetTrack = track
+                        artworkPickerLauncher.launch(arrayOf("image/*"))
                     },
                     activeSkin = skinPackage,
                     equalizerState = EqualizerSkinState(audioEffects, effectsRefresh)

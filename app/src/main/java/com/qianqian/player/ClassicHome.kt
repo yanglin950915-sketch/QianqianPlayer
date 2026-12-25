@@ -108,6 +108,7 @@ internal fun ClassicHomeScreen(
     onRemoveFromLibrary: (List<Long>) -> Unit,
     onDownload: () -> Unit,
     onEditMetadata: (Track) -> Unit,
+    onEditArtwork: (Track) -> Unit,
     activeSkin: SkinPackageInfo? = null,
     equalizerState: EqualizerSkinState = EqualizerSkinState(null)
 ) {
@@ -538,6 +539,12 @@ internal fun ClassicHomeScreen(
                                             if (track.source == "本地音乐") {
                                                 DropdownMenuItem(text = { Text("编辑歌曲标签") }, onClick = {
                                                     onEditMetadata(track)
+                                                    actionTrack = null
+                                                })
+                                            }
+                                            if (track.source == "本地音乐") {
+                                                DropdownMenuItem(text = { Text("更换专辑封面") }, onClick = {
+                                                    onEditArtwork(track)
                                                     actionTrack = null
                                                 })
                                             }
