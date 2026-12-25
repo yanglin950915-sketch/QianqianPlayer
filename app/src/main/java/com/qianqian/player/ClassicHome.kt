@@ -573,10 +573,14 @@ internal fun ClassicHomeScreen(
         }
     }
     if (miniWindowOpen && activeSkin?.windowNames?.any { it.equals("mini_window", true) } == true) {
-        AlertDialog(
+        androidx.compose.ui.window.Dialog(
             onDismissRequest = { miniWindowOpen = false },
-            title = { Text("千千静听 V7 迷你窗口") },
-            text = {
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Box(
+                Modifier.width(320.dp)
+                    .background(Color.Transparent)
+            ) {
                 V7SkinWindowPreview(
                     skin = activeSkin,
                     windowName = "mini_window",
@@ -584,8 +588,8 @@ internal fun ClassicHomeScreen(
                     position = position,
                     duration = duration,
                     onControl = { action ->
-                        if (action.startsWith("volume:")) action.substringAfter(":").toFloatOrNull()?.let { volumeLevel = it.coerceIn(0f, 1f) }
-                        if (action == "mini" || action == "close") miniWindowOpen = false else onControl(action)
+                        if (action == "mini" || action == "close") miniWindowOpen = false
+                        else onControl(action)
                     },
                     onSeek = onSeek,
                     onLyrics = {
@@ -614,9 +618,8 @@ internal fun ClassicHomeScreen(
                         "volume" to volumeLevel.toString()
                     )
                 )
-            },
-            confirmButton = { TextButton(onClick = { miniWindowOpen = false }) { Text("返回主窗口") } }
-        )
+            }
+        }
     }
     if (lyricSkinWindowOpen && activeSkin?.windowNames?.any { it.equals("lyric_window", true) } == true) {
         AlertDialog(
