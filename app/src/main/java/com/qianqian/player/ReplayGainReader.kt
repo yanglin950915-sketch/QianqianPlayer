@@ -100,12 +100,18 @@ object ReplayGainReader {
             }
             offset = bodyStart + bodyLength
         }
-        if (!parsedOggPage) {
-            // Keep the parser useful for raw Vorbis-comment packets and focused unit tests.
-            return parseVorbisCommentPacket(bytes)
-        }
         val vorbisMarker = byteArrayOf(3, 0x76, 0x6f, 0x72, 0x62, 0x69, 0x73)
         val opusMarker = "OpusTags".toByteArray(Charsets.US_ASCII)
+        if (!parsedOggPage) {
+            // Also accept raw codec comment packets (useful for embedded metadata readers/tests).
+            return when {
+                bytes.size >= vorbisMarker.size && bytes.copyOfRange(0, vorbisMarker.size).contentEquals(vorbisMarker) ->
+                    parseVorbisCommentPacket(bytes, vorbisMarker.size)
+                bytes.size >= opusMarker.size && bytes.copyOfRange(0, opusMarker.size).contentEquals(opusMarker) ->
+                    parseVorbisCommentPacket(bytes, opusMarker.size)
+                else -> parseVorbisCommentPacket(bytes)
+            }
+        }
         return packets.firstNotNullOfOrNull { candidate ->
             when {
                 candidate.size >= vorbisMarker.size && candidate.copyOfRange(0, vorbisMarker.size).contentEquals(vorbisMarker) ->
