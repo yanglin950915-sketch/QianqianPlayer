@@ -336,7 +336,7 @@ internal fun ClassicHomeScreen(
         }
         if (activeSkin == null) {
             // The default player adapts its composition to the actual header budget.
-            // In landscape the 20%-height header can be ~23dp; three fixed rows cannot fit.
+            // In landscape the compact-height header can be ~23dp; three fixed rows cannot fit.
             Box(
                 Modifier.fillMaxWidth().height(playerHeaderHeight).clipToBounds()
                     .shadow(6.dp, RoundedCornerShape(14.dp), ambientColor = Color.Black.copy(alpha = .10f), spotColor = Color.Black.copy(alpha = .10f))
