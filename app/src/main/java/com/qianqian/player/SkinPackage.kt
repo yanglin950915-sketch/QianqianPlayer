@@ -105,8 +105,9 @@ object SkinPackageReader {
 
 
     private fun parseWindowLayouts(xml: String): List<SkinWindowLayout> {
+        // V7 skins use both paired windows and self-closing window declarations.
         val windowPattern = Regex(
-            "<([A-Za-z_][A-Za-z0-9_.:-]*_window)\\b([^>]*)>([\\s\\S]*?)</\\1>",
+            "<([A-Za-z_][A-Za-z0-9_.:-]*_window)\\b([^>]*?)(?:/\\s*>|>([\\s\\S]*?)</\\1\\s*>)",
             RegexOption.IGNORE_CASE
         )
         val controlPattern = Regex(
@@ -116,7 +117,7 @@ object SkinPackageReader {
         return windowPattern.findAll(xml).map { window ->
             val windowName = window.groupValues[1]
             val windowAttributes = parseAttributes(window.groupValues[2])
-            val controls = controlPattern.findAll(window.groupValues[3]).map { match ->
+            val controls = controlPattern.findAll(window.groupValues.getOrElse(3) { "" }).map { match ->
                 val attrs = parseAttributes(match.groupValues[2])
                 SkinControlLayout(
                     name = match.groupValues[1],
