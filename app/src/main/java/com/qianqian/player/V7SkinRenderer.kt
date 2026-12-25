@@ -152,7 +152,13 @@ internal fun V7SkinWindowPreview(
                                 val slider = control.name.contains("progress", true) ||
                                     control.name.contains("seek", true) ||
                                     control.name.contains("position", true) ||
-                                    control.name.contains("volume", true)
+                                    control.name.contains("volume", true) ||
+                                    control.name.contains("balance", true) ||
+                                    control.name.contains("surround", true) ||
+                                    control.name.contains("preamp", true) ||
+                                    control.name.contains("eqfactor", true) ||
+                                    control.name.contains("equalizer", true) ||
+                                    control.name.matches(Regex("(?i)(eq|band|slider)[_\\-]?\\d+"))
                                 slider && px >= rect.left && px <= rect.right && py >= rect.top && py <= rect.bottom
                             }
                         },
@@ -160,11 +166,18 @@ internal fun V7SkinWindowPreview(
                             val control = dragging ?: return@detectDragGestures
                             val rect = control.position ?: return@detectDragGestures
                             val px = change.position.x * width / size.width
-                            val fraction = if (rect.width > 0) ((px - rect.left) / rect.width).coerceIn(0f, 1f) else 0f
-                            if (control.name.contains("volume", true)) {
-                                onControl("volume:$fraction")
-                            } else if (duration > 0L) {
-                                onSeek((fraction * duration).toLong())
+                            val py = change.position.y * height / size.height
+                            val vertical = control.attributes["vertical"].equals("true", true) || rect.height > rect.width
+                            val fraction = if (vertical) {
+                                if (rect.height > 0) ((rect.bottom - py) / rect.height).coerceIn(0f, 1f) else 0f
+                            } else {
+                                if (rect.width > 0) ((px - rect.left) / rect.width).coerceIn(0f, 1f) else 0f
+                            }
+                            when {
+                                control.name.contains("volume", true) -> onControl("volume:$fraction")
+                                control.name.contains("progress", true) || control.name.contains("seek", true) ||
+                                    control.name.contains("position", true) -> if (duration > 0L) onSeek((fraction * duration).toLong())
+                                else -> onControl("slider:${control.name}:$fraction")
                             }
                             change.consume()
                         },
@@ -249,8 +262,9 @@ internal fun V7SkinWindowPreview(
                         val fraction = when {
                             isProgress && duration > 0L -> (position.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
                             isVolume -> textValues["volume"]?.toFloatOrNull()?.coerceIn(0f, 1f)
-                            else -> 0.5f
-                        } ?: 0.5f
+                            else -> (textValues[control.name] ?: textValues[control.name.lowercase()])
+                                ?.toFloatOrNull()?.coerceIn(0f, 1f) ?: 0.5f
+                        }
                         val barBitmap = attrs["bar_image"]?.takeIf { it.isNotBlank() }?.let { images[it.lowercase()] }
                         if (barBitmap != null) {
                             drawImage(
