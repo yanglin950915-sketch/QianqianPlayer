@@ -251,7 +251,7 @@ internal fun ClassicHomeScreen(
         val headerGap = if (activeSkin != null) 4.dp else 9.dp
         // The default brand strip is part of the same 22% player budget,
         // not extra height stacked above it. Imported V7 skins keep their own title.
-        val brandHeaderHeight = if (activeSkin == null) 20.dp else 0.dp
+        val brandHeaderHeight = if (activeSkin == null) 34.dp else 0.dp
         val playerHeaderHeight = (maxHeight * 0.22f - 6.dp - headerGap - brandHeaderHeight).coerceAtLeast(36.dp)
         Column(
             Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 6.dp),
@@ -260,19 +260,23 @@ internal fun ClassicHomeScreen(
         if (activeSkin == null) {
             Row(
                 Modifier.fillMaxWidth().height(brandHeaderHeight)
-                    .clip(RoundedCornerShape(7.dp))
-                    .background(Brush.horizontalGradient(listOf(appColors.primary.copy(alpha = .92f), appColors.primary.copy(alpha = .72f), appColors.secondary.copy(alpha = .86f))))
-                    .border(1.dp, appColors.primary.copy(alpha = .62f), RoundedCornerShape(7.dp))
-                    .padding(horizontal = 9.dp),
+                    .shadow(8.dp, RoundedCornerShape(12.dp), ambientColor = Color.Black.copy(alpha = .10f), spotColor = Color.Black.copy(alpha = .10f))
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Brush.verticalGradient(listOf(
+                        if (darkMode) Color(0xAAFFFFFF) else Color(0xBFFFFFFF),
+                        if (darkMode) Color(0x552A2D32) else Color(0x99E9EDF2),
+                        if (darkMode) Color(0x7721262C) else Color(0x88FFFFFF)
+                    )))
+                    .padding(horizontal = 15.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(Icons.Default.Headphones, contentDescription = "千千静听经典耳机图标",
-                    tint = appColors.onPrimary, modifier = Modifier.size(14.dp))
+                    tint = if (darkMode) Color.White else Color(0xFF34383E), modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("千千静听 V7", color = appColors.onPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text("千千静听", color = if (darkMode) Color.White else Color(0xFF30343A), fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.weight(1f))
-                Text("CLASSIC PLAYER", color = appColors.onPrimary.copy(alpha = .78f),
-                    fontSize = 7.sp, fontWeight = FontWeight.SemiBold)
+                Text("CLASSIC PLAYER", color = if (darkMode) Color.White.copy(alpha = .68f) else Color(0xFF555B64),
+                    fontSize = 9.sp, fontWeight = FontWeight.SemiBold)
             }
         }
         if (activeSkin != null) {
@@ -342,8 +346,7 @@ internal fun ClassicHomeScreen(
                 Modifier.fillMaxWidth().height(playerHeaderHeight).clipToBounds()
                     .shadow(6.dp, RoundedCornerShape(14.dp), ambientColor = Color.Black.copy(alpha = .10f), spotColor = Color.Black.copy(alpha = .10f))
                     .clip(RoundedCornerShape(14.dp))
-                    .background(Brush.verticalGradient(listOf(if (darkMode) Color(0xCC25272B) else Color.White.copy(alpha = .82f), if (darkMode) Color(0xAA17191D) else MaterialTheme.colorScheme.primary.copy(alpha = .10f))), RoundedCornerShape(14.dp))
-                    .border(1.dp, appColors.outline.copy(alpha = if (darkMode) .42f else .30f), RoundedCornerShape(14.dp))
+                    .background(Brush.verticalGradient(listOf(if (darkMode) Color(0xCC25272B) else Color(0xEFFFFFFF), if (darkMode) Color(0xAA17191D) else Color(0xBFE9EDF2))), RoundedCornerShape(14.dp))
             ) {
                 if (playerHeaderHeight <= 54.dp) {
                     Row(
@@ -538,8 +541,7 @@ internal fun ClassicHomeScreen(
                 Modifier.fillMaxWidth().weight(1f)
                     .shadow(5.dp, RoundedCornerShape(20.dp), ambientColor = Color.Black.copy(alpha = .07f), spotColor = Color.Black.copy(alpha = .07f))
                     .clip(RoundedCornerShape(20.dp))
-                    .background(Brush.verticalGradient(listOf(if (darkMode) Color(0xCC25272B) else Color.White.copy(alpha = .82f), if (darkMode) Color(0xAA17191D) else MaterialTheme.colorScheme.primary.copy(alpha = .10f))), RoundedCornerShape(20.dp))
-                    .border(1.dp, appColors.outline.copy(alpha = if (darkMode) .42f else .30f), RoundedCornerShape(20.dp))
+                    .background(Brush.verticalGradient(listOf(if (darkMode) Color(0xCC25272B) else Color(0xEFFFFFFF), if (darkMode) Color(0xAA17191D) else Color(0xBFE9EDF2))), RoundedCornerShape(20.dp))
                     .padding(horizontal = 5.dp, vertical = 5.dp)
             ) {
                 PanelCaption(if (activePlaylist == "本地音乐") "音乐列表" else activePlaylist.substringAfter(" · ", activePlaylist), if (remotePlaylistLoading) "正在加载" else "共 ${tracks.size} 首")
@@ -860,8 +862,7 @@ internal fun ClassicHomeScreen(
             Column(
                 Modifier.fillMaxWidth().weight(1f)
                     .clip(RoundedCornerShape(18.dp))
-                    .background(Brush.verticalGradient(listOf(if (darkMode) Color(0xCC25272B) else Color.White.copy(alpha = .82f), if (darkMode) Color(0xAA17191D) else MaterialTheme.colorScheme.primary.copy(alpha = .10f))), RoundedCornerShape(18.dp))
-                    .border(1.dp, appColors.outline.copy(alpha = if (darkMode) .42f else .30f), RoundedCornerShape(18.dp))
+                    .background(Brush.verticalGradient(listOf(if (darkMode) Color(0xCC25272B) else Color(0xEFFFFFFF), if (darkMode) Color(0xAA17191D) else Color(0xBFE9EDF2))), RoundedCornerShape(18.dp))
                     .padding(horizontal = 7.dp, vertical = 6.dp)
             ) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
