@@ -2131,6 +2131,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             }
             if (mainTab == 4 && !settingsOpen && !settingsInfoOpen) {
                 SettingsHomePage(
+                    modifier = Modifier.weight(1f),
                     darkTheme = darkTheme,
                     appColors = appColors,
                     onSelectItem = { item ->
@@ -3333,6 +3334,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
 
 @Composable
 private fun SettingsHomePage(
+    modifier: Modifier = Modifier,
     darkTheme: Boolean,
     appColors: ColorScheme,
     onSelectItem: (String) -> Unit
@@ -3350,7 +3352,7 @@ private fun SettingsHomePage(
         Triple("关于千千静听", "版本信息、开源许可与更新", Icons.Default.Info)
     )
     var settingsSearch by remember { mutableStateOf("") }
-    Column(Modifier.fillMaxWidth().background(appColors.surface.copy(alpha = 0.01f))) {
+    Column(modifier.fillMaxWidth().background(appColors.surface.copy(alpha = 0.01f))) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically
