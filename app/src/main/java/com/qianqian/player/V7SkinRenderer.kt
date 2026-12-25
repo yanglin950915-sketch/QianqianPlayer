@@ -202,15 +202,15 @@ internal fun V7SkinWindowPreview(
                             attrs["image_rect"] ?: attrs["src_rect"] ?: attrs["source_rect"]
                         }
                         val sourceParts = sourceRectValue?.split(',')?.mapNotNull { it.trim().toIntOrNull() }.orEmpty()
-                        val sourceOffset = if (sourceParts.size == 4) {
-                            androidx.compose.ui.unit.IntOffset(sourceParts[0], sourceParts[1])
-                        } else androidx.compose.ui.unit.IntOffset.Zero
-                        val sourceSize = if (sourceParts.size == 4) {
-                            androidx.compose.ui.unit.IntSize(
-                                (sourceParts[2] - sourceParts[0]).coerceAtLeast(1),
-                                (sourceParts[3] - sourceParts[1]).coerceAtLeast(1)
-                            )
-                        } else androidx.compose.ui.unit.IntSize(bitmap.width, bitmap.height)
+                        val sourceLeft = if (sourceParts.size == 4) sourceParts[0].coerceIn(0, bitmap.width - 1) else 0
+                        val sourceTop = if (sourceParts.size == 4) sourceParts[1].coerceIn(0, bitmap.height - 1) else 0
+                        val sourceRight = if (sourceParts.size == 4) sourceParts[2].coerceIn(sourceLeft + 1, bitmap.width) else bitmap.width
+                        val sourceBottom = if (sourceParts.size == 4) sourceParts[3].coerceIn(sourceTop + 1, bitmap.height) else bitmap.height
+                        val sourceOffset = androidx.compose.ui.unit.IntOffset(sourceLeft, sourceTop)
+                        val sourceSize = androidx.compose.ui.unit.IntSize(
+                            sourceRight - sourceLeft,
+                            sourceBottom - sourceTop
+                        )
                         drawImage(
                             bitmap,
                             srcOffset = sourceOffset,
