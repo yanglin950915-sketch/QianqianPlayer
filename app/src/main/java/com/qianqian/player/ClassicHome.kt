@@ -579,16 +579,31 @@ internal fun ClassicHomeScreen(
                     modifier = Modifier.fillMaxWidth(),
                     position = position,
                     duration = duration,
-                    onControl = { action -> if (action == "mini") miniWindowOpen = false else onControl(action) },
+                    onControl = { action -> if (action == "mini" || action == "close") miniWindowOpen = false else onControl(action) },
                     onSeek = onSeek,
-                    onLyrics = onLyrics,
-                    onQueue = onQueue,
-                    onEqualizer = onEqualizer,
+                    onLyrics = {
+                        if (activeSkin?.windowNames?.any { it.equals("lyric_window", true) } == true) lyricSkinWindowOpen = true
+                        else onLyrics()
+                    },
+                    onQueue = {
+                        if (activeSkin?.windowNames?.any { it.equals("playlist_window", true) } == true) playlistSkinWindowOpen = true
+                        else onQueue()
+                    },
+                    onEqualizer = {
+                        if (activeSkin?.windowNames?.any { it.equals("equalizer_window", true) } == true) equalizerSkinWindowOpen = true
+                        else onEqualizer()
+                    },
                     onShuffle = onShuffle,
                     onRepeat = onRepeat,
                     onSettings = onSettings,
                     onDownload = onDownload,
-                    textValues = mapOf("title" to currentTitle, "artist" to currentArtist, "time" to formatClassic(position), "duration" to formatClassic(duration))
+                    textValues = mapOf(
+                        "title" to currentTitle, "artist" to currentArtist,
+                        "time" to formatClassic(position), "duration" to formatClassic(duration),
+                        "is_playing" to isPlaying.toString(),
+                        "shuffle_enabled" to shuffleEnabled.toString(),
+                        "repeat_mode" to repeatMode.toString()
+                    )
                 )
             },
             confirmButton = { TextButton(onClick = { miniWindowOpen = false }) { Text("返回主窗口") } }
