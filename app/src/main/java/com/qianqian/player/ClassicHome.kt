@@ -214,19 +214,19 @@ internal fun ClassicHomeScreen(
     val panelBrush = listOf(appColors.surface.copy(alpha = .78f), appColors.surface.copy(alpha = .68f), appColors.surface.copy(alpha = .78f))
     val playlistTheme = activeSkin?.theme?.playlist.orEmpty()
     val lyricTheme = activeSkin?.theme?.lyric.orEmpty()
-    val panelSurface = skinPaletteColor(playlistTheme["color_bkgnd"], appColors.surface)
+    val panelSurface = skinPaletteColor(playlistTheme["color_bkgnd"], Color(0xFFF7F9FB))
     val panelText = skinPaletteColor(playlistTheme["color_text"], Color(0xFF202832))
     val panelMuted = skinPaletteColor(playlistTheme["color_duration"], Color(0xFF5D6874))
     val playlistHighlight = skinPaletteColor(playlistTheme["color_hilight"], MaterialTheme.colorScheme.primary)
-    val sidebarSurface = skinPaletteColor(playlistTheme["color_bkgnd2"], appColors.surfaceVariant)
-    val rowHeaderSurface = skinPaletteColor(playlistTheme["color_bkgnd2"], appColors.surfaceVariant)
-    val rowSurfaceA = skinPaletteColor(playlistTheme["color_bkgnd"], appColors.surface)
-    val rowSurfaceB = skinPaletteColor(playlistTheme["color_bkgnd2"], appColors.surfaceVariant.copy(alpha = .72f))
+    val sidebarSurface = skinPaletteColor(playlistTheme["color_bkgnd2"], Color(0xFFEAF0F5))
+    val rowHeaderSurface = skinPaletteColor(playlistTheme["color_bkgnd2"], Color(0xFFEAF0F5))
+    val rowSurfaceA = skinPaletteColor(playlistTheme["color_bkgnd"], Color(0xFFF9FBFC))
+    val rowSurfaceB = skinPaletteColor(playlistTheme["color_bkgnd2"], Color(0xFFEFF3F6))
     val selectedSurface = skinPaletteColor(playlistTheme["color_select"], appColors.primary.copy(alpha = .14f))
-    val borderTone = appColors.outlineVariant
+    val borderTone = Color(0xFFD5DDE5)
     val lyricInactive = skinPaletteColor(lyricTheme["text_color"], Color(0xFF596574))
     val lyricActive = skinPaletteColor(lyricTheme["hilight_color"], MaterialTheme.colorScheme.primary)
-    val displaySurface = skinPaletteColor(lyricTheme["bkgnd_color"], appColors.surfaceVariant)
+    val displaySurface = skinPaletteColor(lyricTheme["bkgnd_color"], Color(0xFFE8EDF2))
     val hasSkinPlaylistWindow = activeSkin?.windowNames?.any { it.equals("playlist_window", true) } == true
     val hasSkinLyricsWindow = activeSkin?.windowNames?.any { it.equals("lyric_window", true) } == true
     val screenConfiguration = androidx.compose.ui.platform.LocalConfiguration.current
@@ -344,7 +344,7 @@ internal fun ClassicHomeScreen(
                 Modifier.fillMaxWidth().height(playerHeaderHeight).clipToBounds()
                     .shadow(6.dp, RoundedCornerShape(14.dp), ambientColor = Color.Black.copy(alpha = .10f), spotColor = Color.Black.copy(alpha = .10f))
                     .clip(RoundedCornerShape(14.dp))
-                    .background(Brush.verticalGradient(listOf(Color(0xBFFFFFFF), Color(0x99DCE4EC))), RoundedCornerShape(14.dp))
+                    .background(Brush.verticalGradient(listOf(Color(0xEFFFFFFF), Color(0xD9E8EEF4))), RoundedCornerShape(14.dp))
                     .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = .96f), Color(0xFF9EABB8).copy(alpha = .40f))), RoundedCornerShape(14.dp))
             ) {
                 if (playerHeaderHeight <= 54.dp) {
@@ -540,7 +540,7 @@ internal fun ClassicHomeScreen(
                 Modifier.fillMaxWidth().weight(1f)
                     .shadow(5.dp, RoundedCornerShape(20.dp), ambientColor = Color.Black.copy(alpha = .07f), spotColor = Color.Black.copy(alpha = .07f))
                     .clip(RoundedCornerShape(20.dp))
-                    .background(Brush.verticalGradient(listOf(Color(0xBFFFFFFF), Color(0x99DCE4EC))), RoundedCornerShape(20.dp))
+                    .background(Brush.verticalGradient(listOf(Color(0xEFFFFFFF), Color(0xD9E8EEF4))), RoundedCornerShape(20.dp))
                     .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = .96f), Color(0xFF9EABB8).copy(alpha = .40f))), RoundedCornerShape(20.dp))
                     .padding(horizontal = 5.dp, vertical = 5.dp)
             ) {
@@ -861,8 +861,8 @@ internal fun ClassicHomeScreen(
                 Modifier.fillMaxWidth().weight(1f)
                     .shadow(5.dp, RoundedCornerShape(18.dp), ambientColor = Color.Black.copy(alpha = .07f), spotColor = Color.Black.copy(alpha = .07f))
                     .clip(RoundedCornerShape(18.dp))
-                    .background(Brush.verticalGradient(listOf(Color(0xBFFFFFFF), Color(0x99DCE4EC))), RoundedCornerShape(18.dp))
-                    .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = .76f), Color(0xFFB8C3CF).copy(alpha = .28f))), RoundedCornerShape(18.dp))
+                    .background(Brush.verticalGradient(listOf(Color(0xEFFFFFFF), Color(0xD9E8EEF4))), RoundedCornerShape(18.dp))
+                    .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = .96f), Color(0xFF9EABB8).copy(alpha = .40f))), RoundedCornerShape(18.dp))
                     .padding(horizontal = 7.dp, vertical = 6.dp)
             ) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -875,7 +875,7 @@ internal fun ClassicHomeScreen(
                 }
                 Box(
                     Modifier.fillMaxSize().clip(RoundedCornerShape(14.dp))
-                        .background(displaySurface.copy(alpha = .28f), RoundedCornerShape(14.dp))
+                        .background(displaySurface.copy(alpha = .78f), RoundedCornerShape(14.dp))
                         .clickable { onLyrics() }.padding(horizontal = 8.dp, vertical = 2.dp)
                 ) {
                     if (lyricLines.isEmpty()) {
@@ -1165,9 +1165,9 @@ private fun PanelCaption(title: String, detail: String) {
     Row(Modifier.fillMaxWidth().height(28.dp)
         .padding(horizontal = 9.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        Text(title, color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Text(title, color = Color(0xFF202832), fontSize = 12.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.weight(1f))
-        Text(detail, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 9.sp)
+        Text(detail, color = Color(0xFF65717D), fontSize = 9.sp)
     }
 }
 
