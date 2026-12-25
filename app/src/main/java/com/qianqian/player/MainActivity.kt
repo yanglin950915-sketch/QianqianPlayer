@@ -332,11 +332,7 @@ class MainActivity : ComponentActivity() {
         super.onUserLeaveHint()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && getSharedPreferences("qianqian_player", MODE_PRIVATE).getBoolean("pip_enabled", false) && controller?.isPlaying == true) {
             runCatching {
-                val expandIntent = Intent(this, MainActivity::class.java).setAction("com.qianqian.player.ACTION_PIP_EXPAND").addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                val pendingFlags = android.app.PendingIntent.FLAG_UPDATE_CURRENT or if (Build.VERSION.SDK_INT >= 23) android.app.PendingIntent.FLAG_IMMUTABLE else 0
-                val expandPending = android.app.PendingIntent.getActivity(this, 991, expandIntent, pendingFlags)
-                val action = android.app.RemoteAction(android.graphics.drawable.Icon.createWithResource(this, android.R.drawable.ic_menu_view), "返回应用", "展开千千静听", expandPending)
-                val params = android.app.PictureInPictureParams.Builder().setAspectRatio(android.util.Rational(16, 9)).setActions(listOf(action)).build()
+                val params = android.app.PictureInPictureParams.Builder().setAspectRatio(android.util.Rational(16, 9)).build()
                 enterPictureInPictureMode(params)
             }
         }
@@ -1865,7 +1861,7 @@ private fun PlayerHome(pipMode: Boolean, openHomeRequest: Int, onPlay: (Track, L
         }
         Box(Modifier.fillMaxSize().background(pageBackground)) {
             if (pipMode) {
-                PipMiniPlayer(title = currentTitle, artist = currentArtist, artwork = currentArtwork, position = position, duration = duration, playing = isPlaying(), onControl = onControl, onSeek = { value -> position = value; player()?.seekTo(value) }, onExpand = { context.startActivity(Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP)) })
+                PipMiniPlayer(title = currentTitle, artist = currentArtist, artwork = currentArtwork, position = position, duration = duration, playing = isPlaying())
             } else {
 
             val liquidBackdrop = rememberGraphicsLayer()
@@ -3983,20 +3979,34 @@ private fun formatDuration(ms: Long): String { val s = ms / 1000; return "%d:%02
 
 
 @Composable
-private fun PipMiniPlayer(title: String, artist: String, artwork: Bitmap?, position: Long, duration: Long, playing: Boolean, onControl: (String) -> Unit, onSeek: (Long) -> Unit, onExpand: () -> Unit) {
+private fun PipMiniPlayer(title: String, artist: String, artwork: Bitmap?, position: Long, duration: Long, playing: Boolean) {
+    val progress = if (duration > 0L) (position.toFloat() / duration.toFloat()).coerceIn(0f, 1f) else 0f
     Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFF17110C), shape = RoundedCornerShape(14.dp)) {
-        Row(Modifier.fillMaxSize().padding(horizontal = 9.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (artwork != null) Image(bitmap = artwork.asImageBitmap(), contentDescription = "专辑封面", modifier = Modifier.size(54.dp).clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop)
-            else Box(Modifier.size(54.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF49301D)), contentAlignment = Alignment.Center) { Icon(Icons.Default.MusicNote, null, tint = Color.White) }
+        Row(
+            Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(9.dp)
+        ) {
+            if (artwork != null) {
+                Image(bitmap = artwork.asImageBitmap(), contentDescription = "专辑封面",
+                    modifier = Modifier.size(58.dp).clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop)
+            } else {
+                Box(Modifier.size(58.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF49301D)),
+                    contentAlignment = Alignment.Center) { Icon(Icons.Default.MusicNote, null, tint = Color.White) }
+            }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-                Text(title.ifBlank { "千千静听" }, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(artist.ifBlank { "暂无播放" }, color = Color(0xFFCCBBAA), fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Slider(value = position.coerceIn(0L, duration.coerceAtLeast(1L)).toFloat(), onValueChange = { onSeek(it.toLong()) }, valueRange = 0f..duration.coerceAtLeast(1L).toFloat(), modifier = Modifier.fillMaxWidth().height(18.dp))
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(0.dp)) {
-                    IconButton(onClick = { onControl("prev") }, modifier = Modifier.size(30.dp)) { Icon(Icons.Default.SkipPrevious, "上一首", tint = Color.White, modifier = Modifier.size(18.dp)) }
-                    IconButton(onClick = { onControl("play") }, modifier = Modifier.size(32.dp)) { Icon(if (playing) Icons.Default.Pause else Icons.Default.PlayArrow, if (playing) "暂停" else "播放", tint = Color.White, modifier = Modifier.size(22.dp)) }
-                    IconButton(onClick = { onControl("next") }, modifier = Modifier.size(30.dp)) { Icon(Icons.Default.SkipNext, "下一首", tint = Color.White, modifier = Modifier.size(18.dp)) }
-                    IconButton(onClick = onExpand, modifier = Modifier.size(30.dp)) { Icon(Icons.Default.OpenInFull, "返回应用", tint = Color(0xFFFFC18B), modifier = Modifier.size(17.dp)) }
+                Text(title.ifBlank { "千千静听" }, color = Color.White, fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(artist.ifBlank { "暂无播放" }, color = Color(0xFFCCBBAA), fontSize = 10.sp,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(5.dp))
+                Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(4.dp)).background(Color(0xFF59483A))) {
+                    Box(Modifier.fillMaxWidth(progress).fillMaxHeight().background(Color(0xFFFFB36B)))
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(formatClassic(position), color = Color(0xFFBCA996), fontSize = 9.sp)
+                    Text(if (playing) "正在播放" else "已暂停", color = Color(0xFFFFC18B), fontSize = 9.sp)
+                    Text(formatClassic(duration), color = Color(0xFFBCA996), fontSize = 9.sp)
                 }
             }
         }
