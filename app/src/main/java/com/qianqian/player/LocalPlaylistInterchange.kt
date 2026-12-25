@@ -1,7 +1,16 @@
 package com.qianqian.player
 
 /** Portable extended-M3U representation. Paths are preserved verbatim for SAF/MediaStore resolution. */
-data class M3uEntry(val path: String, val title: String = "", val durationSeconds: Long = -1L, val clipStartMs: Long? = null, val clipEndMs: Long? = null)
+data class M3uEntry(
+    val path: String,
+    val title: String = "",
+    val durationSeconds: Long = -1L,
+    val clipStartMs: Long? = null,
+    val clipEndMs: Long? = null,
+    val cueTitle: String = "",
+    val cueArtist: String = "",
+    val cueAlbum: String = ""
+)
 
 data class M3uPlaylist(val entries: List<M3uEntry>)
 
@@ -13,6 +22,9 @@ object M3uPlaylistCodec {
         var pendingDuration = -1L
         var pendingClipStart: Long? = null
         var pendingClipEnd: Long? = null
+        var pendingCueTitle = ""
+        var pendingCueArtist = ""
+        var pendingCueAlbum = ""
         raw.lineSequence().map { it.trim().removePrefix("\uFEFF") }.forEach { line ->
             if (line.isBlank()) return@forEach
             when {
@@ -23,19 +35,28 @@ object M3uPlaylistCodec {
                     pendingTitle = if (comma >= 0) value.substring(comma + 1).trim() else ""
                 }
                 line.startsWith("#QIANQIAN-CUE:", true) -> {
-                    val parts = line.substringAfter(':').split(',', limit = 2)
+                    val parts = line.substringAfter(':').split(',', limit = 5)
                     pendingClipStart = parts.getOrNull(0)?.trim()?.toLongOrNull()
                     pendingClipEnd = parts.getOrNull(1)?.trim()?.toLongOrNull()?.takeIf { it >= 0L }
                     require(pendingClipStart != null && pendingClipStart!! >= 0L) { "千千静听 CUE 扩展起始时间无效" }
                     require(pendingClipEnd == null || pendingClipEnd!! > pendingClipStart!!) { "千千静听 CUE 扩展结束时间无效" }
+                    fun decode(index: Int): String = parts.getOrNull(index)?.takeIf { it.isNotBlank() }?.let {
+                        runCatching { String(java.util.Base64.getUrlDecoder().decode(it), Charsets.UTF_8) }.getOrDefault("")
+                    }.orEmpty()
+                    pendingCueTitle = decode(2)
+                    pendingCueArtist = decode(3)
+                    pendingCueAlbum = decode(4)
                 }
                 line.startsWith("#") -> Unit
                 else -> {
-                    entries += M3uEntry(line, pendingTitle, pendingDuration, pendingClipStart, pendingClipEnd)
+                    entries += M3uEntry(line, pendingTitle, pendingDuration, pendingClipStart, pendingClipEnd, pendingCueTitle, pendingCueArtist, pendingCueAlbum)
                     pendingTitle = ""
                     pendingDuration = -1L
                     pendingClipStart = null
                     pendingClipEnd = null
+                    pendingCueTitle = ""
+                    pendingCueArtist = ""
+                    pendingCueAlbum = ""
                 }
             }
         }
@@ -54,7 +75,12 @@ object M3uPlaylistCodec {
                 append(',')
                 append(entry.title.ifBlank { entry.path.substringAfterLast('/').substringAfterLast('\\') })
                 append('\n')
-                entry.clipStartMs?.let { start -> append("#QIANQIAN-CUE:").append(start).append(',').append(entry.clipEndMs ?: -1L).append('\n') }
+                entry.clipStartMs?.let { start ->
+                    fun encode(value: String) = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(value.toByteArray(Charsets.UTF_8))
+                    append("#QIANQIAN-CUE:").append(start).append(',').append(entry.clipEndMs ?: -1L)
+                        .append(',').append(encode(entry.cueTitle)).append(',').append(encode(entry.cueArtist))
+                        .append(',').append(encode(entry.cueAlbum)).append('\n')
+                }
                 append(entry.path)
                 append('\n')
             }

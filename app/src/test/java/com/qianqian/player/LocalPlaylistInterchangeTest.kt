@@ -15,7 +15,7 @@ class M3uPlaylistCodecTest {
     }
 
     @Test fun encodeAndParseRoundTrip() {
-        val original = listOf(M3uEntry("/storage/emulated/0/Music/a.mp3", "Artist - A", 188, 12000L, 180000L), M3uEntry("/storage/emulated/0/Music/b.flac", "B", -1))
+        val original = listOf(M3uEntry("/storage/emulated/0/Music/a.mp3", "Artist - A", 188, 12000L, 180000L, "A", "Artist", "Album"), M3uEntry("/storage/emulated/0/Music/b.flac", "B", -1))
         val restored = M3uPlaylistCodec.parse(M3uPlaylistCodec.encode(original))
         assertEquals(original, restored.entries)
     }
