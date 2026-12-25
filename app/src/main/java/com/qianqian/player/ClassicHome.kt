@@ -209,7 +209,7 @@ internal fun ClassicHomeScreen(
         if (selectedIndex >= 0) playlistTrackListState.animateScrollToItem(selectedIndex)
     }
     val appColors = MaterialTheme.colorScheme
-    val shellBrush = if (darkMode) listOf(Color(0xFF101114), Color(0xFF17191D), Color(0xFF101114)) else listOf(Color.White, Color(0xFFFCFCFD), Color.White)
+    val shellBrush = if (darkMode) listOf(Color(0xFF111318), Color(0xFF171A20), Color(0xFF111318)) else listOf(Color.White, Color(0xFFFCFCFD), Color.White)
     val topBarBrush = listOf(appColors.primary.copy(alpha = if (darkMode) .28f else .14f), appColors.surface.copy(alpha = .92f), appColors.surface.copy(alpha = .84f))
     val panelBrush = listOf(appColors.surface.copy(alpha = .78f), appColors.surface.copy(alpha = .68f), appColors.surface.copy(alpha = .78f))
     val playlistTheme = activeSkin?.theme?.playlist.orEmpty()
