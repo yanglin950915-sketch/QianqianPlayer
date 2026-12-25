@@ -313,6 +313,27 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() { controllerFuture?.let { MediaController.releaseFuture(it) }; controller = null; super.onDestroy() }
 }
 
+private fun applyV7EqualizerSlider(action: String, effects: AudioEffects?, prefs: android.content.SharedPreferences): Boolean {
+    val parts = action.split(':', limit = 3)
+    val controlName = parts.getOrNull(1).orEmpty()
+    val fraction = parts.getOrNull(2)?.toFloatOrNull()?.coerceIn(0f, 1f) ?: return false
+    val rawBand = controlName.filter(Char::isDigit).toIntOrNull() ?: return false
+    val fx = effects ?: return false
+    if (fx.bandCount <= 0) return false
+    val bandIndex = when {
+        rawBand in 1..fx.bandCount -> rawBand - 1
+        rawBand in 0 until fx.bandCount -> rawBand
+        else -> -1
+    }
+    if (bandIndex < 0) return false
+    val range = fx.bandRange()
+    fx.setBandLevel(bandIndex, (range.first + (range.last - range.first) * fraction).toInt())
+    val values = org.json.JSONArray()
+    for (index in 0 until fx.bandCount) values.put(fx.bandLevel(index))
+    prefs.edit().putString("eq_band_levels", values.toString()).apply()
+    return true
+}
+
 @OptIn(UnstableApi::class)
 @Composable
 private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Unit, onControl: (String) -> Unit, isPlaying: () -> Boolean, player: () -> Player?, onRequestVisualizerPermission: () -> Unit) {
@@ -1067,26 +1088,8 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         onPlay(track, list)
                     },
                     onControl = { action ->
-                        if (action.startsWith("eqslider:")) {
-                            val parts = action.split(':', limit = 3)
-                            val controlName = parts.getOrNull(1).orEmpty()
-                            val fraction = parts.getOrNull(2)?.toFloatOrNull()?.coerceIn(0f, 1f)
-                            val bandDigits = controlName.filter(Char::isDigit)
-                            val rawBand = bandDigits.toIntOrNull()
-                            val fx = audioEffects
-                            if (fraction != null && rawBand != null && fx != null && fx.bandCount > 0) {
-                                val bandIndex = when {
-                                    rawBand in 1..fx.bandCount -> rawBand - 1
-                                    rawBand in 0 until fx.bandCount -> rawBand
-                                    else -> -1
-                                }
-                                if (bandIndex >= 0) {
-                                    val range = fx.bandRange()
-                                    fx.setBandLevel(bandIndex, (range.first + (range.last - range.first) * fraction).toInt())
-                                    persistEqualizerBands(fx)
-                                    effectsRefresh++
-                                }
-                            }
+                        if (action.startsWith("eqslider:") && applyV7EqualizerSlider(action, audioEffects, playerPrefs)) {
+                            effectsRefresh++
                         } else onControl(action)
                     },
                     onSeek = { position = it; player()?.seekTo(it) },
