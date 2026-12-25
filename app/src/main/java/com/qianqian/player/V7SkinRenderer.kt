@@ -144,6 +144,7 @@ internal fun V7SkinWindowPreview(
                             name.contains("shuffle") || name.contains("random") -> onShuffle()
                             name.contains("repeat") || name.contains("loop") -> onRepeat()
                             name.contains("setting") || name.contains("option") -> onSettings()
+                            name.contains("reset") -> onControl("eqreset")
                             name.contains("download") -> onDownload()
                             name.contains("playlist") || name.contains("queue") -> onQueue()
                             name.contains("play") || name.contains("pause") -> onControl("play")

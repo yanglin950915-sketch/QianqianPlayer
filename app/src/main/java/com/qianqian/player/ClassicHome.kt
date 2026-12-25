@@ -802,6 +802,7 @@ internal fun ClassicHomeScreen(
                     textValues = equalizerBandFractions,
                     onControl = { action ->
                         if (action == "close" || action == "mini") equalizerSkinWindowOpen = false
+                        else if (action.startsWith("eqslider:") || action == "eqreset") onControl(action)
                         else onEqualizer()
                     }
                 )

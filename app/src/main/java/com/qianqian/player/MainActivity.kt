@@ -319,11 +319,22 @@ private fun createV7SkinControlHandler(
     prefs: android.content.SharedPreferences,
     onEqualizerChanged: () -> Unit
 ): (String) -> Unit = { action ->
-    if (action.startsWith("eqslider:") && applyV7EqualizerSlider(action, effects, prefs)) {
-        onEqualizerChanged()
-    } else {
-        delegate(action)
+    val handled = when {
+        action == "eqreset" -> applyV7EqualizerReset(effects, prefs)
+        action.startsWith("eqslider:") -> applyV7EqualizerSlider(action, effects, prefs)
+        else -> false
     }
+    if (handled) onEqualizerChanged() else delegate(action)
+}
+
+private fun applyV7EqualizerReset(effects: AudioEffects?, prefs: android.content.SharedPreferences): Boolean {
+    val fx = effects ?: return false
+    if (fx.bandCount <= 0) return false
+    for (index in 0 until fx.bandCount) fx.setBandLevel(index, 0)
+    val values = org.json.JSONArray()
+    for (index in 0 until fx.bandCount) values.put(fx.bandLevel(index))
+    prefs.edit().putString("eq_band_levels", values.toString()).apply()
+    return true
 }
 
 private fun applyV7EqualizerSlider(action: String, effects: AudioEffects?, prefs: android.content.SharedPreferences): Boolean {
