@@ -86,7 +86,8 @@ internal fun ClassicHomeScreen(
     onRemoveFromPlaylist: (Long, String) -> Unit,
     onRemoveManyFromPlaylist: (List<Long>, String) -> Unit,
     onRemoveFromLibrary: (List<Long>) -> Unit,
-    onDownload: () -> Unit
+    onDownload: () -> Unit,
+    activeSkin: SkinPackageInfo? = null
 ) {
     var playlistVisible by remember { mutableStateOf(true) }
     var lyricsVisible by remember { mutableStateOf(true) }
@@ -137,6 +138,13 @@ internal fun ClassicHomeScreen(
             .padding(horizontal = 10.dp, vertical = 6.dp),
         verticalArrangement = Arrangement.spacedBy(9.dp)
     ) {
+        if (activeSkin != null) {
+            V7SkinWindowPreview(
+                skin = activeSkin,
+                windowName = "player_window",
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
         Row(
             Modifier.fillMaxWidth().height(30.dp)
                 .padding(horizontal = 4.dp),
