@@ -43,6 +43,21 @@ class ReplayGainReaderTest {
         assertEquals(-5.5f, tags!!.trackGainDb!!, 0.001f)
     }
 
+    @Test fun parsesApeV2ReplayGainItems() {
+        fun little(value: Int) = byteArrayOf(
+            value.toByte(), (value ushr 8).toByte(), (value ushr 16).toByte(), (value ushr 24).toByte()
+        )
+        val key = "REPLAYGAIN_TRACK_GAIN".toByteArray()
+        val value = "-8.00 dB".toByteArray()
+        val item = little(value.size) + little(0) + key + byteArrayOf(0) + value
+        val tagSize = item.size + 32
+        val footer = "APETAGEX".toByteArray() + little(2000) + little(tagSize) + little(1) +
+            little(0) + ByteArray(8)
+        val tags = ReplayGainReader.parse(item + footer)
+        assertNotNull(tags)
+        assertEquals(-8f, tags!!.trackGainDb!!, 0.001f)
+    }
+
     @Test fun gainSelectionPrefersRequestedAlbumModeClampsAndPreventsClipping() {
         val tags = ReplayGainTags(trackGainDb = 4f, albumGainDb = -4f, trackPeak = 0.5f)
         assertEquals(4f, tags.gainDb()!!, 0.001f)
