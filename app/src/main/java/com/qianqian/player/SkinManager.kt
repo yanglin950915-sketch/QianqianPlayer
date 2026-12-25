@@ -1,0 +1,73 @@
+package com.qianqian.player
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+@Composable
+internal fun SkinManagerDialog(
+    skin: SkinPackageInfo?,
+    message: String,
+    onImport: () -> Unit,
+    onApply: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("千千静听 V7 皮肤", fontWeight = FontWeight.Bold) },
+        text = {
+            Column(
+                Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    "导入原版 V7 的 .skn 皮肤包。应用会解析 Skin.xml、窗口定义和图片资源，并保留原始皮肤文件。",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (skin?.preview != null) {
+                    Image(
+                        bitmap = skin.preview.asImageBitmap(),
+                        contentDescription = "皮肤预览：${skin.name}",
+                        modifier = Modifier.fillMaxWidth().heightIn(max = 190.dp),
+                    )
+                }
+                if (skin != null) {
+                    Column(
+                        Modifier.fillMaxWidth()
+                            .padding(1.dp)
+                            .then(Modifier),
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Text(skin.name, fontWeight = FontWeight.SemiBold)
+                        Text("作者：${skin.author}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("资源：${skin.resourceCount} 项 · 图片：${skin.imageResources.size} 张", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("窗口：${skin.windowNames.joinToString("、").ifBlank { "未识别" }}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("预览资源：${skin.previewEntry ?: "未找到"}", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                } else {
+                    Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = RoundedCornerShape(12.dp)) {
+                        Text("尚未导入 V7 皮肤。", Modifier.padding(14.dp), fontSize = 12.sp)
+                    }
+                }
+                if (message.isNotBlank()) {
+                    Text(message, fontSize = 11.sp, color = MaterialTheme.colorScheme.error)
+                }
+            }
+        },
+        confirmButton = {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                TextButton(onClick = onImport) { Text("导入 .skn") }
+                TextButton(onClick = onApply, enabled = skin != null) { Text("设为当前皮肤") }
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("关闭") } }
+    )
+}
