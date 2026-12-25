@@ -252,6 +252,71 @@ internal fun ClassicHomeScreen(
                 ) + equalizerBandFractions.mapValues { it.value.toString() }
             )
         }
+        if (activeSkin != null) {
+            // Original V7 skin visuals plus Android-sized touch targets.
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                    .background(panelSurface.copy(alpha = if (darkMode) .96f else .99f))
+                    .border(1.dp, borderTone.copy(alpha = .78f), RoundedCornerShape(16.dp))
+                    .heightIn(min = 64.dp).padding(horizontal = 4.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = onShuffle, modifier = Modifier.size(52.dp)) {
+                    Icon(Icons.Default.Shuffle, "随机播放", tint = if (shuffleEnabled) SkinBlue else panelText, modifier = Modifier.size(24.dp))
+                }
+                IconButton(onClick = { onControl("prev") }, modifier = Modifier.size(52.dp)) {
+                    Icon(Icons.Default.SkipPrevious, "上一首", tint = panelText, modifier = Modifier.size(30.dp))
+                }
+                IconButton(onClick = { onControl("play") }, modifier = Modifier.size(56.dp)) {
+                    Icon(if (isPlaying) Icons.Default.PauseCircleFilled else Icons.Default.PlayCircleFilled,
+                        "播放/暂停", tint = SkinBlue, modifier = Modifier.size(42.dp))
+                }
+                IconButton(onClick = { onControl("next") }, modifier = Modifier.size(52.dp)) {
+                    Icon(Icons.Default.SkipNext, "下一首", tint = panelText, modifier = Modifier.size(30.dp))
+                }
+                IconButton(onClick = onRepeat, modifier = Modifier.size(52.dp)) {
+                    Icon(if (repeatMode == 1) Icons.Default.RepeatOne else Icons.Default.Repeat,
+                        "循环模式", tint = if (repeatMode != 0) SkinBlue else panelText, modifier = Modifier.size(23.dp))
+                }
+            }
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 6.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.VolumeDown, contentDescription = "音量", tint = panelMuted, modifier = Modifier.size(20.dp))
+                Slider(
+                    value = volumeLevel.coerceIn(0f, 1f),
+                    onValueChange = {
+                        volumeLevel = it
+                        appContext.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE)
+                            .edit().putFloat("player_volume", it).apply()
+                        onControl("volume:$it")
+                    },
+                    modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
+                    colors = SliderDefaults.colors(thumbColor = SkinBlue, activeTrackColor = SkinBlue)
+                )
+                Text("${(volumeLevel * 100).toInt()}%", color = panelMuted, fontSize = 11.sp,
+                    modifier = Modifier.width(38.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+            }
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { playlistVisible = !playlistVisible },
+                    modifier = Modifier.weight(1f).heightIn(min = 44.dp), contentPadding = PaddingValues(horizontal = 6.dp)) {
+                    Icon(Icons.Default.QueueMusic, null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(4.dp)); Text("列表", fontSize = 12.sp)
+                }
+                OutlinedButton(onClick = { lyricsVisible = !lyricsVisible },
+                    modifier = Modifier.weight(1f).heightIn(min = 44.dp), contentPadding = PaddingValues(horizontal = 6.dp)) {
+                    Icon(Icons.Default.Lyrics, null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(4.dp)); Text("歌词", fontSize = 12.sp)
+                }
+                OutlinedButton(onClick = {
+                    if (activeSkin.windowNames.any { it.equals("equalizer_window", true) }) equalizerSkinWindowOpen = true
+                    else onEqualizer()
+                }, modifier = Modifier.weight(1f).heightIn(min = 44.dp), contentPadding = PaddingValues(horizontal = 6.dp)) {
+                    Icon(Icons.Default.Equalizer, null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(4.dp)); Text("均衡器", fontSize = 12.sp)
+                }
+            }
+        }
         if (activeSkin == null) {
         Row(
             Modifier.fillMaxWidth().height(30.dp)
