@@ -248,11 +248,32 @@ internal fun ClassicHomeScreen(
             .background(Brush.verticalGradient(shellBrush))
     ) {
         val headerGap = if (activeSkin != null) 4.dp else 9.dp
-        val playerHeaderHeight = (maxHeight * 0.20f - 6.dp - headerGap).coerceAtLeast(36.dp)
+        // The default brand strip is part of the same 20% player budget,
+        // not extra height stacked above it. Imported V7 skins keep their own title.
+        val brandHeaderHeight = if (activeSkin == null) 20.dp else 0.dp
+        val playerHeaderHeight = (maxHeight * 0.20f - 6.dp - headerGap - brandHeaderHeight).coerceAtLeast(36.dp)
         Column(
             Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(headerGap)
         ) {
+        if (activeSkin == null) {
+            Row(
+                Modifier.fillMaxWidth().height(brandHeaderHeight)
+                    .clip(RoundedCornerShape(7.dp))
+                    .background(Brush.horizontalGradient(listOf(Color(0xFF2A1A10), Color(0xFF8B471D), Color(0xFF3A2415))))
+                    .border(1.dp, Color(0xFFB9783F).copy(alpha = .72f), RoundedCornerShape(7.dp))
+                    .padding(horizontal = 9.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Default.Headphones, contentDescription = "千千静听经典耳机图标",
+                    tint = Color(0xFFFFD7A8), modifier = Modifier.size(14.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("千千静听 V7", color = Color(0xFFFFE8CE), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.weight(1f))
+                Text("CLASSIC PLAYER", color = Color(0xFFFFD7A8).copy(alpha = .78f),
+                    fontSize = 7.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
         if (activeSkin != null) {
             // Render the imported V7 player window once, at its native aspect ratio.
             // The surrounding header owns the 20% screen-height budget; the skin
