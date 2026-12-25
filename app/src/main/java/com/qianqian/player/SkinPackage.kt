@@ -8,6 +8,27 @@ import java.io.FileInputStream
 import java.util.Locale
 import java.util.zip.ZipInputStream
 
+data class SkinRect(val left: Int, val top: Int, val right: Int, val bottom: Int) {
+    val width: Int get() = (right - left).coerceAtLeast(0)
+    val height: Int get() = (bottom - top).coerceAtLeast(0)
+}
+
+data class SkinControlLayout(
+    val name: String,
+    val position: SkinRect?,
+    val attributes: Map<String, String>
+) {
+    val image: String? get() = attributes["image"]?.takeIf { it.isNotBlank() }
+}
+
+data class SkinWindowLayout(
+    val name: String,
+    val position: SkinRect?,
+    val backgroundImage: String?,
+    val attributes: Map<String, String>,
+    val controls: List<SkinControlLayout>
+)
+
 data class SkinPackageInfo(
     val file: File,
     val name: String,
@@ -73,14 +94,55 @@ object SkinPackageReader {
         val previewSize = preview
         val width = previewSize?.width ?: 0
         val height = previewSize?.height ?: 0
-        val windowNames = Regex("<([A-Za-z_][A-Za-z0-9_.:-]*_window)\\b", RegexOption.IGNORE_CASE)
-            .findAll(xml).map { it.groupValues[1] }.distinct().toList()
+        val windowLayouts = parseWindowLayouts(xml)
+        val windowNames = windowLayouts.map { it.name }
         return SkinPackageInfo(
             file, name, author, entries.size, preview, imageEntry,
-            width, height, imageResources, windowNames
+            width, height, imageResources, windowNames, windowLayouts
         )
     }
 
+
+    private fun parseWindowLayouts(xml: String): List<SkinWindowLayout> {
+        val windowPattern = Regex(
+            "<([A-Za-z_][A-Za-z0-9_.:-]*_window)\\b([^>]*)>([\\s\\S]*?)</\\1>",
+            RegexOption.IGNORE_CASE
+        )
+        val controlPattern = Regex(
+            "<([A-Za-z_][A-Za-z0-9_.:-]*)\\b([^<>]*?)/>",
+            RegexOption.IGNORE_CASE
+        )
+        return windowPattern.findAll(xml).map { window ->
+            val windowName = window.groupValues[1]
+            val windowAttributes = parseAttributes(window.groupValues[2])
+            val controls = controlPattern.findAll(window.groupValues[3]).map { match ->
+                val attrs = parseAttributes(match.groupValues[2])
+                SkinControlLayout(
+                    name = match.groupValues[1],
+                    position = parseRect(attrs["position"]),
+                    attributes = attrs
+                )
+            }.toList()
+            SkinWindowLayout(
+                name = windowName,
+                position = parseRect(windowAttributes["position"]),
+                backgroundImage = windowAttributes["image"]?.takeIf { it.isNotBlank() },
+                attributes = windowAttributes,
+                controls = controls
+            )
+        }.toList()
+    }
+
+    private fun parseAttributes(source: String): Map<String, String> {
+        val pattern = Regex("""([A-Za-z_][A-Za-z0-9_.:-]*)\\s*=\\s*["']([^"']*)["']""")
+        return pattern.findAll(source).associate { it.groupValues[1].lowercase(Locale.ROOT) to it.groupValues[2] }
+    }
+
+    private fun parseRect(value: String?): SkinRect? {
+        val parts = value?.split(',')?.map { it.trim().toIntOrNull() ?: return null } ?: return null
+        if (parts.size != 4) return null
+        return SkinRect(parts[0], parts[1], parts[2], parts[3])
+    }
 
     private fun decodeImage(bytes: ByteArray): Bitmap? {
         if (bytes.size >= 54 && bytes[0] == 'B'.code.toByte() && bytes[1] == 'M'.code.toByte()) {
