@@ -3463,6 +3463,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
         }
 }
 }
+}
 
 @Composable
 private fun LocalTrackSearchPage(
