@@ -1177,11 +1177,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     onDownload = { downloadCurrentTrack() },
                     activeSkin = skinPackage,
                     audioEffects = audioEffects,
-                    onEqualizerBandsChanged = { audioEffects?.let { persistEqualizerBands(it) } },
-                    onBassVirtualizerChanged = { bass, surround ->
-                        bassStrength = bass.toFloat()
-                        virtualizerStrength = surround.toFloat()
-                    }
+                    onEqualizerBandsChanged = { audioEffects?.let { persistEqualizerBands(it) } }
                 )
             }
             
