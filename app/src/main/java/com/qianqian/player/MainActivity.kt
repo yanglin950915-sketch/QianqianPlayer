@@ -2325,7 +2325,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
         }
 
         val settingsHubTabContent: @Composable (Modifier) -> Unit = { pageModifier ->
-                Column(Modifier.weight(1f).fillMaxWidth().background(pageBackground).verticalScroll(rememberScrollState()).padding(start = 14.dp, top = 14.dp, end = 14.dp, bottom = 96.dp)) {
+                Column(pageModifier.fillMaxWidth().background(pageBackground).verticalScroll(rememberScrollState()).padding(start = 14.dp, top = 14.dp, end = 14.dp, bottom = 96.dp)) {
                     Row(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFFF29A3D), Color(0xFFA94F12)))).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.Settings, null, tint = Color.White)
                         Spacer(Modifier.width(10.dp))
