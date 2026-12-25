@@ -61,8 +61,8 @@ class AudioEffects(sessionId: Int) : AutoCloseable {
     }
     fun setBassStrength(value: Int) { bass?.setStrength(value.coerceIn(0, 1000).toShort()) }
     fun setVirtualizerStrength(value: Int) { virtualizer?.setStrength(value.coerceIn(0, 1000).toShort()) }
-    /** V7 preamp control, expressed in millibels (-12 dB .. +12 dB). */
-    fun setPreampGain(millibels: Int) { loudness?.setTargetGain(millibels.coerceIn(-1200, 1200)) }
+    /** V7 preamp control, expressed in millibels (0 dB .. +12 dB). */
+    fun setPreampGain(millibels: Int) { loudness?.setTargetGain(millibels.coerceIn(0, 1200)) }
     fun setEnabled(enabled: Boolean) {
         equalizer?.enabled = enabled
         bass?.enabled = enabled

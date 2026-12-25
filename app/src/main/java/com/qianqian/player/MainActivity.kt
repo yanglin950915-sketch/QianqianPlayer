@@ -357,7 +357,7 @@ private fun applyV7EqualizerAuxSlider(action: String, effects: AudioEffects?, pr
             prefs.edit().putInt("virtualizer_strength", value).apply()
         }
         name.contains("preamp") -> {
-            val value = (fraction * 2400f - 1200f).toInt()
+            val value = (fraction * 1200f).toInt()
             fx.setPreampGain(value)
             prefs.edit().putInt("eq_preamp_gain", value).apply()
         }
