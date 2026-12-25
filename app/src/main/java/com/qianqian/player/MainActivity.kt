@@ -566,6 +566,93 @@ private fun persistEditedLyrics(context: android.content.Context, trackId: Long,
 }
 
 @OptIn(UnstableApi::class)
+
+@Composable
+private fun EqualizerSettingsPanel(
+    context: android.content.Context,
+    colors: androidx.compose.material3.ColorScheme,
+    audioEffects: AudioEffects?,
+    effectsRefresh: Int,
+    effectsEnabled: Boolean,
+    bassStrength: Float,
+    virtualizerStrength: Float,
+    onRequestVisualizerPermission: () -> Unit,
+    onPersistBands: (AudioEffects) -> Unit,
+    onRefresh: () -> Unit,
+    onEffectsEnabledChange: (Boolean) -> Unit,
+    onBassStrengthChange: (Float) -> Unit,
+    onVirtualizerStrengthChange: (Float) -> Unit
+) {
+    Text("千千静听 · 10 段图形均衡器", fontWeight = FontWeight.Bold, color = colors.onSurface)
+    Text(if (audioEffects == null) "等待播放器音频会话启动后启用均衡器" else "经典竖向推子 · 实时调节播放音效", color = colors.onSurfaceVariant, fontSize = 11.sp)
+    if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+        TextButton(onClick = onRequestVisualizerPermission) { Text("授权频谱可视化") }
+    }
+    val presets = listOf(
+        "平直" to List(10) { 0 }, "流行" to listOf(-1, 1, 3, 4, 2, -1, -1, 1, 2, 2),
+        "摇滚" to listOf(4, 3, 2, 0, -2, 1, 3, 4, 4, 4), "古典" to listOf(4, 3, 2, 1, -1, -1, 0, 2, 3, 3),
+        "爵士" to listOf(3, 2, 1, 2, -2, -2, 0, 1, 3, 4), "低音" to listOf(5, 4, 3, 1, 0, -1, -1, 0, 1, 1),
+        "人声" to listOf(-2, -1, 0, 2, 4, 4, 3, 1, 0, -1)
+    )
+    fun applyPreset(values: List<Int>) {
+        audioEffects?.let { fx ->
+            for (i in 0 until fx.bandCount) {
+                val sourceIndex = if (fx.bandCount <= 1) 0 else (i * 9f / (fx.bandCount - 1)).toInt()
+                fx.setBandLevel(i, values[sourceIndex] * 100)
+            }
+            onPersistBands(fx)
+        }
+        onRefresh()
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        presets.take(4).forEach { (name, values) ->
+            TextButton(onClick = { applyPreset(values) }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text(name, fontSize = 10.sp) }
+        }
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        presets.drop(4).forEach { (name, values) ->
+            TextButton(onClick = { applyPreset(values) }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text(name, fontSize = 10.sp) }
+        }
+        TextButton(onClick = {
+            audioEffects?.let { fx -> for (i in 0 until fx.bandCount) fx.setBandLevel(i, 0); onPersistBands(fx) }
+            onRefresh()
+        }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text("重置", fontSize = 10.sp) }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("均衡器开关", modifier = Modifier.weight(1f), color = colors.onSurface)
+        Switch(checked = effectsEnabled, onCheckedChange = onEffectsEnabledChange)
+    }
+    if (audioEffects != null && audioEffects.bandCount > 0) {
+        key(effectsRefresh) {
+            val fallbackLabels = listOf("31 Hz", "62 Hz", "125 Hz", "250 Hz", "500 Hz", "1 kHz", "2 kHz", "4 kHz", "8 kHz", "16 kHz")
+            val range = audioEffects.bandRange()
+            Column(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                for (i in 0 until audioEffects.bandCount) {
+                    val band = i
+                    val label = audioEffects.bandLabel(band).ifBlank { fallbackLabels[(i * 9 / maxOf(1, audioEffects.bandCount - 1)).coerceIn(0, 9)] }
+                    var level by remember(effectsRefresh, band) { mutableFloatStateOf(audioEffects.bandLevel(band).toFloat()) }
+                    Row(Modifier.fillMaxWidth().height(34.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(label, modifier = Modifier.width(54.dp), color = colors.onSurface, fontSize = 11.sp, maxLines = 1)
+                        Slider(value = level, onValueChange = {
+                            level = it
+                            audioEffects.setBandLevel(band, it.toInt())
+                            onPersistBands(audioEffects)
+                        }, valueRange = range.first.toFloat()..range.last.toFloat(), modifier = Modifier.weight(1f).height(28.dp),
+                            colors = SliderDefaults.colors(thumbColor = colors.primary, activeTrackColor = colors.primary, inactiveTrackColor = colors.outlineVariant))
+                        Text("%+.1f".format(level / 100f), modifier = Modifier.width(42.dp), color = colors.onSurfaceVariant, fontSize = 10.sp, textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                    }
+                }
+            }
+        }
+    } else Text("当前设备暂未提供可用的均衡器频段。", color = colors.onSurfaceVariant, fontSize = 11.sp)
+    HorizontalDivider()
+    Text("低音增强", color = colors.onSurface, fontSize = 12.sp)
+    Slider(value = bassStrength, onValueChange = onBassStrengthChange, valueRange = 0f..1000f)
+    Text("环绕声", color = colors.onSurface, fontSize = 12.sp)
+    Slider(value = virtualizerStrength, onValueChange = onVirtualizerStrengthChange, valueRange = 0f..1000f)
+    HorizontalDivider()
+}
+
 @Composable
 private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Unit, onControl: (String) -> Unit, isPlaying: () -> Boolean, player: () -> Player?, onRequestVisualizerPermission: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -2595,103 +2682,29 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                 Text("悬浮歌词与车机歌词取决于系统悬浮窗授权和车机协议，本版本不会显示无法保证生效的开关。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
                             }
                             if (settingsSection == 1) {
-                            Text("千千静听 · 10 段图形均衡器", fontWeight = FontWeight.Bold, color = appColors.onSurface)
-                            Text(if (audioEffects == null) "等待播放器音频会话启动后启用均衡器" else "经典竖向推子 · 实时调节播放音效", color = appColors.onSurfaceVariant, fontSize = 11.sp)
-                            if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-                                TextButton(onClick = onRequestVisualizerPermission) { Text("授权频谱可视化") }
-                            }
-                            val eqPresets = listOf(
-                                "平直" to List(10) { 0 },
-                                "流行" to listOf(-1, 1, 3, 4, 2, -1, -1, 1, 2, 2),
-                                "摇滚" to listOf(4, 3, 2, 0, -2, 1, 3, 4, 4, 4),
-                                "古典" to listOf(4, 3, 2, 1, -1, -1, 0, 2, 3, 3),
-                                "爵士" to listOf(3, 2, 1, 2, -2, -2, 0, 1, 3, 4),
-                                "低音" to listOf(5, 4, 3, 1, 0, -1, -1, 0, 1, 1),
-                                "人声" to listOf(-2, -1, 0, 2, 4, 4, 3, 1, 0, -1)
-                            )
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                                eqPresets.take(4).forEach { (name, values) ->
-                                    TextButton(onClick = {
-                                        audioEffects?.let { fx ->
-                                            for (i in 0 until fx.bandCount) {
-                                                val sourceIndex = if (fx.bandCount <= 1) 0 else (i * 9f / (fx.bandCount - 1)).toInt()
-                                                fx.setBandLevel(i, values[sourceIndex] * 100)
-                                            }
-                                            persistEqualizerBands(fx)
-                                        }
-                                        effectsRefresh++
-                                    }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text(name, fontSize = 10.sp) }
-                                }
-                            }
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                                eqPresets.drop(4).forEach { (name, values) ->
-                                    TextButton(onClick = {
-                                        audioEffects?.let { fx ->
-                                            for (i in 0 until fx.bandCount) {
-                                                val sourceIndex = if (fx.bandCount <= 1) 0 else (i * 9f / (fx.bandCount - 1)).toInt()
-                                                fx.setBandLevel(i, values[sourceIndex] * 100)
-                                            }
-                                            persistEqualizerBands(fx)
-                                        }
-                                        effectsRefresh++
-                                    }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text(name, fontSize = 10.sp) }
-                                }
-                                TextButton(onClick = {
-                                    audioEffects?.let { fx ->
-                                        for (i in 0 until fx.bandCount) fx.setBandLevel(i, 0)
-                                        persistEqualizerBands(fx)
+                                EqualizerSettingsPanel(
+                                    context = context, colors = appColors, audioEffects = audioEffects,
+                                    effectsRefresh = effectsRefresh, effectsEnabled = effectsEnabled,
+                                    bassStrength = bassStrength, virtualizerStrength = virtualizerStrength,
+                                    onRequestVisualizerPermission = onRequestVisualizerPermission,
+                                    onPersistBands = ::persistEqualizerBands,
+                                    onRefresh = { effectsRefresh++ },
+                                    onEffectsEnabledChange = { enabled ->
+                                        effectsEnabled = enabled
+                                        playerPrefs.edit().putBoolean("effects_enabled", enabled).apply()
+                                        audioEffects?.setEnabled(enabled)
+                                    },
+                                    onBassStrengthChange = { strength ->
+                                        bassStrength = strength
+                                        playerPrefs.edit().putInt("bass_strength", strength.toInt()).apply()
+                                        audioEffects?.setBassStrength(strength.toInt())
+                                    },
+                                    onVirtualizerStrengthChange = { strength ->
+                                        virtualizerStrength = strength
+                                        playerPrefs.edit().putInt("virtualizer_strength", strength.toInt()).apply()
+                                        audioEffects?.setVirtualizerStrength(strength.toInt())
                                     }
-                                    effectsRefresh++
-                                }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text("重置", fontSize = 10.sp) }
-                            }
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("均衡器开关", modifier = Modifier.weight(1f), color = appColors.onSurface)
-                                Switch(checked = effectsEnabled, onCheckedChange = {
-                                    effectsEnabled = it
-                                    playerPrefs.edit().putBoolean("effects_enabled", it).apply()
-                                    audioEffects?.setEnabled(it)
-                                })
-                            }
-                            if (audioEffects != null && audioEffects.bandCount > 0) {
-                                key(effectsRefresh) {
-                                    val fallbackLabels = listOf("31 Hz", "62 Hz", "125 Hz", "250 Hz", "500 Hz", "1 kHz", "2 kHz", "4 kHz", "8 kHz", "16 kHz")
-                                    val range = audioEffects.bandRange()
-                                    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                        for (i in 0 until audioEffects.bandCount) {
-                                            val band = i
-                                            val label = audioEffects.bandLabel(band).ifBlank { fallbackLabels[(i * 9 / maxOf(1, audioEffects.bandCount - 1)).coerceIn(0, 9)] }
-                                            var level by remember(effectsRefresh, band) { mutableFloatStateOf(audioEffects.bandLevel(band).toFloat()) }
-                                            Row(Modifier.fillMaxWidth().height(34.dp), verticalAlignment = Alignment.CenterVertically) {
-                                                Text(label, modifier = Modifier.width(54.dp), color = appColors.onSurface, fontSize = 11.sp, maxLines = 1)
-                                                Slider(
-                                                    value = level,
-                                                    onValueChange = { level = it; audioEffects.setBandLevel(band, it.toInt()); persistEqualizerBands(audioEffects) },
-                                                    valueRange = range.first.toFloat()..range.last.toFloat(),
-                                                    modifier = Modifier.weight(1f).height(28.dp),
-                                                    colors = SliderDefaults.colors(thumbColor = appColors.primary, activeTrackColor = appColors.primary, inactiveTrackColor = appColors.outlineVariant)
-                                                )
-                                                Text("%+.1f".format(level / 100f), modifier = Modifier.width(42.dp), color = appColors.onSurfaceVariant, fontSize = 10.sp, textAlign = androidx.compose.ui.text.style.TextAlign.End)
-                                            }
-                                        }
-                                    }
-                                }
-                            } else {
-                                Text("当前设备暂未提供可用的均衡器频段。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
-                            }
-                            HorizontalDivider()
-                            Text("低音增强", color = appColors.onSurface, fontSize = 12.sp)
-                            Slider(value = bassStrength, onValueChange = {
-                                bassStrength = it
-                                playerPrefs.edit().putInt("bass_strength", it.toInt()).apply()
-                                audioEffects?.setBassStrength(it.toInt())
-                            }, valueRange = 0f..1000f)
-                            Text("环绕声", color = appColors.onSurface, fontSize = 12.sp)
-                            Slider(value = virtualizerStrength, onValueChange = {
-                                virtualizerStrength = it
-                                playerPrefs.edit().putInt("virtualizer_strength", it.toInt()).apply()
-                                audioEffects?.setVirtualizerStrength(it.toInt())
-                            }, valueRange = 0f..1000f)
-                            HorizontalDivider()
+                                )
                             }
                             if (settingsSection == 2) {
                             Text("第三方平台账号", fontWeight = FontWeight.Bold, color = appColors.onSurface)
