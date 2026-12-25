@@ -49,6 +49,7 @@ internal fun V7SkinWindowPreview(
 ) {
     val window = skin.windowLayouts.firstOrNull { it.name.equals(windowName, true) }
         ?: skin.windowLayouts.firstOrNull()
+    var pressedControlName by remember(skin.file.absolutePath, window?.name) { mutableStateOf<String?>(null) }
     var images by remember(skin.file.absolutePath, window?.name) {
         mutableStateOf<Map<String, androidx.compose.ui.graphics.ImageBitmap>>(emptyMap())
     }
@@ -56,7 +57,10 @@ internal fun V7SkinWindowPreview(
         images = withContext(Dispatchers.IO) {
             val names = buildSet {
                 window?.backgroundImage?.let(::add)
-                window?.controls?.mapNotNullTo(this) { it.image }
+                window?.controls?.forEach { control ->
+                    control.attributes.filterKeys { it.startsWith("image") || it.endsWith("_image") }
+                        .values.filter { it.isNotBlank() }.forEach(::add)
+                }
             }
             runCatching {
                 ZipFile(skin.file).use { zip ->
@@ -84,14 +88,18 @@ internal fun V7SkinWindowPreview(
         Canvas(
             Modifier.fillMaxWidth()
                 .aspectRatio(width.toFloat() / height.coerceAtLeast(1))
-                .pointerInput(window, duration, onControl, onSeek) {
-                    detectTapGestures { tap ->
+                .pointerInput(window, duration, onControl, onSeek, onLyrics, onQueue, onEqualizer) {
+                    detectTapGestures(onPress = { tap ->
                         val px = tap.x * width / size.width
                         val py = tap.y * height / size.height
                         val hit = window?.controls.orEmpty().lastOrNull { control ->
                             val rect = control.position ?: return@lastOrNull false
                             px >= rect.left && px <= rect.right && py >= rect.top && py <= rect.bottom
-                        } ?: return@detectTapGestures
+                        }
+                        pressedControlName = hit?.name
+                        val released = tryAwaitRelease()
+                        pressedControlName = null
+                        if (!released || hit == null) return@detectTapGestures
                         val name = hit.name.lowercase()
                         when {
                             name.contains("progress") || name.contains("seek") || name.contains("position") -> {
@@ -115,7 +123,7 @@ internal fun V7SkinWindowPreview(
                             name.contains("mute") -> onControl("volume:0")
                             name.contains("open") || name.contains("add") -> onQueue()
                         }
-                    }
+                    })
                 }
         ) {
             val sx = size.width / width.toFloat()
@@ -133,7 +141,10 @@ internal fun V7SkinWindowPreview(
                     val top = rect.top.toFloat()
                     val w = rect.width.toFloat().coerceAtLeast(1f)
                     val h = rect.height.toFloat().coerceAtLeast(1f)
-                    val bitmap = control.image?.let { images[it.lowercase()] }
+                    val pressedImage = control.attributes["image_down"] ?: control.attributes["down_image"] ?: control.attributes["pressed_image"]
+                    val normalImage = control.image
+                    val imageName = if (pressedControlName == control.name) pressedImage ?: normalImage else normalImage
+                    val bitmap = imageName?.let { images[it.lowercase()] }
                     if (bitmap != null) {
                         drawImage(bitmap, dstOffset = androidx.compose.ui.unit.IntOffset(left.toInt(), top.toInt()),
                             dstSize = androidx.compose.ui.unit.IntSize(w.toInt(), h.toInt()))
