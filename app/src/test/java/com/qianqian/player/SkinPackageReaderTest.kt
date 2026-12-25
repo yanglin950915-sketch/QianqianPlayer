@@ -49,7 +49,7 @@ class SkinPackageReaderTest {
         val file = skinFile(
             """<skin version="2" name="Paired">
                 <player_window image="player.bmp">
-                    <play position="1,2,31,42" image="play.bmp"></play>
+                    <play position="1,2,31,42" image="play.bmp" image_down="play_down.bmp" image_on="play_on.bmp" text="PLAY" font_size="12" text_color="#FFFFFF"></play>
                     <lyric position="40,2,70,42" image="lyric.bmp"/>
                 </player_window>
             </skin>""".trimIndent()
@@ -57,6 +57,11 @@ class SkinPackageReaderTest {
         val controls = SkinPackageReader.inspect(file).windowLayouts.first().controls
         assertEquals(2, controls.size)
         assertEquals("play.bmp", controls[0].image)
+        assertEquals("play_down.bmp", controls[0].attributes["image_down"])
+        assertEquals("play_on.bmp", controls[0].attributes["image_on"])
+        assertEquals("PLAY", controls[0].attributes["text"])
+        assertEquals("12", controls[0].attributes["font_size"])
+        assertEquals("#FFFFFF", controls[0].attributes["text_color"])
         assertEquals(SkinRect(1, 2, 31, 42), controls[0].position)
         assertEquals("lyric.bmp", controls[1].image)
     }
