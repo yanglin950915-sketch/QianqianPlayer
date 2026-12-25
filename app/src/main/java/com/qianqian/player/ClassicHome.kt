@@ -142,7 +142,14 @@ internal fun ClassicHomeScreen(
             V7SkinWindowPreview(
                 skin = activeSkin,
                 windowName = "player_window",
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                position = position,
+                duration = duration,
+                onControl = onControl,
+                onSeek = onSeek,
+                onLyrics = onLyrics,
+                onQueue = onQueue,
+                onEqualizer = onEqualizer
             )
         }
         Row(

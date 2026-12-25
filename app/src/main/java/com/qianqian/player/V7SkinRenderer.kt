@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,7 +35,14 @@ import java.util.zip.ZipFile
 internal fun V7SkinWindowPreview(
     skin: SkinPackageInfo,
     windowName: String = "player_window",
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    position: Long = 0L,
+    duration: Long = 0L,
+    onControl: (String) -> Unit = {},
+    onSeek: (Long) -> Unit = {},
+    onLyrics: () -> Unit = {},
+    onQueue: () -> Unit = {},
+    onEqualizer: () -> Unit = {}
 ) {
     val window = skin.windowLayouts.firstOrNull { it.name.equals(windowName, true) }
         ?: skin.windowLayouts.firstOrNull()
@@ -69,7 +78,38 @@ internal fun V7SkinWindowPreview(
             .clip(RoundedCornerShape(10.dp))
             .background(Color(0xFF211A16))
     ) {
-        Canvas(Modifier.fillMaxWidth().aspectRatio(width.toFloat() / height.coerceAtLeast(1))) {
+        Canvas(
+            Modifier.fillMaxWidth()
+                .aspectRatio(width.toFloat() / height.coerceAtLeast(1))
+                .pointerInput(window, duration, onControl, onSeek) {
+                    detectTapGestures { tap ->
+                        val px = tap.x * width / size.width
+                        val py = tap.y * height / size.height
+                        val hit = window?.controls.orEmpty().lastOrNull { control ->
+                            val rect = control.position ?: return@lastOrNull false
+                            px >= rect.left && px <= rect.right && py >= rect.top && py <= rect.bottom
+                        } ?: return@detectTapGestures
+                        val name = hit.name.lowercase()
+                        when {
+                            name.contains("progress") || name.contains("seek") || name.contains("position") -> {
+                                val rect = hit.position ?: return@detectTapGestures
+                                if (duration > 0L && rect.width > 0) {
+                                    onSeek(((px - rect.left) / rect.width).coerceIn(0f, 1f).times(duration).toLong())
+                                }
+                            }
+                            name.contains("lyric") -> onLyrics()
+                            name.contains("equalizer") || name == "eq" -> onEqualizer()
+                            name.contains("playlist") || name.contains("queue") -> onQueue()
+                            name.contains("play") || name.contains("pause") -> onControl("play")
+                            name.contains("stop") -> onControl("stop")
+                            name.contains("next") -> onControl("next")
+                            name.contains("prev") -> onControl("prev")
+                            name.contains("volume") || name.contains("mute") -> onControl("volume:0.5")
+                            name.contains("open") || name.contains("add") -> onQueue()
+                        }
+                    }
+                }
+        ) {
             val sx = size.width / width.toFloat()
             val sy = size.height / height.toFloat()
             scale(sx, sy, pivot = androidx.compose.ui.geometry.Offset.Zero) {
