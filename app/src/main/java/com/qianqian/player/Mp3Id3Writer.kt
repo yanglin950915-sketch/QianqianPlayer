@@ -41,12 +41,14 @@ object Mp3Id3Writer {
                 requireNotNull(input) { "无法读取原始音频文件" }
                 FileOutputStream(source).use { output -> input.copyTo(output) }
             }
-            val oldTagBytes = readLeadingId3Length(source)
-            val tag = buildId3v23(title, artist, album, albumArtist, composer, year, trackNumber, discNumber)
+            val existingTag = readExistingTag(source)
+            val tag = buildId3(
+                existingTag, title, artist, album, albumArtist, composer, year, trackNumber, discNumber
+            )
             BufferedOutputStream(FileOutputStream(rewritten)).use { output ->
                 output.write(tag)
                 BufferedInputStream(FileInputStream(source)).use { input ->
-                    skipFully(input, oldTagBytes.toLong())
+                    skipFully(input, existingTag.totalBytes.toLong())
                     input.copyTo(output)
                 }
             }
@@ -75,22 +77,80 @@ object Mp3Id3Writer {
         }
     }
 
-    private fun buildId3v23(
-        title: String, artist: String, album: String, albumArtist: String,
-        composer: String, year: String, trackNumber: String, discNumber: String
+    private data class ExistingTag(
+        val majorVersion: Int,
+        val totalBytes: Int,
+        val preservedFrames: List<ByteArray>
+    )
+
+    private fun readExistingTag(file: File): ExistingTag {
+        FileInputStream(file).use { input ->
+            val header = ByteArray(10)
+            var count = 0
+            while (count < header.size) {
+                val read = input.read(header, count, header.size - count)
+                if (read < 0) break
+                count += read
+            }
+            if (count < 10 || header[0] != 'I'.code.toByte() ||
+                header[1] != 'D'.code.toByte() || header[2] != '3'.code.toByte()) {
+                return ExistingTag(3, 0, emptyList())
+            }
+            val major = header[3].toInt() and 0xff
+            require(major == 3 || major == 4) {
+                "原音频使用 ID3v2.2 或未知版本，为避免丢失旧标签，本次取消写入"
+            }
+            val flags = header[5].toInt() and 0xff
+            require((flags and 0xE0) == 0 && (flags and 0x10) == 0) {
+                "原音频标签启用了扩展头、全局同步或 Footer，为避免破坏原有标签，本次取消写入"
+            }
+            val bodySize = syncSafeInt(header, 6)
+            require(bodySize in 0..(64 * 1024 * 1024)) { "原有 ID3 标签长度异常，已取消写入" }
+            val body = ByteArray(bodySize)
+            var readTotal = 0
+            while (readTotal < body.size) {
+                val read = input.read(body, readTotal, body.size - readTotal)
+                if (read < 0) break
+                readTotal += read
+            }
+            require(readTotal == body.size) { "原有 ID3 标签数据不完整" }
+
+            val replacedIds = setOf("TIT2", "TPE1", "TALB", "TPE2", "TCOM", "TYER", "TRCK", "TPOS")
+            val preserved = mutableListOf<ByteArray>()
+            var cursor = 0
+            while (cursor + 10 <= body.size) {
+                val id = String(body, cursor, 4, Charsets.US_ASCII)
+                if (id.all { it == '\u0000' }) break
+                val frameSize = if (major == 4) syncSafeInt(body, cursor + 4)
+                    else bigEndianInt(body, cursor + 4)
+                if (frameSize <= 0 || cursor + 10 + frameSize > body.size) break
+                if (id !in replacedIds) {
+                    preserved += body.copyOfRange(cursor, cursor + 10 + frameSize)
+                }
+                cursor += 10 + frameSize
+            }
+            return ExistingTag(major, 10 + bodySize, preserved)
+        }
+    }
+
+    private fun buildId3(
+        existing: ExistingTag, title: String, artist: String, album: String,
+        albumArtist: String, composer: String, year: String, trackNumber: String, discNumber: String
     ): ByteArray {
+        val major = existing.majorVersion
         val frames = ByteArrayOutputStream()
-        writeTextFrame(frames, "TIT2", title)
-        writeTextFrame(frames, "TPE1", artist)
-        writeTextFrame(frames, "TALB", album)
-        if (albumArtist.isNotBlank()) writeTextFrame(frames, "TPE2", albumArtist)
-        if (composer.isNotBlank()) writeTextFrame(frames, "TCOM", composer)
-        if (year.isNotBlank()) writeTextFrame(frames, "TYER", year)
-        if (trackNumber.isNotBlank()) writeTextFrame(frames, "TRCK", trackNumber)
-        if (discNumber.isNotBlank()) writeTextFrame(frames, "TPOS", discNumber)
+        existing.preservedFrames.forEach(frames::write)
+        writeTextFrame(frames, major, "TIT2", title)
+        writeTextFrame(frames, major, "TPE1", artist)
+        writeTextFrame(frames, major, "TALB", album)
+        if (albumArtist.isNotBlank()) writeTextFrame(frames, major, "TPE2", albumArtist)
+        if (composer.isNotBlank()) writeTextFrame(frames, major, "TCOM", composer)
+        if (year.isNotBlank()) writeTextFrame(frames, major, "TYER", year)
+        if (trackNumber.isNotBlank()) writeTextFrame(frames, major, "TRCK", trackNumber)
+        if (discNumber.isNotBlank()) writeTextFrame(frames, major, "TPOS", discNumber)
         val body = frames.toByteArray()
         val header = byteArrayOf(
-            'I'.code.toByte(), 'D'.code.toByte(), '3'.code.toByte(), 3, 0, 0,
+            'I'.code.toByte(), 'D'.code.toByte(), '3'.code.toByte(), major.toByte(), 0, 0,
             ((body.size shr 21) and 0x7f).toByte(),
             ((body.size shr 14) and 0x7f).toByte(),
             ((body.size shr 7) and 0x7f).toByte(),
@@ -99,32 +159,37 @@ object Mp3Id3Writer {
         return header + body
     }
 
-    private fun writeTextFrame(output: ByteArrayOutputStream, id: String, value: String) {
-        val text = value.toByteArray(Charsets.UTF_16)
-        val payload = byteArrayOf(1) + text
+    private fun writeTextFrame(output: ByteArrayOutputStream, major: Int, id: String, value: String) {
+        val encoding = if (major == 4) 3 else 1
+        val text = if (major == 4) value.toByteArray(Charsets.UTF_8) else value.toByteArray(Charsets.UTF_16)
+        val payload = byteArrayOf(encoding.toByte()) + text
         val size = payload.size
         output.write(id.toByteArray(Charsets.US_ASCII))
-        output.write(byteArrayOf(
-            (size ushr 24).toByte(), (size ushr 16).toByte(),
-            (size ushr 8).toByte(), size.toByte(), 0, 0
-        ))
+        if (major == 4) {
+            output.write(byteArrayOf(
+                ((size shr 21) and 0x7f).toByte(), ((size shr 14) and 0x7f).toByte(),
+                ((size shr 7) and 0x7f).toByte(), (size and 0x7f).toByte(), 0, 0
+            ))
+        } else {
+            output.write(byteArrayOf(
+                (size ushr 24).toByte(), (size ushr 16).toByte(),
+                (size ushr 8).toByte(), size.toByte(), 0, 0
+            ))
+        }
         output.write(payload)
     }
 
-    private fun readLeadingId3Length(file: File): Int {
-        FileInputStream(file).use { input ->
-            val header = ByteArray(10)
-            val count = input.read(header)
-            if (count < 10 || header[0] != 'I'.code.toByte() ||
-                header[1] != 'D'.code.toByte() || header[2] != '3'.code.toByte()) return 0
-            val size = ((header[6].toInt() and 0x7f) shl 21) or
-                ((header[7].toInt() and 0x7f) shl 14) or
-                ((header[8].toInt() and 0x7f) shl 7) or
-                (header[9].toInt() and 0x7f)
-            require(size in 0..(64 * 1024 * 1024)) { "原有 ID3 标签长度异常，已取消写入" }
-            return 10 + size + if ((header[5].toInt() and 0x10) != 0) 10 else 0
-        }
-    }
+    private fun syncSafeInt(bytes: ByteArray, offset: Int): Int =
+        ((bytes[offset].toInt() and 0x7f) shl 21) or
+            ((bytes[offset + 1].toInt() and 0x7f) shl 14) or
+            ((bytes[offset + 2].toInt() and 0x7f) shl 7) or
+            (bytes[offset + 3].toInt() and 0x7f)
+
+    private fun bigEndianInt(bytes: ByteArray, offset: Int): Int =
+        ((bytes[offset].toInt() and 0xff) shl 24) or
+            ((bytes[offset + 1].toInt() and 0xff) shl 16) or
+            ((bytes[offset + 2].toInt() and 0xff) shl 8) or
+            (bytes[offset + 3].toInt() and 0xff)
 
     private fun skipFully(input: java.io.InputStream, count: Long) {
         var remaining = count
@@ -163,13 +228,15 @@ object Mp3Id3Writer {
             while (cursor + 10 <= body.size) {
                 val id = String(body, cursor, 4, Charsets.US_ASCII)
                 if (id.all { it == '\u0000' }) break
-                val size = ((body[cursor + 4].toInt() and 0xff) shl 24) or
-                    ((body[cursor + 5].toInt() and 0xff) shl 16) or
-                    ((body[cursor + 6].toInt() and 0xff) shl 8) or
-                    (body[cursor + 7].toInt() and 0xff)
+                val size = if ((header[3].toInt() and 0xff) == 4) syncSafeInt(body, cursor + 4)
+                    else bigEndianInt(body, cursor + 4)
                 if (size <= 0 || cursor + 10 + size > body.size) break
                 val encoding = body[cursor + 10].toInt() and 0xff
-                val charset = if (encoding == 1) Charsets.UTF_16 else Charsets.ISO_8859_1
+                val charset = when (encoding) {
+                    1 -> Charsets.UTF_16
+                    3 -> Charsets.UTF_8
+                    else -> Charsets.ISO_8859_1
+                }
                 val value = String(body, cursor + 11, size - 1, charset).trim('\u0000', '\uFEFF', ' ', '\n', '\r')
                 result[id] = value
                 cursor += 10 + size
