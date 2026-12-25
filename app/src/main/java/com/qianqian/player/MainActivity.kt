@@ -77,8 +77,6 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 
-private val Navy = Color(0xFFA94F12)
-private val Blue = Color(0xFFE87518)
 private val Paper = Color(0xFFFFFFFF)
 private const val EXTRA_OPEN_HOME = "open_player_home"
 
@@ -2337,7 +2335,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                     text = {
                         Column(Modifier.fillMaxWidth().heightIn(max = 430.dp).verticalScroll(rememberScrollState())) {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Text("歌词来源", color = Navy, fontWeight = FontWeight.Medium)
+                                Text("歌词来源", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
                                 Spacer(Modifier.width(8.dp))
                                 val selectedTrackForLyrics = queueTracks.firstOrNull { it.id == currentTrackId }
                                     ?: tracks.firstOrNull { it.id == currentTrackId }
@@ -2474,7 +2472,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                             }
                             if (onlineLyrics.isNotEmpty()) {
                                 Spacer(Modifier.height(8.dp))
-                                Text("在线搜索结果", fontWeight = FontWeight.Bold, color = Navy)
+                                Text("在线搜索结果", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                                 LazyColumn(Modifier.heightIn(max = 180.dp)) {
                                     items(onlineLyrics) { item ->
                                         Text(item.title + " · " + item.artist,
