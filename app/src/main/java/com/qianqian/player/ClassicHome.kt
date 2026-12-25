@@ -678,11 +678,12 @@ internal fun ClassicHomeScreen(
                                         IconButton(onClick = { actionTrack = track }, modifier = Modifier.size(27.dp)) {
                                             Icon(Icons.Default.MoreVert, "更多操作", tint = panelMuted, modifier = Modifier.size(15.dp))
                                         }
-                                        GlassDropdownMenu(
-                                            expanded = actionTrack?.id == track.id,
-                                            onDismissRequest = { actionTrack = null },
-                                            modifier = Modifier.widthIn(max = 224.dp).heightIn(max = 300.dp)
-                                        ) {
+                                        if (actionTrack?.id == track.id) {
+                                            GlassDropdownMenu(
+                                                expanded = true,
+                                                onDismissRequest = { actionTrack = null },
+                                                modifier = Modifier.width(224.dp).heightIn(max = 280.dp)
+                                            ) {
                                             if (track.source == "本地音乐") {
                                                 DropdownMenuItem(text = { Text("编辑歌曲标签") }, onClick = {
                                                     onEditMetadata(track)
@@ -701,9 +702,10 @@ internal fun ClassicHomeScreen(
                                                     onClick = { onAddToPlaylist(track.id, name); actionTrack = null }
                                                 )
                                             }
-                                            DropdownMenuItem(text = { Text(if (activePlaylist == "本地音乐") "从本地音乐移除" else "从当前歌单移除") }, onClick = {
-                                                onRemoveFromPlaylist(track.id, activePlaylist); actionTrack = null
-                                            })
+                                                DropdownMenuItem(text = { Text(if (activePlaylist == "本地音乐") "从本地音乐移除" else "从当前歌单移除") }, onClick = {
+                                                    onRemoveFromPlaylist(track.id, activePlaylist); actionTrack = null
+                                                })
+                                            }
                                         }
                                     }
                                     Text(formatClassic(track.duration), color = panelMuted, fontSize = 9.sp)
