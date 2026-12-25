@@ -230,6 +230,75 @@ object NeteaseApi {
         }
     }
 
+    /**
+     * Match a local file against NetEase Cloud Music's song catalog.
+     *
+     * NetEase's documented /search/match route belongs to the separate
+     * NeteaseCloudMusicApi Node service and requires title/album/artist/duration/md5.
+     * This Android client talks to NetEase's encrypted web API directly, so it performs
+     * the same metadata-and-duration validation against cloudsearch results locally.
+     */
+    fun matchLocalTrack(
+        title: String,
+        artist: String,
+        album: String,
+        durationMs: Long,
+        cookieMap: Map<String, String> = emptyMap()
+    ): Track? {
+        if (title.isBlank()) return null
+        val query = listOf(title, artist, album).filter { it.isNotBlank() }.joinToString(" ")
+        val wantedTitle = normalizeMatchText(title)
+        val wantedArtist = normalizeMatchText(artist)
+        val wantedAlbum = normalizeMatchText(album)
+        val candidates = search(query, cookieMap)
+        val ranked = candidates.mapNotNull { candidate ->
+            val candidateTitle = normalizeMatchText(candidate.title)
+            val candidateArtist = normalizeMatchText(candidate.artist)
+            val candidateAlbum = normalizeMatchText(candidate.album)
+            if (candidateTitle.isBlank() || candidateTitle != wantedTitle &&
+                !candidateTitle.contains(wantedTitle) && !wantedTitle.contains(candidateTitle)) return@mapNotNull null
+            var score = when {
+                candidateTitle == wantedTitle -> 6
+                candidateTitle.contains(wantedTitle) || wantedTitle.contains(candidateTitle) -> 3
+                else -> 0
+            }
+            if (wantedArtist.isNotBlank()) {
+                score += when {
+                    candidateArtist == wantedArtist -> 4
+                    candidateArtist.contains(wantedArtist) || wantedArtist.contains(candidateArtist) -> 2
+                    else -> -3
+                }
+            }
+            if (wantedAlbum.isNotBlank()) {
+                score += when {
+                    candidateAlbum == wantedAlbum -> 3
+                    candidateAlbum.contains(wantedAlbum) || wantedAlbum.contains(candidateAlbum) -> 1
+                    else -> -1
+                }
+            }
+            if (durationMs > 0L && candidate.duration > 0L) {
+                val delta = kotlin.math.abs(candidate.duration - durationMs)
+                score += when {
+                    delta <= 2500L -> 3
+                    delta <= 6000L -> 2
+                    delta <= 12000L -> 1
+                    delta > 30000L -> -3
+                    else -> 0
+                }
+            }
+            candidate to score
+        }.sortedByDescending { it.second }
+        val best = ranked.firstOrNull() ?: return null
+        val secondScore = ranked.getOrNull(1)?.second ?: Int.MIN_VALUE
+        // Require a strong title match and either a clear score or a close second place
+        // with matching duration/artist. Never fill fields from a weak guess.
+        if (best.second < 8 || (secondScore != Int.MIN_VALUE && best.second - secondScore < 2)) return null
+        return best.first
+    }
+
+    private fun normalizeMatchText(value: String): String =
+        value.lowercase().replace(Regex("[\\p{Punct}\\p{IsPunctuation}\\s·・、，。！？：；（）【】《》「」『』_-]"), "")
+
     fun resolvePlaybackUrls(
         ids: List<String>,
         cookieMap: Map<String, String>,
