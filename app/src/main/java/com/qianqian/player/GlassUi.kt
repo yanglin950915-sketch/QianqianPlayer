@@ -130,10 +130,10 @@ internal fun GlassAlertDialog(
         title = if (title == null) null else dialogTitle,
         text = if (text == null) null else dialogText,
         shape = shape,
-        containerColor = containerColor,
-        iconContentColor = iconContentColor,
-        titleContentColor = titleContentColor,
-        textContentColor = textContentColor,
+        containerColor = GlassPalette.dialogSurface,
+        iconContentColor = GlassPalette.icon,
+        titleContentColor = GlassPalette.textPrimary,
+        textContentColor = GlassPalette.textSecondary,
         tonalElevation = tonalElevation,
         properties = properties
     )
