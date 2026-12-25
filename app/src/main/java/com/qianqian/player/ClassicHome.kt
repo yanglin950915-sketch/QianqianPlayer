@@ -89,7 +89,8 @@ internal fun ClassicHomeScreen(
     onDownload: () -> Unit,
     activeSkin: SkinPackageInfo? = null,
     audioEffects: AudioEffects? = null,
-    onEqualizerBandsChanged: () -> Unit = {}
+    onEqualizerBandsChanged: () -> Unit = {},
+    onBassVirtualizerChanged: (Int, Int) -> Unit = { _, _ -> }
 ) {
     var playlistVisible by remember { mutableStateOf(true) }
     var lyricsVisible by remember { mutableStateOf(true) }
@@ -686,6 +687,7 @@ internal fun ClassicHomeScreen(
                             onValueChange = { value ->
                                 bassBoostLevel = value
                                 fx.setBassStrength(value.toInt())
+                                onBassVirtualizerChanged(value.toInt(), surroundLevel.toInt())
                             }
                         )
                         Text("环绕声", color = panelText, fontSize = 11.sp)
@@ -694,6 +696,7 @@ internal fun ClassicHomeScreen(
                             onValueChange = { value ->
                                 surroundLevel = value
                                 fx.setVirtualizerStrength(value.toInt())
+                                onBassVirtualizerChanged(bassBoostLevel.toInt(), value.toInt())
                             }
                         )
                     }
