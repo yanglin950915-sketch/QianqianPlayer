@@ -229,7 +229,7 @@ internal fun ClassicHomeScreen(
     val screenHeightDp = screenConfiguration.screenHeightDp
     // The entire player header (skin + seek + transport + volume + panel toggles)
     // is constrained to exactly one fifth of the available screen height.
-    val playerHeaderHeight = (screenHeightDp * 0.20f).coerceAtLeast(120f).dp
+    val playerHeaderHeight = (screenHeightDp * 0.20f).dp
     val v7PlayerWindowHeight = (screenHeightDp * 0.045f).coerceIn(28f, 38f).dp
     val playerArtworkSize = (screenWidthDp * 0.27f).coerceIn(84f, 108f).dp
     val miniWindowWidthDp = run {
@@ -327,7 +327,7 @@ internal fun ClassicHomeScreen(
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = onShuffle, modifier = Modifier.size(44.dp)) {
+                IconButton(onClick = onShuffle, modifier = Modifier.size(36.dp)) {
                     Icon(Icons.Default.Shuffle, "随机播放", tint = if (shuffleEnabled) SkinBlue else panelText, modifier = Modifier.size(24.dp))
                 }
                 IconButton(onClick = { onControl("prev") }, modifier = Modifier.size(36.dp)) {
@@ -345,7 +345,7 @@ internal fun ClassicHomeScreen(
                         "循环模式", tint = if (repeatMode != 0) SkinBlue else panelText, modifier = Modifier.size(23.dp))
                 }
             }
-            Row(Modifier.fillMaxWidth().height(24.dp).padding(horizontal = 6.dp),
+            Row(Modifier.fillMaxWidth().height(18.dp).padding(horizontal = 6.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.VolumeDown, contentDescription = "音量", tint = panelMuted, modifier = Modifier.size(20.dp))
                 Slider(
