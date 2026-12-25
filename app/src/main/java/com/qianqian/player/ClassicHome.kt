@@ -142,10 +142,7 @@ internal fun ClassicHomeScreen(
         mutableStateOf(panelPrefs.getBoolean("playlist_panel_visible", skinVisibility(activeSkin?.theme?.player?.get("playlistvisible"), true)))
     }
     var lyricsVisible by remember(appContext) {
-        mutableStateOf(
-            panelPrefs.getBoolean("lyrics_panel_visible", skinVisibility(activeSkin?.theme?.player?.get("lyricvisible"), true)) &&
-                !panelPrefs.getBoolean("playlist_panel_visible", skinVisibility(activeSkin?.theme?.player?.get("playlistvisible"), true))
-        )
+        mutableStateOf(panelPrefs.getBoolean("lyrics_panel_visible", skinVisibility(activeSkin?.theme?.player?.get("lyricvisible"), true)))
     }
     var expandedPlaylistGroups by remember(appContext) {
         mutableStateOf(setOf("本地歌单") + when {
@@ -154,21 +151,14 @@ internal fun ClassicHomeScreen(
             else -> emptySet()
         })
     }
+    // Playlist and lyrics are independent V7 panels: either, both, or neither may be visible.
     fun setPlaylistVisible(value: Boolean) {
         playlistVisible = value
-        if (value) lyricsVisible = false
-        panelPrefs.edit()
-            .putBoolean("playlist_panel_visible", value)
-            .putBoolean("lyrics_panel_visible", if (value) false else lyricsVisible)
-            .apply()
+        panelPrefs.edit().putBoolean("playlist_panel_visible", value).apply()
     }
     fun setLyricsVisible(value: Boolean) {
         lyricsVisible = value
-        if (value) playlistVisible = false
-        panelPrefs.edit()
-            .putBoolean("lyrics_panel_visible", value)
-            .putBoolean("playlist_panel_visible", if (value) false else playlistVisible)
-            .apply()
+        panelPrefs.edit().putBoolean("lyrics_panel_visible", value).apply()
     }
     var miniWindowOpen by remember { mutableStateOf(false) }
     var lyricSkinWindowOpen by remember { mutableStateOf(false) }
@@ -236,8 +226,12 @@ internal fun ClassicHomeScreen(
     val hasSkinPlaylistWindow = activeSkin?.windowNames?.any { it.equals("playlist_window", true) } == true
     val hasSkinLyricsWindow = activeSkin?.windowNames?.any { it.equals("lyric_window", true) } == true
     val useSkinWindowScroll = activeSkin != null
-    val screenWidthDp = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
-    val playerArtworkSize = (screenWidthDp * 0.27f).coerceIn(84f, 108f).dp
+    val screenConfiguration = androidx.compose.ui.platform.LocalConfiguration.current
+    val screenWidthDp = screenConfiguration.screenWidthDp
+    val screenHeightDp = screenConfiguration.screenHeightDp
+    // Fixed compact player height prevents weighted content from stretching the player.
+    val playerCardHeight = (screenHeightDp * 0.34f).coerceIn(170f, 230f)
+    val playerArtworkSize = (screenWidthDp * 0.22f).coerceIn(68f, 84f).dp
     val miniWindowWidthDp = run {
         val miniWidth = activeSkin?.windowLayouts?.firstOrNull { it.name.equals("mini_window", true) }?.position?.width
         val mainWidth = activeSkin?.windowLayouts?.firstOrNull { it.name.equals("player_window", true) }?.position?.width
@@ -398,7 +392,7 @@ internal fun ClassicHomeScreen(
         }
 
         Column(
-            Modifier.weight(0.78f).fillMaxWidth()
+            Modifier.height(playerCardHeight.dp).fillMaxWidth()
                 .shadow(6.dp, RoundedCornerShape(14.dp), ambientColor = Color.Black.copy(alpha = .10f), spotColor = Color.Black.copy(alpha = .10f))
                 .clip(RoundedCornerShape(14.dp))
                 .background(panelSurface.copy(alpha = if (activeSkin != null) if (darkMode) .78f else .72f else if (darkMode) .94f else .98f))
@@ -406,7 +400,7 @@ internal fun ClassicHomeScreen(
                 .padding(horizontal = 10.dp, vertical = 7.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Row(Modifier.fillMaxWidth().height(22.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().height(18.dp), verticalAlignment = Alignment.CenterVertically) {
                 Spacer(Modifier.weight(1f))
                 Text(if (isPlaying) "正在播放" else "已停止", color = panelMuted.copy(alpha = .72f), fontSize = 9.sp)
             }
@@ -416,16 +410,16 @@ internal fun ClassicHomeScreen(
                         Image(bitmap = currentArtwork.asImageBitmap(), contentDescription = "当前歌曲专辑封面", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                     } else {
                         Box(Modifier.fillMaxSize().background(displaySurface), contentAlignment = Alignment.Center) {
-                            Icon(Icons.Default.Album, null, tint = SkinBlue, modifier = Modifier.size(42.dp))
+                            Icon(Icons.Default.Album, null, tint = SkinBlue, modifier = Modifier.size(32.dp))
                         }
                     }
                 }
                 Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
-                    Text(if (currentTitle.isBlank()) "千千静听" else currentTitle, color = panelText, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(if (currentTitle.isBlank()) "千千静听" else currentTitle, color = panelText, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(currentArtist.ifBlank { "未知艺术家" }, color = panelMuted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(4.dp))
                     Box(
-                        Modifier.fillMaxWidth(.82f).height(36.dp)
+                        Modifier.fillMaxWidth(.82f).height(28.dp)
                             .clip(RoundedCornerShape(8.dp))
                             .background(displaySurface.copy(alpha = .18f))
                             .clickable {
@@ -483,7 +477,7 @@ internal fun ClassicHomeScreen(
                     colors = SliderDefaults.colors(thumbColor = SkinBlue, activeTrackColor = SkinBlue, inactiveTrackColor = borderTone.copy(alpha = .45f)))
                 Text(formatClassic(duration), color = panelMuted, fontSize = 10.sp, modifier = Modifier.width(40.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
             }
-            Row(Modifier.fillMaxWidth().height(54.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(
                     onClick = {
                         if (shuffleEnabled) {
@@ -521,7 +515,7 @@ internal fun ClassicHomeScreen(
                     Icon(Icons.Default.Download, "下载当前在线歌曲", tint = panelText, modifier = Modifier.size(21.dp))
                 }
             }
-            Row(Modifier.fillMaxWidth().height(34.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().height(30.dp), verticalAlignment = Alignment.CenterVertically) {
                 Spacer(Modifier.weight(1f))
                 WindowToggle("列表", playlistVisible) { setPlaylistVisible(!playlistVisible) }
                 WindowToggle("歌词", lyricsVisible) { setLyricsVisible(!lyricsVisible) }
