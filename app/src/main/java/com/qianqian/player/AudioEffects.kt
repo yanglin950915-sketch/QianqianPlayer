@@ -38,6 +38,14 @@ class AudioEffects(sessionId: Int) : AutoCloseable {
         private set
 
     val bandCount: Int get() = equalizer?.numberOfBands?.toInt() ?: 0
+    val presetCount: Int get() = equalizer?.numberOfPresets?.toInt() ?: 0
+    val currentPreset: Int get() = equalizer?.currentPreset?.toInt() ?: -1
+    fun presetName(index: Int): String = equalizer?.getPresetName(index.toShort()).orEmpty()
+    fun usePreset(index: Int) {
+        if (index in 0 until presetCount) equalizer?.usePreset(index.toShort())
+    }
+    val bassStrength: Int get() = bass?.roundedStrength?.toInt() ?: 0
+    val virtualizerStrength: Int get() = virtualizer?.roundedStrength?.toInt() ?: 0
     fun bandLabel(index: Int): String = equalizer?.getCenterFreq(index.toShort())?.div(1000)?.let { "${it} Hz" } ?: ""
     fun bandLevel(index: Int): Int = equalizer?.getBandLevel(index.toShort())?.toInt() ?: 0
     fun bandRange(): IntRange {

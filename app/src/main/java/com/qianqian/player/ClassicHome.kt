@@ -98,6 +98,10 @@ internal fun ClassicHomeScreen(
     var playlistSkinWindowOpen by remember { mutableStateOf(false) }
     var equalizerSkinWindowOpen by remember { mutableStateOf(false) }
     var equalizerRefresh by remember { mutableIntStateOf(0) }
+    var eqPresetMenuExpanded by remember { mutableStateOf(false) }
+    var eqPresetIndex by remember { mutableIntStateOf(-1) }
+    var bassBoostLevel by remember { mutableFloatStateOf(350f) }
+    var surroundLevel by remember { mutableFloatStateOf(250f) }
     var query by remember { mutableStateOf("") }
     var createPlaylistOpen by remember { mutableStateOf(false) }
     var newPlaylistName by remember { mutableStateOf("") }
@@ -637,6 +641,28 @@ internal fun ClassicHomeScreen(
                     if (fx == null || fx.bandCount <= 0) {
                         Text("当前音频会话暂时无法提供系统均衡器。", color = panelMuted, fontSize = 12.sp)
                     } else {
+                        if (fx.presetCount > 0) {
+                            val selectedPreset = eqPresetIndex.takeIf { it in 0 until fx.presetCount } ?: fx.currentPreset
+                            Box {
+                                TextButton(onClick = { eqPresetMenuExpanded = true }) {
+                                    Text("预设：${fx.presetName(selectedPreset.coerceIn(0, fx.presetCount - 1))}")
+                                }
+                                DropdownMenu(expanded = eqPresetMenuExpanded, onDismissRequest = { eqPresetMenuExpanded = false }) {
+                                    (0 until fx.presetCount).forEach { preset ->
+                                        DropdownMenuItem(
+                                            text = { Text(fx.presetName(preset)) },
+                                            onClick = {
+                                                fx.usePreset(preset)
+                                                eqPresetIndex = preset
+                                                equalizerRefresh++
+                                                onEqualizerBandsChanged()
+                                                eqPresetMenuExpanded = false
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        }
                         val range = fx.bandRange()
                         Text("频段调节", color = panelText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         for (index in 0 until fx.bandCount) {
@@ -654,6 +680,22 @@ internal fun ClassicHomeScreen(
                                 Text("${level / 100} dB", modifier = Modifier.width(42.dp), color = panelMuted, fontSize = 9.sp)
                             }
                         }
+                        Text("低音增强", color = panelText, fontSize = 11.sp)
+                        Slider(
+                            value = bassBoostLevel.coerceIn(0f, 1000f),
+                            onValueChange = { value ->
+                                bassBoostLevel = value
+                                fx.setBassStrength(value.toInt())
+                            }
+                        )
+                        Text("环绕声", color = panelText, fontSize = 11.sp)
+                        Slider(
+                            value = surroundLevel.coerceIn(0f, 1000f),
+                            onValueChange = { value ->
+                                surroundLevel = value
+                                fx.setVirtualizerStrength(value.toInt())
+                            }
+                        )
                     }
                     Text("刷新：$equalizerRefresh", color = panelMuted, fontSize = 1.sp)
                 }
