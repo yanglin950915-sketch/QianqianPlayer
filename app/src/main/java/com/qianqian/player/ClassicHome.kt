@@ -260,14 +260,7 @@ internal fun ClassicHomeScreen(
         if (activeSkin == null) {
             Row(
                 Modifier.fillMaxWidth().height(brandHeaderHeight)
-                    .shadow(8.dp, RoundedCornerShape(12.dp), ambientColor = Color.Black.copy(alpha = .10f), spotColor = Color.Black.copy(alpha = .10f))
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Brush.verticalGradient(listOf(
-                        Color(0xEFFFFFFF),
-                        Color(0xD9E8EEF4),
-                        Color(0xC8FFFFFF)
-                    )))
-                    .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = .96f), Color(0xFF9EABB8).copy(alpha = .40f))), RoundedCornerShape(12.dp))
+                    .softLightGlass(RoundedCornerShape(12.dp), elevation = 8.dp)
                     .padding(horizontal = 15.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -342,10 +335,7 @@ internal fun ClassicHomeScreen(
             // In landscape the compact-height header can be ~23dp; three fixed rows cannot fit.
             Box(
                 Modifier.fillMaxWidth().height(playerHeaderHeight).clipToBounds()
-                    .shadow(6.dp, RoundedCornerShape(14.dp), ambientColor = Color.Black.copy(alpha = .10f), spotColor = Color.Black.copy(alpha = .10f))
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(Brush.verticalGradient(listOf(Color(0xEFFFFFFF), Color(0xD9E8EEF4))), RoundedCornerShape(14.dp))
-                    .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = .96f), Color(0xFF9EABB8).copy(alpha = .40f))), RoundedCornerShape(14.dp))
+                    .softLightGlass(RoundedCornerShape(14.dp), elevation = 7.dp)
             ) {
                 if (playerHeaderHeight <= 54.dp) {
                     Row(
@@ -538,10 +528,7 @@ internal fun ClassicHomeScreen(
         if (playlistVisible && !(activeSkin != null && hasSkinPlaylistWindow)) {
             Column(
                 Modifier.fillMaxWidth().weight(1f)
-                    .shadow(5.dp, RoundedCornerShape(20.dp), ambientColor = Color.Black.copy(alpha = .07f), spotColor = Color.Black.copy(alpha = .07f))
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(Brush.verticalGradient(listOf(Color(0xEFFFFFFF), Color(0xD9E8EEF4))), RoundedCornerShape(20.dp))
-                    .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = .96f), Color(0xFF9EABB8).copy(alpha = .40f))), RoundedCornerShape(20.dp))
+                    .softLightGlass(RoundedCornerShape(20.dp), elevation = 6.dp)
                     .padding(horizontal = 5.dp, vertical = 5.dp)
             ) {
                 PanelCaption(if (activePlaylist == "本地音乐") "音乐列表" else activePlaylist.substringAfter(" · ", activePlaylist), if (remotePlaylistLoading) "正在加载" else "共 ${tracks.size} 首")
@@ -859,10 +846,7 @@ internal fun ClassicHomeScreen(
         if (lyricsVisible && !(activeSkin != null && hasSkinLyricsWindow)) {
             Column(
                 Modifier.fillMaxWidth().weight(1f)
-                    .shadow(5.dp, RoundedCornerShape(18.dp), ambientColor = Color.Black.copy(alpha = .07f), spotColor = Color.Black.copy(alpha = .07f))
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(Brush.verticalGradient(listOf(Color(0xEFFFFFFF), Color(0xD9E8EEF4))), RoundedCornerShape(18.dp))
-                    .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = .96f), Color(0xFF9EABB8).copy(alpha = .40f))), RoundedCornerShape(18.dp))
+                    .softLightGlass(RoundedCornerShape(18.dp), elevation = 6.dp)
                     .padding(horizontal = 7.dp, vertical = 6.dp)
             ) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -875,7 +859,7 @@ internal fun ClassicHomeScreen(
                 }
                 Box(
                     Modifier.fillMaxSize().clip(RoundedCornerShape(14.dp))
-                        .background(displaySurface.copy(alpha = .78f), RoundedCornerShape(14.dp))
+                        .background(Color(0xDDF1F5F8), RoundedCornerShape(14.dp))
                         .clickable { onLyrics() }.padding(horizontal = 8.dp, vertical = 2.dp)
                 ) {
                     if (lyricLines.isEmpty()) {
