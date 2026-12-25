@@ -160,21 +160,54 @@ object SkinPackageReader {
             val compression = intAt(30)
             val height = kotlin.math.abs(rawHeight)
             if (width in 1..8192 && height in 1..8192 && width.toLong() * height <= 20_000_000L &&
-                (bits == 24 || bits == 32) && compression == 0) {
+                bits in setOf(8, 16, 24, 32) && compression == 0) {
                 val stride = ((width * bits + 31) / 32) * 4
                 if (pixelOffset >= 0 && pixelOffset.toLong() + stride.toLong() * height <= bytes.size) {
+                    val palette = if (bits == 8) {
+                        val dibSize = intAt(14).coerceAtLeast(40)
+                        val paletteStart = 14 + dibSize
+                        val declaredColors = intAt(46)
+                        val count = (if (declaredColors > 0) declaredColors else 256).coerceIn(1, 256)
+                        if (paletteStart.toLong() + count * 4L > pixelOffset || paletteStart.toLong() + count * 4L > bytes.size) {
+                            return null
+                        }
+                        IntArray(count) { index ->
+                            val p = paletteStart + index * 4
+                            val blue = bytes[p].toInt() and 0xff
+                            val green = bytes[p + 1].toInt() and 0xff
+                            val red = bytes[p + 2].toInt() and 0xff
+                            (0xff shl 24) or (red shl 16) or (green shl 8) or blue
+                        }
+                    } else null
                     val pixels = IntArray(width * height)
                     var hasAlpha = false
                     for (y in 0 until height) {
                         val sourceY = if (rawHeight > 0) height - 1 - y else y
                         var p = pixelOffset + sourceY * stride
                         for (x in 0 until width) {
-                            val blue = bytes[p++].toInt() and 0xff
-                            val green = bytes[p++].toInt() and 0xff
-                            val red = bytes[p++].toInt() and 0xff
-                            val alpha = if (bits == 32) bytes[p++].toInt() and 0xff else 255
-                            if (alpha != 0 && alpha != 255) hasAlpha = true
-                            pixels[y * width + x] = (alpha shl 24) or (red shl 16) or (green shl 8) or blue
+                            val color = when (bits) {
+                                8 -> {
+                                    val index = bytes[p++].toInt() and 0xff
+                                    palette?.getOrNull(index) ?: return null
+                                }
+                                16 -> {
+                                    val value = shortAt(p)
+                                    p += 2
+                                    val red = ((value shr 10) and 0x1f) * 255 / 31
+                                    val green = ((value shr 5) and 0x1f) * 255 / 31
+                                    val blue = (value and 0x1f) * 255 / 31
+                                    (0xff shl 24) or (red shl 16) or (green shl 8) or blue
+                                }
+                                else -> {
+                                    val blue = bytes[p++].toInt() and 0xff
+                                    val green = bytes[p++].toInt() and 0xff
+                                    val red = bytes[p++].toInt() and 0xff
+                                    val alpha = if (bits == 32) bytes[p++].toInt() and 0xff else 255
+                                    if (alpha != 0 && alpha != 255) hasAlpha = true
+                                    (alpha shl 24) or (red shl 16) or (green shl 8) or blue
+                                }
+                            }
+                            pixels[y * width + x] = color
                         }
                     }
                     if (bits == 32 && !hasAlpha) {
