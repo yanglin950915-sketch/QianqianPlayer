@@ -342,7 +342,7 @@ internal fun ClassicHomeScreen(
                 Modifier.fillMaxWidth().height(playerHeaderHeight).clipToBounds()
                     .shadow(6.dp, RoundedCornerShape(14.dp), ambientColor = Color.Black.copy(alpha = .10f), spotColor = Color.Black.copy(alpha = .10f))
                     .clip(RoundedCornerShape(14.dp))
-                    .liquidGlassBackdropSurface(darkMode, RoundedCornerShape(14.dp))
+                    .background(Brush.verticalGradient(listOf(if (darkMode) Color(0xCC25272B) else Color.White.copy(alpha = .82f), if (darkMode) Color(0xAA17191D) else MaterialTheme.colorScheme.primary.copy(alpha = .10f))), RoundedCornerShape(14.dp))
                     .border(1.dp, appColors.outline.copy(alpha = if (darkMode) .42f else .30f), RoundedCornerShape(14.dp))
             ) {
                 if (playerHeaderHeight <= 54.dp) {
@@ -538,7 +538,7 @@ internal fun ClassicHomeScreen(
                 Modifier.fillMaxWidth().weight(1f)
                     .shadow(5.dp, RoundedCornerShape(20.dp), ambientColor = Color.Black.copy(alpha = .07f), spotColor = Color.Black.copy(alpha = .07f))
                     .clip(RoundedCornerShape(20.dp))
-                    .liquidGlassBackdropSurface(darkMode, RoundedCornerShape(20.dp))
+                    .background(Brush.verticalGradient(listOf(if (darkMode) Color(0xCC25272B) else Color.White.copy(alpha = .82f), if (darkMode) Color(0xAA17191D) else MaterialTheme.colorScheme.primary.copy(alpha = .10f))), RoundedCornerShape(20.dp))
                     .border(1.dp, appColors.outline.copy(alpha = if (darkMode) .42f else .30f), RoundedCornerShape(20.dp))
                     .padding(horizontal = 5.dp, vertical = 5.dp)
             ) {
@@ -860,7 +860,7 @@ internal fun ClassicHomeScreen(
             Column(
                 Modifier.fillMaxWidth().weight(1f)
                     .clip(RoundedCornerShape(18.dp))
-                    .liquidGlassBackdropSurface(darkMode, RoundedCornerShape(18.dp))
+                    .background(Brush.verticalGradient(listOf(if (darkMode) Color(0xCC25272B) else Color.White.copy(alpha = .82f), if (darkMode) Color(0xAA17191D) else MaterialTheme.colorScheme.primary.copy(alpha = .10f))), RoundedCornerShape(18.dp))
                     .border(1.dp, appColors.outline.copy(alpha = if (darkMode) .42f else .30f), RoundedCornerShape(18.dp))
                     .padding(horizontal = 7.dp, vertical = 6.dp)
             ) {
