@@ -15,7 +15,7 @@ class AudioEffects(sessionId: Int) : AutoCloseable {
     private val equalizer: Equalizer? = runCatching { Equalizer(0, sessionId).apply { enabled = true } }.getOrNull()
     private val bass: BassBoost? = runCatching { BassBoost(0, sessionId).apply { enabled = true } }.getOrNull()
     private val virtualizer: Virtualizer? = runCatching { Virtualizer(0, sessionId).apply { enabled = true } }.getOrNull()
-    private val loudness: LoudnessEnhancer? = runCatching { LoudnessEnhancer(0, sessionId).apply { enabled = true } }.getOrNull()
+    private val loudness: LoudnessEnhancer? = runCatching { LoudnessEnhancer(sessionId).apply { enabled = true } }.getOrNull()
     private val visualizer: Visualizer? = runCatching {
         Visualizer(sessionId).apply {
             captureSize = Visualizer.getCaptureSizeRange()[1]
