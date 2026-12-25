@@ -42,7 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 private val SkinEdge = Color(0xFFE2B88D)
-private val SkinBlue = Color(0xFFE87518)
+private val MaterialTheme.colorScheme.primary = Color(0xFFE87518)
 private val ScreenBlack = Color(0xFF1B120B)
 private val ScreenText = Color(0xFF4A2C19)
 
@@ -69,6 +69,7 @@ private fun skinPaletteColor(value: String?, fallback: Color): Color {
 internal fun ClassicHomeScreen(
     modifier: Modifier = Modifier,
     darkMode: Boolean = false,
+    hasCustomBackground: Boolean = false,
     tracks: List<Track>,
     currentTitle: String,
     currentArtist: String,
@@ -208,7 +209,7 @@ internal fun ClassicHomeScreen(
         val selectedIndex = shown.indexOfFirst { it.id == currentTrackId }
         if (selectedIndex >= 0) playlistTrackListState.animateScrollToItem(selectedIndex)
     }
-    val shellBrush = if (darkMode) listOf(Color(0xFF15100C), Color(0xFF19130E), Color(0xFF15100C)) else listOf(Color(0xFFFFF8F0), Color(0xFFFFFBF6), Color(0xFFFFF8F0))
+    val shellBrush = if (darkMode) listOf(Color(0xFF121212), Color(0xFF181818), Color(0xFF121212)) else listOf(Color.White, Color.White, Color.White)
     val topBarBrush = if (darkMode) listOf(Color(0xFF3A2415), Color(0xFF2A1B10), Color(0xFF21160E)) else listOf(Color(0xFFFFFCF7), Color(0xFFFFF5EA), Color(0xFFF5E4D1))
     val panelBrush = if (darkMode) listOf(Color(0xFF211810), Color(0xFF1E160F), Color(0xFF211810)) else listOf(Color(0xFFFFFCF8), Color(0xFFFFFAF4), Color(0xFFFFFCF8))
     val playlistTheme = activeSkin?.theme?.playlist.orEmpty()
@@ -245,7 +246,7 @@ internal fun ClassicHomeScreen(
     // Keep the root Column bounded so its weighted playlist/lyrics panels share the rest.
     BoxWithConstraints(
         modifier = modifier.fillMaxSize()
-            .background(Brush.verticalGradient(shellBrush))
+            .background(if (hasCustomBackground) Color.Transparent else Brush.verticalGradient(shellBrush))
     ) {
         val headerGap = if (activeSkin != null) 4.dp else 9.dp
         // The default brand strip is part of the same 22% player budget,
