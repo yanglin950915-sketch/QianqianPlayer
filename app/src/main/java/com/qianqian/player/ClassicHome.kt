@@ -9,6 +9,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -390,13 +392,35 @@ internal fun ClassicHomeScreen(
                         }
                         Row(Modifier.fillMaxWidth().height(14.dp * contentScale), verticalAlignment = Alignment.CenterVertically) {
                             Text(formatClassic(position), color = panelMuted, fontSize = 9.sp * contentScale, modifier = Modifier.width(34.dp * contentScale))
-                            Slider(
-                                value = if (duration > 0L) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f,
-                                onValueChange = { if (duration > 0L) onSeek((it * duration).toLong()) },
-                                enabled = duration > 0L,
-                                modifier = Modifier.weight(1f).height(14.dp * contentScale),
-                                colors = SliderDefaults.colors(thumbColor = SkinBlue, activeTrackColor = SkinBlue, inactiveTrackColor = borderTone.copy(alpha = .45f))
-                            )
+                            val seekProgress = if (duration > 0L) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
+                            // Material3 Slider enforces a 48dp minimum interactive height.
+                            // This row is intentionally compact, so that minimum forced the
+                            // slider to overlap the artwork and transport rows. Draw a custom
+                            // track with pointer input instead; its measured height now matches
+                            // the row and still supports both tapping and dragging to seek.
+                            Box(
+                                Modifier.weight(1f)
+                                    .height(14.dp * contentScale)
+                                    .pointerInput(duration) {
+                                        detectTapGestures { point ->
+                                            if (duration > 0L && size.width > 0) {
+                                                onSeek(((point.x / size.width).coerceIn(0f, 1f) * duration).toLong())
+                                            }
+                                        }
+                                    }
+                                    .pointerInput(duration) {
+                                        detectDragGestures { change, _ ->
+                                            if (duration > 0L && size.width > 0) {
+                                                onSeek(((change.position.x / size.width).coerceIn(0f, 1f) * duration).toLong())
+                                            }
+                                            change.consume()
+                                        }
+                                    },
+                                contentAlignment = Alignment.CenterStart
+                            ) {
+                                Box(Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(3.dp)).background(borderTone.copy(alpha = .45f)))
+                                Box(Modifier.fillMaxWidth(seekProgress).height(3.dp).clip(RoundedCornerShape(3.dp)).background(SkinBlue))
+                            }
                             Text(formatClassic(duration), color = panelMuted, fontSize = 9.sp * contentScale, modifier = Modifier.width(34.dp * contentScale), textAlign = androidx.compose.ui.text.style.TextAlign.End)
                         }
                         Row(Modifier.fillMaxWidth().height(28.dp * contentScale), verticalAlignment = Alignment.CenterVertically) {
