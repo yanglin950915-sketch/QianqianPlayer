@@ -195,7 +195,7 @@ internal fun V7SkinWindowPreview(
                     val pressedImage = attrs["image_down"] ?: attrs["down_image"] ?: attrs["pressed_image"]
                     val normalImage = stateImage ?: control.image
                     val imageName = if (pressedControlName == control.name) pressedImage ?: normalImage else normalImage
-                    val bitmap = imageName?.let { images[it.lowercase()] }
+                    val bitmap = if (control.name.contains("led", true)) null else imageName?.let { images[it.lowercase()] }
                     if (bitmap != null) {
                         val sourceRectValue = if (pressedControlName == control.name) {
                             attrs["image_down_rect"] ?: attrs["down_image_rect"] ?: attrs["image_rect"] ?: attrs["src_rect"]
@@ -318,6 +318,7 @@ internal fun V7SkinWindowPreview(
                         "lyric" in controlName -> "lyric"
                         "count" in controlName -> "track_count"
                         "status" in controlName -> "status"
+                        "led" in controlName -> "time"
                         "info" in controlName -> "info"
                         else -> controlName
                     }

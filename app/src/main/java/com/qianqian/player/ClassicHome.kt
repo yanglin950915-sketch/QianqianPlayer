@@ -185,6 +185,7 @@ internal fun ClassicHomeScreen(
                     "position" to formatClassic(position),
                     "duration" to formatClassic(duration),
                     "status" to if (isPlaying) "Playing" else "Stopped",
+                    "stereo" to "Stereo",
                     "info" to listOf(currentTitle, currentArtist).filter { it.isNotBlank() }.joinToString(" - "),
                     "is_playing" to isPlaying.toString(),
                     "shuffle_enabled" to shuffleEnabled.toString(),
