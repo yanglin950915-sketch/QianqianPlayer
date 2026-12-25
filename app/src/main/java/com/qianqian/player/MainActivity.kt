@@ -2980,117 +2980,40 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                     confirmButton = { TextButton(onClick = { openSourceLicensesOpen = false }) { Text("关闭") } }
                 )
             }
-            if (themeDialogOpen) {
-                GlassAlertDialog(
-                    modifier = Modifier.widthIn(max = 440.dp),
-                    containerColor = appColors.surface,
-                    onDismissRequest = { themeDialogOpen = false },
-                    title = { Text("主题与背景", color = appColors.onSurface) },
-                    text = {
-                        Column(
-                            Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState()),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            if (startupSafeMode) {
-                                Text(
-                                    "检测到上次启动异常，已临时使用默认主题并停用自定义背景。崩溃记录保存在 Android/data/com.qianqian.player/files/startup-crash.txt。",
-                                    color = appColors.onSurfaceVariant,
-                                    fontSize = 11.sp
-                                )
-                                OutlinedButton(
-                                    onClick = {
-                                        playerPrefs.edit().remove("startup_safe_mode").apply()
-                                        (context as? android.app.Activity)?.recreate()
-                                    },
-                                    modifier = Modifier.fillMaxWidth()
-                                ) { Text("重新启用主题与背景功能") }
-                                HorizontalDivider(color = appColors.outlineVariant)
-                            }
-                            Text("默认主题色", color = appColors.onSurface, fontWeight = FontWeight.SemiBold)
-                            accentOptions.chunked(3).forEach { rowOptions ->
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    rowOptions.forEach { (id, label, color) ->
-                                        Column(
-                                            Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
-                                                .background(appColors.surfaceVariant.copy(alpha = 0.55f))
-                                                .clickable {
-                                                    themeAccentId = id
-                                                    playerPrefs.edit().putString("theme_accent", id).apply()
-                                                }.padding(8.dp),
-                                            horizontalAlignment = Alignment.CenterHorizontally
-                                        ) {
-                                            Box(
-                                                Modifier.fillMaxWidth().height(34.dp).clip(RoundedCornerShape(8.dp)).background(color),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                if (themeAccentId == id) Icon(Icons.Default.Check, null, tint = Color.White)
-                                            }
-                                            Spacer(Modifier.height(5.dp))
-                                            Text(label, color = appColors.onSurface, fontSize = 10.sp, maxLines = 1)
-                                        }
-                                    }
-                                    repeat(3 - rowOptions.size) { Spacer(Modifier.weight(1f)) }
-                                }
-                            }
-                            HorizontalDivider(color = appColors.outlineVariant)
-                            Text("自定义背景", color = appColors.onSurface, fontWeight = FontWeight.SemiBold)
-                            Text("选择手机相册中的图片作为应用背景。图片会自动裁剪适配屏幕，不会改变播放器布局。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
-                            if (backgroundBitmap != null) {
-                                Image(
-                                    bitmap = backgroundBitmap!!.asImageBitmap(),
-                                    contentDescription = "背景预览",
-                                    modifier = Modifier.fillMaxWidth().height(112.dp).clip(RoundedCornerShape(12.dp)),
-                                    contentScale = ContentScale.Crop
-                                )
-                            }
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedButton(onClick = { backgroundPickerLauncher.launch(arrayOf("image/*")) }, modifier = Modifier.weight(1f)) {
-                                    Icon(Icons.Default.PhotoLibrary, null)
-                                    Spacer(Modifier.width(6.dp))
-                                    Text(if (backgroundBitmap == null) "从相册选择" else "更换图片")
-                                }
-                                if (backgroundUri != null) {
-                                    TextButton(onClick = {
-                                        backgroundUri = null
-                                        backgroundBitmap = null
-                                        playerPrefs.edit().remove("custom_background_uri").apply()
-                                    }) { Text("恢复默认") }
-                                }
-                            }
-                            if (backgroundBitmap != null) {
-Text("背景缩放 · %.1f×".format(backgroundScale), color = appColors.onSurface, fontSize = 12.sp)
-                                Slider(
-                                    value = backgroundScale,
-                                    onValueChange = {
-                                        backgroundScale = it
-                                        playerPrefs.edit().putFloat("background_scale", it).apply()
-                                    },
-                                    valueRange = 1f..1.8f
-                                )
-                            }
-                            HorizontalDivider(color = appColors.outlineVariant)
-                            Text("界面模式", color = appColors.onSurface, fontWeight = FontWeight.SemiBold)
-                            listOf("system" to "跟随系统", "light" to "白天模式", "dark" to "夜间模式").forEach { (value, label) ->
-                                Row(
-                                    Modifier.fillMaxWidth().clickable {
-                                        themeMode = value
-                                        playerPrefs.edit().putString("theme_mode", value).apply()
-                                    }.padding(vertical = 3.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    RadioButton(selected = themeMode == value, onClick = {
-                                        themeMode = value
-                                        playerPrefs.edit().putString("theme_mode", value).apply()
-                                    })
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(label, color = appColors.onSurface)
-                                }
-                            }
-                        }
-                    },
-                    confirmButton = { TextButton(onClick = { themeDialogOpen = false }) { Text("完成") } }
-                )
-            }
+            PlayerThemeDialog(
+                visible = themeDialogOpen,
+                onDismiss = { themeDialogOpen = false },
+                colors = appColors,
+                startupSafeMode = startupSafeMode,
+                onResetSafeMode = {
+                    playerPrefs.edit().remove("startup_safe_mode").apply()
+                    (context as? android.app.Activity)?.recreate()
+                },
+                accentOptions = accentOptions,
+                themeAccentId = themeAccentId,
+                onThemeAccentChange = { id ->
+                    themeAccentId = id
+                    playerPrefs.edit().putString("theme_accent", id).apply()
+                },
+                backgroundBitmap = backgroundBitmap,
+                onPickBackground = { backgroundPickerLauncher.launch(arrayOf("image/*")) },
+                backgroundUri = backgroundUri,
+                onClearBackground = {
+                    backgroundUri = null
+                    backgroundBitmap = null
+                    playerPrefs.edit().remove("custom_background_uri").apply()
+                },
+                backgroundScale = backgroundScale,
+                onBackgroundScaleChange = {
+                    backgroundScale = it
+                    playerPrefs.edit().putFloat("background_scale", it).apply()
+                },
+                themeMode = themeMode,
+                onThemeModeChange = { mode ->
+                    themeMode = mode
+                    playerPrefs.edit().putString("theme_mode", mode).apply()
+                }
+            )
             if (settingsOpen) {
                 Column(Modifier.fillMaxSize().background(pageBackground).statusBarsPadding()) {
                     Row(
@@ -3731,6 +3654,118 @@ private fun PlatformCredentialDialogs(
             }
         )
     }
+}
+
+
+@Composable
+private fun PlayerThemeDialog(
+    visible: Boolean,
+    onDismiss: () -> Unit,
+    colors: ColorScheme,
+    startupSafeMode: Boolean,
+    onResetSafeMode: () -> Unit,
+    accentOptions: List<Triple<String, String, Color>>,
+    themeAccentId: String,
+    onThemeAccentChange: (String) -> Unit,
+    backgroundBitmap: Bitmap?,
+    onPickBackground: () -> Unit,
+    backgroundUri: android.net.Uri?,
+    onClearBackground: () -> Unit,
+    backgroundScale: Float,
+    onBackgroundScaleChange: (Float) -> Unit,
+    themeMode: String,
+    onThemeModeChange: (String) -> Unit
+) {
+    if (!visible) return
+    GlassAlertDialog(
+        modifier = Modifier.widthIn(max = 440.dp),
+        containerColor = colors.surface,
+        onDismissRequest = onDismiss,
+        title = { Text("主题与背景", color = colors.onSurface) },
+        text = {
+            Column(
+                Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                if (startupSafeMode) {
+                    Text(
+                        "检测到上次启动异常，已临时使用默认主题并停用自定义背景。崩溃记录保存在 Android/data/com.qianqian.player/files/startup-crash.txt。",
+                        color = colors.onSurfaceVariant,
+                        fontSize = 11.sp
+                    )
+                    OutlinedButton(onClick = onResetSafeMode, modifier = Modifier.fillMaxWidth()) {
+                        Text("重新启用主题与背景功能")
+                    }
+                    HorizontalDivider(color = colors.outlineVariant)
+                }
+                Text("默认主题色", color = colors.onSurface, fontWeight = FontWeight.SemiBold)
+                accentOptions.chunked(3).forEach { rowOptions ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        rowOptions.forEach { (id, label, color) ->
+                            Column(
+                                Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
+                                    .background(colors.surfaceVariant.copy(alpha = 0.55f))
+                                    .clickable { onThemeAccentChange(id) }.padding(8.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Box(
+                                    Modifier.fillMaxWidth().height(34.dp).clip(RoundedCornerShape(8.dp)).background(color),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (themeAccentId == id) Icon(Icons.Default.Check, null, tint = Color.White)
+                                }
+                                Spacer(Modifier.height(5.dp))
+                                Text(label, color = colors.onSurface, fontSize = 10.sp, maxLines = 1)
+                            }
+                        }
+                        repeat(3 - rowOptions.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+                HorizontalDivider(color = colors.outlineVariant)
+                Text("自定义背景", color = colors.onSurface, fontWeight = FontWeight.SemiBold)
+                Text(
+                    "选择手机相册中的图片作为应用背景。图片会自动裁剪适配屏幕，不会改变播放器布局。",
+                    color = colors.onSurfaceVariant,
+                    fontSize = 11.sp
+                )
+                if (backgroundBitmap != null) {
+                    Image(
+                        bitmap = backgroundBitmap.asImageBitmap(),
+                        contentDescription = "背景预览",
+                        modifier = Modifier.fillMaxWidth().height(112.dp).clip(RoundedCornerShape(12.dp)),
+                        contentScale = ContentScale.Crop
+                    )
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = onPickBackground, modifier = Modifier.weight(1f)) {
+                        Icon(Icons.Default.PhotoLibrary, null)
+                        Spacer(Modifier.width(6.dp))
+                        Text(if (backgroundBitmap == null) "从相册选择" else "更换图片")
+                    }
+                    if (backgroundUri != null) {
+                        TextButton(onClick = onClearBackground) { Text("恢复默认") }
+                    }
+                }
+                if (backgroundBitmap != null) {
+                    Text("背景缩放 · %.1f×".format(backgroundScale), color = colors.onSurface, fontSize = 12.sp)
+                    Slider(value = backgroundScale, onValueChange = onBackgroundScaleChange, valueRange = 1f..1.8f)
+                }
+                HorizontalDivider(color = colors.outlineVariant)
+                Text("界面模式", color = colors.onSurface, fontWeight = FontWeight.SemiBold)
+                listOf("system" to "跟随系统", "light" to "白天模式", "dark" to "夜间模式").forEach { (value, label) ->
+                    Row(
+                        Modifier.fillMaxWidth().clickable { onThemeModeChange(value) }.padding(vertical = 3.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        RadioButton(selected = themeMode == value, onClick = { onThemeModeChange(value) })
+                        Spacer(Modifier.width(8.dp))
+                        Text(label, color = colors.onSurface)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("完成") } }
+    )
 }
 
 @Composable
