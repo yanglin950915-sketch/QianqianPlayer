@@ -1297,7 +1297,9 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         }
                         Mp3Id3Writer.write(
                             context, target.uri,
-                            metadataTitle.trim(), metadataArtist.trim(), metadataAlbum.trim()
+                            metadataTitle.trim(), metadataArtist.trim(), metadataAlbum.trim(),
+                            metadataAlbumArtist.trim(), metadataComposer.trim(), metadataYear.trim(),
+                            metadataTrackNumber.trim(), metadataDiscNumber.trim()
                         )
                     }
                 }
@@ -1323,7 +1325,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         currentTitle = updated.title
                         currentArtist = updated.artist
                     }
-                    metadataMessage = "MP3 文件标签已写入并校验（标题、歌手、专辑）。"
+                    metadataMessage = "MP3 文件标签已写入并校验（歌曲、歌手、专辑及已填写的扩展字段）。"
                     android.widget.Toast.makeText(context, metadataMessage, android.widget.Toast.LENGTH_SHORT).show()
                 }.onFailure {
                     android.widget.Toast.makeText(
