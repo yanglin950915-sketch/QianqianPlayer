@@ -623,16 +623,33 @@ internal fun ClassicHomeScreen(
             onDismissRequest = { lyricSkinWindowOpen = false },
             title = { Text("千千静听 V7 歌词窗口") },
             text = {
-                V7SkinWindowPreview(
-                    skin = activeSkin, windowName = "lyric_window", modifier = Modifier.fillMaxWidth(),
-                    onControl = { action -> if (action == "close" || action == "mini") lyricSkinWindowOpen = false else onControl(action) },
-                    onLyrics = { lyricSkinWindowOpen = false },
-                    textValues = mapOf(
-                        "title" to currentTitle, "artist" to currentArtist,
-                        "lyric" to lyricLines.getOrNull(activeLyricIndex).orEmpty(),
-                        "current_lyric" to lyricLines.getOrNull(activeLyricIndex).orEmpty()
+                Column(Modifier.fillMaxWidth()) {
+                    V7SkinWindowPreview(
+                        skin = activeSkin, windowName = "lyric_window", modifier = Modifier.fillMaxWidth(),
+                        onControl = { action -> if (action == "close" || action == "mini") lyricSkinWindowOpen = false else onControl(action) },
+                        onLyrics = { lyricSkinWindowOpen = false },
+                        textValues = mapOf(
+                            "title" to currentTitle, "artist" to currentArtist,
+                            "lyric" to lyricLines.getOrNull(activeLyricIndex).orEmpty(),
+                            "current_lyric" to lyricLines.getOrNull(activeLyricIndex).orEmpty()
+                        )
                     )
-                )
+                    LazyColumn(
+                        Modifier.fillMaxWidth().heightIn(max = 260.dp),
+                        state = lyricListState
+                    ) {
+                        itemsIndexed(lyricLines) { index, line ->
+                            Text(
+                                line,
+                                Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 7.dp),
+                                color = if (index == activeLyricIndex) SkinBlue else panelText,
+                                fontSize = if (index == activeLyricIndex) 15.sp else 12.sp,
+                                fontWeight = if (index == activeLyricIndex) FontWeight.Bold else FontWeight.Normal,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                            )
+                        }
+                    }
+                }
             },
             confirmButton = { TextButton(onClick = { lyricSkinWindowOpen = false }) { Text("关闭") } }
         )
