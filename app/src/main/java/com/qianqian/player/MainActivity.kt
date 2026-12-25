@@ -723,6 +723,45 @@ private fun PlayerEqualizerDialog(
 }
 
 @Composable
+private fun SongMetadataEditorDialog(
+    track: Track,
+    colors: AppColors,
+    title: String, artist: String, album: String, albumArtist: String, composer: String,
+    year: String, trackNumber: String, discNumber: String,
+    onTitleChange: (String) -> Unit, onArtistChange: (String) -> Unit, onAlbumChange: (String) -> Unit,
+    onAlbumArtistChange: (String) -> Unit, onComposerChange: (String) -> Unit,
+    onYearChange: (String) -> Unit, onTrackNumberChange: (String) -> Unit, onDiscNumberChange: (String) -> Unit,
+    onDismiss: () -> Unit, onSave: () -> Unit
+) {
+    GlassAlertDialog(
+        modifier = Modifier.widthIn(max = 390.dp),
+        containerColor = colors.surface.copy(alpha = 0.92f),
+        onDismissRequest = onDismiss,
+        title = { Text("编辑歌曲标签") },
+        text = {
+            Column(Modifier.fillMaxWidth().heightIn(max = 360.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(track.title, color = colors.onSurfaceVariant, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                OutlinedTextField(value = title, onValueChange = onTitleChange, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), label = { Text("歌曲名称") }, singleLine = true)
+                OutlinedTextField(value = artist, onValueChange = onArtistChange, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), label = { Text("歌手") }, singleLine = true)
+                OutlinedTextField(value = album, onValueChange = onAlbumChange, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), label = { Text("专辑") }, singleLine = true)
+                Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    OutlinedTextField(value = albumArtist, onValueChange = onAlbumArtistChange, modifier = Modifier.weight(1f), label = { Text("专辑艺术家") }, singleLine = true)
+                    OutlinedTextField(value = composer, onValueChange = onComposerChange, modifier = Modifier.weight(1f), label = { Text("作曲") }, singleLine = true)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    OutlinedTextField(value = year, onValueChange = onYearChange, modifier = Modifier.weight(1f), label = { Text("年份") }, singleLine = true)
+                    OutlinedTextField(value = trackNumber, onValueChange = onTrackNumberChange, modifier = Modifier.weight(1f), label = { Text("音轨") }, singleLine = true)
+                    OutlinedTextField(value = discNumber, onValueChange = onDiscNumberChange, modifier = Modifier.weight(1f), label = { Text("碟号") }, singleLine = true)
+                }
+                Text("保存时会请求系统媒体写入授权；实际可写字段由 Android 和音频格式决定。", color = colors.onSurfaceVariant, fontSize = 10.sp)
+            }
+        },
+        confirmButton = { TextButton(onClick = onSave) { Text("保存标签") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } }
+    )
+}
+
+@Composable
 private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Unit, onControl: (String) -> Unit, isPlaying: () -> Boolean, player: () -> Player?, onRequestVisualizerPermission: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val playerPrefs = remember(context) { context.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE) }
@@ -2521,37 +2560,17 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 )
             }
             metadataEditTrack?.let { track ->
-                GlassAlertDialog(
-                    modifier = Modifier.widthIn(max = 390.dp),
-                    containerColor = appColors.surface.copy(alpha = 0.92f),
-                    onDismissRequest = { metadataEditTrack = null },
-                    title = { Text("编辑歌曲标签") },
-                    text = {
-                        Column(Modifier.fillMaxWidth().heightIn(max = 360.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(track.title, color = appColors.onSurfaceVariant, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            OutlinedTextField(value = metadataTitle, onValueChange = { metadataTitle = it }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), label = { Text("歌曲名称") }, singleLine = true)
-                            OutlinedTextField(value = metadataArtist, onValueChange = { metadataArtist = it }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), label = { Text("歌手") }, singleLine = true)
-                            OutlinedTextField(value = metadataAlbum, onValueChange = { metadataAlbum = it }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), label = { Text("专辑") }, singleLine = true)
-                            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                                OutlinedTextField(value = metadataAlbumArtist, onValueChange = { metadataAlbumArtist = it }, modifier = Modifier.weight(1f), label = { Text("专辑艺术家") }, singleLine = true)
-                                OutlinedTextField(value = metadataComposer, onValueChange = { metadataComposer = it }, modifier = Modifier.weight(1f), label = { Text("作曲") }, singleLine = true)
-                            }
-                            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                                OutlinedTextField(value = metadataYear, onValueChange = { metadataYear = it.filter(Char::isDigit).take(4) }, modifier = Modifier.weight(1f), label = { Text("年份") }, singleLine = true)
-                                OutlinedTextField(value = metadataTrackNumber, onValueChange = { metadataTrackNumber = it.filter(Char::isDigit).take(4) }, modifier = Modifier.weight(1f), label = { Text("音轨") }, singleLine = true)
-                                OutlinedTextField(value = metadataDiscNumber, onValueChange = { metadataDiscNumber = it.filter(Char::isDigit).take(3) }, modifier = Modifier.weight(1f), label = { Text("碟号") }, singleLine = true)
-                            }
-                            Text("保存时会请求系统媒体写入授权；实际可写字段由 Android 和音频格式决定。", color = appColors.onSurfaceVariant, fontSize = 10.sp)
-                        }
-                    },
-                    confirmButton = {
-                        TextButton(onClick = {
-                            metadataPendingTrack = track
-                            metadataEditTrack = null
-                            requestMetadataWrite(track)
-                        }) { Text("保存标签") }
-                    },
-                    dismissButton = { TextButton(onClick = { metadataEditTrack = null }) { Text("取消") } }
+                SongMetadataEditorDialog(
+                    track = track, colors = appColors,
+                    title = metadataTitle, artist = metadataArtist, album = metadataAlbum,
+                    albumArtist = metadataAlbumArtist, composer = metadataComposer,
+                    year = metadataYear, trackNumber = metadataTrackNumber, discNumber = metadataDiscNumber,
+                    onTitleChange = { metadataTitle = it }, onArtistChange = { metadataArtist = it },
+                    onAlbumChange = { metadataAlbum = it }, onAlbumArtistChange = { metadataAlbumArtist = it },
+                    onComposerChange = { metadataComposer = it }, onYearChange = { metadataYear = it },
+                    onTrackNumberChange = { metadataTrackNumber = it }, onDiscNumberChange = { metadataDiscNumber = it },
+                    onDismiss = { metadataEditTrack = null },
+                    onSave = { metadataPendingTrack = track; metadataEditTrack = null; requestMetadataWrite(track) }
                 )
             }
             if (equalizerDialogOpen) {
