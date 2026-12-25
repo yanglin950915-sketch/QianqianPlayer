@@ -82,7 +82,7 @@ class PlatformLoginActivity : ComponentActivity() {
         }
         provider = intent.getStringExtra(EXTRA_PROVIDER) ?: "netease"
         mode = intent.getStringExtra(EXTRA_MODE) ?: MODE_QR
-        if (provider !in setOf("netease", "bilibili")) {
+        if (provider !in setOf("netease", "bilibili", "qq", "kugou")) {
             finish()
             return
         }
@@ -106,7 +106,7 @@ class PlatformLoginActivity : ComponentActivity() {
             setOnClickListener { finish() }
         }
         val heading = TextView(this).apply {
-            text = (if (provider == "netease") "网易云音乐" else "哔哩哔哩") +
+            text = (when (provider) { "netease" -> "网易云音乐"; "bilibili" -> "哔哩哔哩"; "qq" -> "QQ音乐"; else -> "酷狗音乐" }) +
                 if (mode == MODE_QR) " · 扫码登录" else " · 网页登录"
             textSize = 18f
             setTextColor(Color.BLACK)
@@ -336,26 +336,29 @@ class PlatformLoginActivity : ComponentActivity() {
         return bitmap
     }
 
-    private fun loginUrl(): String = if (provider == "bilibili") {
-        "https://passport.bilibili.com/login"
-    } else {
-        "https://music.163.com/#/login"
+    private fun loginUrl(): String = when (provider) {
+        "bilibili" -> "https://passport.bilibili.com/login"
+        "qq" -> "https://y.qq.com/"
+        "kugou" -> "https://www.kugou.com/"
+        else -> "https://music.163.com/#/login"
     }
 
     private fun isAllowedHost(host: String): Boolean {
-        val allowed = if (provider == "bilibili") {
-            listOf("bilibili.com", "biliapi.net", "hdslb.com", "biliimg.com")
-        } else {
-            listOf("163.com", "126.net", "163yun.com")
+        val allowed = when (provider) {
+            "bilibili" -> listOf("bilibili.com", "biliapi.net", "hdslb.com", "biliimg.com")
+            "qq" -> listOf("qq.com", "gtimg.cn", "qpic.cn", "qlogo.cn", "tenpay.com")
+            "kugou" -> listOf("kugou.com", "kugou.net", "kgimg.com", "kugoucdn.com")
+            else -> listOf("163.com", "126.net", "163yun.com")
         }
         return allowed.any { host == it || host.endsWith(".$it") }
     }
 
     private fun readCookies(): Map<String, String> {
-        val urls = if (provider == "bilibili") {
-            listOf("https://www.bilibili.com", "https://passport.bilibili.com", "https://api.bilibili.com")
-        } else {
-            listOf("https://music.163.com", "https://st.music.163.com", "https://interface.music.163.com")
+        val urls = when (provider) {
+            "bilibili" -> listOf("https://www.bilibili.com", "https://passport.bilibili.com", "https://api.bilibili.com")
+            "qq" -> listOf("https://y.qq.com", "https://u.y.qq.com", "https://graph.qq.com", "https://ssl.ptlogin2.qq.com")
+            "kugou" -> listOf("https://www.kugou.com", "https://login-user.kugou.com", "https://gateway.kugou.com", "https://m.kugou.com")
+            else -> listOf("https://music.163.com", "https://st.music.163.com", "https://interface.music.163.com")
         }
         val result = linkedMapOf<String, String>()
         urls.forEach { url ->
@@ -371,10 +374,12 @@ class PlatformLoginActivity : ComponentActivity() {
         return result
     }
 
-    private fun hasLoginCookies(cookies: Map<String, String>): Boolean = if (provider == "bilibili") {
-        !cookies["SESSDATA"].isNullOrBlank() && !cookies["DedeUserID"].isNullOrBlank()
-    } else {
-        !cookies["MUSIC_U"].isNullOrBlank() || !cookies["MUSIC_A"].isNullOrBlank()
+    private fun hasLoginCookies(cookies: Map<String, String>): Boolean = when (provider) {
+        "bilibili" -> !cookies["SESSDATA"].isNullOrBlank() && !cookies["DedeUserID"].isNullOrBlank()
+        "qq" -> (!cookies["uin"].isNullOrBlank() || !cookies["wxuin"].isNullOrBlank()) &&
+            (!cookies["qm_keyst"].isNullOrBlank() || !cookies["qqmusic_key"].isNullOrBlank() || !cookies["music_key"].isNullOrBlank())
+        "kugou" -> !cookies["token"].isNullOrBlank() && !cookies["userid"].isNullOrBlank()
+        else -> !cookies["MUSIC_U"].isNullOrBlank() || !cookies["MUSIC_A"].isNullOrBlank()
     }
 
     private fun returnCookies(cookies: Map<String, String>) {

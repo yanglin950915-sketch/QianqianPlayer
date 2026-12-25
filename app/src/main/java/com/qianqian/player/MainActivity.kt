@@ -1203,7 +1203,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
 
     fun importPlatformCookies(provider: String, cookies: Map<String, String>) {
         authBusy = true
-        authMessage = "正在校验平台账号…"
+        authMessage = if (provider == "qq" || provider == "kugou") "正在检查登录凭据字段…" else "正在校验平台账号…"
         scope.launch {
             val result = runCatching {
                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
@@ -1214,7 +1214,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 runCatching { PlatformAuthStore.save(context, provider, cookies, accountName) }
                     .onSuccess {
                         accountRefresh++
-                        authMessage = "登录成功：$accountName"
+                        authMessage = if (provider == "qq" || provider == "kugou") "登录凭据已保存：$accountName" else "登录成功：$accountName"
                     }
                     .onFailure { authMessage = "安全保存凭据失败：${it.message}" }
             }.onFailure { authMessage = it.message ?: "账号校验失败" }
@@ -3223,7 +3223,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                             if (settingsMessage.isNotBlank()) Text(settingsMessage, color = appColors.onSurfaceVariant, fontSize = 11.sp)
                             HorizontalDivider()
                             Text("第三方平台账号", fontWeight = FontWeight.Bold, color = appColors.onSurface)
-                            listOf("netease" to "网易云音乐", "bilibili" to "哔哩哔哩").forEach { (provider, label) ->
+                            listOf("netease" to "网易云音乐", "qq" to "QQ音乐", "kugou" to "酷狗音乐", "bilibili" to "哔哩哔哩").forEach { (provider, label) ->
                                 val account = remember(accountRefresh, provider) { PlatformAuthStore.state(context, provider) }
                                 Column(
                                     Modifier.fillMaxWidth().padding(vertical = 7.dp)
@@ -3233,7 +3233,10 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                         Column(Modifier.weight(1f)) {
                                             Text(label, fontWeight = FontWeight.SemiBold, color = appColors.onSurface)
                                             Text(
-                                                if (account.loggedIn) "已登录 · ${account.accountName}" else "未登录",
+                                                if (account.loggedIn) {
+                                                    if (provider == "qq" || provider == "kugou") "已获取登录凭据 · ${account.accountName}"
+                                                    else "已登录 · ${account.accountName}"
+                                                } else "未登录",
                                                 color = if (account.loggedIn) Color(0xFF27834A) else appColors.onSurfaceVariant,
                                                 fontSize = 11.sp
                                             )
@@ -3250,10 +3253,12 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                         if (provider == "netease") {
                                             OutlinedButton(onClick = { neteasePasswordDialogOpen = true }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) { Text("手机号/密码", fontSize = 10.sp) }
                                         }
-                                        Button(
-                                            onClick = { launchPlatformLogin(provider, "qr") },
-                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
-                                        ) { Text("扫码登录", fontSize = 11.sp) }
+                                        if (provider == "netease" || provider == "bilibili") {
+                                            Button(
+                                                onClick = { launchPlatformLogin(provider, "qr") },
+                                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                                            ) { Text("扫码登录", fontSize = 11.sp) }
+                                        }
                                         OutlinedButton(
                                             onClick = { launchPlatformLogin(provider, "web") },
                                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
@@ -3268,12 +3273,19 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                     }
                                 }
                             }
+                            Column(
+                                Modifier.fillMaxWidth().padding(vertical = 7.dp)
+                                    .background(appColors.surfaceVariant, RoundedCornerShape(14.dp)).padding(10.dp)
+                            ) {
+                                Text("汽水音乐", fontWeight = FontWeight.SemiBold, color = appColors.onSurface)
+                                Text("Android 端官方签名组件暂不可用，登录与搜索暂不开放；不会将网页 Cookie 误判为可用账号。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
+                            }
                             if (authBusy) LinearProgressIndicator(Modifier.fillMaxWidth())
                             if (authMessage.isNotBlank()) {
                                 Text(authMessage, color = appColors.onSurface, fontSize = 11.sp, modifier = Modifier.padding(vertical = 4.dp))
                             }
                             Text(
-                                "扫码登录会在平台网页中显示二维码；网页登录会在应用内打开官方登录页。登录凭据经账号接口校验后，使用 Android Keystore 加密保存在本机。",
+                                "网易云和哔哩哔哩支持扫码登录；QQ 音乐与酷狗音乐使用官方网页登录并读取完整 Cookie 字段。凭据使用 Android Keystore 加密保存在本机；QQ/酷狗当前仅校验必要凭据字段，不代表 VIP 音频播放权限。",
                                 color = appColors.onSurfaceVariant, fontSize = 11.sp
                             )
                             Text(
@@ -3311,7 +3323,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             if (cookieDialogOpen) {
                 GlassAlertDialog(
                     onDismissRequest = { cookieDialogOpen = false },
-                    title = { Text(if (cookieImportProvider == "netease") "导入网易云 Cookie" else "导入哔哩哔哩 Cookie") },
+                    title = { Text("导入" + (mapOf("netease" to "网易云音乐", "bilibili" to "哔哩哔哩", "qq" to "QQ音乐", "kugou" to "酷狗音乐")[cookieImportProvider] ?: "平台") + " Cookie") },
                     text = {
                         Column {
                             Text("粘贴从你本人已登录的浏览器复制的 Cookie 请求头。应用会先校验账号，再加密保存。", fontSize = 12.sp, color = appColors.onSurfaceVariant)
