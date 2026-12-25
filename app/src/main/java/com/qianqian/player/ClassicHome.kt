@@ -678,35 +678,7 @@ internal fun ClassicHomeScreen(
                                         IconButton(onClick = { actionTrack = track }, modifier = Modifier.size(27.dp)) {
                                             Icon(Icons.Default.MoreVert, "更多操作", tint = panelMuted, modifier = Modifier.size(15.dp))
                                         }
-                                        if (actionTrack?.id == track.id) {
-                                            GlassDropdownMenu(
-                                                expanded = true,
-                                                onDismissRequest = { actionTrack = null },
-                                                modifier = Modifier.width(224.dp).heightIn(max = 280.dp)
-                                            ) {
-                                            if (track.source == "本地音乐") {
-                                                DropdownMenuItem(text = { Text("编辑歌曲标签") }, onClick = {
-                                                    onEditMetadata(track)
-                                                    actionTrack = null
-                                                })
-                                            }
-                                            if (track.source == "本地音乐") {
-                                                DropdownMenuItem(text = { Text("更换专辑封面") }, onClick = {
-                                                    onEditArtwork(track)
-                                                    actionTrack = null
-                                                })
-                                            }
-                                            playlistNames.filter { it !in listOf("本地音乐", "我喜欢的音乐") }.forEach { name ->
-                                                DropdownMenuItem(
-                                                    text = { Text("添加到：$name", maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                                                    onClick = { onAddToPlaylist(track.id, name); actionTrack = null }
-                                                )
-                                            }
-                                                DropdownMenuItem(text = { Text(if (activePlaylist == "本地音乐") "从本地音乐移除" else "从当前歌单移除") }, onClick = {
-                                                    onRemoveFromPlaylist(track.id, activePlaylist); actionTrack = null
-                                                })
-                                            }
-                                        }
+
                                     }
                                     Text(formatClassic(track.duration), color = panelMuted, fontSize = 9.sp)
                                 }
@@ -718,6 +690,46 @@ internal fun ClassicHomeScreen(
         } else {
             // The hidden playlist yields its share to the visible lyrics panel.
             Spacer(Modifier.height(0.dp).fillMaxWidth())
+        }
+
+        if (actionTrack != null) {
+            val selectedTrack = actionTrack!!
+            GlassAlertDialog(
+                modifier = Modifier.widthIn(max = 360.dp),
+                onDismissRequest = { actionTrack = null },
+                title = { Text("歌曲操作", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                text = {
+                    Column(
+                        Modifier.fillMaxWidth().heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(selectedTrack.title, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (selectedTrack.source == "本地音乐") {
+                            TextButton(onClick = { onEditMetadata(selectedTrack); actionTrack = null }, modifier = Modifier.fillMaxWidth()) {
+                                Text("编辑歌曲标签", modifier = Modifier.fillMaxWidth())
+                            }
+                            TextButton(onClick = { onEditArtwork(selectedTrack); actionTrack = null }, modifier = Modifier.fillMaxWidth()) {
+                                Text("更换专辑封面", modifier = Modifier.fillMaxWidth())
+                            }
+                        }
+                        playlistNames.filter { it !in listOf("本地音乐", "我喜欢的音乐") }.forEach { name ->
+                            TextButton(
+                                onClick = { onAddToPlaylist(selectedTrack.id, name); actionTrack = null },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("添加到：$name", modifier = Modifier.fillMaxWidth(), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                        TextButton(
+                            onClick = { onRemoveFromPlaylist(selectedTrack.id, activePlaylist); actionTrack = null },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(if (activePlaylist == "本地音乐") "从本地音乐移除" else "从当前歌单移除", modifier = Modifier.fillMaxWidth())
+                        }
+                    }
+                },
+                confirmButton = { TextButton(onClick = { actionTrack = null }) { Text("关闭") } }
+            )
         }
 
         if (createPlaylistOpen) {

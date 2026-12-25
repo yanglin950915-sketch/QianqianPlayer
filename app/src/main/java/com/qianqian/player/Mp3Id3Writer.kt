@@ -51,9 +51,13 @@ object Mp3Id3Writer {
                 }
             }
 
-            val descriptor = context.contentResolver.openFileDescriptor(uri, "rwt")
+            val descriptor = context.contentResolver.openFileDescriptor(uri, "rw")
                 ?: error("系统未提供音频文件写入通道")
             descriptor.use { pfd ->
+                // Some MediaStore providers reject "rwt" even after createWriteRequest approval.
+                // Open read/write, truncate explicitly, then write from offset zero.
+                android.system.Os.ftruncate(pfd.fileDescriptor, 0L)
+                android.system.Os.lseek(pfd.fileDescriptor, 0L, android.system.OsConstants.SEEK_SET)
                 FileOutputStream(pfd.fileDescriptor).use { output ->
                     FileInputStream(rewritten).use { input -> input.copyTo(output) }
                     output.fd.sync()

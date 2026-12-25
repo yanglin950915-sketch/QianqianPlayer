@@ -188,6 +188,22 @@ class PlaybackService : MediaSessionService() {
         }
         return super.onStartCommand(intent, flags, startId)
     }
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        val active = exoPlayer
+        val prefs = getSharedPreferences("qianqian_player", MODE_PRIVATE)
+        active?.let { player ->
+            val editor = prefs.edit()
+                .putLong("last_position_ms", player.currentPosition.coerceAtLeast(0L))
+                .putBoolean("last_was_playing", false)
+                .putInt("last_queue_index", player.currentMediaItemIndex.coerceAtLeast(0))
+            player.currentMediaItem?.mediaId?.toLongOrNull()?.let { editor.putLong("last_track_id", it) }
+            editor.apply()
+            player.playWhenReady = false
+            player.pause()
+        }
+        stopSelf()
+        super.onTaskRemoved(rootIntent)
+    }
     override fun onDestroy() {
         lyricSyncHandler.removeCallbacks(lyricSync)
         runCatching { audioManager?.unregisterAudioDeviceCallback(bluetoothOutputCallback) }
