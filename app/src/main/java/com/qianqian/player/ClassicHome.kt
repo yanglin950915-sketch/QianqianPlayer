@@ -190,6 +190,7 @@ internal fun ClassicHomeScreen(
                 )
             )
         }
+        if (activeSkin == null) {
         Row(
             Modifier.fillMaxWidth().height(30.dp)
                 .padding(horizontal = 4.dp),
@@ -296,6 +297,7 @@ internal fun ClassicHomeScreen(
                     WindowToggle("迷你") { miniWindowOpen = true }
                 }
             }
+        }
         }
 
         if (playlistVisible) {
