@@ -310,22 +310,8 @@ internal fun ClassicHomeScreen(
             }
         }
         if (activeSkin == null) {
-        Row(
-            Modifier.fillMaxWidth().height(34.dp).clip(RoundedCornerShape(8.dp))
-                .background(Brush.horizontalGradient(listOf(Color(0xFF2A1A10), Color(0xFF8B471D), Color(0xFF3A2415))))
-                .border(1.dp, Color(0xFFB9783F).copy(alpha = .72f), RoundedCornerShape(8.dp))
-                .padding(horizontal = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(Icons.Default.Headphones, contentDescription = "千千静听经典耳机图标", tint = Color(0xFFFFD7A8), modifier = Modifier.size(19.dp))
-            Spacer(Modifier.width(7.dp))
-            Text("千千静听 V7", color = Color(0xFFFFE8CE), fontSize = 12.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.weight(1f))
-            Text("CLASSIC PLAYER", color = Color(0xFFFFD7A8).copy(alpha = .78f), fontSize = 8.sp, fontWeight = FontWeight.SemiBold)
-        }
-
         Column(
-            Modifier.height(playerHeaderHeight).fillMaxWidth()
+            Modifier.fillMaxWidth().height(playerHeaderHeight).clipToBounds()
                 .shadow(6.dp, RoundedCornerShape(14.dp), ambientColor = Color.Black.copy(alpha = .10f), spotColor = Color.Black.copy(alpha = .10f))
                 .clip(RoundedCornerShape(14.dp))
                 .background(panelSurface.copy(alpha = if (activeSkin != null) if (darkMode) .78f else .72f else if (darkMode) .94f else .98f))
