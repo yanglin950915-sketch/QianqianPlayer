@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
@@ -68,6 +69,7 @@ internal fun V7SkinWindowPreview(
     skin: SkinPackageInfo,
     windowName: String = "player_window",
     modifier: Modifier = Modifier,
+    compactHeight: androidx.compose.ui.unit.Dp? = null,
     position: Long = 0L,
     duration: Long = 0L,
     onControl: (String) -> Unit = {},
@@ -127,7 +129,10 @@ internal fun V7SkinWindowPreview(
     val height = window?.position?.height?.takeIf { it > 0 } ?: backgroundBitmap?.height ?: skin.playerWindowHeight.takeIf { it > 0 } ?: 180
     BoxWithConstraints(
         modifier.fillMaxWidth()
-            .aspectRatio(width.toFloat() / height.coerceAtLeast(1))
+            .then(
+                if (compactHeight != null) Modifier.height(compactHeight)
+                else Modifier.aspectRatio(width.toFloat() / height.coerceAtLeast(1))
+            )
             .clip(RoundedCornerShape(18.dp))
             .background(
                 Brush.verticalGradient(
@@ -137,8 +142,7 @@ internal fun V7SkinWindowPreview(
             .border(1.dp, Color.White.copy(alpha = 0.34f), RoundedCornerShape(18.dp))
     ) {
         Canvas(
-            Modifier.fillMaxWidth()
-                .aspectRatio(width.toFloat() / height.coerceAtLeast(1))
+            Modifier.fillMaxSize()
                 .pointerInput(window, duration, onControl, onSeek, onLyrics, onQueue, onEqualizer, onShuffle, onRepeat, onSettings, onDownload) {
                     detectTapGestures(onPress = { tap ->
                         val px = tap.x * width / size.width
