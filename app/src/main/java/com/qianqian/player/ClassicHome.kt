@@ -800,9 +800,11 @@ internal fun ClassicHomeScreen(
             onDismissRequest = { miniWindowOpen = false },
             properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
         ) {
-            Box(
-                Modifier.width(miniWindowWidthDp.dp)
-                    .background(Color.Transparent)
+            GlassDialogWindowEffect()
+            GlassPanel(
+                modifier = Modifier.width(miniWindowWidthDp.dp),
+                shape = RoundedCornerShape(18.dp),
+                padding = 5.dp
             ) {
                 V7SkinWindowPreview(
                     skin = activeSkin,
@@ -933,7 +935,12 @@ internal fun ClassicHomeScreen(
                     (screenWidthDp * 0.92f * skinWidth / mainWidth).coerceIn(200f, screenWidthDp * 0.95f)
                 } else (screenWidthDp * 0.92f).coerceAtMost(460f)
             }
-            Box(Modifier.width(equalizerWidth.dp).background(Color.Transparent)) {
+            GlassDialogWindowEffect()
+            GlassPanel(
+                modifier = Modifier.width(equalizerWidth.dp),
+                shape = RoundedCornerShape(18.dp),
+                padding = 5.dp
+            ) {
                 V7SkinWindowPreview(
                     skin = activeSkin,
                     windowName = "equalizer_window",
