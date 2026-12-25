@@ -401,6 +401,55 @@ private fun applyV7EqualizerSlider(action: String, effects: AudioEffects?, prefs
 }
 
 @Composable
+private fun LyricsLinesList(
+    lyrics: List<LrcLine>,
+    enhancedLyrics: List<EnhancedLyricLine>,
+    plainText: String,
+    translatedLines: List<String>,
+    positionMs: Long,
+    offsetMs: Long,
+    colors: androidx.compose.material3.ColorScheme
+) {
+    if (lyrics.isEmpty()) {
+        Text(plainText.ifBlank { "这首歌曲还没有歌词。可以在线搜索，或导入本地 .lrc 文件。" }, color = colors.onSurfaceVariant)
+        return
+    }
+    val activeIndex = lyrics.indexOfLast { it.timeMs + offsetMs <= positionMs }
+    LazyColumn(modifier = Modifier.heightIn(max = 420.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        items(lyrics.size) { index ->
+            Column(Modifier.fillMaxWidth().padding(vertical = 7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                val wordLine = enhancedLyrics.getOrNull(index)
+                if (wordLine != null && wordLine.words.size > 1) {
+                    Text(
+                        text = androidx.compose.ui.text.buildAnnotatedString {
+                            wordLine.words.forEach { word ->
+                                pushStyle(androidx.compose.ui.text.SpanStyle(color = if (positionMs >= word.startMs + offsetMs) colors.primary else colors.onSurfaceVariant))
+                                append(word.text)
+                                pop()
+                            }
+                        },
+                        fontSize = if (index == activeIndex) 18.sp else 14.sp,
+                        fontWeight = if (index == activeIndex) FontWeight.Bold else FontWeight.Normal,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    )
+                } else {
+                    Text(
+                        lyrics[index].text,
+                        color = if (index == activeIndex) colors.primary else colors.onSurfaceVariant,
+                        fontSize = if (index == activeIndex) 18.sp else 14.sp,
+                        fontWeight = if (index == activeIndex) FontWeight.Bold else FontWeight.Normal,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    )
+                }
+                translatedLines.getOrNull(index)?.takeIf { it.isNotBlank() }?.let {
+                    Text(it, color = colors.onSurfaceVariant, fontSize = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun QueueReorderRow(
     track: Track,
     index: Int,
@@ -1853,34 +1902,15 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                     }
                                 }
                             }
-                            if (lyrics.isEmpty()) {
-                                Text(plainLyricsText.ifBlank { "这首歌曲还没有歌词。可以在线搜索，或导入本地 .lrc 文件。" }, color = appColors.onSurfaceVariant)
-                            } else {
-                                LazyColumn(modifier = Modifier.heightIn(max = 420.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                    items(lyrics.size) { index ->
-                                        Column(Modifier.fillMaxWidth().padding(vertical = 7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                            val wordLine = enhancedLyrics.getOrNull(index)
-                                            if (wordLine != null && wordLine.words.size > 1) {
-                                                Text(
-                                                    text = androidx.compose.ui.text.buildAnnotatedString {
-                                                        wordLine.words.forEach { word ->
-                                                            pushStyle(androidx.compose.ui.text.SpanStyle(color = if (position >= word.startMs + lyricsOffsetMs) appColors.primary else appColors.onSurfaceVariant))
-                                                            append(word.text)
-                                                            pop()
-                                                        }
-                                                    },
-                                                    fontSize = if (index == activeLyric) 18.sp else 14.sp,
-                                                    fontWeight = if (index == activeLyric) FontWeight.Bold else FontWeight.Normal,
-                                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                                                )
-                                            } else {
-                                                Text(lyrics[index].text, color = if (index == activeLyric) appColors.primary else appColors.onSurfaceVariant, fontSize = if (index == activeLyric) 18.sp else 14.sp, fontWeight = if (index == activeLyric) FontWeight.Bold else FontWeight.Normal, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                                            }
-                                            translatedLines.getOrNull(index)?.takeIf { it.isNotBlank() }?.let { Text(it, color = appColors.onSurfaceVariant, fontSize = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
-                                        }
-                                    }
-                                }
-                            }
+                            LyricsLinesList(
+                                lyrics = lyrics,
+                                enhancedLyrics = enhancedLyrics,
+                                plainText = plainLyricsText,
+                                translatedLines = translatedLines,
+                                positionMs = position,
+                                offsetMs = lyricsOffsetMs,
+                                colors = appColors
+                            )
                             if (lyrics.isNotEmpty()) {
                                 OutlinedTextField(value = translationEndpoint, onValueChange = {
                                     translationEndpoint = it
