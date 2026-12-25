@@ -1997,45 +1997,11 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
     )) {
         val appColors = MaterialTheme.colorScheme
         val pageBackground = if (darkTheme) Color(0xFF121212) else Color.White
-        androidx.compose.runtime.SideEffect {
-            (context as? android.app.Activity)?.window?.let { activeWindow ->
-                activeWindow.statusBarColor = android.graphics.Color.TRANSPARENT
-                WindowInsetsControllerCompat(activeWindow, activeWindow.decorView).apply {
-                    isAppearanceLightStatusBars = !darkTheme
-                    isAppearanceLightNavigationBars = !darkTheme
-                }
-            }
-        }
-        Box(Modifier.fillMaxSize().background(pageBackground)) {
-            if (backgroundBitmap != null) {
-                Image(
-                    bitmap = backgroundBitmap!!.asImageBitmap(),
-                    contentDescription = "自定义应用背景",
-                    modifier = Modifier.fillMaxSize().graphicsLayer {
-                        scaleX = backgroundScale
-                        scaleY = backgroundScale
-                    },
-                    contentScale = ContentScale.Crop,
-                    alpha = 1f
-                )
-            }
-            val liquidBackdrop = rememberGraphicsLayer()
-            val liquidBackdropState = remember { LiquidGlassBackdropState(liquidBackdrop) }
-            CompositionLocalProvider(LocalLiquidGlassBackdrop provides liquidBackdropState) {
-                Box(Modifier.fillMaxSize()) {
-                Column(
-                    Modifier.fillMaxSize()
-                        .statusBarsPadding()
-                        .onGloballyPositioned { liquidBackdropState.originInRoot = it.positionInRoot() }
-                        .drawWithContent {
-                            liquidBackdrop.record { this@drawWithContent.drawContent() }
-                            drawLayer(liquidBackdrop)
-                        }
-                ) {
-            if (mainTab == 0) {
+
+        val classicTabContent: @Composable (Modifier) -> Unit = { pageModifier ->
                 val activeIndex = lyrics.indexOfLast { it.timeMs + lyricsOffsetMs <= position }
                 ClassicHomeScreen(
-                    modifier = Modifier.weight(1f),
+                    modifier = pageModifier,
                     darkMode = darkTheme,
                     hasCustomBackground = backgroundBitmap != null,
                     tracks = visiblePlaylistTracks,
@@ -2218,12 +2184,12 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                     activeSkin = null,
                     equalizerState = EqualizerSkinState(audioEffects, effectsRefresh)
                 )
-            }
             
+        }
 
-            if (mainTab == 2) {
+        val discoverTabContent: @Composable (Modifier) -> Unit = { pageModifier ->
                 DiscoverMusicPage(
-                    modifier = Modifier.weight(1f),
+                    modifier = pageModifier,
                     pageBackground = pageBackground,
                     appColors = appColors,
                     darkTheme = darkTheme,
@@ -2281,10 +2247,12 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                         queueTracks = list; onPlay(track, list); mainTab = 0
                     }
                 )
-            }
-            if (mainTab == 1) {
+            
+        }
+
+        val localSearchTabContent: @Composable (Modifier) -> Unit = { pageModifier ->
                 LocalTrackSearchPage(
-                    modifier = Modifier.weight(1f),
+                    modifier = pageModifier,
                     tracks = tracks,
                     query = exploreQuery,
                     lyricsCacheRevision = lyricsCacheRevision,
@@ -2300,10 +2268,12 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                         mainTab = 0
                     }
                 )
-            }
-            if (mainTab == 4 && !settingsOpen && !settingsInfoOpen) {
+            
+        }
+
+        val settingsTabContent: @Composable (Modifier) -> Unit = { pageModifier ->
                 SettingsHomePage(
-                    modifier = Modifier.weight(1f),
+                    modifier = pageModifier,
                     darkTheme = darkTheme,
                     appColors = appColors,
                     onSelectItem = { item ->
@@ -2351,8 +2321,10 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                         }
                     }
                 )
-            }
-            if (mainTab == 3) {
+            
+        }
+
+        val settingsHubTabContent: @Composable (Modifier) -> Unit = { pageModifier ->
                 Column(Modifier.weight(1f).fillMaxWidth().background(pageBackground).verticalScroll(rememberScrollState()).padding(start = 14.dp, top = 14.dp, end = 14.dp, bottom = 96.dp)) {
                     Row(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFFF29A3D), Color(0xFFA94F12)))).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.Settings, null, tint = Color.White)
@@ -2373,6 +2345,59 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                         Icon(Icons.Default.Subtitles, null, tint = appColors.primary); Spacer(Modifier.width(14.dp)); Text("歌词设置", Modifier.weight(1f), color = appColors.onSurface, fontWeight = FontWeight.SemiBold); Icon(Icons.Default.ChevronRight, null, tint = appColors.onSurfaceVariant)
                     }
                 }
+            
+        }
+        androidx.compose.runtime.SideEffect {
+            (context as? android.app.Activity)?.window?.let { activeWindow ->
+                activeWindow.statusBarColor = android.graphics.Color.TRANSPARENT
+                WindowInsetsControllerCompat(activeWindow, activeWindow.decorView).apply {
+                    isAppearanceLightStatusBars = !darkTheme
+                    isAppearanceLightNavigationBars = !darkTheme
+                }
+            }
+        }
+        Box(Modifier.fillMaxSize().background(pageBackground)) {
+            if (backgroundBitmap != null) {
+                Image(
+                    bitmap = backgroundBitmap!!.asImageBitmap(),
+                    contentDescription = "自定义应用背景",
+                    modifier = Modifier.fillMaxSize().graphicsLayer {
+                        scaleX = backgroundScale
+                        scaleY = backgroundScale
+                    },
+                    contentScale = ContentScale.Crop,
+                    alpha = 1f
+                )
+            }
+            val liquidBackdrop = rememberGraphicsLayer()
+            val liquidBackdropState = remember { LiquidGlassBackdropState(liquidBackdrop) }
+            CompositionLocalProvider(LocalLiquidGlassBackdrop provides liquidBackdropState) {
+                Box(Modifier.fillMaxSize()) {
+                Column(
+                    Modifier.fillMaxSize()
+                        .statusBarsPadding()
+                        .onGloballyPositioned { liquidBackdropState.originInRoot = it.positionInRoot() }
+                        .drawWithContent {
+                            liquidBackdrop.record { this@drawWithContent.drawContent() }
+                            drawLayer(liquidBackdrop)
+                        }
+                ) {
+            if (mainTab == 0) {
+                classicTabContent(Modifier.weight(1f))
+            }
+            
+
+            if (mainTab == 2) {
+                discoverTabContent(Modifier.weight(1f))
+            }
+            if (mainTab == 1) {
+                localSearchTabContent(Modifier.weight(1f))
+            }
+            if (mainTab == 4 && !settingsOpen && !settingsInfoOpen) {
+                settingsTabContent(Modifier.weight(1f))
+            }
+            if (mainTab == 3) {
+                settingsHubTabContent(Modifier.weight(1f))
             }
                 } // full-height page scene; the floating capsule overlays it.
             PlayerBottomNavigation(
