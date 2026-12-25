@@ -119,8 +119,9 @@ object SkinPackageReader {
             val windowAttributes = parseAttributes(window.groupValues[2])
             val controls = controlPattern.findAll(window.groupValues.getOrElse(3) { "" }).map { match ->
                 val attrs = parseAttributes(match.groupValues[2])
+                val semanticName = attrs["action"] ?: attrs["command"] ?: attrs["name"] ?: match.groupValues[1]
                 SkinControlLayout(
-                    name = match.groupValues[1],
+                    name = semanticName,
                     position = parseRect(attrs["position"]),
                     attributes = attrs
                 )

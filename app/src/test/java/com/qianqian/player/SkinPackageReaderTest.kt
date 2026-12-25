@@ -66,6 +66,19 @@ class SkinPackageReaderTest {
         assertEquals("lyric.bmp", controls[1].image)
     }
 
+    @Test fun resolvesGenericV7ButtonsByActionName() {
+        val file = skinFile(
+            """<skin version="2" name="Generic">
+                <player_window image="player.bmp">
+                    <button name="play" position="1,2,31,42" image="play.bmp"/>
+                    <button command="next" position="40,2,70,42" image="next.bmp"/>
+                </player_window>
+            </skin>""".trimIndent()
+        )
+        val controls = SkinPackageReader.inspect(file).windowLayouts.first().controls
+        assertEquals(listOf("play", "next"), controls.map { it.name })
+    }
+
     @Test fun rejectsUnsupportedSkinVersion() {
         val file = skinFile("""<skin version="1" name="Old"/>""")
         val error = runCatching { SkinPackageReader.inspect(file) }.exceptionOrNull()
