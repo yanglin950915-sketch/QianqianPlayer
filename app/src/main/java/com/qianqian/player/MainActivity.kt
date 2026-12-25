@@ -865,6 +865,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     var currentTrackId by remember { mutableLongStateOf(-1L) }
     var catalogLoaded by remember { mutableStateOf(false) }
     var playbackRestoreAttempted by remember { mutableStateOf(false) }
+    var lyricsCacheRevision by remember { mutableIntStateOf(0) }
     var lyrics by remember { mutableStateOf(emptyList<LrcLine>()) }
     var enhancedLyrics by remember { mutableStateOf(emptyList<EnhancedLyricLine>()) }
     var plainLyricsText by remember { mutableStateOf("") }
@@ -1592,6 +1593,10 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             lyrics = LrcParser.parse(raw)
             enhancedLyrics = EnhancedLrcParser.parse(raw)
             plainLyricsText = if (lyrics.isEmpty()) raw else ""
+            (queueTracks.firstOrNull { it.id == currentTrackId } ?: tracks.firstOrNull { it.id == currentTrackId })?.let { track ->
+                LyricsCache(context).put(track, raw, "auto")
+            }
+            lyricsCacheRevision++
             lyricsOpen = true
         }
     }
@@ -1671,6 +1676,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         enhancedLyrics = EnhancedLrcParser.parse(matchedRaw)
                         plainLyricsText = if (lyrics.isEmpty()) matchedRaw else ""
                         lyricsMessage = "已自动匹配 · ${matched.source}"
+                        lyricsCacheRevision++
                     } else {
                         activeLyricTrack?.let { stableLyricsCache.markNoMatch(it) }
                         lyricsMessage = "未获取到有效歌词，可手动搜索"
@@ -2074,6 +2080,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     modifier = Modifier.weight(1f),
                     tracks = tracks,
                     query = exploreQuery,
+                    lyricsCacheRevision = lyricsCacheRevision,
                     appColors = appColors,
                     pageBackground = pageBackground,
                     onQueryChange = { exploreQuery = it },
@@ -2396,6 +2403,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                                 context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putLong("offset_$currentTrackId", 0L).apply()
                                                 translatedLines = emptyList()
                                                 lyricsMessage = if (item.syncedLyrics != null) "已应用并缓存同步歌词" else "已应用普通歌词（不保证逐句同步）"
+                                                lyricsCacheRevision++
                                                 onlineLyrics = emptyList()
                                             }.padding(vertical = 8.dp), color = Blue)
                                     }
@@ -2472,6 +2480,10 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                             lyricsMessage = "歌词内容为空"
                         } else {
                             persistEditedLyrics(context, currentTrackId, lyricEditorText)
+                            (queueTracks.firstOrNull { it.id == currentTrackId } ?: tracks.firstOrNull { it.id == currentTrackId })?.let { track ->
+                                LyricsCache(context).put(track, lyricEditorText, "auto")
+                            }
+                            lyricsCacheRevision++
                             lyricsSource = "edited"
                             lyrics = LrcParser.parse(lyricEditorText)
                             enhancedLyrics = EnhancedLrcParser.parse(lyricEditorText)
@@ -3364,6 +3376,7 @@ private fun LocalTrackSearchPage(
     modifier: Modifier = Modifier,
     tracks: List<Track>,
     query: String,
+    lyricsCacheRevision: Int,
     appColors: ColorScheme,
     pageBackground: Color,
     onQueryChange: (String) -> Unit,
@@ -3376,7 +3389,7 @@ private fun LocalTrackSearchPage(
     var sortMenuOpen by remember { mutableStateOf(false) }
     val searchScopes = listOf("全部", "歌曲", "歌手", "专辑", "歌词", "文件夹")
     val sortModes = listOf("匹配度", "歌曲名", "歌手", "专辑", "时长")
-    val matches = remember(tracks, query, searchScope, sortMode, lyricPrefs) {
+    val matches = remember(tracks, query, searchScope, sortMode, lyricPrefs, lyricsCacheRevision) {
         val terms = query.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
         val filtered = tracks.filter { track ->
             val fields = when (searchScope) {
