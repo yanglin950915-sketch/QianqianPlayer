@@ -113,7 +113,9 @@ internal fun ClassicHomeScreen(
     onEditMetadata: (Track) -> Unit,
     onEditArtwork: (Track) -> Unit,
     activeSkin: SkinPackageInfo? = null,
-    equalizerState: EqualizerSkinState = EqualizerSkinState(null)
+    equalizerState: EqualizerSkinState = EqualizerSkinState(null),
+    onlinePlaylists: List<OnlinePlaylist> = emptyList(),
+    onAddToOnlinePlaylist: (Track, OnlinePlaylist) -> Unit = { _, _ -> }
 ) {
     val appContext = androidx.compose.ui.platform.LocalContext.current
     val equalizerBandFractions = remember(equalizerState.refresh, equalizerState.effects) {
@@ -206,7 +208,7 @@ internal fun ClassicHomeScreen(
     val skinScrollState = rememberScrollState()
     val hasSkinPlaylistWindow = activeSkin?.windowNames?.any { it.equals("playlist_window", true) } == true
     val hasSkinLyricsWindow = activeSkin?.windowNames?.any { it.equals("lyric_window", true) } == true
-    val useSkinWindowScroll = activeSkin != null && hasSkinPlaylistWindow && hasSkinLyricsWindow
+    val useSkinWindowScroll = activeSkin != null
     val screenWidthDp = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
     val playerArtworkSize = (screenWidthDp * 0.27f).coerceIn(84f, 108f).dp
     val miniWindowWidthDp = run {
@@ -762,6 +764,24 @@ internal fun ClassicHomeScreen(
                         }
                         if (localPlaylistNames.isEmpty()) {
                             Text("还没有自建歌单，请先在播放列表中新建歌单。", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                        }
+                        if (onlinePlaylists.isNotEmpty()) {
+                            Spacer(Modifier.height(6.dp))
+                            Text("在线歌单", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            onlinePlaylists.forEach { playlist ->
+                                val canAdd = playlist.source == OnlineMusicRepository.PROVIDER_NETEASE && target.source == OnlineMusicRepository.PROVIDER_NETEASE && !target.sourceId.isNullOrBlank()
+                                TextButton(enabled = canAdd, onClick = { onAddToOnlinePlaylist(target, playlist); favoritePlaylistTrack = null }, modifier = Modifier.fillMaxWidth()) {
+                                    Icon(Icons.Default.CloudUpload, contentDescription = null, modifier = Modifier.size(17.dp))
+                                    Spacer(Modifier.width(8.dp))
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+                                        Text(playlist.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(if (canAdd) "网易云音乐 · " + playlist.trackCount + " 首" else "仅支持同平台网易云歌曲添加", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    }
+                                }
+                            }
+                        } else {
+                            Spacer(Modifier.height(6.dp))
+                            Text("登录网易云音乐后，这里会显示你的在线歌单。", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
                         }
                     }
                 },

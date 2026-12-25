@@ -159,6 +159,14 @@ object NeteaseApi {
         }
     }
 
+    fun addTrackToPlaylist(playlistId: String, songId: String, cookieMap: Map<String, String>) {
+        require(cookieMap["MUSIC_U"].isNullOrBlank().not() || cookieMap["MUSIC_A"].isNullOrBlank().not()) { "请先登录网易云音乐账号" }
+        require(playlistId.toLongOrNull()?.let { it > 0L } == true && songId.toLongOrNull()?.let { it > 0L } == true) { "在线歌单或歌曲 ID 无效" }
+        val payload = JSONObject().put("op", "add").put("pid", playlistId).put("trackIds", JSONArray().put(songId).toString())
+        val response = postWeApi("/weapi/playlist/manipulate/tracks", payload, cookieMap).body
+        require(response.optInt("code", -1) == 200) { response.optString("message").ifBlank { "网易云音乐添加歌曲失败" } }
+    }
+
     // 首页榜单与雷达使用网易云公开歌单 ID，保留平台原始歌曲 ID 供后续音频解析。
     fun radarTracks(cookieMap: Map<String, String> = emptyMap()): List<Track> =
         playlistTracks("3136952023", cookieMap).map { it.copy(folder = "网易云音乐 · 雷达") }

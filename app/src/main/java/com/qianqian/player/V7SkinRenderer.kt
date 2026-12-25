@@ -126,7 +126,7 @@ internal fun V7SkinWindowPreview(
     val width = window?.position?.width?.takeIf { it > 0 } ?: backgroundBitmap?.width ?: skin.playerWindowWidth.takeIf { it > 0 } ?: 600
     val height = window?.position?.height?.takeIf { it > 0 } ?: backgroundBitmap?.height ?: skin.playerWindowHeight.takeIf { it > 0 } ?: 180
     BoxWithConstraints(
-        modifier.fillMaxWidth().heightIn(max = 260.dp)
+        modifier.fillMaxWidth()
             .aspectRatio(width.toFloat() / height.coerceAtLeast(1))
             .clip(RoundedCornerShape(18.dp))
             .background(

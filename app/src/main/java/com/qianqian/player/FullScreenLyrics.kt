@@ -10,23 +10,23 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -49,6 +49,19 @@ internal fun FullScreenLyricsDialog(
     onDismiss: () -> Unit
 ) {
     val listState = rememberLazyListState()
+    val dialogView = LocalView.current
+    val dialogWindow = (dialogView.parent as? DialogWindowProvider)?.window
+    DisposableEffect(dialogWindow) {
+        val window = dialogWindow
+        if (window != null) {
+            WindowCompat.setDecorFitsSystemWindows(window, false)
+            window.setLayout(android.view.WindowManager.LayoutParams.MATCH_PARENT, android.view.WindowManager.LayoutParams.MATCH_PARENT)
+            val bars = WindowCompat.getInsetsController(window, window.decorView)
+            bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            bars.hide(WindowInsetsCompat.Type.systemBars())
+        }
+        onDispose { if (window != null) WindowCompat.getInsetsController(window, window.decorView).show(WindowInsetsCompat.Type.systemBars()) }
+    }
     BackHandler(enabled = true) { onDismiss() }
     LaunchedEffect(activeIndex, lines.size) {
         if (activeIndex in lines.indices) listState.animateScrollToItem(activeIndex)
@@ -68,16 +81,14 @@ internal fun FullScreenLyricsDialog(
             Modifier.fillMaxSize()
                 .background(Brush.verticalGradient(background))
                 .clickable(onClick = onDismiss)
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .padding(horizontal = 20.dp, vertical = 12.dp)
+                .padding(horizontal = 20.dp, vertical = 16.dp)
         ) {
-            Column(Modifier.fillMaxSize().clickable(onClick = {})) {
+            Column(Modifier.fillMaxSize()) {
                 Row(
                     Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(Modifier.weight(1f)) {
+                    Column(Modifier.weight(1f).clickable { }) {
                         Text(
                             title.ifBlank { "千千静听" },
                             color = MaterialTheme.colorScheme.onSurface,
@@ -93,9 +104,6 @@ internal fun FullScreenLyricsDialog(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
-                    }
-                    IconButton(onClick = onDismiss) {
-                        Icon(Icons.Default.Close, contentDescription = "退出全屏歌词")
                     }
                 }
                 if (lines.isEmpty()) {
@@ -116,7 +124,7 @@ internal fun FullScreenLyricsDialog(
                         itemsIndexed(lines) { index, line ->
                             Text(
                                 line,
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.fillMaxWidth().clickable { },
                                 color = if (index == activeIndex) MaterialTheme.colorScheme.primary
                                     else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
                                 fontSize = if (index == activeIndex) 25.sp else 18.sp,

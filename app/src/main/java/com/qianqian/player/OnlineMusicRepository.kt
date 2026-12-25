@@ -28,7 +28,6 @@ object OnlineMusicRepository {
     const val PROVIDER_NETEASE = "网易云音乐"
     const val PROVIDER_QQ = "QQ音乐"
     const val PROVIDER_KUGOU = "酷狗音乐"
-    const val PROVIDER_QISHUI = "汽水音乐"
     const val PROVIDER_ALL = "全部平台"
 
     suspend fun search(term: String, provider: String, cookies: Map<String, String> = emptyMap()): List<Track> =
@@ -45,7 +44,6 @@ object OnlineMusicRepository {
                 PROVIDER_QQ -> searchQQ(query).take(50)
                 PROVIDER_KUGOU -> searchKugou(query).take(50)
                 PROVIDER_BILIBILI -> searchBilibili(query).take(50)
-                PROVIDER_QISHUI -> throw IllegalStateException("汽水音乐当前 Android 端缺少可用的官方签名组件，暂不能直接搜索；不会返回伪造结果。")
                 else -> emptyList()
             }
         }
@@ -154,6 +152,12 @@ object OnlineMusicRepository {
 
     suspend fun newRankTracks(cookies: Map<String, String> = emptyMap()): List<Track> =
         withContext(Dispatchers.IO) { NeteaseApi.newRankTracks(cookies) }
+
+    suspend fun addTrackToPlaylist(playlist: OnlinePlaylist, track: Track, cookies: Map<String, String>) = withContext(Dispatchers.IO) {
+        require(playlist.source == PROVIDER_NETEASE && track.source == PROVIDER_NETEASE) { "目前只支持将网易云音乐歌曲添加到网易云音乐在线歌单；不同平台的歌曲不能直接跨平台收藏。" }
+        val songId = track.sourceId?.takeIf { it.toLongOrNull()?.let { id -> id > 0L } == true } ?: throw IllegalArgumentException("当前歌曲缺少网易云音乐原始歌曲 ID，无法添加到在线歌单。")
+        NeteaseApi.addTrackToPlaylist(playlist.id, songId, cookies)
+    }
 
     suspend fun playlistTracks(playlist: OnlinePlaylist, cookies: Map<String, String> = emptyMap()): List<Track> =
         withContext(Dispatchers.IO) {

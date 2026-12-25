@@ -87,6 +87,7 @@ class MainActivity : ComponentActivity() {
     private var controller: MediaController? = null
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var openHomeRequest by mutableIntStateOf(0)
+    private var pipMode by mutableStateOf(false)
     private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> if (granted) recreate() }
     private val visualizerPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> if (granted) recreate() }
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -106,6 +107,7 @@ class MainActivity : ComponentActivity() {
             }
         }, ContextCompat.getMainExecutor(this))
         setContent { PlayerHome(
+            pipMode = pipMode,
             openHomeRequest = openHomeRequest,
             onPlay = { track, queue ->
                 val selectedIndex = queue.indexOf(track).coerceAtLeast(0)
@@ -325,6 +327,23 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         applyEdgeToEdgeSystemBars()
+    }
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && getSharedPreferences("qianqian_player", MODE_PRIVATE).getBoolean("pip_enabled", false) && controller?.isPlaying == true) {
+            runCatching {
+                val expandIntent = Intent(this, MainActivity::class.java).setAction("com.qianqian.player.ACTION_PIP_EXPAND").addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                val pendingFlags = android.app.PendingIntent.FLAG_UPDATE_CURRENT or if (Build.VERSION.SDK_INT >= 23) android.app.PendingIntent.FLAG_IMMUTABLE else 0
+                val expandPending = android.app.PendingIntent.getActivity(this, 991, expandIntent, pendingFlags)
+                val action = android.app.RemoteAction(android.graphics.drawable.Icon.createWithResource(this, android.R.drawable.ic_menu_view), "返回应用", "展开千千静听", expandPending)
+                val params = android.app.PictureInPictureParams.Builder().setAspectRatio(android.util.Rational(16, 9)).setActions(listOf(action)).build()
+                enterPictureInPictureMode(params)
+            }
+        }
+    }
+    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: android.content.res.Configuration) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        pipMode = isInPictureInPictureMode
     }
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -787,7 +806,7 @@ private fun SongMetadataEditorDialog(
 }
 
 @Composable
-private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Unit, onControl: (String) -> Unit, isPlaying: () -> Boolean, player: () -> Player?, onRequestVisualizerPermission: () -> Unit) {
+private fun PlayerHome(pipMode: Boolean, openHomeRequest: Int, onPlay: (Track, List<Track>) -> Unit, onControl: (String) -> Unit, isPlaying: () -> Boolean, player: () -> Player?, onRequestVisualizerPermission: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val playerPrefs = remember(context) { context.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE) }
     var tracks by remember { mutableStateOf(emptyList<Track>()) }
@@ -849,6 +868,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     var carAutoPlay by remember { mutableStateOf(playerPrefs.getBoolean("bluetooth_car_auto_play", false)) }
     var gaplessPlayback by remember { mutableStateOf(playerPrefs.getBoolean("gapless_playback", true)) }
     var mixWithOtherApps by remember { mutableStateOf(playerPrefs.getBoolean("mix_with_other_apps", false)) }
+    var pictureInPictureEnabled by remember { mutableStateOf(playerPrefs.getBoolean("pip_enabled", false)) }
     var autoSkipFailedTrack by remember { mutableStateOf(playerPrefs.getBoolean("auto_skip_failed_track", true)) }
     var streamCacheLimitMb by remember { mutableIntStateOf(playerPrefs.getInt("stream_cache_limit_mb", 512).coerceIn(128, 2048)) }
     var wifiAudioQuality by remember { mutableStateOf(playerPrefs.getString("wifi_audio_quality", "exhigh") ?: "exhigh") }
@@ -1844,6 +1864,10 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             }
         }
         Box(Modifier.fillMaxSize().background(pageBackground)) {
+            if (pipMode) {
+                PipMiniPlayer(title = currentTitle, artist = currentArtist, artwork = currentArtwork, position = position, duration = duration, playing = isPlaying(), onControl = onControl, onSeek = { value -> position = value; player()?.seekTo(value) }, onExpand = { context.startActivity(Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP)) })
+            } else {
+
             val liquidBackdrop = rememberGraphicsLayer()
             val liquidBackdropState = remember { LiquidGlassBackdropState(liquidBackdrop) }
             CompositionLocalProvider(LocalLiquidGlassBackdrop provides liquidBackdropState) {
@@ -2013,6 +2037,20 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         artworkTargetTrack = track
                         artworkPickerLauncher.launch(arrayOf("image/*"))
                     },
+                    onlinePlaylists = remotePlaylists,
+                    onAddToOnlinePlaylist = { track, playlist ->
+                        scope.launch {
+                            val result = runCatching {
+                                withContext(Dispatchers.IO) { OnlineMusicRepository.addTrackToPlaylist(playlist, track, PlatformAuthStore.cookies(context, "netease")) }
+                            }
+                            result.onSuccess {
+                                android.widget.Toast.makeText(context, "已添加到在线歌单「" + playlist.title + "」", android.widget.Toast.LENGTH_SHORT).show()
+                                remotePlaylists = remotePlaylists.map { if (it.id == playlist.id && it.source == playlist.source) it.copy(trackCount = it.trackCount + 1) else it }
+                            }.onFailure {
+                                android.widget.Toast.makeText(context, "在线歌单添加失败：" + (it.message ?: "未知错误"), android.widget.Toast.LENGTH_LONG).show()
+                            }
+                        }
+                    },
                     activeSkin = skinPackage,
                     equalizerState = EqualizerSkinState(audioEffects, effectsRefresh)
                 )
@@ -2058,8 +2096,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                             onlineResults = result.getOrDefault(emptyList())
                             onlineMessage = result.exceptionOrNull()?.message ?: buildString {
                                 append("找到 ").append(onlineResults.size).append(" 首歌曲")
-                                if (onlineProvider == OnlineMusicRepository.PROVIDER_ALL) append(" · 汽水音乐 Android 接口暂未可用")
-                            }
+                                }
                             onlineLoading = false
                         }
                     },
@@ -3050,6 +3087,18 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                     })
                                 }
                                 HorizontalDivider()
+                                Text("小窗播放", fontWeight = FontWeight.Bold, color = appColors.onSurface)
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text("后台时以小窗显示播放器", color = appColors.onSurface)
+                                        Text("播放中按 Home 或手势返回桌面时进入系统画中画；使用系统展开按钮或小窗中的展开按钮返回应用。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
+                                    }
+                                    Switch(checked = pictureInPictureEnabled, onCheckedChange = { enabled ->
+                                        pictureInPictureEnabled = enabled
+                                        playerPrefs.edit().putBoolean("pip_enabled", enabled).apply()
+                                    })
+                                }
+                                HorizontalDivider()
                                 Text("音频焦点", fontWeight = FontWeight.Bold, color = appColors.onSurface)
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Column(Modifier.weight(1f)) {
@@ -3273,13 +3322,6 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                     }
                                 }
                             }
-                            Column(
-                                Modifier.fillMaxWidth().padding(vertical = 7.dp)
-                                    .background(appColors.surfaceVariant, RoundedCornerShape(14.dp)).padding(10.dp)
-                            ) {
-                                Text("汽水音乐", fontWeight = FontWeight.SemiBold, color = appColors.onSurface)
-                                Text("Android 端官方签名组件暂不可用，登录与搜索暂不开放；不会将网页 Cookie 误判为可用账号。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
-                            }
                             if (authBusy) LinearProgressIndicator(Modifier.fillMaxWidth())
                             if (authMessage.isNotBlank()) {
                                 Text(authMessage, color = appColors.onSurface, fontSize = 11.sp, modifier = Modifier.padding(vertical = 4.dp))
@@ -3408,7 +3450,8 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 )
             }
         }
-    }
+                }
+}
 }
 }
 
@@ -3610,7 +3653,7 @@ private fun DiscoverMusicPage(
         ) {
             item {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(listOf(OnlineMusicRepository.PROVIDER_ALL, OnlineMusicRepository.PROVIDER_NETEASE, OnlineMusicRepository.PROVIDER_QQ, OnlineMusicRepository.PROVIDER_KUGOU, OnlineMusicRepository.PROVIDER_QISHUI, OnlineMusicRepository.PROVIDER_BILIBILI)) { itemProvider ->
+                    items(listOf(OnlineMusicRepository.PROVIDER_ALL, OnlineMusicRepository.PROVIDER_NETEASE, OnlineMusicRepository.PROVIDER_QQ, OnlineMusicRepository.PROVIDER_KUGOU, OnlineMusicRepository.PROVIDER_BILIBILI)) { itemProvider ->
                         FilterChip(selected = provider == itemProvider, onClick = { onProviderChange(itemProvider) },
                             label = { Text(itemProvider, fontSize = 12.sp) },
                             leadingIcon = if (provider == itemProvider) ({ Icon(Icons.Default.Check, null, Modifier.size(16.dp)) }) else null)
@@ -3937,3 +3980,25 @@ private fun readCatalogPlaylists(prefs: android.content.SharedPreferences, key: 
     }.getOrDefault(emptyList())
 
 private fun formatDuration(ms: Long): String { val s = ms / 1000; return "%d:%02d".format(s / 60, s % 60) }
+
+
+@Composable
+private fun PipMiniPlayer(title: String, artist: String, artwork: Bitmap?, position: Long, duration: Long, playing: Boolean, onControl: (String) -> Unit, onSeek: (Long) -> Unit, onExpand: () -> Unit) {
+    Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFF17110C), shape = RoundedCornerShape(14.dp)) {
+        Row(Modifier.fillMaxSize().padding(horizontal = 9.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (artwork != null) Image(bitmap = artwork.asImageBitmap(), contentDescription = "专辑封面", modifier = Modifier.size(54.dp).clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop)
+            else Box(Modifier.size(54.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF49301D)), contentAlignment = Alignment.Center) { Icon(Icons.Default.MusicNote, null, tint = Color.White) }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+                Text(title.ifBlank { "千千静听" }, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(artist.ifBlank { "暂无播放" }, color = Color(0xFFCCBBAA), fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Slider(value = position.coerceIn(0L, duration.coerceAtLeast(1L)).toFloat(), onValueChange = { onSeek(it.toLong()) }, valueRange = 0f..duration.coerceAtLeast(1L).toFloat(), modifier = Modifier.fillMaxWidth().height(18.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(0.dp)) {
+                    IconButton(onClick = { onControl("prev") }, modifier = Modifier.size(30.dp)) { Icon(Icons.Default.SkipPrevious, "上一首", tint = Color.White, modifier = Modifier.size(18.dp)) }
+                    IconButton(onClick = { onControl("play") }, modifier = Modifier.size(32.dp)) { Icon(if (playing) Icons.Default.Pause else Icons.Default.PlayArrow, if (playing) "暂停" else "播放", tint = Color.White, modifier = Modifier.size(22.dp)) }
+                    IconButton(onClick = { onControl("next") }, modifier = Modifier.size(30.dp)) { Icon(Icons.Default.SkipNext, "下一首", tint = Color.White, modifier = Modifier.size(18.dp)) }
+                    IconButton(onClick = onExpand, modifier = Modifier.size(30.dp)) { Icon(Icons.Default.OpenInFull, "返回应用", tint = Color(0xFFFFC18B), modifier = Modifier.size(17.dp)) }
+                }
+            }
+        }
+    }
+}
