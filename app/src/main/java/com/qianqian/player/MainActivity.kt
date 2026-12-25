@@ -1982,19 +1982,27 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
     )
     val accentColor = accentOptions.firstOrNull { it.first == themeAccentId }?.third ?: Color(0xFFA77A43)
     MaterialTheme(colorScheme = if (darkTheme) darkColorScheme(
-        primary = accentColor, onPrimary = Color(0xFF21170E),
-        secondary = accentColor.copy(alpha = 0.82f), onSecondary = Color(0xFF21170E),
-        background = Color(0xFF121212), surface = Color(0xFF1E1E1E),
-        surfaceVariant = Color(0xFF2A2A2A), onSurface = Color(0xFFF2F2F2),
-        onSurfaceVariant = Color(0xFFBDBDBD), outline = Color(0xFF555555),
-        outlineVariant = Color(0xFF3A3A3A)
+        primary = accentColor, onPrimary = Color(0xFF17130F),
+        primaryContainer = accentColor.copy(alpha = .24f), onPrimaryContainer = Color(0xFFF7EEE4),
+        secondary = accentColor, onSecondary = Color(0xFF17130F),
+        secondaryContainer = accentColor.copy(alpha = .20f), onSecondaryContainer = Color(0xFFF7EEE4),
+        tertiary = accentColor, onTertiary = Color(0xFF17130F),
+        tertiaryContainer = accentColor.copy(alpha = .18f), onTertiaryContainer = Color(0xFFF7EEE4),
+        background = Color(0xFF101114), onBackground = Color(0xFFF2F2F2),
+        surface = Color(0xFF191B1F), onSurface = Color(0xFFF2F2F2),
+        surfaceVariant = Color(0xFF282B30), onSurfaceVariant = Color(0xFFBFC3CA),
+        outline = accentColor.copy(alpha = .42f), outlineVariant = Color(0xFF41454C)
     ) else lightColorScheme(
         primary = accentColor, onPrimary = Color.White,
-        secondary = accentColor.copy(alpha = 0.86f), onSecondary = Color.White,
-        background = Color.White, surface = Color.White,
-        surfaceVariant = Color(0xFFF5F5F5), onSurface = Color(0xFF202124),
-        onSurfaceVariant = Color(0xFF5F6368), outline = Color(0xFFDADCE0),
-        outlineVariant = Color(0xFFE8EAED)
+        primaryContainer = accentColor.copy(alpha = .13f), onPrimaryContainer = accentColor,
+        secondary = accentColor, onSecondary = Color.White,
+        secondaryContainer = accentColor.copy(alpha = .11f), onSecondaryContainer = accentColor,
+        tertiary = accentColor, onTertiary = Color.White,
+        tertiaryContainer = accentColor.copy(alpha = .10f), onTertiaryContainer = accentColor,
+        background = Color.White, onBackground = Color(0xFF202124),
+        surface = Color.White, onSurface = Color(0xFF202124),
+        surfaceVariant = Color(0xFFF3F4F6), onSurfaceVariant = Color(0xFF5F6368),
+        outline = accentColor.copy(alpha = .36f), outlineVariant = Color(0xFFE1E3E6)
     )) {
         val appColors = MaterialTheme.colorScheme
         val pageBackground = if (darkTheme) Color(0xFF121212) else Color.White
@@ -2327,12 +2335,12 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
 
         val settingsHubTabContent: @Composable (Modifier) -> Unit = { pageModifier ->
                 Column(pageModifier.fillMaxWidth().background(pageBackground).verticalScroll(rememberScrollState()).padding(start = 14.dp, top = 14.dp, end = 14.dp, bottom = 96.dp)) {
-                    Row(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFFF29A3D), Color(0xFFA94F12)))).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Settings, null, tint = Color.White)
+                    Row(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(appColors.primary, appColors.secondary))).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Settings, null, tint = appColors.onPrimary)
                         Spacer(Modifier.width(10.dp))
                         Column {
-                            Text("设置中心", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                            Text("分类管理 · 独立设置页面", color = Color(0xFFFFE2C2), fontSize = 10.sp)
+                            Text("设置中心", color = appColors.onPrimary, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                            Text("分类管理 · 独立设置页面", color = appColors.onPrimary.copy(alpha = .78f), fontSize = 10.sp)
                         }
                     }
                     Spacer(Modifier.height(16.dp))
@@ -3883,15 +3891,15 @@ private fun LocalTrackSearchPage(
     Column(modifier.fillMaxWidth().background(pageBackground).padding(14.dp)) {
         Row(
             Modifier.fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(Color(0xFFF29A3D), Color(0xFFA94F12))))
+                .background(Brush.verticalGradient(listOf(appColors.primary, appColors.secondary)))
                 .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(Icons.Default.Search, null, tint = Color.White)
+            Icon(Icons.Default.Search, null, tint = appColors.onPrimary)
             Spacer(Modifier.width(10.dp))
             Column {
-                Text("音乐搜索", color = appColors.onSurface, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                Text("歌曲 · 歌手 · 专辑 · 歌词 · 文件夹", color = Color(0xFFFFE2C2), fontSize = 10.sp)
+                Text("音乐搜索", color = appColors.onPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text("歌曲 · 歌手 · 专辑 · 歌词 · 文件夹", color = appColors.onPrimary.copy(alpha = .78f), fontSize = 10.sp)
             }
         }
         Spacer(Modifier.height(12.dp))
