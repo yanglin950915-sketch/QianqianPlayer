@@ -84,7 +84,7 @@ object SkinPackageReader {
         val name = attribute(rootTag, "name").ifBlank { file.nameWithoutExtension }
         val author = attribute(rootTag, "author").ifBlank { "未知作者" }
         val transparentColor = attribute(rootTag, "transparent_color").takeIf { it.isNotBlank() }
-            ?.let { runCatching { android.graphics.Color.parseColor(it) }.getOrNull() }
+            ?.let(::parseHexColor)
         val playerTag = Regex("<player_window\\b([^>]*)>", RegexOption.IGNORE_CASE).find(xml)?.groupValues?.get(1).orEmpty()
         val preferredImage = attribute(playerTag, "image")
         val imageResources = entries.keys.filter {
@@ -256,6 +256,17 @@ object SkinPackageReader {
                 mutable.setPixels(pixels, 0, mutable.width, 0, 0, mutable.width, mutable.height)
                 if (decoded !== mutable) decoded.recycle()
                 mutable
+            }
+        }.getOrNull()
+    }
+
+    private fun parseHexColor(value: String): Int? {
+        val hex = value.trim().removePrefix("#")
+        return runCatching {
+            when (hex.length) {
+                6 -> (0xff000000L or hex.toLong(16)).toInt()
+                8 -> hex.toLong(16).toInt()
+                else -> null
             }
         }.getOrNull()
     }
