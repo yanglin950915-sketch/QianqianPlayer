@@ -64,7 +64,49 @@ object ReplayGainReader {
     fun parse(bytes: ByteArray): ReplayGainTags? {
         parseFlac(bytes)?.let { return it }
         parseId3(bytes)?.let { return it }
+        parseOggComments(bytes)?.let { return it }
         return parseApeV2(bytes)
+    }
+
+    /** Reads Vorbis-comment metadata from Ogg Vorbis and OpusTags packets. */
+    private fun parseOggComments(bytes: ByteArray): ReplayGainTags? {
+        val vorbisMarker = byteArrayOf(3, 0x76, 0x6f, 0x72, 0x62, 0x69, 0x73)
+        val opusMarker = "OpusTags".toByteArray(Charsets.US_ASCII)
+        fun find(marker: ByteArray): Int {
+            if (marker.size > bytes.size) return -1
+            for (index in 0..(bytes.size - marker.size)) {
+                var matches = true
+                for (offset in marker.indices) {
+                    if (bytes[index + offset] != marker[offset]) { matches = false; break }
+                }
+                if (matches) return index + marker.size
+            }
+            return -1
+        }
+        val commentStart = find(vorbisMarker).takeIf { it >= 0 } ?: find(opusMarker)
+        if (commentStart < 0 || commentStart + 8 > bytes.size) return null
+        return runCatching {
+            val buffer = ByteBuffer.wrap(bytes, commentStart, bytes.size - commentStart)
+                .slice().order(ByteOrder.LITTLE_ENDIAN)
+            val vendorLength = buffer.int
+            require(vendorLength >= 0 && vendorLength <= buffer.remaining())
+            buffer.position(buffer.position() + vendorLength)
+            require(buffer.remaining() >= 4)
+            val count = buffer.int
+            require(count in 0..10000)
+            val values = linkedMapOf<String, String>()
+            repeat(count) {
+                require(buffer.remaining() >= 4)
+                val length = buffer.int
+                require(length >= 0 && length <= buffer.remaining())
+                val entry = ByteArray(length)
+                buffer.get(entry)
+                val text = entry.toString(Charsets.UTF_8)
+                val separator = text.indexOf('=')
+                if (separator > 0) values[text.substring(0, separator).uppercase()] = text.substring(separator + 1)
+            }
+            toTags(values)
+        }.getOrNull()
     }
 
     private fun parseFlac(bytes: ByteArray): ReplayGainTags? {
