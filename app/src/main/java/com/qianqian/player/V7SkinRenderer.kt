@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -132,6 +133,37 @@ internal fun V7SkinWindowPreview(
                             name.contains("open") || name.contains("add") -> onQueue()
                         }
                     })
+                }
+                .pointerInput(window, duration, onControl, onSeek) {
+                    var dragging: SkinControlLayout? = null
+                    detectDragGestures(
+                        onDragStart = { start ->
+                            val px = start.x * width / size.width
+                            val py = start.y * height / size.height
+                            dragging = window?.controls.orEmpty().lastOrNull { control ->
+                                val rect = control.position ?: return@lastOrNull false
+                                val slider = control.name.contains("progress", true) ||
+                                    control.name.contains("seek", true) ||
+                                    control.name.contains("position", true) ||
+                                    control.name.contains("volume", true)
+                                slider && px >= rect.left && px <= rect.right && py >= rect.top && py <= rect.bottom
+                            }
+                        },
+                        onDrag = { change, _ ->
+                            val control = dragging ?: return@detectDragGestures
+                            val rect = control.position ?: return@detectDragGestures
+                            val px = change.position.x * width / size.width
+                            val fraction = if (rect.width > 0) ((px - rect.left) / rect.width).coerceIn(0f, 1f) else 0f
+                            if (control.name.contains("volume", true)) {
+                                onControl("volume:$fraction")
+                            } else if (duration > 0L) {
+                                onSeek((fraction * duration).toLong())
+                            }
+                            change.consume()
+                        },
+                        onDragEnd = { dragging = null },
+                        onDragCancel = { dragging = null }
+                    )
                 }
         ) {
             val sx = size.width / width.toFloat()
