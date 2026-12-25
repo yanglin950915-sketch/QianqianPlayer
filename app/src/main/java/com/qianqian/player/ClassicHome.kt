@@ -364,8 +364,8 @@ internal fun ClassicHomeScreen(
                         )
                         @Composable
                         fun CompactControl(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, tint: Color = panelText, action: () -> Unit) {
-                            Box(Modifier.size(17.dp).clickable(onClick = action), contentAlignment = Alignment.Center) {
-                                Icon(icon, label, tint = tint, modifier = Modifier.size(12.dp))
+                            Box(Modifier.size(15.dp).clickable(onClick = action), contentAlignment = Alignment.Center) {
+                                Icon(icon, label, tint = tint, modifier = Modifier.size(10.dp))
                             }
                         }
                         CompactControl(if (shuffleEnabled) Icons.Default.ShuffleOn else Icons.Default.Repeat, "随机/循环模式",
@@ -503,28 +503,28 @@ internal fun ClassicHomeScreen(
                                 if (shuffleEnabled) { onShuffle(); onRepeat() }
                                 else if (repeatMode != 0) onRepeat() else onShuffle()
                             }, contentAlignment = Alignment.Center) {
-                                Icon(when { shuffleEnabled -> Icons.Default.ShuffleOn; repeatMode == 1 -> Icons.Default.RepeatOne; else -> Icons.Default.Repeat }, "随机/循环模式", tint = if (shuffleEnabled || repeatMode != 0) SkinBlue else panelText, modifier = Modifier.size(18.dp * contentScale))
+                                Icon(when { shuffleEnabled -> Icons.Default.ShuffleOn; repeatMode == 1 -> Icons.Default.RepeatOne; else -> Icons.Default.Repeat }, "随机/循环模式", tint = if (shuffleEnabled || repeatMode != 0) SkinBlue else panelText, modifier = Modifier.size(15.dp * contentScale))
                             }
                             Box(Modifier.weight(1f).fillMaxHeight().clickable { onControl("prev") }, contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.SkipPrevious, "上一首", tint = panelText, modifier = Modifier.size(21.dp * contentScale))
+                                Icon(Icons.Default.SkipPrevious, "上一首", tint = panelText, modifier = Modifier.size(17.dp * contentScale))
                             }
                             Box(Modifier.weight(1f).fillMaxHeight().clickable { onControl("play") }, contentAlignment = Alignment.Center) {
-                                Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, "播放/暂停", tint = panelText, modifier = Modifier.size(25.dp * contentScale))
+                                Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, "播放/暂停", tint = panelText, modifier = Modifier.size(20.dp * contentScale))
                             }
                             Box(Modifier.weight(1f).fillMaxHeight().clickable { onControl("next") }, contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.SkipNext, "下一首", tint = panelText, modifier = Modifier.size(21.dp * contentScale))
+                                Icon(Icons.Default.SkipNext, "下一首", tint = panelText, modifier = Modifier.size(17.dp * contentScale))
                             }
                             Box(Modifier.weight(1f).fillMaxHeight().clickable { onDownload() }, contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.Download, "下载当前在线歌曲", tint = panelText, modifier = Modifier.size(18.dp * contentScale))
+                                Icon(Icons.Default.Download, "下载当前在线歌曲", tint = panelText, modifier = Modifier.size(15.dp * contentScale))
                             }
                             Box(Modifier.weight(1f).fillMaxHeight().clickable { setPlaylistVisible(!playlistVisible) }, contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.QueueMusic, "列表", tint = if (playlistVisible) SkinBlue else panelText, modifier = Modifier.size(18.dp * contentScale))
+                                Icon(Icons.Default.QueueMusic, "列表", tint = if (playlistVisible) SkinBlue else panelText, modifier = Modifier.size(15.dp * contentScale))
                             }
                             Box(Modifier.weight(1f).fillMaxHeight().clickable { setLyricsVisible(!lyricsVisible) }, contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.Lyrics, "歌词", tint = if (lyricsVisible) SkinBlue else panelText, modifier = Modifier.size(18.dp * contentScale))
+                                Icon(Icons.Default.Lyrics, "歌词", tint = if (lyricsVisible) SkinBlue else panelText, modifier = Modifier.size(15.dp * contentScale))
                             }
                             Box(Modifier.weight(1f).fillMaxHeight().clickable { onEqualizer() }, contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.Equalizer, "均衡器", tint = panelText, modifier = Modifier.size(18.dp * contentScale))
+                                Icon(Icons.Default.Equalizer, "均衡器", tint = panelText, modifier = Modifier.size(15.dp * contentScale))
                             }
                         }
                     }
