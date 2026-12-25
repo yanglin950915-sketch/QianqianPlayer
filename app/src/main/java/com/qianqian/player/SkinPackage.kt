@@ -29,6 +29,13 @@ data class SkinWindowLayout(
     val controls: List<SkinControlLayout>
 )
 
+data class SkinTheme(
+    val player: Map<String, String> = emptyMap(),
+    val visual: Map<String, String> = emptyMap(),
+    val lyric: Map<String, String> = emptyMap(),
+    val playlist: Map<String, String> = emptyMap()
+)
+
 data class SkinPackageInfo(
     val file: File,
     val name: String,
@@ -41,7 +48,9 @@ data class SkinPackageInfo(
     val imageResources: List<String> = emptyList(),
     val windowNames: List<String> = emptyList(),
     val windowLayouts: List<SkinWindowLayout> = emptyList(),
-    val transparentColor: Int? = null
+    val transparentColor: Int? = null,
+    val theme: SkinTheme = SkinTheme(),
+    val settingsFile: File? = null
 )
 
 /**
@@ -52,7 +61,7 @@ object SkinPackageReader {
     private const val MAX_ENTRY_BYTES = 24 * 1024 * 1024
     private const val MAX_TOTAL_BYTES = 96 * 1024 * 1024
 
-    fun inspect(file: File): SkinPackageInfo {
+    fun inspect(file: File, settingsFile: File? = null): SkinPackageInfo {
         require(file.isFile && file.length() > 0L) { "皮肤文件为空" }
         val entries = linkedMapOf<String, ByteArray>()
         var total = 0L
@@ -100,12 +109,39 @@ object SkinPackageReader {
         val height = previewSize?.height ?: 0
         val windowLayouts = parseWindowLayouts(xml)
         val windowNames = windowLayouts.map { it.name }
+        val externalSettings = settingsFile?.takeIf { it.isFile }?.let { decodeXml(it.readBytes()) }.orEmpty()
+        val embeddedVisual = entries.entries.firstOrNull { it.key.substringAfterLast('/').equals("Visual.xml", true) }
+            ?.value?.let(::decodeXml).orEmpty()
+        val embeddedLyric = entries.entries.firstOrNull { it.key.substringAfterLast('/').equals("Lyric.xml", true) }
+            ?.value?.let(::decodeXml).orEmpty()
+        val embeddedPlaylist = entries.entries.firstOrNull {
+            it.key.substringAfterLast('/').equals("Playlist.xml", true)
+        }?.value?.let(::decodeXml).orEmpty()
+        val theme = SkinTheme(
+            player = sectionAttributes(externalSettings, "Player"),
+            visual = sectionAttributes(embeddedVisual, "Visual") + sectionAttributes(externalSettings, "Visual"),
+            lyric = sectionAttributes(embeddedLyric, "Lyric") + sectionAttributes(externalSettings, "Lyric"),
+            playlist = sectionAttributes(embeddedPlaylist, "PlayList") + sectionAttributes(externalSettings, "PlayList")
+        )
         return SkinPackageInfo(
-            file, name, author, entries.size, preview, imageEntry,
-            width, height, imageResources, windowNames, windowLayouts, transparentColor
+            file = file, name = name, author = author, resourceCount = entries.size,
+            preview = preview, previewEntry = imageEntry, playerWindowWidth = width,
+            playerWindowHeight = height, imageResources = imageResources, windowNames = windowNames,
+            windowLayouts = windowLayouts, transparentColor = transparentColor,
+            theme = theme, settingsFile = settingsFile?.takeIf { it.isFile }
         )
     }
 
+
+    private fun sectionAttributes(xml: String, sectionName: String): Map<String, String> {
+        if (xml.isBlank()) return emptyMap()
+        val pattern = Regex(
+            "<" + Regex.escape(sectionName) + "\\b([^>]*)>",
+            RegexOption.IGNORE_CASE
+        )
+        val attributes = pattern.find(xml)?.groupValues?.get(1).orEmpty()
+        return parseAttributes(attributes)
+    }
 
     private fun parseWindowLayouts(xml: String): List<SkinWindowLayout> {
         // V7 skins use both paired windows and self-closing window declarations.

@@ -42,6 +42,17 @@ private val SkinBlue = Color(0xFFE87518)
 private val ScreenBlack = Color(0xFF1B120B)
 private val ScreenText = Color(0xFF4A2C19)
 
+private fun skinPaletteColor(value: String?, fallback: Color): Color {
+    val hex = value?.trim()?.removePrefix("#") ?: return fallback
+    return runCatching {
+        when (hex.length) {
+            6 -> Color(0xff000000L or hex.toLong(16))
+            8 -> Color(hex.toLong(16))
+            else -> fallback
+        }
+    }.getOrDefault(fallback)
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun ClassicHomeScreen(
@@ -147,18 +158,20 @@ internal fun ClassicHomeScreen(
     val shellBrush = if (darkMode) listOf(Color(0xFF15100C), Color(0xFF19130E), Color(0xFF15100C)) else listOf(Color(0xFFFFF8F0), Color(0xFFFFFBF6), Color(0xFFFFF8F0))
     val topBarBrush = if (darkMode) listOf(Color(0xFF3A2415), Color(0xFF2A1B10), Color(0xFF21160E)) else listOf(Color(0xFFFFFCF7), Color(0xFFFFF5EA), Color(0xFFF5E4D1))
     val panelBrush = if (darkMode) listOf(Color(0xFF211810), Color(0xFF1E160F), Color(0xFF211810)) else listOf(Color(0xFFFFFCF8), Color(0xFFFFFAF4), Color(0xFFFFFCF8))
-    val panelSurface = if (darkMode) Color(0xFF1B140E) else Color(0xFFFFFBF6)
-    val panelText = if (darkMode) Color(0xFFF6E9DC) else Color(0xFF392719)
-    val panelMuted = if (darkMode) Color(0xFFC7B5A4) else Color(0xFF806B58)
-    val sidebarSurface = if (darkMode) Color(0xFF281B12) else Color(0xFFF4E3D0)
-    val rowHeaderSurface = if (darkMode) Color(0xFF3A281A) else Color(0xFFF1DDC8)
-    val rowSurfaceA = if (darkMode) Color(0xFF1B130D) else Color(0xFFFFFEFB)
-    val rowSurfaceB = if (darkMode) Color(0xFF211810) else Color(0xFFF8EBDD)
-    val selectedSurface = if (darkMode) Color(0xFF5B3218) else Color(0xFFFFE1C2)
+    val playlistTheme = activeSkin?.theme?.playlist.orEmpty()
+    val lyricTheme = activeSkin?.theme?.lyric.orEmpty()
+    val panelSurface = skinPaletteColor(playlistTheme["color_bkgnd"], if (darkMode) Color(0xFF1B140E) else Color(0xFFFFFBF6))
+    val panelText = skinPaletteColor(playlistTheme["color_text"], if (darkMode) Color(0xFFF6E9DC) else Color(0xFF392719))
+    val panelMuted = skinPaletteColor(playlistTheme["color_duration"], if (darkMode) Color(0xFFC7B5A4) else Color(0xFF806B58))
+    val sidebarSurface = skinPaletteColor(playlistTheme["color_bkgnd2"], if (darkMode) Color(0xFF281B12) else Color(0xFFF4E3D0))
+    val rowHeaderSurface = skinPaletteColor(playlistTheme["color_bkgnd2"], if (darkMode) Color(0xFF3A281A) else Color(0xFFF1DDC8))
+    val rowSurfaceA = skinPaletteColor(playlistTheme["color_bkgnd"], if (darkMode) Color(0xFF1B130D) else Color(0xFFFFFEFB))
+    val rowSurfaceB = skinPaletteColor(playlistTheme["color_bkgnd2"], if (darkMode) Color(0xFF211810) else Color(0xFFF8EBDD))
+    val selectedSurface = skinPaletteColor(playlistTheme["color_select"], if (darkMode) Color(0xFF5B3218) else Color(0xFFFFE1C2))
     val borderTone = if (darkMode) Color(0xFF65442C) else Color(0xFFD8B99B)
-    val lyricInactive = if (darkMode) Color(0xFFBDA58E) else Color(0xFF8F725B)
-
-    val displaySurface = if (darkMode) Color(0xFF17110C) else Color(0xFFFFF1E2)
+    val lyricInactive = skinPaletteColor(lyricTheme["text_color"], if (darkMode) Color(0xFFBDA58E) else Color(0xFF8F725B))
+    val lyricActive = skinPaletteColor(lyricTheme["hilight_color"], SkinBlue)
+    val displaySurface = skinPaletteColor(lyricTheme["bkgnd_color"], if (darkMode) Color(0xFF17110C) else Color(0xFFFFF1E2))
     val skinScrollState = rememberScrollState()
     val hasSkinPlaylistWindow = activeSkin?.windowNames?.any { it.equals("playlist_window", true) } == true
     val hasSkinLyricsWindow = activeSkin?.windowNames?.any { it.equals("lyric_window", true) } == true
@@ -586,7 +599,7 @@ internal fun ClassicHomeScreen(
                                 Text(
                                     text = line,
                                     modifier = Modifier.fillMaxWidth().padding(vertical = (lyricLineSpacingDp / 2).dp),
-                                    color = if (active) SkinBlue else lyricInactive,
+                                    color = if (active) lyricActive else lyricInactive,
                                     fontSize = if (active) lyricFontSizeSp.sp else (lyricFontSizeSp - 4).coerceAtLeast(10).sp,
                                     fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
                                     maxLines = 2,
@@ -655,7 +668,7 @@ internal fun ClassicHomeScreen(
                         Text(
                             line,
                             Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp),
-                            color = if (index == activeLyricIndex) SkinBlue else panelText,
+                            color = if (index == activeLyricIndex) lyricActive else panelText,
                             fontSize = if (index == activeLyricIndex) 11.sp else 9.sp,
                             fontWeight = if (index == activeLyricIndex) FontWeight.Bold else FontWeight.Normal,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center,

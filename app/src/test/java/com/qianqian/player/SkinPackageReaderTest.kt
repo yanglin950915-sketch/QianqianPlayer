@@ -8,7 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SkinPackageReaderTest {
-    private fun skinFile(xml: String): File {
+    private fun skinFile(xml: String, extraEntries: Map<String, String> = emptyMap()): File {
         val file = File.createTempFile("qianqian-skin-", ".skn")
         ZipOutputStream(file.outputStream()).use { zip ->
             zip.putNextEntry(ZipEntry("Skin.xml"))
@@ -17,6 +17,11 @@ class SkinPackageReaderTest {
             zip.putNextEntry(ZipEntry("player.bmp"))
             zip.write(byteArrayOf(0x42, 0x4d))
             zip.closeEntry()
+            extraEntries.forEach { (name, content) ->
+                zip.putNextEntry(ZipEntry(name))
+                zip.write(content.toByteArray(Charsets.UTF_8))
+                zip.closeEntry()
+            }
         }
         file.deleteOnExit()
         return file
@@ -78,6 +83,39 @@ class SkinPackageReaderTest {
         )
         val controls = SkinPackageReader.inspect(file).windowLayouts.first().controls
         assertEquals(listOf("play", "next"), controls.map { it.name })
+    }
+
+    @Test fun readsEmbeddedAndCompanionV7AppearanceSettings() {
+        val file = skinFile(
+            """<skin version="2" name="TT-07" author="vivi">
+                <player_window image="player.bmp"><play position="1,2,3,4" image="play.bmp"/></player_window>
+            </skin>""".trimIndent(),
+            mapOf(
+                "Visual.xml" to """<ttplayer_visual><Visual SpectrumTopColor="#123456" TextColor="#112233"/></ttplayer_visual>""",
+                "Lyric.xml" to """<ttplayer_lyric><Lyric TextColor="#223344" HilightColor="#ffffff" BkgndColor="#000000"/></ttplayer_lyric>""",
+                "Playlist.xml" to """<ttplayer_playlist><PlayList Color_Text="#334455" Color_Bkgnd="#101010"/></ttplayer_playlist>"""
+            )
+        )
+        val config = File.createTempFile("qianqian-v7-config-", ".skn.xml").apply {
+            writeText(
+                """<?xml version="1.0" encoding="UTF-8"?>
+                    <ttplayer>
+                      <Player PlayerWnd="1,2,300,180" LyricVisible="1"/>
+                      <Visual SpectrumTopColor="#abcdef"/>
+                      <Lyric HilightColor="#00ff00"/>
+                      <PlayList Color_Bkgnd="#202020"/>
+                    </ttplayer>""".trimIndent(),
+                Charsets.UTF_8
+            )
+            deleteOnExit()
+        }
+        val info = SkinPackageReader.inspect(file, config)
+        assertEquals("1,2,300,180", info.theme.player["playerwnd"])
+        assertEquals("#abcdef", info.theme.visual["spectrumtopcolor"])
+        assertEquals("#223344", info.theme.lyric["textcolor"])
+        assertEquals("#00ff00", info.theme.lyric["hilightcolor"])
+        assertEquals("#202020", info.theme.playlist["color_bkgnd"])
+        assertEquals(config, info.settingsFile)
     }
 
     @Test fun rejectsUnsupportedSkinVersion() {

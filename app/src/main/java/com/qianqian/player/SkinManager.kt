@@ -18,6 +18,7 @@ internal fun SkinManagerDialog(
     skin: SkinPackageInfo?,
     message: String,
     onImport: () -> Unit,
+    onImportConfig: () -> Unit,
     onApply: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -36,6 +37,11 @@ internal fun SkinManagerDialog(
                 )
                 if (skin != null) {
                     Text("原版窗口实时布局预览", fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "配套配置：${skin.settingsFile?.name ?: "未导入（可选）"}",
+                        fontSize = 10.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                     V7SkinWindowPreview(
                         skin = skin,
                         windowName = "player_window",
@@ -97,6 +103,7 @@ internal fun SkinManagerDialog(
         confirmButton = {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 TextButton(onClick = onImport) { Text("导入 .skn") }
+                TextButton(onClick = onImportConfig, enabled = skin != null) { Text("导入配套 XML") }
                 TextButton(onClick = onApply, enabled = skin != null) { Text("设为当前皮肤") }
             }
         },

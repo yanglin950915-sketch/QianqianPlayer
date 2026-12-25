@@ -770,13 +770,16 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     var themeDialogOpen by remember { mutableStateOf(false) }
     var skinManagerOpen by remember { mutableStateOf(false) }
     var skinPackage by remember { mutableStateOf<SkinPackageInfo?>(null) }
+    var skinConfigFile by remember { mutableStateOf<File?>(null) }
     var skinMessage by remember { mutableStateOf("") }
     LaunchedEffect(Unit) {
         val savedPath = playerPrefs.getString("active_skin_path", null)
+        val savedConfigPath = playerPrefs.getString("active_skin_config_path", null)
+        skinConfigFile = savedConfigPath?.let(::File)?.takeIf { it.isFile }
         if (!savedPath.isNullOrBlank()) {
             val savedFile = File(savedPath)
             if (savedFile.isFile) {
-                skinPackage = runCatching { SkinPackageReader.inspect(savedFile) }.getOrElse {
+                skinPackage = runCatching { SkinPackageReader.inspect(savedFile, skinConfigFile) }.getOrElse {
                     skinMessage = "上次使用的皮肤无法读取：${it.message ?: "文件格式错误"}"
                     null
                 }
@@ -795,12 +798,48 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     requireNotNull(input) { "无法读取所选文件" }
                     destination.outputStream().use { output -> input.copyTo(output) }
                 }
-                val parsed = SkinPackageReader.inspect(destination)
+                val matchingConfig = skinConfigFile?.takeIf { it.isFile && it.name.equals(destination.name + ".xml", true) }
+                if (matchingConfig == null && skinConfigFile != null) {
+                    skinConfigFile = null
+                    playerPrefs.edit().remove("active_skin_config_path").apply()
+                }
+                val parsed = SkinPackageReader.inspect(destination, matchingConfig)
                 skinPackage = parsed
                 skinMessage = ""
                 playerPrefs.edit().putString("active_skin_path", destination.absolutePath).apply()
             }.onFailure { error ->
                 skinMessage = "导入失败：${error.message ?: "不是受支持的 V7 .skn 皮肤包"}"
+            }
+        }
+    }
+    val skinConfigImportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            runCatching {
+                val currentSkin = skinPackage?.file
+                    ?: playerPrefs.getString("active_skin_path", null)?.let(::File)
+                require(currentSkin?.isFile == true) { "请先导入一个 .skn 皮肤包" }
+                val directory = File(context.filesDir, "skins").apply { mkdirs() }
+                val displayName = context.contentResolver.query(
+                    uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null
+                )?.use { cursor ->
+                    if (cursor.moveToFirst()) cursor.getString(0) else null
+                }?.takeIf { it.endsWith(".skn.xml", true) }
+                    ?: "${currentSkin.name}.xml"
+                val destination = File(
+                    directory,
+                    displayName.replace(Regex("[^A-Za-z0-9._\\-\\u4e00-\\u9fff ]"), "_")
+                )
+                context.contentResolver.openInputStream(uri).use { input ->
+                    requireNotNull(input) { "无法读取所选配置文件" }
+                    destination.outputStream().use { output -> input.copyTo(output) }
+                }
+                val parsed = SkinPackageReader.inspect(currentSkin, destination)
+                skinConfigFile = destination
+                skinPackage = parsed
+                skinMessage = ""
+                playerPrefs.edit().putString("active_skin_config_path", destination.absolutePath).apply()
+            }.onFailure { error ->
+                skinMessage = "配置导入失败：${error.message ?: "请检查配套 .skn.xml 文件"}"
             }
         }
     }
@@ -2405,10 +2444,11 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     skin = skinPackage,
                     message = skinMessage,
                     onImport = { skinImportLauncher.launch(arrayOf("*/*")) },
+                    onImportConfig = { skinConfigImportLauncher.launch(arrayOf("text/xml", "application/xml", "*/*")) },
                     onApply = {
                         skinPackage?.let { selected ->
                             playerPrefs.edit().putString("active_skin_path", selected.file.absolutePath).apply()
-                            skinMessage = "已设为当前皮肤。下一阶段将把 Skin.xml 的控件坐标和贴图映射到 Android 播放界面。"
+                            skinMessage = "已应用当前 V7 皮肤；原版窗口、控件贴图及已导入的配色配置将用于播放界面。"
                         }
                     },
                     onDismiss = { skinManagerOpen = false }
