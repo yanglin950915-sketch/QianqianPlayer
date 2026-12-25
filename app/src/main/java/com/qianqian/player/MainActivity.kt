@@ -480,15 +480,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     var spectrumBars by remember { mutableStateOf(emptyList<Float>()) }
     var audioSessionId by remember { mutableIntStateOf(0) }
     val audioEffects = remember(audioSessionId) { audioSessionId.takeIf { it > 0 }?.let { AudioEffects(it) } }
-    fun persistEqualizerBands(fx: AudioEffects) {
-        val values = org.json.JSONArray()
-        for (index in 0 until fx.bandCount) values.put(fx.bandLevel(index))
-        playerPrefs.edit()
-            .putString("eq_band_levels", values.toString())
-            .putInt("bass_strength", fx.bassStrength)
-            .putInt("virtualizer_strength", fx.virtualizerStrength)
-            .apply()
-    }
+
     androidx.compose.runtime.DisposableEffect(audioEffects) {
         onDispose { audioEffects?.close() }
     }
@@ -1176,8 +1168,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     },
                     onDownload = { downloadCurrentTrack() },
                     activeSkin = skinPackage,
-                    audioEffects = audioEffects,
-                    onEqualizerBandsChanged = { audioEffects?.let { persistEqualizerBands(it) } }
+                    audioEffects = audioEffects
                 )
             }
             

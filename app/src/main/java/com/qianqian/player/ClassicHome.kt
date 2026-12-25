@@ -88,8 +88,7 @@ internal fun ClassicHomeScreen(
     onRemoveFromLibrary: (List<Long>) -> Unit,
     onDownload: () -> Unit,
     activeSkin: SkinPackageInfo? = null,
-    audioEffects: AudioEffects? = null,
-    onEqualizerBandsChanged: () -> Unit = {}
+    audioEffects: AudioEffects? = null
 ) {
     var playlistVisible by remember { mutableStateOf(true) }
     var lyricsVisible by remember { mutableStateOf(true) }
@@ -102,6 +101,7 @@ internal fun ClassicHomeScreen(
     var eqPresetIndex by remember { mutableIntStateOf(-1) }
     var bassBoostLevel by remember { mutableFloatStateOf(350f) }
     var surroundLevel by remember { mutableFloatStateOf(250f) }
+    val appContext = androidx.compose.ui.platform.LocalContext.current
     var query by remember { mutableStateOf("") }
     var createPlaylistOpen by remember { mutableStateOf(false) }
     var newPlaylistName by remember { mutableStateOf("") }
@@ -667,7 +667,7 @@ internal fun ClassicHomeScreen(
                             else if (action == "eq_reset") audioEffects?.let { fx ->
                                 for (index in 0 until fx.bandCount) fx.setBandLevel(index, 0)
                                 equalizerRefresh++
-                                onEqualizerBandsChanged()
+                                persistEqualizerSettings(appContext, fx)
                             }
                         }
                     )
@@ -693,7 +693,7 @@ internal fun ClassicHomeScreen(
                                                 fx.usePreset(preset)
                                                 eqPresetIndex = preset
                                                 equalizerRefresh++
-                                                onEqualizerBandsChanged()
+                                                persistEqualizerSettings(appContext, fx)
                                                 eqPresetMenuExpanded = false
                                             }
                                         )
@@ -713,7 +713,7 @@ internal fun ClassicHomeScreen(
                                 Slider(value = normalized, onValueChange = { value ->
                                     fx.setBandLevel(index, (minLevel + value * (maxLevel - minLevel)).toInt())
                                     equalizerRefresh++
-                                    onEqualizerBandsChanged()
+                                    persistEqualizerSettings(appContext, fx)
                                 }, modifier = Modifier.weight(1f))
                                 Text("${level / 100} dB", modifier = Modifier.width(42.dp), color = panelMuted, fontSize = 9.sp)
                             }
@@ -724,7 +724,7 @@ internal fun ClassicHomeScreen(
                             onValueChange = { value ->
                                 bassBoostLevel = value
                                 fx.setBassStrength(value.toInt())
-                                onEqualizerBandsChanged()
+                                persistEqualizerSettings(appContext, fx)
                             }
                         )
                         Text("环绕声", color = panelText, fontSize = 11.sp)
@@ -733,7 +733,7 @@ internal fun ClassicHomeScreen(
                             onValueChange = { value ->
                                 surroundLevel = value
                                 fx.setVirtualizerStrength(value.toInt())
-                                onEqualizerBandsChanged()
+                                persistEqualizerSettings(appContext, fx)
                             }
                         )
                     }
@@ -746,7 +746,7 @@ internal fun ClassicHomeScreen(
                         audioEffects?.let { fx ->
                             for (index in 0 until fx.bandCount) fx.setBandLevel(index, 0)
                             equalizerRefresh++
-                            onEqualizerBandsChanged()
+                            persistEqualizerSettings(appContext, fx)
                         }
                     }) { Text("重置") }
                     TextButton(onClick = { equalizerSkinWindowOpen = false }) { Text("完成") }

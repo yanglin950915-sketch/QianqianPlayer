@@ -1,5 +1,6 @@
 package com.qianqian.player
 
+import android.content.Context
 import android.media.audiofx.BassBoost
 import android.media.audiofx.Equalizer
 import android.media.audiofx.Virtualizer
@@ -69,4 +70,15 @@ class AudioEffects(sessionId: Int) : AutoCloseable {
         runCatching { bass?.release() }
         runCatching { virtualizer?.release() }
     }
+}
+
+
+internal fun persistEqualizerSettings(context: Context, effects: AudioEffects) {
+    val bands = org.json.JSONArray()
+    for (index in 0 until effects.bandCount) bands.put(effects.bandLevel(index))
+    context.getSharedPreferences("qianqian_player", Context.MODE_PRIVATE).edit()
+        .putString("eq_band_levels", bands.toString())
+        .putInt("bass_strength", effects.bassStrength)
+        .putInt("virtualizer_strength", effects.virtualizerStrength)
+        .apply()
 }
