@@ -881,7 +881,7 @@ private fun PlayerBottomNavigation(
                     .shadow(18.dp, RoundedCornerShape(32.dp), clip = false)
                     .clip(RoundedCornerShape(32.dp))
                     .liquidGlassBackdropSurface(darkTheme)
-                    .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = .76f), Color(0xFFB8C3CF).copy(alpha = .28f))), RoundedCornerShape(32.dp))
+                    .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = .96f), Color(0xFF9EABB8).copy(alpha = .40f))), RoundedCornerShape(32.dp))
                     .padding(5.dp)
                     .pointerInput(Unit) {
                         detectDragGestures(
@@ -915,9 +915,9 @@ private fun PlayerBottomNavigation(
                         .graphicsLayer { scaleX = lensScale.value; scaleY = 1f + (lensScale.value - 1f) * 0.62f }
                         .clip(RoundedCornerShape(28.dp))
                         .background(Brush.verticalGradient(listOf(
-                            Color(0xBFFFFFFF),
-                            Color(0x99DCE4EC),
-                            Color(0x88FFFFFF)
+                            Color(0xEFFFFFFF),
+                            Color(0xD9E8EEF4),
+                            Color(0xC8FFFFFF)
                         )))
                         
                 )
@@ -934,7 +934,7 @@ private fun PlayerBottomNavigation(
                                 tint = if (selected) appColors.primary else appColors.onSurfaceVariant,
                                 modifier = Modifier.size(21.dp))
                             Text(item.first,
-                                color = if (selected) { if (darkTheme) Color.White else Color(0xFF252A31) } else appColors.onSurfaceVariant,
+                                color = if (selected) { Color(0xFF202832) } else appColors.onSurfaceVariant,
                                 fontSize = 10.sp,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
                         }
