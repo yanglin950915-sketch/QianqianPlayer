@@ -4142,9 +4142,32 @@ private fun SettingsHomePage(
                 settingsSearch.isBlank() || it.first.contains(settingsSearch, true) || it.second.contains(settingsSearch, true)
             }
             items(visibleItems) { item ->
+                val settingShape = RoundedCornerShape(16.dp)
                 Row(
-                    Modifier.fillMaxWidth().padding(vertical = 3.dp)
-                        .background(appColors.surface, RoundedCornerShape(14.dp))
+                    Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                        .shadow(5.dp, settingShape, clip = false)
+                        .clip(settingShape)
+                        .background(
+                            Brush.linearGradient(
+                                listOf(
+                                    Color.White.copy(alpha = if (darkTheme) 0.12f else 0.68f),
+                                    appColors.surface.copy(alpha = if (darkTheme) 0.58f else 0.76f),
+                                    appColors.primary.copy(alpha = if (darkTheme) 0.10f else 0.07f)
+                                )
+                            ),
+                            settingShape
+                        )
+                        .border(
+                            1.dp,
+                            Brush.linearGradient(
+                                listOf(
+                                    Color.White.copy(alpha = if (darkTheme) 0.72f else 0.95f),
+                                    appColors.primary.copy(alpha = 0.34f),
+                                    Color.White.copy(alpha = if (darkTheme) 0.18f else 0.56f)
+                                )
+                            ),
+                            settingShape
+                        )
                         .clickable { onSelectItem(item.first) }
                         .padding(horizontal = 13.dp, vertical = 13.dp),
                     verticalAlignment = Alignment.CenterVertically
