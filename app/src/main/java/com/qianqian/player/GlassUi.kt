@@ -42,10 +42,10 @@ internal fun GlassAlertDialog(
     title: (@Composable () -> Unit)? = null,
     text: (@Composable () -> Unit)? = null,
     shape: Shape = RoundedCornerShape(28.dp),
-    containerColor: Color = MaterialTheme.colorScheme.surface.copy(alpha = 0.84f),
-    iconContentColor: Color = MaterialTheme.colorScheme.secondary,
-    titleContentColor: Color = MaterialTheme.colorScheme.onSurface,
-    textContentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    containerColor: Color = Color(0xF2F5F8FC),
+    iconContentColor: Color = Color(0xFF435466),
+    titleContentColor: Color = Color(0xFF202832),
+    textContentColor: Color = Color(0xFF56616D),
     tonalElevation: Dp = 0.dp,
     properties: DialogProperties = DialogProperties()
 ) {
@@ -66,7 +66,7 @@ internal fun GlassAlertDialog(
         title = if (title == null) null else dialogTitle,
         text = if (text == null) null else dialogText,
         shape = shape,
-        containerColor = containerColor.copy(alpha = containerColor.alpha.coerceAtMost(0.84f)),
+        containerColor = containerColor.copy(alpha = containerColor.alpha.coerceAtMost(0.96f)),
         iconContentColor = iconContentColor,
         titleContentColor = titleContentColor,
         textContentColor = textContentColor,
@@ -105,8 +105,8 @@ internal fun GlassPanel(
 ) {
     // Theme-independent neutral frosted glass: theme changes affect content contrast,
     // never the material tint itself.
-    val top = Color(0xBFFFFFFF)
-    val bottom = Color(0x99DCE4EC)
+    val top = Color(0xEFFFFFFF)
+    val bottom = Color(0xD9E8EEF4)
     Box(
         modifier
             .shadow(14.dp, shape, clip = false)
@@ -116,8 +116,8 @@ internal fun GlassPanel(
                 1.dp,
                 Brush.verticalGradient(
                     listOf(
-                        Color.White.copy(alpha = 0.78f),
-                        Color(0xFFB8C3CF).copy(alpha = 0.30f)
+                        Color.White.copy(alpha = 0.96f),
+                        Color(0xFF9EABB8).copy(alpha = 0.42f)
                     )
                 ),
                 shape
@@ -145,8 +145,8 @@ internal fun GlassDropdownMenu(
             .background(
                 Brush.verticalGradient(
                     listOf(
-                        Color(0xBFFFFFFF),
-                        Color(0x99DCE4EC)
+                        Color(0xEFFFFFFF),
+                        Color(0xD9E8EEF4)
                     )
                 )
             )
@@ -154,7 +154,7 @@ internal fun GlassDropdownMenu(
                 BorderStroke(
                     1.dp,
                     Brush.verticalGradient(
-                        listOf(Color.White.copy(alpha = 0.76f), Color(0xFFB8C3CF).copy(alpha = 0.28f))
+                        listOf(Color.White.copy(alpha = 0.96f), Color(0xFF9EABB8).copy(alpha = 0.40f))
                     )
                 ),
                 RoundedCornerShape(18.dp)
@@ -162,7 +162,7 @@ internal fun GlassDropdownMenu(
         shape = RoundedCornerShape(18.dp),
         containerColor = Color.Transparent,
         tonalElevation = 0.dp,
-        shadowElevation = 14.dp,
+        shadowElevation = 18.dp,
         border = null,
         content = content
     )
