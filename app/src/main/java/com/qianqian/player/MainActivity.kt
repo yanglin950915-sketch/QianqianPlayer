@@ -908,6 +908,9 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     }
     LaunchedEffect(audioEffects, currentTrackId, replayGainEnabled, replayGainAlbumMode, tracks) {
         val fx = audioEffects ?: return@LaunchedEffect
+        fx.setLoudnessEnabled(
+            replayGainEnabled || playerPrefs.getInt("eq_preamp_gain", 0).coerceIn(0, 1200) > 0
+        )
         if (!replayGainEnabled) {
             fx.setReplayGainGain(null)
         } else {
