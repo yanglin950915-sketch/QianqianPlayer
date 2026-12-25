@@ -20,13 +20,20 @@ jobs:
         run: |
           7z l "芊芊静听V7复活版.rar" | tee archive-list.txt
           7z l -slt "芊芊静听V7复活版.rar" > archive-details.txt
-      - name: Upload original and inventory
+      - name: Extract reference package
+        run: |
+          mkdir -p extracted
+          7z x -y "芊芊静听V7复活版.rar" -oextracted >/dev/null
+          find extracted -type f | sort > extracted-files.txt
+          echo "File count: $(find extracted -type f | wc -l)"
+          du -sh extracted
+      - name: Upload extracted reference
         uses: actions/upload-artifact@v4
         with:
-          name: windows-v7-reference-inspection
+          name: windows-v7-reference-extracted
           path: |
-            芊芊静听V7复活版.rar
+            extracted/
+            extracted-files.txt
             archive-list.txt
-            archive-details.txt
           if-no-files-found: error
           retention-days: 7
