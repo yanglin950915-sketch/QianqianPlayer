@@ -274,9 +274,6 @@ internal fun ClassicHomeScreen(
                     tint = if (darkMode) Color.White else Color(0xFF34383E), modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
                 Text("千千静听", color = if (darkMode) Color.White else Color(0xFF30343A), fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.weight(1f))
-                Text("CLASSIC PLAYER", color = if (darkMode) Color.White.copy(alpha = .68f) else Color(0xFF555B64),
-                    fontSize = 9.sp, fontWeight = FontWeight.SemiBold)
             }
         }
         if (activeSkin != null) {
@@ -565,8 +562,7 @@ internal fun ClassicHomeScreen(
                                 val expanded = groupName in expandedPlaylistGroups
                                 Row(
                                     Modifier.fillMaxWidth().clip(RoundedCornerShape(7.dp))
-                                        .background(if (groupName == "本地歌单") panelSurface.copy(alpha = .55f) else selectedSurface.copy(alpha = .35f))
-                                        .clickable {
+                                                                                .clickable {
                                             expandedPlaylistGroups = if (expanded) expandedPlaylistGroups - groupName else expandedPlaylistGroups + groupName
                                         }
                                         .padding(start = 5.dp, end = 3.dp, top = 8.dp, bottom = 7.dp),
@@ -653,8 +649,7 @@ internal fun ClassicHomeScreen(
                                     Modifier.fillMaxWidth()
                                         .padding(horizontal = 3.dp, vertical = 2.dp)
                                         .clip(RoundedCornerShape(9.dp))
-                                        .background(if (selected) selectedSurface.copy(alpha = if (darkMode) .22f else .34f) else Color.Transparent)
-                                        .combinedClickable(
+                                                                                .combinedClickable(
                                             onClick = {
                                                 if (manageMode) selectedIds = if (track.id in selectedIds) selectedIds - track.id else selectedIds + track.id
                                                 else onPlay(track, shown)
@@ -861,6 +856,7 @@ internal fun ClassicHomeScreen(
         if (lyricsVisible && !(activeSkin != null && hasSkinLyricsWindow)) {
             Column(
                 Modifier.fillMaxWidth().weight(1f)
+                    .shadow(5.dp, RoundedCornerShape(18.dp), ambientColor = Color.Black.copy(alpha = .07f), spotColor = Color.Black.copy(alpha = .07f))
                     .clip(RoundedCornerShape(18.dp))
                     .background(Brush.verticalGradient(listOf(if (darkMode) Color(0xCC25272B) else Color(0xEFFFFFFF), if (darkMode) Color(0xAA17191D) else Color(0xBFE9EDF2))), RoundedCornerShape(18.dp))
                     .padding(horizontal = 7.dp, vertical = 6.dp)
@@ -925,8 +921,7 @@ internal fun ClassicHomeScreen(
                         Row(
                             Modifier.fillMaxWidth()
                                 .clip(RoundedCornerShape(5.dp))
-                                .background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = .14f) else Color.Transparent)
-                                .clickable { onPlay(track, tracks) }
+                                                                .clickable { onPlay(track, tracks) }
                                 .padding(vertical = 3.dp, horizontal = 5.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
