@@ -50,7 +50,7 @@ class LyricsCache(context: Context) {
 
     private fun stableKey(track: Track, source: String): String {
         val identity = listOf(
-            track.source, track.sourceId.orEmpty(), track.uri.toString(),
+            track.source, track.sourceId.orEmpty(), track.folder.trim().lowercase(),
             track.title.trim().lowercase(), track.artist.trim().lowercase(),
             track.album.trim().lowercase(), track.duration.toString()
         ).joinToString("|")
