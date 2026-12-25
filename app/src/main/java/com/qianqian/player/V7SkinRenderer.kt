@@ -1,6 +1,5 @@
 package com.qianqian.player
 
-import android.graphics.BitmapFactory
 import android.graphics.Paint
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -68,7 +67,7 @@ internal fun V7SkinWindowPreview(
                         val entry = zip.entries().asSequence().firstOrNull {
                             it.name.equals(requested, true) || it.name.endsWith("/$requested", true)
                         } ?: return@mapNotNull null
-                        val bitmap = zip.getInputStream(entry).use { BitmapFactory.decodeStream(it) }
+                        val bitmap = zip.getInputStream(entry).use { SkinPackageReader.decodeImageBytes(it.readBytes()) }
                             ?: return@mapNotNull null
                         requested.lowercase() to bitmap.asImageBitmap()
                     }.toMap()

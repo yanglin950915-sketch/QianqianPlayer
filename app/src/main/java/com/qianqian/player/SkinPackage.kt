@@ -90,7 +90,7 @@ object SkinPackageReader {
         val imageEntry = imageResources.firstOrNull { it.equals(preferredImage, true) || it.endsWith("/$preferredImage", true) }
             ?: imageResources.firstOrNull()
         val preview = imageEntry?.let { key ->
-            entries[key]?.let { decodeImage(it) }
+            entries[key]?.let { decodeImageBytes(it) }
         }
         val previewSize = preview
         val width = previewSize?.width ?: 0
@@ -146,7 +146,7 @@ object SkinPackageReader {
         return SkinRect(parts[0], parts[1], parts[2], parts[3])
     }
 
-    private fun decodeImage(bytes: ByteArray): Bitmap? {
+    internal fun decodeImageBytes(bytes: ByteArray): Bitmap? {
         if (bytes.size >= 54 && bytes[0] == 'B'.code.toByte() && bytes[1] == 'M'.code.toByte()) {
             fun intAt(offset: Int): Int = (bytes[offset].toInt() and 0xff) or
                 ((bytes[offset + 1].toInt() and 0xff) shl 8) or
