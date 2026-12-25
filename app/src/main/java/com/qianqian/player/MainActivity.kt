@@ -398,6 +398,47 @@ private fun applyV7EqualizerSlider(action: String, effects: AudioEffects?, prefs
     return true
 }
 
+@Composable
+private fun LyricsEditorPanel(
+    editing: Boolean,
+    text: String,
+    onToggle: () -> Unit,
+    onTextChange: (String) -> Unit,
+    onExport: () -> Unit,
+    onSave: () -> Unit
+) {
+    Column(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            TextButton(onClick = onToggle) { Text(if (editing) "收起编辑" else "编辑歌词") }
+        }
+        if (editing) {
+            OutlinedTextField(
+                value = text,
+                onValueChange = onTextChange,
+                modifier = Modifier.fillMaxWidth(),
+                minLines = 6,
+                maxLines = 12,
+                label = { Text("LRC / 纯文本歌词") },
+                placeholder = { Text("[00:12.34]歌词内容") }
+            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = onExport) { Text("导出 LRC") }
+                TextButton(onClick = onSave) { Text("保存歌词") }
+            }
+        }
+    }
+}
+
+private fun persistEditedLyrics(context: android.content.Context, trackId: Long, raw: String) {
+    val prefs = context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE)
+    prefs.edit()
+        .putString("edited_$trackId", raw)
+        .putString("online_$trackId", raw)
+        .putString("source_$trackId", "edited")
+        .apply()
+    LyricsCache(context).put(trackId, raw, "edited")
+}
+
 @OptIn(UnstableApi::class)
 @Composable
 private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Unit, onControl: (String) -> Unit, isPlaying: () -> Boolean, player: () -> Player?, onRequestVisualizerPermission: () -> Unit) {
@@ -1706,45 +1747,29 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                     }
                                 }
                             }
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                                TextButton(onClick = {
+                            LyricsEditorPanel(
+                                editing = lyricEditorOpen,
+                                text = lyricEditorText,
+                                onToggle = {
                                     lyricEditorText = if (plainLyricsText.isNotBlank()) plainLyricsText else LrcEditor.serialize(lyrics)
                                     lyricEditorOpen = !lyricEditorOpen
-                                }) { Text(if (lyricEditorOpen) "收起编辑" else "编辑歌词") }
-                            }
-                            if (lyricEditorOpen) {
-                                OutlinedTextField(
-                                    value = lyricEditorText,
-                                    onValueChange = { lyricEditorText = it },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    minLines = 6,
-                                    maxLines = 12,
-                                    label = { Text("LRC / 纯文本歌词") },
-                                    placeholder = { Text("[00:12.34]歌词内容") }
-                                )
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                                    TextButton(onClick = { lyricExportLauncher.launch("${currentTitle.ifBlank { "lyrics" }}.lrc") }) { Text("导出 LRC") }
-                                    TextButton(onClick = {
-                                        if (!LrcEditor.validate(lyricEditorText)) {
-                                            lyricsMessage = "歌词内容为空"
-                                        } else {
-                                            val prefs = context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE)
-                                            prefs.edit()
-                                                .putString("edited_$currentTrackId", lyricEditorText)
-                                                .putString("online_$currentTrackId", lyricEditorText)
-                                                .putString("source_$currentTrackId", "edited")
-                                                .apply()
-                                            LyricsCache(context).put(currentTrackId, lyricEditorText, "edited")
-                                            lyricsSource = "edited"
-                                            lyrics = LrcParser.parse(lyricEditorText)
-                                            enhancedLyrics = EnhancedLrcParser.parse(lyricEditorText)
-                                            plainLyricsText = if (lyrics.isEmpty()) lyricEditorText else ""
-                                            lyricsMessage = "已保存当前歌曲的手动歌词"
-                                            lyricEditorOpen = false
-                                        }
-                                    }) { Text("保存歌词") }
+                                },
+                                onTextChange = { lyricEditorText = it },
+                                onExport = { lyricExportLauncher.launch("${currentTitle.ifBlank { "lyrics" }}.lrc") },
+                                onSave = {
+                                    if (!LrcEditor.validate(lyricEditorText)) {
+                                        lyricsMessage = "歌词内容为空"
+                                    } else {
+                                        persistEditedLyrics(context, currentTrackId, lyricEditorText)
+                                        lyricsSource = "edited"
+                                        lyrics = LrcParser.parse(lyricEditorText)
+                                        enhancedLyrics = EnhancedLrcParser.parse(lyricEditorText)
+                                        plainLyricsText = if (lyrics.isEmpty()) lyricEditorText else ""
+                                        lyricsMessage = "已保存当前歌曲的手动歌词"
+                                        lyricEditorOpen = false
+                                    }
                                 }
-                            }
+                            )
                             Card(
                                 modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
                                 colors = CardDefaults.cardColors(containerColor = appColors.surfaceVariant),
