@@ -17,13 +17,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.text.TextMeasurer
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -67,7 +63,6 @@ internal fun V7SkinWindowPreview(
 
     val width = window?.position?.width?.takeIf { it > 0 } ?: skin.playerWindowWidth.takeIf { it > 0 } ?: 600
     val height = window?.position?.height?.takeIf { it > 0 } ?: skin.playerWindowHeight.takeIf { it > 0 } ?: 180
-    val textMeasurer = rememberTextMeasurer()
     Box(
         modifier.fillMaxWidth().heightIn(max = 260.dp)
             .aspectRatio(width.toFloat() / height.coerceAtLeast(1))
@@ -97,10 +92,6 @@ internal fun V7SkinWindowPreview(
                     } else {
                         drawRect(Color(0xAA7C563B), androidx.compose.ui.geometry.Offset(left, top),
                             androidx.compose.ui.geometry.Size(w, h))
-                        drawContext.canvas.nativeCanvas.drawText(
-                            control.name, left + 3f, top + (h / 2f) + 4f,
-                            android.graphics.Paint().apply { color = android.graphics.Color.WHITE; textSize = 10f }
-                        )
                     }
                 }
             }
@@ -108,4 +99,3 @@ internal fun V7SkinWindowPreview(
     }
 }
 
-private val DrawScope.unused: Unit get() = Unit
