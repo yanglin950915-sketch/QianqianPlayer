@@ -1275,47 +1275,47 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
         val target = metadataPendingTrack
         metadataPendingTrack = null
         if (result.resultCode == android.app.Activity.RESULT_OK && target != null) {
-            runCatching {
-                val values = android.content.ContentValues().apply {
-                    put(MediaStore.Audio.Media.TITLE, metadataTitle.trim())
-                    put(MediaStore.Audio.Media.ARTIST, metadataArtist.trim())
-                    put(MediaStore.Audio.Media.ALBUM, metadataAlbum.trim())
-                }
-                require(target.uri.scheme == "content" && target.uri.authority == MediaStore.AUTHORITY) {
-                    "当前歌曲不是系统媒体库中的本地音频，无法直接写入标签。请重新扫描本地曲库后再试。"
-                }
-                val changed = context.contentResolver.update(target.uri, values, null, null)
-                val verified = context.contentResolver.query(target.uri,
-                    arrayOf(MediaStore.Audio.Media.TITLE, MediaStore.Audio.Media.ARTIST, MediaStore.Audio.Media.ALBUM), null, null, null
-                )?.use { cursor -> cursor.moveToFirst() && cursor.getString(0).orEmpty() == metadataTitle.trim() &&
-                    cursor.getString(1).orEmpty() == metadataArtist.trim() && cursor.getString(2).orEmpty() == metadataAlbum.trim() } ?: false
-                require(changed > 0 || verified) {
-                    "系统媒体库没有写入标签。请在系统授权窗口中允许修改；如果歌曲位于 SD 卡或受保护目录，请先移入普通音乐目录。"
-                }
-                runCatching {
-                    val extended = android.content.ContentValues().apply {
-                        put("album_artist", metadataAlbumArtist.trim()); put("composer", metadataComposer.trim())
-                        metadataYear.trim().toIntOrNull()?.let { put("year", it) }
-                        metadataTrackNumber.trim().toIntOrNull()?.let { put("track", it) }
-                        metadataDiscNumber.trim().toIntOrNull()?.let { put("disc_number", it) }
+            scope.launch {
+                val writeResult = withContext(Dispatchers.IO) {
+                    runCatching {
+                        require(target.uri.scheme == "content" && target.uri.authority == MediaStore.AUTHORITY) {
+                            "当前歌曲不是系统媒体库中的本地音频"
+                        }
+                        Mp3Id3Writer.write(
+                            context, target.uri,
+                            metadataTitle.trim(), metadataArtist.trim(), metadataAlbum.trim()
+                        )
                     }
-                    context.contentResolver.update(target.uri, extended, null, null)
                 }
-                val updated = target.copy(
-                    title = metadataTitle.trim().ifBlank { target.title },
-                    artist = metadataArtist.trim().ifBlank { target.artist },
-                    album = metadataAlbum.trim().ifBlank { target.album }
-                )
-                tracks = tracks.map { if (it.id == target.id) updated else it }
-                queueTracks = queueTracks.map { if (it.id == target.id) updated else it }
-                if (currentTrackId == target.id) {
-                    currentTitle = updated.title
-                    currentArtist = updated.artist
+                writeResult.onSuccess {
+                    // Embedded ID3 tags are already written and read back successfully.
+                    // Refresh MediaStore's searchable columns as a secondary index only.
+                    runCatching {
+                        val values = android.content.ContentValues().apply {
+                            put(MediaStore.Audio.Media.TITLE, metadataTitle.trim())
+                            put(MediaStore.Audio.Media.ARTIST, metadataArtist.trim())
+                            put(MediaStore.Audio.Media.ALBUM, metadataAlbum.trim())
+                        }
+                        context.contentResolver.update(target.uri, values, null, null)
+                    }
+                    val updated = target.copy(
+                        title = metadataTitle.trim().ifBlank { target.title },
+                        artist = metadataArtist.trim().ifBlank { target.artist },
+                        album = metadataAlbum.trim().ifBlank { target.album }
+                    )
+                    tracks = tracks.map { if (it.id == target.id) updated else it }
+                    queueTracks = queueTracks.map { if (it.id == target.id) updated else it }
+                    if (currentTrackId == target.id) {
+                        currentTitle = updated.title
+                        currentArtist = updated.artist
+                    }
+                    metadataMessage = "MP3 文件标签已写入并校验（标题、歌手、专辑）。"
+                    android.widget.Toast.makeText(context, metadataMessage, android.widget.Toast.LENGTH_SHORT).show()
+                }.onFailure {
+                    android.widget.Toast.makeText(
+                        context, "标签保存失败：${it.message}", android.widget.Toast.LENGTH_LONG
+                    ).show()
                 }
-                metadataMessage = "标签已保存。"
-                android.widget.Toast.makeText(context, metadataMessage, android.widget.Toast.LENGTH_SHORT).show()
-            }.onFailure {
-                android.widget.Toast.makeText(context, "标签保存失败：${it.message}", android.widget.Toast.LENGTH_LONG).show()
             }
         } else if (target != null) {
             android.widget.Toast.makeText(context, "未获得修改音乐文件的授权", android.widget.Toast.LENGTH_SHORT).show()
