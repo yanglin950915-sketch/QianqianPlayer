@@ -20,11 +20,12 @@ object ArtworkRepository {
         title: String,
         artist: String,
         preferredUrl: String? = null,
-        localUri: android.net.Uri? = null
+        localUri: android.net.Uri? = null,
+        allowExternalLookup: Boolean = true
     ): Bitmap? = withContext(Dispatchers.IO) {
         if (title.isBlank()) return@withContext null
         val folder = File(context.cacheDir, "album_art").apply { mkdirs() }
-        val cacheKey = "${trackId}_${(title + "|" + artist + "|" + preferredUrl.orEmpty()).hashCode().toUInt().toString(16)}"
+        val cacheKey = "${trackId}_${if (allowExternalLookup) "local" else "provider"}_${(title + "|" + artist + "|" + preferredUrl.orEmpty()).hashCode().toUInt().toString(16)}"
         val cacheFile = File(folder, "$cacheKey.jpg")
         if (cacheFile.isFile && cacheFile.length() > 1024L) {
             BitmapFactory.decodeFile(cacheFile.absolutePath)?.let { return@withContext it }
@@ -56,8 +57,8 @@ object ArtworkRepository {
             if (embedded != null) return@withContext embedded
         }
         val candidateUrls = listOfNotNull(
-            preferredUrl?.takeIf { it.startsWith("https://", true) },
-            runCatching { findArtworkUrl(title, artist) }.getOrNull()
+            preferredUrl?.takeIf { it.startsWith("https://", true) || it.startsWith("http://", true) },
+            if (allowExternalLookup) runCatching { findArtworkUrl(title, artist) }.getOrNull() else null
         ).distinct()
         for (imageUrl in candidateUrls) {
             val bitmap = runCatching {

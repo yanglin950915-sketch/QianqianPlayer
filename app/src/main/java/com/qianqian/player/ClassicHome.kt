@@ -137,11 +137,27 @@ internal fun ClassicHomeScreen(
         mutableFloatStateOf(appContext.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE)
             .getFloat("player_volume", 1f).coerceIn(0f, 1f))
     }
-    var playlistVisible by remember(activeSkin?.file?.absolutePath, activeSkin?.theme?.player) {
-        mutableStateOf(skinVisibility(activeSkin?.theme?.player?.get("playlistvisible"), true))
+    val panelPrefs = remember(appContext) { appContext.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE) }
+    var playlistVisible by remember(appContext) {
+        mutableStateOf(panelPrefs.getBoolean("playlist_panel_visible", skinVisibility(activeSkin?.theme?.player?.get("playlistvisible"), true)))
     }
-    var lyricsVisible by remember(activeSkin?.file?.absolutePath, activeSkin?.theme?.player) {
-        mutableStateOf(skinVisibility(activeSkin?.theme?.player?.get("lyricvisible"), true))
+    var lyricsVisible by remember(appContext) {
+        mutableStateOf(panelPrefs.getBoolean("lyrics_panel_visible", skinVisibility(activeSkin?.theme?.player?.get("lyricvisible"), true)))
+    }
+    var expandedPlaylistGroups by remember(appContext) {
+        mutableStateOf(setOf("本地歌单") + when {
+            activePlaylist.startsWith("网易云 · ") -> setOf("网易云音乐")
+            activePlaylist.startsWith("哔哩哔哩 · ") -> setOf("哔哩哔哩")
+            else -> emptySet()
+        })
+    }
+    fun setPlaylistVisible(value: Boolean) {
+        playlistVisible = value
+        panelPrefs.edit().putBoolean("playlist_panel_visible", value).apply()
+    }
+    fun setLyricsVisible(value: Boolean) {
+        lyricsVisible = value
+        panelPrefs.edit().putBoolean("lyrics_panel_visible", value).apply()
     }
     var miniWindowOpen by remember { mutableStateOf(false) }
     var lyricSkinWindowOpen by remember { mutableStateOf(false) }
@@ -240,10 +256,10 @@ internal fun ClassicHomeScreen(
                 },
                 onSeek = onSeek,
                 onLyrics = {
-                    if (hasSkinLyricsWindow) lyricsVisible = !lyricsVisible else onLyrics()
+                    if (hasSkinLyricsWindow) setLyricsVisible(!lyricsVisible) else onLyrics()
                 },
                 onQueue = {
-                    if (hasSkinPlaylistWindow) playlistVisible = !playlistVisible else onQueue()
+                    if (hasSkinPlaylistWindow) setPlaylistVisible(!playlistVisible) else onQueue()
                 },
                 onEqualizer = {
                     if (activeSkin?.windowNames?.any { it.equals("equalizer_window", true) } == true) equalizerSkinWindowOpen = true
@@ -336,12 +352,12 @@ internal fun ClassicHomeScreen(
                     modifier = Modifier.width(38.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
             }
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { playlistVisible = !playlistVisible },
+                OutlinedButton(onClick = { setPlaylistVisible(!playlistVisible) },
                     modifier = Modifier.weight(1f).heightIn(min = 44.dp), contentPadding = PaddingValues(horizontal = 6.dp)) {
                     Icon(Icons.Default.QueueMusic, null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(4.dp)); Text("列表", fontSize = 12.sp)
                 }
-                OutlinedButton(onClick = { lyricsVisible = !lyricsVisible },
+                OutlinedButton(onClick = { setLyricsVisible(!lyricsVisible) },
                     modifier = Modifier.weight(1f).heightIn(min = 44.dp), contentPadding = PaddingValues(horizontal = 6.dp)) {
                     Icon(Icons.Default.Lyrics, null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(4.dp)); Text("歌词", fontSize = 12.sp)
@@ -496,8 +512,8 @@ internal fun ClassicHomeScreen(
             }
             Row(Modifier.fillMaxWidth().height(34.dp), verticalAlignment = Alignment.CenterVertically) {
                 Spacer(Modifier.weight(1f))
-                WindowToggle("列表", playlistVisible) { playlistVisible = !playlistVisible }
-                WindowToggle("歌词", lyricsVisible) { lyricsVisible = !lyricsVisible }
+                WindowToggle("列表", playlistVisible) { setPlaylistVisible(!playlistVisible) }
+                WindowToggle("歌词", lyricsVisible) { setLyricsVisible(!lyricsVisible) }
                 WindowToggle("均衡器") {
                     if (activeSkin?.windowNames?.any { it.equals("equalizer_window", true) } == true) equalizerSkinWindowOpen = true
                     else onEqualizer()
@@ -509,30 +525,49 @@ internal fun ClassicHomeScreen(
         }
         }
 
+        Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         if (playlistVisible && !(activeSkin != null && hasSkinPlaylistWindow)) {
             Column(
-                Modifier.weight(if (lyricsVisible) .95f else 1.5f).fillMaxWidth()
+                Modifier.weight(if (lyricsVisible) 1.2f else 1f).fillMaxHeight()
                     .shadow(5.dp, RoundedCornerShape(20.dp), ambientColor = Color.Black.copy(alpha = .07f), spotColor = Color.Black.copy(alpha = .07f))
                     .clip(RoundedCornerShape(20.dp))
                     .background(panelSurface.copy(alpha = if (activeSkin != null) if (darkMode) .76f else .70f else if (darkMode) .96f else .98f), RoundedCornerShape(20.dp))
                     .border(1.dp, borderTone.copy(alpha = if (darkMode) .82f else .72f), RoundedCornerShape(20.dp))
                     .padding(horizontal = 5.dp, vertical = 5.dp)
             ) {
-                PanelCaption(if (activePlaylist == "本地音乐") "音乐列表" else activePlaylist, if (remotePlaylistLoading) "正在加载" else "共 ${tracks.size} 首")
+                PanelCaption(if (activePlaylist == "本地音乐") "音乐列表" else activePlaylist.substringAfter(" · ", activePlaylist), if (remotePlaylistLoading) "正在加载" else "共 ${tracks.size} 首")
                 if (query.isNotEmpty()) {
                     OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth().height(47.dp), singleLine = true, placeholder = { Text("查找歌曲、歌手或专辑", fontSize = 11.sp) })
                 }
                 Row(Modifier.weight(1f).fillMaxWidth()) {
-                    LazyColumn(Modifier.width(68.dp).fillMaxHeight()) {
-                        items(playlistNames) { name ->
+                    LazyColumn(Modifier.width(88.dp).fillMaxHeight()) {
+                        val visiblePlaylistNames = buildList {
+                            var includeChildren = false
+                            playlistNames.forEach { entry ->
+                                if (entry.startsWith("##")) {
+                                    add(entry)
+                                    includeChildren = entry.removePrefix("##") in expandedPlaylistGroups
+                                } else if (includeChildren) add(entry)
+                            }
+                        }
+                        items(visiblePlaylistNames) { name ->
                             if (name.startsWith("##")) {
-                                Text(
-                                    name.removePrefix("##"),
-                                    color = panelMuted,
-                                    fontSize = 8.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.fillMaxWidth().padding(start = 7.dp, top = 10.dp, bottom = 4.dp)
-                                )
+                                val groupName = name.removePrefix("##")
+                                val expanded = groupName in expandedPlaylistGroups
+                                Row(
+                                    Modifier.fillMaxWidth().clip(RoundedCornerShape(7.dp))
+                                        .background(if (groupName == "本地歌单") panelSurface.copy(alpha = .55f) else selectedSurface.copy(alpha = .35f))
+                                        .clickable {
+                                            expandedPlaylistGroups = if (expanded) expandedPlaylistGroups - groupName else expandedPlaylistGroups + groupName
+                                        }
+                                        .padding(start = 5.dp, end = 3.dp, top = 8.dp, bottom = 7.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(if (expanded) Icons.Default.ExpandMore else Icons.Default.ChevronRight, null,
+                                        tint = panelMuted, modifier = Modifier.size(13.dp))
+                                    Text(groupName, color = panelMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold,
+                                        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                                }
                             } else {
                                 val selected = activePlaylist == name
                                 val isRemote = name.startsWith("网易云 · ") || name.startsWith("哔哩哔哩 · ")
@@ -559,7 +594,7 @@ internal fun ClassicHomeScreen(
                                             if (selected) Box(Modifier.width(3.dp).height(25.dp).background(SkinBlue, RoundedCornerShape(3.dp)))
                                             Spacer(Modifier.width(if (selected) 4.dp else 7.dp))
                                             Column(Modifier.weight(1f)) {
-                                                Text(name, color = if (selected) playlistHighlight else panelText, fontSize = 9.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                                Text(if (isRemote) name.substringAfter(" · ", name) else name, color = if (selected) playlistHighlight else panelText, fontSize = 9.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                                 Text("$count 首", color = panelMuted, fontSize = 8.sp)
                                             }
                                         }
@@ -691,10 +726,17 @@ internal fun ClassicHomeScreen(
                         }
                     }
                 }
+                if (manageMode && selectedIds.isNotEmpty()) {
+                    Row(Modifier.fillMaxWidth().border(1.dp, borderTone, RoundedCornerShape(12.dp)).padding(horizontal = 8.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("已选 ${selectedIds.size} 首", color = panelText, fontSize = 10.sp, modifier = Modifier.weight(1f))
+                        TextButton(onClick = {
+                            if (activePlaylist == "本地音乐") onRemoveFromLibrary(selectedIds.toList())
+                            else onRemoveManyFromPlaylist(selectedIds.toList(), activePlaylist)
+                            selectedIds = emptySet()
+                        }) { Text(if (activePlaylist == "本地音乐") "从曲库移除" else "从歌单移除", color = panelText, fontSize = 10.sp) }
+                    }
+                }
             }
-        } else {
-            // The hidden playlist yields its share to the visible lyrics panel.
-            Spacer(Modifier.height(0.dp).fillMaxWidth())
         }
 
         if (actionTrack != null) {
@@ -807,20 +849,9 @@ internal fun ClassicHomeScreen(
                 dismissButton = { TextButton(onClick = { renamePlaylistOpen = false }) { Text("取消") } }
             )
         }
-        if (manageMode && selectedIds.isNotEmpty()) {
-            Row(Modifier.fillMaxWidth().border(1.dp, borderTone, RoundedCornerShape(12.dp)).padding(horizontal = 8.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("已选 ${selectedIds.size} 首", color = panelText, fontSize = 10.sp, modifier = Modifier.weight(1f))
-                TextButton(onClick = {
-                    if (activePlaylist == "本地音乐") onRemoveFromLibrary(selectedIds.toList())
-                    else onRemoveManyFromPlaylist(selectedIds.toList(), activePlaylist)
-                    selectedIds = emptySet()
-                }) { Text(if (activePlaylist == "本地音乐") "从曲库移除" else "从歌单移除", color = panelText, fontSize = 10.sp) }
-            }
-        }
-
         if (lyricsVisible && !(activeSkin != null && hasSkinLyricsWindow)) {
             Column(
-                Modifier.weight(if (playlistVisible) .55f else 1.5f).fillMaxWidth()
+                Modifier.weight(if (playlistVisible) .9f else 1f).fillMaxHeight()
                     .clip(RoundedCornerShape(18.dp))
                     .background(panelSurface.copy(alpha = if (darkMode) .96f else .98f), RoundedCornerShape(18.dp))
                     .border(1.4.dp, borderTone.copy(alpha = if (darkMode) .95f else .9f), RoundedCornerShape(18.dp))
@@ -865,9 +896,7 @@ internal fun ClassicHomeScreen(
                     }
                 }
             }
-        } else {
-            // If both panels are hidden, this spacer preserves the lower slot; otherwise it collapses.
-            Spacer(Modifier.weight(if (!playlistVisible) 1.5f else 0.0001f).fillMaxWidth())
+        }
         }
     }
     if (activeSkin != null && playlistVisible && hasSkinPlaylistWindow) {
@@ -876,9 +905,9 @@ internal fun ClassicHomeScreen(
             windowName = "playlist_window",
             modifier = Modifier.fillMaxWidth(),
             onControl = { action ->
-                if (action == "close" || action == "mini") playlistVisible = false else onControl(action)
+                if (action == "close" || action == "mini") setPlaylistVisible(false) else onControl(action)
             },
-            onQueue = { playlistVisible = false },
+            onQueue = { setPlaylistVisible(false) },
             overlayControlName = "playlist",
             overlayContent = {
                 LazyColumn(Modifier.fillMaxSize()) {
@@ -912,9 +941,9 @@ internal fun ClassicHomeScreen(
             windowName = "lyric_window",
             modifier = Modifier.fillMaxWidth(),
             onControl = { action ->
-                if (action == "close" || action == "mini") lyricsVisible = false else onControl(action)
+                if (action == "close" || action == "mini") setLyricsVisible(false) else onControl(action)
             },
-            onLyrics = { lyricsVisible = false },
+            onLyrics = { setLyricsVisible(false) },
             overlayControlName = "lyric",
             overlayContent = {
                 LazyColumn(Modifier.fillMaxSize(), state = lyricListState) {
@@ -963,10 +992,10 @@ internal fun ClassicHomeScreen(
                     },
                     onSeek = onSeek,
                     onLyrics = {
-                        if (hasSkinLyricsWindow) lyricsVisible = !lyricsVisible else onLyrics()
+                        if (hasSkinLyricsWindow) setLyricsVisible(!lyricsVisible) else onLyrics()
                     },
                     onQueue = {
-                        if (hasSkinPlaylistWindow) playlistVisible = !playlistVisible else onQueue()
+                        if (hasSkinPlaylistWindow) setPlaylistVisible(!playlistVisible) else onQueue()
                     },
                     onEqualizer = {
                         if (activeSkin?.windowNames?.any { it.equals("equalizer_window", true) } == true) equalizerSkinWindowOpen = true

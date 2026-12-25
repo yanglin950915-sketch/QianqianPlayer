@@ -242,6 +242,57 @@ object LyricsRepository {
         }
     }
 
+    /**
+     * Online tracks are resolved only against the platform that supplied the playable stream.
+     * Local files continue to use autoMatch(), which may search the configured lyric providers.
+     */
+    suspend fun forOnlineTrack(track: Track): OnlineLyric? = withContext(Dispatchers.IO) {
+        when (track.source) {
+            OnlineMusicRepository.PROVIDER_NETEASE -> {
+                val id = track.sourceId?.toLongOrNull()
+                if (id != null && id > 0L) {
+                    val root = runCatching { JSONObject(requestText("https://music.163.com/api/song/lyric?id=$id&lv=1&kv=1&tv=-1")) }.getOrNull()
+                    val lrc = root?.optJSONObject("lrc")?.optString("lyric").orEmpty()
+                    val translated = root?.optJSONObject("tlyric")?.optString("lyric")
+                        ?.takeIf { it.isNotBlank() && it != "null" }
+                    if (lrc.isNotBlank() || !translated.isNullOrBlank()) {
+                        OnlineLyric(track.title, track.artist, lrc.takeIf { it.isNotBlank() }, translated,
+                            track.duration.takeIf { it > 0L }?.div(1000.0), "网易云音乐")
+                    } else searchNetease(track.title, track.artist).firstOrNull()
+                } else searchNetease(track.title, track.artist).firstOrNull()
+            }
+            OnlineMusicRepository.PROVIDER_QQ -> searchQQ(track.title, track.artist).firstOrNull()
+            OnlineMusicRepository.PROVIDER_KUGOU -> searchKugou(track.title, track.artist).firstOrNull()
+            OnlineMusicRepository.PROVIDER_BILIBILI -> searchBilibiliSubtitle(track.sourceId.orEmpty(), track.title, track.artist)
+            else -> null
+        }
+    }
+
+    private fun searchBilibiliSubtitle(bvid: String, title: String, artist: String): OnlineLyric? {
+        if (bvid.isBlank()) return null
+        val view = runCatching { JSONObject(requestText("https://api.bilibili.com/x/web-interface/view?bvid=" + enc(bvid))) }.getOrNull() ?: return null
+        val cid = view.optJSONObject("data")?.optLong("cid") ?: return null
+        if (cid <= 0L) return null
+        val player = runCatching { JSONObject(requestText("https://api.bilibili.com/x/player/v2?bvid=" + enc(bvid) + "&cid=" + cid)) }.getOrNull() ?: return null
+        val subtitles = player.optJSONObject("data")?.optJSONObject("subtitle")?.optJSONArray("subtitles") ?: return null
+        val subtitleUrl = (0 until subtitles.length()).mapNotNull { subtitles.optJSONObject(it)?.optString("subtitle_url") }
+            .firstOrNull { it.isNotBlank() } ?: return null
+        val absoluteUrl = if (subtitleUrl.startsWith("//")) "https:$subtitleUrl" else subtitleUrl
+        val body = runCatching { JSONObject(requestText(absoluteUrl)).optJSONArray("body") }.getOrNull() ?: return null
+        val lrc = buildString {
+            for (index in 0 until body.length()) {
+                val line = body.optJSONObject(index) ?: continue
+                val seconds = line.optDouble("from", -1.0)
+                val content = line.optString("content").trim()
+                if (seconds < 0.0 || content.isBlank()) continue
+                val minutes = (seconds / 60.0).toInt()
+                val remainder = seconds - minutes * 60.0
+                append("[%02d:%05.2f]%s\n".format(java.util.Locale.US, minutes, remainder, content))
+            }
+        }.trim()
+        return lrc.takeIf { it.isNotBlank() }?.let { OnlineLyric(title, artist, it, null, null, "哔哩哔哩字幕") }
+    }
+
     /** Auto-match ranks identity first, then duration and timed-lyric quality. */
     suspend fun autoMatch(title: String, artist: String, durationMs: Long? = null): OnlineLyric? {
         val wantedTitle = normalizeLyricKey(title)
