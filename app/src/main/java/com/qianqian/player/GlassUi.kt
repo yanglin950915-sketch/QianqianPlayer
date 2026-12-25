@@ -45,6 +45,14 @@ internal object GlassPalette {
     val divider = Color(0x2693A4B4)
     val contentSurface = Color(0xDDF1F5F8)
     val dialogSurface = Color(0xF4F3F7FA)
+
+    /** Darker semantic accent for small text on pale glass; icon accents remain unchanged. */
+    fun accentText(color: Color): Color = Color(
+        red = (color.red * 0.72f).coerceIn(0f, 1f),
+        green = (color.green * 0.72f).coerceIn(0f, 1f),
+        blue = (color.blue * 0.72f).coerceIn(0f, 1f),
+        alpha = color.alpha
+    )
 }
 
 private val GlassTop = Color(0xDDFBFDFF)
@@ -124,9 +132,9 @@ internal fun GlassAlertDialog(
     }
     val accent = MaterialTheme.colorScheme.primary
     val glassDialogColors = lightColorScheme(
-        primary = accent,
+        primary = GlassPalette.accentText(accent),
         onPrimary = Color.White,
-        secondary = accent,
+        secondary = GlassPalette.accentText(accent),
         onSecondary = Color.White,
         background = GlassPalette.dialogSurface,
         onBackground = GlassPalette.textPrimary,
