@@ -142,10 +142,7 @@ internal fun ClassicHomeScreen(
         mutableStateOf(panelPrefs.getBoolean("playlist_panel_visible", skinVisibility(activeSkin?.theme?.player?.get("playlistvisible"), true)))
     }
     var lyricsVisible by remember(appContext) {
-        mutableStateOf(
-            panelPrefs.getBoolean("lyrics_panel_visible", skinVisibility(activeSkin?.theme?.player?.get("lyricvisible"), true)) &&
-                !panelPrefs.getBoolean("playlist_panel_visible", skinVisibility(activeSkin?.theme?.player?.get("playlistvisible"), true))
-        )
+        mutableStateOf(panelPrefs.getBoolean("lyrics_panel_visible", skinVisibility(activeSkin?.theme?.player?.get("lyricvisible"), true)))
     }
     var expandedPlaylistGroups by remember(appContext) {
         mutableStateOf(setOf("本地歌单") + when {
@@ -154,21 +151,14 @@ internal fun ClassicHomeScreen(
             else -> emptySet()
         })
     }
+    // V7 playlist and lyrics are independent windows; allow both to stay open together.
     fun setPlaylistVisible(value: Boolean) {
         playlistVisible = value
-        if (value) lyricsVisible = false
-        panelPrefs.edit()
-            .putBoolean("playlist_panel_visible", value)
-            .putBoolean("lyrics_panel_visible", if (value) false else lyricsVisible)
-            .apply()
+        panelPrefs.edit().putBoolean("playlist_panel_visible", value).apply()
     }
     fun setLyricsVisible(value: Boolean) {
         lyricsVisible = value
-        if (value) playlistVisible = false
-        panelPrefs.edit()
-            .putBoolean("lyrics_panel_visible", value)
-            .putBoolean("playlist_panel_visible", if (value) false else playlistVisible)
-            .apply()
+        panelPrefs.edit().putBoolean("lyrics_panel_visible", value).apply()
     }
     var miniWindowOpen by remember { mutableStateOf(false) }
     var lyricSkinWindowOpen by remember { mutableStateOf(false) }
@@ -236,7 +226,11 @@ internal fun ClassicHomeScreen(
     val hasSkinPlaylistWindow = activeSkin?.windowNames?.any { it.equals("playlist_window", true) } == true
     val hasSkinLyricsWindow = activeSkin?.windowNames?.any { it.equals("lyric_window", true) } == true
     val useSkinWindowScroll = activeSkin != null
-    val screenWidthDp = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
+    val screenConfiguration = androidx.compose.ui.platform.LocalConfiguration.current
+    val screenWidthDp = screenConfiguration.screenWidthDp
+    val screenHeightDp = screenConfiguration.screenHeightDp
+    // Compact only the V7 player window on phones; playlist/lyrics keep their native proportions.
+    val v7PlayerWindowHeight = (screenHeightDp * 0.25f).coerceIn(154f, 188f).dp
     val playerArtworkSize = (screenWidthDp * 0.27f).coerceIn(84f, 108f).dp
     val miniWindowWidthDp = run {
         val miniWidth = activeSkin?.windowLayouts?.firstOrNull { it.name.equals("mini_window", true) }?.position?.width
@@ -259,6 +253,7 @@ internal fun ClassicHomeScreen(
                 skin = activeSkin,
                 windowName = "player_window",
                 modifier = Modifier.fillMaxWidth(),
+                compactHeight = v7PlayerWindowHeight,
                 position = position,
                 duration = duration,
                 onControl = { action ->
