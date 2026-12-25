@@ -193,6 +193,7 @@ internal fun ClassicHomeScreen(
     val hasSkinLyricsWindow = activeSkin?.windowNames?.any { it.equals("lyric_window", true) } == true
     val useSkinWindowScroll = activeSkin != null && hasSkinPlaylistWindow && hasSkinLyricsWindow
     val screenWidthDp = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
+    val playerArtworkSize = (screenWidthDp * 0.27f).coerceIn(84f, 108f).dp
     val miniWindowWidthDp = run {
         val miniWidth = activeSkin?.windowLayouts?.firstOrNull { it.name.equals("mini_window", true) }?.position?.width
         val mainWidth = activeSkin?.windowLayouts?.firstOrNull { it.name.equals("player_window", true) }?.position?.width
@@ -339,22 +340,26 @@ internal fun ClassicHomeScreen(
         }
         if (activeSkin == null) {
         Row(
-            Modifier.fillMaxWidth().height(30.dp)
-                .padding(horizontal = 4.dp),
+            Modifier.fillMaxWidth().height(34.dp).clip(RoundedCornerShape(8.dp))
+                .background(Brush.horizontalGradient(listOf(Color(0xFF2A1A10), Color(0xFF8B471D), Color(0xFF3A2415))))
+                .border(1.dp, Color(0xFFB9783F).copy(alpha = .72f), RoundedCornerShape(8.dp))
+                .padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(Icons.Default.Headphones, contentDescription = "千千静听经典耳机图标", tint = SkinBlue, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(5.dp))
-            Text("千千静听·复刻版", color = panelText, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Icon(Icons.Default.Headphones, contentDescription = "千千静听经典耳机图标", tint = Color(0xFFFFD7A8), modifier = Modifier.size(19.dp))
+            Spacer(Modifier.width(7.dp))
+            Text("千千静听 V7", color = Color(0xFFFFE8CE), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.weight(1f))
+            Text("CLASSIC PLAYER", color = Color(0xFFFFD7A8).copy(alpha = .78f), fontSize = 8.sp, fontWeight = FontWeight.SemiBold)
         }
 
         Column(
             Modifier.weight(1.12f).fillMaxWidth()
-                .shadow(5.dp, RoundedCornerShape(20.dp), ambientColor = Color.Black.copy(alpha = .08f), spotColor = Color.Black.copy(alpha = .08f))
-                .clip(RoundedCornerShape(20.dp))
+                .shadow(6.dp, RoundedCornerShape(14.dp), ambientColor = Color.Black.copy(alpha = .10f), spotColor = Color.Black.copy(alpha = .10f))
+                .clip(RoundedCornerShape(14.dp))
                 .background(panelSurface.copy(alpha = if (activeSkin != null) if (darkMode) .78f else .72f else if (darkMode) .94f else .98f))
-                .border(1.dp, borderTone.copy(alpha = .72f), RoundedCornerShape(20.dp))
-                .padding(horizontal = 11.dp, vertical = 8.dp),
+                .border(1.dp, borderTone.copy(alpha = .82f), RoundedCornerShape(14.dp))
+                .padding(horizontal = 10.dp, vertical = 7.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Row(Modifier.fillMaxWidth().height(22.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -362,7 +367,7 @@ internal fun ClassicHomeScreen(
                 Text(if (isPlaying) "正在播放" else "已停止", color = panelMuted.copy(alpha = .72f), fontSize = 9.sp)
             }
             Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(11.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.width(96.dp).fillMaxHeight(.88f).clip(RoundedCornerShape(19.dp)), contentAlignment = Alignment.Center) {
+                Box(Modifier.width(playerArtworkSize).fillMaxHeight(.88f).clip(RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
                     if (currentArtwork != null) {
                         Image(bitmap = currentArtwork.asImageBitmap(), contentDescription = "当前歌曲专辑封面", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                     } else {
@@ -372,7 +377,7 @@ internal fun ClassicHomeScreen(
                     }
                 }
                 Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
-                    Text(if (currentTitle.isBlank()) "千千静听" else currentTitle, color = panelText, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(if (currentTitle.isBlank()) "千千静听" else currentTitle, color = panelText, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(currentArtist.ifBlank { "未知艺术家" }, color = panelMuted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Spacer(Modifier.height(8.dp))
                     Box(

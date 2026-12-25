@@ -1561,6 +1561,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             playbackRestoreAttempted = true
             val savedId = playerPrefs.getLong("last_track_id", -1L)
             val savedPosition = playerPrefs.getLong("last_position_ms", 0L)
+            val savedWasPlaying = playerPrefs.getBoolean("last_was_playing", false)
             val serializedQueue = readCatalogTracks(playerPrefs, "last_queue_tracks")
             val savedTrack = serializedQueue.firstOrNull { it.id == savedId }
                 ?: tracks.firstOrNull { it.id == savedId }
@@ -1591,8 +1592,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     val safePosition = savedPosition.coerceAtMost((restoreTrack.duration - 1000L).coerceAtLeast(0L))
                     if (restoredPlayer?.currentMediaItem?.mediaId == restoreTrack.id.toString()) {
                         if (safePosition > 0L) restoredPlayer.seekTo(safePosition)
-                        if (playerPrefs.getBoolean("last_was_playing", true)) restoredPlayer.play()
-                        else restoredPlayer.pause()
+                        if (savedWasPlaying) restoredPlayer.play() else restoredPlayer.pause()
                     }
                     currentTrackId = restoreTrack.id
                     currentTitle = restoreTrack.title
