@@ -135,6 +135,11 @@ internal fun V7SkinWindowPreview(
                             name.contains("minimize") -> onControl("minimize")
                             name.contains("lyric") && hit.attributes["image"]?.contains("ontop", true) == true -> onControl("ontop")
                             name.contains("lyric") -> onLyrics()
+                            name.contains("eqfactor") || name.contains("equalizerband") -> {
+                                val rect = hit.position ?: return@detectTapGestures
+                                val bandIndex = v7EqualizerBandIndex(window, hit)
+                                if (bandIndex >= 0) onControl("eqslider:$bandIndex:${v7SliderFraction(rect, hit.attributes, px, py)}")
+                            }
                             name.contains("equalizer") || name == "eq" -> onEqualizer()
                             name.contains("shuffle") || name.contains("random") -> onShuffle()
                             name.contains("repeat") || name.contains("loop") -> onRepeat()
@@ -149,11 +154,6 @@ internal fun V7SkinWindowPreview(
                             name.contains("volume") -> {
                                 val rect = hit.position ?: return@detectTapGestures
                                 onControl("volume:${v7SliderFraction(rect, hit.attributes, px, py)}")
-                            }
-                            name.contains("eqfactor") || name.contains("equalizerband") -> {
-                                val rect = hit.position ?: return@detectTapGestures
-                                val bandIndex = v7EqualizerBandIndex(window, hit)
-                                if (bandIndex >= 0) onControl("eqslider:$bandIndex:${v7SliderFraction(rect, hit.attributes, px, py)}")
                             }
                             name.contains("open") || name.contains("add") -> onQueue()
                         }
