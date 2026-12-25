@@ -82,3 +82,6 @@ internal fun persistEqualizerSettings(context: Context, effects: AudioEffects) {
         .putInt("virtualizer_strength", effects.virtualizerStrength)
         .apply()
 }
+
+/** Snapshot passed into the V7 skin renderer; refresh invalidates cached band indicators. */
+data class EqualizerSkinState(val effects: AudioEffects?, val refresh: Int = 0)

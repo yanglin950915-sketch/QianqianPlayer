@@ -90,15 +90,19 @@ internal fun ClassicHomeScreen(
     onRemoveFromLibrary: (List<Long>) -> Unit,
     onDownload: () -> Unit,
     activeSkin: SkinPackageInfo? = null,
-    equalizerBandLevels: List<Int> = emptyList(),
-    equalizerBandRange: IntRange = 0..0
+    equalizerState: EqualizerSkinState = EqualizerSkinState(null)
 ) {
     val appContext = androidx.compose.ui.platform.LocalContext.current
-    val equalizerBandFractions = remember(equalizerBandLevels, equalizerBandRange) {
-        val span = (equalizerBandRange.last - equalizerBandRange.first).coerceAtLeast(1)
-        equalizerBandLevels.mapIndexed { index, level ->
-            "eq_band_$index" to ((level - equalizerBandRange.first).toFloat() / span).coerceIn(0f, 1f)
-        }.toMap()
+    val equalizerBandFractions = remember(equalizerState.refresh, equalizerState.effects) {
+        val fx = equalizerState.effects
+        if (fx == null || fx.bandCount <= 0) emptyMap()
+        else {
+            val range = fx.bandRange()
+            val span = (range.last - range.first).coerceAtLeast(1)
+            (0 until fx.bandCount).associate { index ->
+                "eq_band_$index" to ((fx.bandLevel(index) - range.first).toFloat() / span).coerceIn(0f, 1f)
+            }
+        }
     }
     var volumeLevel by remember(appContext) {
         mutableFloatStateOf(appContext.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE)

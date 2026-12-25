@@ -1213,8 +1213,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     },
                     onDownload = { downloadCurrentTrack() },
                     activeSkin = skinPackage,
-                    equalizerBandLevels = (0 until (audioEffects?.bandCount ?: 0)).map { audioEffects?.bandLevel(it) ?: 0 },
-                    equalizerBandRange = audioEffects?.bandRange() ?: (0..0)
+                    equalizerState = EqualizerSkinState(audioEffects, effectsRefresh)
                 )
             }
             
