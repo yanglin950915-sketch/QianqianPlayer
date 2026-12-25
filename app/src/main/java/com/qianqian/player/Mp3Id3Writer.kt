@@ -51,31 +51,39 @@ object Mp3Id3Writer {
                 }
             }
 
-            val descriptor = context.contentResolver.openFileDescriptor(uri, "rw")
-                ?: error("系统未提供音频文件写入通道")
-            descriptor.use { pfd ->
-                // Some MediaStore providers reject "rwt" even after createWriteRequest approval.
-                // Open read/write, truncate explicitly, then write from offset zero.
-                android.system.Os.ftruncate(pfd.fileDescriptor, 0L)
-                android.system.Os.lseek(pfd.fileDescriptor, 0L, android.system.OsConstants.SEEK_SET)
-                FileOutputStream(pfd.fileDescriptor).use { output ->
-                    FileInputStream(rewritten).use { input -> input.copyTo(output) }
-                    output.fd.sync()
+            try {
+                replaceDocument(context, uri, rewritten)
+                val verified = readTag(context, uri)
+                require(verified["TIT2"] == title && verified["TPE1"] == artist && verified["TALB"] == album &&
+                    (albumArtist.isBlank() || verified["TPE2"] == albumArtist) &&
+                    (composer.isBlank() || verified["TCOM"] == composer) &&
+                    (year.isBlank() || verified["TYER"] == year) &&
+                    (trackNumber.isBlank() || verified["TRCK"] == trackNumber) &&
+                    (discNumber.isBlank() || verified["TPOS"] == discNumber)) {
+                    "音频文件标签写入后校验不一致，已尝试恢复原文件"
                 }
-            }
-
-            val verified = readTag(context, uri)
-            require(verified["TIT2"] == title && verified["TPE1"] == artist && verified["TALB"] == album &&
-                (albumArtist.isBlank() || verified["TPE2"] == albumArtist) &&
-                (composer.isBlank() || verified["TCOM"] == composer) &&
-                (year.isBlank() || verified["TYER"] == year) &&
-                (trackNumber.isBlank() || verified["TRCK"] == trackNumber) &&
-                (discNumber.isBlank() || verified["TPOS"] == discNumber)) {
-                "音频文件标签写入后校验不一致，请检查文件权限或文件本身"
+            } catch (failure: Exception) {
+                // If the provider truncated the document but the write/verification failed,
+                // restore the byte-for-byte original before reporting failure.
+                runCatching { replaceDocument(context, uri, source) }
+                throw failure
             }
         } finally {
             source.delete()
             rewritten.delete()
+        }
+    }
+
+    private fun replaceDocument(context: Context, uri: Uri, source: File) {
+        val descriptor = context.contentResolver.openFileDescriptor(uri, "rw")
+            ?: error("系统未提供音频文件写入通道")
+        descriptor.use { pfd ->
+            android.system.Os.ftruncate(pfd.fileDescriptor, 0L)
+            android.system.Os.lseek(pfd.fileDescriptor, 0L, android.system.OsConstants.SEEK_SET)
+            FileOutputStream(pfd.fileDescriptor).use { output ->
+                FileInputStream(source).use { input -> input.copyTo(output) }
+                output.fd.sync()
+            }
         }
     }
 

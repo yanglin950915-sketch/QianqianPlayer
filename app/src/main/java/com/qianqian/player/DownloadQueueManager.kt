@@ -257,9 +257,13 @@ object DownloadQueueManager {
     }
 
     private suspend fun awaitResume(context: Context, id: String) {
+        var markedPaused = false
         while (id in paused) {
             if (id in cancelled) throw CancellationException("已取消")
-            update(context, id) { it.copy(status = "paused") }
+            if (!markedPaused) {
+                update(context, id) { it.copy(status = "paused") }
+                markedPaused = true
+            }
             delay(250)
         }
         if (id in cancelled) throw CancellationException("已取消")
