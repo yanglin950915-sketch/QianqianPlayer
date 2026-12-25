@@ -401,6 +401,34 @@ private fun applyV7EqualizerSlider(action: String, effects: AudioEffects?, prefs
 }
 
 @Composable
+private fun ReplayGainSettingsPanel(
+    enabled: Boolean,
+    albumMode: Boolean,
+    colors: androidx.compose.material3.ColorScheme,
+    onEnabledChange: (Boolean) -> Unit,
+    onAlbumModeChange: (Boolean) -> Unit
+) {
+    Column {
+        Text("ReplayGain 音量标准化", fontWeight = FontWeight.Bold, color = colors.onSurface)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("自动读取歌曲增益标签", color = colors.onSurface)
+                Text(
+                    "支持 FLAC Vorbis Comment、MP3 ID3 TXXX 与 APEv2；未写入标签的歌曲保持原音量。",
+                    color = colors.onSurfaceVariant,
+                    fontSize = 11.sp
+                )
+            }
+            Switch(checked = enabled, onCheckedChange = onEnabledChange)
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("专辑增益优先", color = colors.onSurface, modifier = Modifier.weight(1f))
+            Switch(checked = albumMode, onCheckedChange = onAlbumModeChange)
+        }
+    }
+}
+
+@Composable
 private fun LyricsLinesList(
     lyrics: List<LrcLine>,
     enhancedLyrics: List<EnhancedLyricLine>,
@@ -2348,27 +2376,19 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                             HorizontalDivider()
                             }
                             if (settingsSection == 3) {
-                                Text("ReplayGain 音量标准化", fontWeight = FontWeight.Bold, color = appColors.onSurface)
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Column(Modifier.weight(1f)) {
-                                        Text("自动读取歌曲增益标签", color = appColors.onSurface)
-                                        Text("支持 FLAC Vorbis Comment、MP3 ID3 TXXX 与 APEv2；未写入标签的歌曲保持原音量。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
-                                    }
-                                    Switch(checked = replayGainEnabled, onCheckedChange = {
+                                ReplayGainSettingsPanel(
+                                    enabled = replayGainEnabled,
+                                    albumMode = replayGainAlbumMode,
+                                    colors = appColors,
+                                    onEnabledChange = {
                                         replayGainEnabled = it
                                         playerPrefs.edit().putBoolean("replaygain_enabled", it).apply()
-                                    })
-                                }
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text("专辑增益优先", color = appColors.onSurface, modifier = Modifier.weight(1f))
-                                    Switch(
-                                        checked = replayGainAlbumMode,
-                                        onCheckedChange = {
-                                            replayGainAlbumMode = it
-                                            playerPrefs.edit().putBoolean("replaygain_album_mode", it).apply()
-                                        }
-                                    )
-                                }
+                                    },
+                                    onAlbumModeChange = {
+                                        replayGainAlbumMode = it
+                                        playerPrefs.edit().putBoolean("replaygain_album_mode", it).apply()
+                                    }
+                                )
                                 HorizontalDivider()
                                 Text("播放淡入淡出", fontWeight = FontWeight.Bold, color = appColors.onSurface)
                                 Row(verticalAlignment = Alignment.CenterVertically) {
