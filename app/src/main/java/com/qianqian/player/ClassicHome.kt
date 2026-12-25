@@ -77,8 +77,6 @@ internal fun ClassicHomeScreen(
     repeatMode: Int,
     spectrum: List<Float>,
     waveform: List<Float> = emptyList(),
-    visualizerMode: String = "spectrum",
-    onCycleVisualization: () -> Unit = {},
     lyricLines: List<String>,
     lyricFontSizeSp: Int = 17,
     lyricLineSpacingDp: Int = 8,
@@ -171,6 +169,7 @@ internal fun ClassicHomeScreen(
     }
     val anim = rememberInfiniteTransition(label = "tt-spectrum")
     val pulse by anim.animateFloat(.7f, 1f, infiniteRepeatable(tween(520), RepeatMode.Reverse), label = "pulse")
+    var visualizerMode by remember { mutableStateOf("spectrum") }
     val shellBrush = if (darkMode) listOf(Color(0xFF15100C), Color(0xFF19130E), Color(0xFF15100C)) else listOf(Color(0xFFFFF8F0), Color(0xFFFFFBF6), Color(0xFFFFF8F0))
     val topBarBrush = if (darkMode) listOf(Color(0xFF3A2415), Color(0xFF2A1B10), Color(0xFF21160E)) else listOf(Color(0xFFFFFCF7), Color(0xFFFFF5EA), Color(0xFFF5E4D1))
     val panelBrush = if (darkMode) listOf(Color(0xFF211810), Color(0xFF1E160F), Color(0xFF211810)) else listOf(Color(0xFFFFFCF8), Color(0xFFFFFAF4), Color(0xFFFFFCF8))
@@ -380,7 +379,13 @@ internal fun ClassicHomeScreen(
                         Modifier.fillMaxWidth(.82f).height(36.dp)
                             .clip(RoundedCornerShape(8.dp))
                             .background(displaySurface.copy(alpha = .18f))
-                            .clickable { onCycleVisualization() }
+                            .clickable {
+                                visualizerMode = when (visualizerMode) {
+                                    "spectrum" -> "scope"
+                                    "scope" -> "dream"
+                                    else -> "spectrum"
+                                }
+                            }
                             .padding(horizontal = 4.dp, vertical = 3.dp)
                     ) {
                         val isScope = visualizerMode == "scope"
