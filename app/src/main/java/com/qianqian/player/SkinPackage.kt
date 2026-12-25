@@ -134,7 +134,7 @@ object SkinPackageReader {
     }
 
     private fun parseAttributes(source: String): Map<String, String> {
-        val pattern = Regex("""([A-Za-z_][A-Za-z0-9_.:-]*)\\s*=\\s*["']([^"']*)["']""")
+        val pattern = Regex("""([A-Za-z_][A-Za-z0-9_.:-]*)\s*=\s*["']([^"']*)["']""")
         return pattern.findAll(source).associate { it.groupValues[1].lowercase(Locale.ROOT) to it.groupValues[2] }
     }
 
