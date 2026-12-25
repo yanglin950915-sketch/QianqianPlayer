@@ -94,6 +94,36 @@ class ReplayGainReaderTest {
         assertEquals(-3f, tags!!.albumGainDb!!, 0.001f)
     }
 
+    private fun oggPage(body: ByteArray, lacing: IntArray, sequence: Int): ByteArray {
+        val header = ByteArray(27 + lacing.size)
+        "OggS".toByteArray(Charsets.US_ASCII).copyInto(header)
+        header[4] = 0
+        header[5] = if (sequence > 0) 1 else 2
+        header[18] = sequence.toByte()
+        header[26] = lacing.size.toByte()
+        lacing.forEachIndexed { index, value -> header[27 + index] = value.toByte() }
+        return header + body
+    }
+
+    @Test fun parsesOpusTagsAcrossOggPageSegments() {
+        val vendor = ByteArray(300) { 'v'.code.toByte() }
+        val comment = "REPLAYGAIN_TRACK_GAIN=-4.75 dB".toByteArray()
+        val packet = ByteArrayOutputStream().apply {
+            write("OpusTags".toByteArray(Charsets.US_ASCII))
+            write(ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(vendor.size).array())
+            write(vendor)
+            write(ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(1).array())
+            write(ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(comment.size).array())
+            write(comment)
+        }.toByteArray()
+        val first = packet.copyOfRange(0, 255)
+        val second = packet.copyOfRange(255, packet.size)
+        val ogg = oggPage(first, intArrayOf(255), 0) + oggPage(second, intArrayOf(second.size), 1)
+        val tags = ReplayGainReader.parse(ogg)
+        assertNotNull(tags)
+        assertEquals(-4.75f, tags!!.trackGainDb!!, 0.001f)
+    }
+
     @Test fun gainSelectionPrefersRequestedAlbumModeClampsAndPreventsClipping() {
         val tags = ReplayGainTags(trackGainDb = 4f, albumGainDb = -4f, trackPeak = 0.5f)
         assertEquals(4f, tags.gainDb()!!, 0.001f)
