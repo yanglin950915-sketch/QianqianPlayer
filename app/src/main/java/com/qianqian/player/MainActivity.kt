@@ -3357,13 +3357,15 @@ private fun LocalTrackSearchPage(
                 "专辑" -> listOf(track.album)
                 "歌词" -> listOf(
                     lyricPrefs.getString("online_${track.id}", "").orEmpty(),
-                    lyricPrefs.getString("edited_${track.id}", "").orEmpty()
+                    lyricPrefs.getString("edited_${track.id}", "").orEmpty(),
+                    LyricsCache(context).get(track, "auto").orEmpty()
                 )
                 "文件夹" -> listOf(track.folder)
                 else -> listOf(
                     track.title, track.artist, track.album, track.folder,
                     lyricPrefs.getString("online_${track.id}", "").orEmpty(),
-                    lyricPrefs.getString("edited_${track.id}", "").orEmpty()
+                    lyricPrefs.getString("edited_${track.id}", "").orEmpty(),
+                    LyricsCache(context).get(track, "auto").orEmpty()
                 )
             }
             terms.isEmpty() || terms.all { term -> fields.any { it.contains(term, ignoreCase = true) } }
@@ -3402,7 +3404,7 @@ private fun LocalTrackSearchPage(
             Spacer(Modifier.width(10.dp))
             Column {
                 Text("音乐搜索", color = appColors.onSurface, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                Text("搜索本地歌曲、歌手与专辑", color = Color(0xFFFFE2C2), fontSize = 10.sp)
+                Text("歌曲 · 歌手 · 专辑 · 歌词 · 文件夹", color = Color(0xFFFFE2C2), fontSize = 10.sp)
             }
         }
         Spacer(Modifier.height(12.dp))
@@ -3411,7 +3413,7 @@ private fun LocalTrackSearchPage(
             onValueChange = onQueryChange,
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
-            placeholder = { Text("输入歌曲或歌手名称") },
+            placeholder = { Text("搜索歌曲、歌手、专辑或歌词") },
             leadingIcon = { Icon(Icons.Default.Search, null) }
         )
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
