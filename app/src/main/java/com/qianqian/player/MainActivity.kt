@@ -1948,158 +1948,63 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             
 
             if (mainTab == 2) {
-                Column(Modifier.weight(1f).fillMaxWidth().background(pageBackground)) {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text("发现音乐", color = appColors.onSurface, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-                            Text("为你推荐 · 歌单 · 榜单 · 本地收藏", color = appColors.onSurfaceVariant, fontSize = 12.sp)
-                        }
-                        IconButton(onClick = {
-                            onlineFeaturedLoading = true
-                            scope.launch {
-                                onlineFeatured = withContext(Dispatchers.IO) {
-                                    OnlineMusicRepository.featuredPlaylists(onlineProvider, PlatformAuthStore.cookies(context, "netease"))
-                                }
-                                onlineFeaturedLoading = false
+                DiscoverMusicPage(
+                    modifier = Modifier.weight(1f),
+                    pageBackground = pageBackground,
+                    appColors = appColors,
+                    darkTheme = darkTheme,
+                    provider = onlineProvider,
+                    query = onlineQuery,
+                    results = onlineResults,
+                    featured = onlineFeatured,
+                    featuredLoading = onlineFeaturedLoading,
+                    loading = onlineLoading,
+                    message = onlineMessage,
+                    radar = onlineRadar,
+                    newRank = onlineNewRank,
+                    hotRank = onlineHotRank,
+                    localTracks = tracks,
+                    onProviderChange = { onlineProvider = it; onlineResults = emptyList(); onlineMessage = "搜索" + it + "曲库" },
+                    onQueryChange = { onlineQuery = it },
+                    onRefresh = {
+                        onlineFeaturedLoading = true
+                        scope.launch {
+                            onlineFeatured = withContext(Dispatchers.IO) {
+                                OnlineMusicRepository.featuredPlaylists(onlineProvider, PlatformAuthStore.cookies(context, "netease"))
                             }
-                        }) { Icon(Icons.Default.Refresh, "刷新", tint = appColors.onSurfaceVariant) }
+                            onlineFeaturedLoading = false
+                        }
+                    },
+                    onSearch = {
+                        onlineLoading = true
+                        onlineMessage = "正在连接" + onlineProvider + "…"
+                        scope.launch {
+                            val result = runCatching {
+                                OnlineMusicRepository.search(onlineQuery.trim(), onlineProvider,
+                                    PlatformAuthStore.cookies(context, if (onlineProvider == OnlineMusicRepository.PROVIDER_BILIBILI) "bilibili" else "netease"))
+                            }
+                            onlineResults = result.getOrDefault(emptyList())
+                            onlineMessage = result.exceptionOrNull()?.message ?: "找到 " + onlineResults.size + " 首歌曲"
+                            onlineLoading = false
+                        }
+                    },
+                    onPlaylistClick = { playlist ->
+                        onlineQuery = playlist.title
+                        onlineLoading = true
+                        scope.launch {
+                            val result = runCatching {
+                                OnlineMusicRepository.playlistTracks(playlist, PlatformAuthStore.cookies(context, "netease"))
+                            }
+                            onlineResults = result.getOrDefault(emptyList())
+                            onlineMessage = result.exceptionOrNull()?.message ?: "歌单「${playlist.title}」· ${onlineResults.size} 首"
+                            onlineLoading = false
+                        }
+                    },
+                    onTrackClick = { track, list ->
+                        currentTitle = track.title; currentArtist = track.artist; currentTrackId = track.id
+                        queueTracks = list; onPlay(track, list); mainTab = 0
                     }
-                    OutlinedTextField(
-                        value = onlineQuery, onValueChange = { onlineQuery = it },
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                        singleLine = true, shape = RoundedCornerShape(18.dp),
-                        placeholder = { Text("搜索歌曲、歌手或专辑") }, leadingIcon = { Icon(Icons.Default.Search, null) },
-                        trailingIcon = {
-                            if (onlineQuery.isNotBlank()) IconButton(onClick = { onlineQuery = "" }) { Icon(Icons.Default.Close, "清空") }
-                            TextButton(enabled = onlineQuery.isNotBlank() && !onlineLoading, onClick = {
-                                onlineLoading = true
-                                onlineMessage = "正在连接" + onlineProvider + "…"
-                                scope.launch {
-                                    val result = runCatching {
-                                        OnlineMusicRepository.search(onlineQuery.trim(), onlineProvider,
-                                            PlatformAuthStore.cookies(context, if (onlineProvider == OnlineMusicRepository.PROVIDER_BILIBILI) "bilibili" else "netease"))
-                                    }
-                                    onlineResults = result.getOrDefault(emptyList())
-                                    onlineMessage = result.exceptionOrNull()?.message ?: "找到 " + onlineResults.size + " 首歌曲"
-                                    onlineLoading = false
-                                }
-                            }) { Text("搜索") }
-                        }
-                    )
-                    LazyColumn(
-                        modifier = Modifier.fillMaxWidth().weight(1f),
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 96.dp),
-                        verticalArrangement = Arrangement.spacedBy(20.dp)
-                    ) {
-                        item {
-                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                items(listOf(OnlineMusicRepository.PROVIDER_NETEASE, OnlineMusicRepository.PROVIDER_QQ, OnlineMusicRepository.PROVIDER_BILIBILI)) { provider ->
-                                    FilterChip(selected = onlineProvider == provider, onClick = {
-                                        onlineProvider = provider; onlineResults = emptyList(); onlineMessage = "搜索" + provider + "曲库"
-                                    }, label = { Text(provider, fontSize = 12.sp) },
-                                        leadingIcon = if (onlineProvider == provider) ({ Icon(Icons.Default.Check, null, Modifier.size(16.dp)) }) else null)
-                                }
-                            }
-                        }
-                        if (onlineQuery.isBlank()) {
-                            item {
-                                CatalogPlaylistSection(
-                                    playlists = onlineFeatured,
-                                    loading = onlineFeaturedLoading,
-                                    onPlaylistClick = { playlist ->
-                                        onlineQuery = playlist.title
-                                        onlineLoading = true
-                                        scope.launch {
-                                            val result = runCatching {
-                                                OnlineMusicRepository.playlistTracks(
-                                                    playlist,
-                                                    PlatformAuthStore.cookies(context, "netease")
-                                                )
-                                            }
-                                            onlineResults = result.getOrDefault(emptyList())
-                                            onlineMessage = result.exceptionOrNull()?.message
-                                                ?: "歌单「${playlist.title}」· ${onlineResults.size} 首"
-                                            onlineLoading = false
-                                        }
-                                    }
-                                )
-                            }
-                            item {
-                                CatalogTrackSection("雷达", "网易云音乐 · 个性化推荐", onlineRadar) { track, list ->
-                                    currentTitle = track.title; currentArtist = track.artist; currentTrackId = track.id
-                                    queueTracks = list; onPlay(track, list); mainTab = 0
-                                }
-                            }
-                            item {
-                                CatalogTrackSection("新歌榜", "网易云音乐 · 云音乐新歌榜", onlineNewRank) { track, list ->
-                                    currentTitle = track.title; currentArtist = track.artist; currentTrackId = track.id
-                                    queueTracks = list; onPlay(track, list); mainTab = 0
-                                }
-                            }
-                            item {
-                                CatalogTrackSection("热歌榜", "网易云音乐 · 云音乐热歌榜", onlineHotRank) { track, list ->
-                                    currentTitle = track.title; currentArtist = track.artist; currentTrackId = track.id
-                                    queueTracks = list; onPlay(track, list); mainTab = 0
-                                }
-                            }
-                            item {
-                                val stats = context.getSharedPreferences("qianqian_stats", android.content.Context.MODE_PRIVATE)
-                                val hotTracks = tracks.sortedByDescending { stats.getInt("plays_" + it.id, 0) }.take(8)
-                                Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text("最近常听", color = appColors.onSurface, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                                        Spacer(Modifier.weight(1f)); Text("本机播放记录", color = appColors.onSurfaceVariant, fontSize = 11.sp)
-                                    }
-                                    if (hotTracks.isEmpty()) {
-                                        Text("播放记录累积后，这里会自动整理常听歌曲。", color = appColors.onSurfaceVariant, fontSize = 12.sp,
-                                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(appColors.surface).padding(16.dp))
-                                    } else hotTracks.forEachIndexed { index, track ->
-                                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                                            .border(1.dp, appColors.outlineVariant, RoundedCornerShape(14.dp))
-                                            .background(appColors.surface.copy(alpha = if (darkTheme) .48f else .72f))
-                                            .clickable {
-                                                currentTitle = track.title; currentArtist = track.artist; currentTrackId = track.id
-                                                queueTracks = hotTracks; onPlay(track, hotTracks); mainTab = 0
-                                            }.padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                            Text((index + 1).toString(), color = appColors.primary, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(25.dp))
-                                            TrackArtwork(track, Modifier.size(42.dp), appColors.primary)
-                                            Spacer(Modifier.width(10.dp))
-                                            Column(Modifier.weight(1f)) {
-                                                Text(track.title, color = appColors.onSurface, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                                Text(track.artist, color = appColors.onSurfaceVariant, fontSize = 10.sp)
-                                            }
-                                            Icon(Icons.Default.PlayArrow, null, tint = appColors.onSurfaceVariant)
-                                        }
-                                    }
-                                }
-                            }
-                        } else {
-                            item {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text("搜索结果", color = appColors.onSurface, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                                    Spacer(Modifier.weight(1f)); Text(onlineMessage, color = appColors.onSurfaceVariant, fontSize = 10.sp)
-                                }
-                            }
-                            items(onlineResults, key = { it.id }) { track ->
-                                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(appColors.surface)
-                                    .clickable {
-                                        currentTitle = track.title; currentArtist = track.artist; currentTrackId = track.id
-                                        queueTracks = onlineResults; onPlay(track, onlineResults); mainTab = 0
-                                    }.padding(horizontal = 12.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    TrackArtwork(track, Modifier.size(46.dp), appColors.primary)
-                                    Spacer(Modifier.width(10.dp))
-                                    Column(Modifier.weight(1f)) {
-                                        Text(track.title, color = appColors.onSurface, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        Text(track.artist + " · " + track.album, color = appColors.onSurfaceVariant, fontSize = 11.sp, maxLines = 1)
-                                        Text(track.source, color = appColors.primary, fontSize = 9.sp)
-                                    }
-                                    Icon(Icons.Default.PlayCircle, "播放", tint = appColors.primary)
-                                }
-                            }
-                        }
-                        if (onlineLoading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
-                    }
-                }
+                )
             }
             if (mainTab == 1) {
                 Column(Modifier.weight(1f).fillMaxWidth().background(pageBackground).padding(14.dp)) {
@@ -3330,6 +3235,123 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
         }
     }
 }
+}
+
+@Composable
+private fun DiscoverMusicPage(
+    modifier: Modifier = Modifier,
+    pageBackground: Color,
+    appColors: androidx.compose.material3.ColorScheme,
+    darkTheme: Boolean,
+    provider: String,
+    query: String,
+    results: List<Track>,
+    featured: List<OnlinePlaylist>,
+    featuredLoading: Boolean,
+    loading: Boolean,
+    message: String,
+    radar: List<Track>,
+    newRank: List<Track>,
+    hotRank: List<Track>,
+    localTracks: List<Track>,
+    onProviderChange: (String) -> Unit,
+    onQueryChange: (String) -> Unit,
+    onRefresh: () -> Unit,
+    onSearch: () -> Unit,
+    onPlaylistClick: (OnlinePlaylist) -> Unit,
+    onTrackClick: (Track, List<Track>) -> Unit
+) {
+    Column(modifier.fillMaxWidth().background(pageBackground)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("发现音乐", color = appColors.onSurface, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                Text("为你推荐 · 歌单 · 榜单 · 本地收藏", color = appColors.onSurfaceVariant, fontSize = 12.sp)
+            }
+            IconButton(onClick = onRefresh) { Icon(Icons.Default.Refresh, "刷新", tint = appColors.onSurfaceVariant) }
+        }
+        OutlinedTextField(
+            value = query, onValueChange = onQueryChange,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            singleLine = true, shape = RoundedCornerShape(18.dp),
+            placeholder = { Text("搜索歌曲、歌手或专辑") }, leadingIcon = { Icon(Icons.Default.Search, null) },
+            trailingIcon = {
+                if (query.isNotBlank()) IconButton(onClick = { onQueryChange("") }) { Icon(Icons.Default.Close, "清空") }
+                TextButton(enabled = query.isNotBlank() && !loading, onClick = onSearch) { Text("搜索") }
+            }
+        )
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 96.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp)
+        ) {
+            item {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(listOf(OnlineMusicRepository.PROVIDER_NETEASE, OnlineMusicRepository.PROVIDER_QQ, OnlineMusicRepository.PROVIDER_BILIBILI)) { itemProvider ->
+                        FilterChip(selected = provider == itemProvider, onClick = { onProviderChange(itemProvider) },
+                            label = { Text(itemProvider, fontSize = 12.sp) },
+                            leadingIcon = if (provider == itemProvider) ({ Icon(Icons.Default.Check, null, Modifier.size(16.dp)) }) else null)
+                    }
+                }
+            }
+            if (query.isBlank()) {
+                item { CatalogPlaylistSection(playlists = featured, loading = featuredLoading, onPlaylistClick = onPlaylistClick) }
+                item { CatalogTrackSection("雷达", "网易云音乐 · 个性化推荐", radar, onTrackClick) }
+                item { CatalogTrackSection("新歌榜", "网易云音乐 · 云音乐新歌榜", newRank, onTrackClick) }
+                item { CatalogTrackSection("热歌榜", "网易云音乐 · 云音乐热歌榜", hotRank, onTrackClick) }
+                item {
+                    val stats = androidx.compose.ui.platform.LocalContext.current.getSharedPreferences("qianqian_stats", android.content.Context.MODE_PRIVATE)
+                    val hotTracks = localTracks.sortedByDescending { stats.getInt("plays_" + it.id, 0) }.take(8)
+                    Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("最近常听", color = appColors.onSurface, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.weight(1f)); Text("本机播放记录", color = appColors.onSurfaceVariant, fontSize = 11.sp)
+                        }
+                        if (hotTracks.isEmpty()) {
+                            Text("播放记录累积后，这里会自动整理常听歌曲。", color = appColors.onSurfaceVariant, fontSize = 12.sp,
+                                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(appColors.surface).padding(16.dp))
+                        } else hotTracks.forEachIndexed { index, track ->
+                            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                                .border(1.dp, appColors.outlineVariant, RoundedCornerShape(14.dp))
+                                .background(appColors.surface.copy(alpha = if (darkTheme) .48f else .72f))
+                                .clickable { onTrackClick(track, hotTracks) }.padding(horizontal = 10.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically) {
+                                Text((index + 1).toString(), color = appColors.primary, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(25.dp))
+                                TrackArtwork(track, Modifier.size(42.dp), appColors.primary)
+                                Spacer(Modifier.width(10.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(track.title, color = appColors.onSurface, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(track.artist, color = appColors.onSurfaceVariant, fontSize = 10.sp)
+                                }
+                                Icon(Icons.Default.PlayArrow, null, tint = appColors.onSurfaceVariant)
+                            }
+                        }
+                    }
+                }
+            } else {
+                item {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("搜索结果", color = appColors.onSurface, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.weight(1f)); Text(message, color = appColors.onSurfaceVariant, fontSize = 10.sp)
+                    }
+                }
+                items(results, key = { it.id }) { track ->
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(appColors.surface)
+                        .clickable { onTrackClick(track, results) }.padding(horizontal = 12.dp, vertical = 11.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        TrackArtwork(track, Modifier.size(46.dp), appColors.primary)
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(track.title, color = appColors.onSurface, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(track.artist + " · " + track.album, color = appColors.onSurfaceVariant, fontSize = 11.sp, maxLines = 1)
+                            Text(track.source, color = appColors.primary, fontSize = 9.sp)
+                        }
+                        Icon(Icons.Default.PlayCircle, "播放", tint = appColors.primary)
+                    }
+                }
+            }
+            if (loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+        }
+    }
 }
 
 @Composable
