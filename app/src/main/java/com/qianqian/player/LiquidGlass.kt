@@ -50,7 +50,6 @@ fun Modifier.liquidGlassBackdropSurface(
     val density = LocalDensity.current
     val blurRadius = with(density) { 19.dp.toPx() }
     val glassShape = remember(shape) { shape }
-    val accent = androidx.compose.material3.MaterialTheme.colorScheme.primary
     val position = remember { mutableStateOf(Offset.Zero) }
     val glassLayer = rememberGraphicsLayer()
 
@@ -74,8 +73,8 @@ fun Modifier.liquidGlassBackdropSurface(
                 drawLayer(glassLayer)
             }
 
-            val tintTop = if (darkMode) accent.copy(alpha = .18f) else Color.White.copy(alpha = .42f)
-            val tintBottom = if (darkMode) accent.copy(alpha = .12f) else accent.copy(alpha = .08f)
+            val tintTop = if (darkMode) Color.White.copy(alpha = .16f) else Color.White.copy(alpha = .42f)
+            val tintBottom = if (darkMode) Color(0xFF252A31).copy(alpha = .22f) else Color(0xFFE8EDF3).copy(alpha = .16f)
             drawRect(Brush.verticalGradient(listOf(tintTop, tintBottom)))
             // No bright rim strokes: they produced a persistent horizontal white seam
             // on some displays. The tinted live backdrop and host outline define the capsule.
