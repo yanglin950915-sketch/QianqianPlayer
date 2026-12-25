@@ -677,7 +677,7 @@ internal fun ClassicHomeScreen(
                                         GlassDropdownMenu(
                                             expanded = actionTrack?.id == track.id,
                                             onDismissRequest = { actionTrack = null },
-                                            modifier = Modifier.widthIn(max = 224.dp).heightIn(max = 300.dp).verticalScroll(rememberScrollState())
+                                            modifier = Modifier.widthIn(max = 224.dp).heightIn(max = 300.dp)
                                         ) {
                                             if (track.source == "本地音乐") {
                                                 DropdownMenuItem(text = { Text("编辑歌曲标签") }, onClick = {

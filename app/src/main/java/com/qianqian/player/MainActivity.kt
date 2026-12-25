@@ -1281,12 +1281,17 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     put(MediaStore.Audio.Media.ARTIST, metadataArtist.trim())
                     put(MediaStore.Audio.Media.ALBUM, metadataAlbum.trim())
                 }
+                require(target.uri.scheme == "content" && target.uri.authority == MediaStore.AUTHORITY) {
+                    "当前歌曲不是系统媒体库中的本地音频，无法直接写入标签。请重新扫描本地曲库后再试。"
+                }
                 val changed = context.contentResolver.update(target.uri, values, null, null)
                 val verified = context.contentResolver.query(target.uri,
                     arrayOf(MediaStore.Audio.Media.TITLE, MediaStore.Audio.Media.ARTIST, MediaStore.Audio.Media.ALBUM), null, null, null
                 )?.use { cursor -> cursor.moveToFirst() && cursor.getString(0).orEmpty() == metadataTitle.trim() &&
                     cursor.getString(1).orEmpty() == metadataArtist.trim() && cursor.getString(2).orEmpty() == metadataAlbum.trim() } ?: false
-                require(changed > 0 || verified) { "系统媒体库未接受写入。请确认已在系统授权弹窗中允许修改，且该文件位于系统媒体库可编辑的位置。" }
+                require(changed > 0 || verified) {
+                    "系统媒体库没有写入标签。请在系统授权窗口中允许修改；如果歌曲位于 SD 卡或受保护目录，请先移入普通音乐目录。"
+                }
                 runCatching {
                     val extended = android.content.ContentValues().apply {
                         put("album_artist", metadataAlbumArtist.trim()); put("composer", metadataComposer.trim())
@@ -1640,7 +1645,8 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             playbackRestoreAttempted = true
             val savedId = playerPrefs.getLong("last_track_id", -1L)
             val savedPosition = playerPrefs.getLong("last_position_ms", 0L)
-            val savedWasPlaying = playerPrefs.getBoolean("last_was_playing", false)
+            // Relaunch restores the last track and seek position, never resumes playback automatically.
+            val savedWasPlaying = false
             val serializedQueue = readCatalogTracks(playerPrefs, "last_queue_tracks")
             val savedTrack = serializedQueue.firstOrNull { it.id == savedId }
                 ?: tracks.firstOrNull { it.id == savedId }
@@ -1670,8 +1676,9 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     val restoredPlayer = player()
                     val safePosition = savedPosition.coerceAtMost((restoreTrack.duration - 1000L).coerceAtLeast(0L))
                     if (restoredPlayer?.currentMediaItem?.mediaId == restoreTrack.id.toString()) {
+                        restoredPlayer.playWhenReady = false
                         if (safePosition > 0L) restoredPlayer.seekTo(safePosition)
-                        if (savedWasPlaying) restoredPlayer.play() else restoredPlayer.pause()
+                        restoredPlayer.pause()
                     }
                     currentTrackId = restoreTrack.id
                     currentTitle = restoreTrack.title
