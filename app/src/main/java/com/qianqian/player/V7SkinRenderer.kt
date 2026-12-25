@@ -151,8 +151,8 @@ internal fun V7SkinWindowPreview(
                                 val index = explicitIndex ?: digits?.minus(1)
                                 if (index != null) onControl("eqpreset:$index")
                             }
-                            name.contains("equalizer") || name == "eq" -> onEqualizer()
-                            name.contains("shuffle") || name.contains("random") -> onShuffle()
+                            name.contains("equalizer") || name == "eq" || name.endsWith("eq") -> onEqualizer()
+                            name.contains("shuffle") || name.contains("random") || name.contains("rand") -> onShuffle()
                             name.contains("repeat") || name.contains("loop") -> onRepeat()
                             name.contains("setting") || name.contains("option") -> onSettings()
                             name.contains("reset") -> onControl("eqreset")
