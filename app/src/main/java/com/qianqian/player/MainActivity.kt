@@ -2401,6 +2401,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
             }
                 } // full-height page scene; the floating capsule overlays it.
             PlayerBottomNavigation(
+                modifier = Modifier.align(Alignment.BottomCenter),
                 mainTab = mainTab,
                 darkTheme = darkTheme,
                 appColors = appColors,
