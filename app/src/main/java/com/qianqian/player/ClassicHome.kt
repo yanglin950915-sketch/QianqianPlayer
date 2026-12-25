@@ -815,7 +815,7 @@ internal fun ClassicHomeScreen(
                     textValues = equalizerBandFractions.mapValues { it.value.toString() },
                     onControl = { action ->
                         if (action == "close" || action == "mini") equalizerSkinWindowOpen = false
-                        else if (action.startsWith("eqslider:") || action == "eqreset") onControl(action)
+                        else if (action.startsWith("eqslider:") || action.startsWith("eqpreset:") || action == "eqreset") onControl(action)
                         else onEqualizer()
                     }
                 )

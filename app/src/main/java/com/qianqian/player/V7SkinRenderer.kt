@@ -144,6 +144,13 @@ internal fun V7SkinWindowPreview(
                             name.contains("shuffle") || name.contains("random") -> onShuffle()
                             name.contains("repeat") || name.contains("loop") -> onRepeat()
                             name.contains("setting") || name.contains("option") -> onSettings()
+                            name.contains("preset") -> {
+                                val explicitIndex = hit.attributes["preset_index"]?.toIntOrNull()
+                                    ?: hit.attributes["index"]?.toIntOrNull()
+                                val digits = hit.name.filter(Char::isDigit).toIntOrNull()
+                                val index = explicitIndex ?: digits?.minus(1)
+                                if (index != null) onControl("eqpreset:$index")
+                            }
                             name.contains("reset") -> onControl("eqreset")
                             name.contains("download") -> onDownload()
                             name.contains("playlist") || name.contains("queue") -> onQueue()
