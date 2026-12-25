@@ -725,7 +725,7 @@ private fun PlayerEqualizerDialog(
 @Composable
 private fun SongMetadataEditorDialog(
     track: Track,
-    colors: AppColors,
+    colors: androidx.compose.material3.ColorScheme,
     title: String, artist: String, album: String, albumArtist: String, composer: String,
     year: String, trackNumber: String, discNumber: String,
     onTitleChange: (String) -> Unit, onArtistChange: (String) -> Unit, onAlbumChange: (String) -> Unit,
