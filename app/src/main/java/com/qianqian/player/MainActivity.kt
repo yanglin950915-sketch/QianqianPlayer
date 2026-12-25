@@ -3062,9 +3062,15 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                         Text("无缝播放", color = appColors.onSurface)
                                         Text("连续播放队列时尽量减少曲目之间的空隙；具体效果受音源编码和解码器影响。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
                                     }
-                                    Switch(checked = gaplessPlayback, onCheckedChange = {
-                                        gaplessPlayback = it
-                                        playerPrefs.edit().putBoolean("gapless_playback", it).apply()
+                                    Switch(checked = gaplessPlayback, onCheckedChange = { enabled ->
+                                        gaplessPlayback = enabled
+                                        playerPrefs.edit().putBoolean("gapless_playback", enabled).apply()
+                                        runCatching {
+                                            context.startService(
+                                                Intent(context, PlaybackService::class.java)
+                                                    .setAction(PlaybackService.ACTION_UPDATE_GAPLESS)
+                                            )
+                                        }
                                     })
                                 }
                                 Row(verticalAlignment = Alignment.CenterVertically) {

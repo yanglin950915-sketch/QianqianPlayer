@@ -170,14 +170,21 @@ class PlaybackService : MediaSessionService() {
     }
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_UPDATE_AUDIO_FOCUS) {
-            val mix = getSharedPreferences("qianqian_player", MODE_PRIVATE)
-                .getBoolean("mix_with_other_apps", false)
-            val attributes = AudioAttributes.Builder()
-                .setUsage(C.USAGE_MEDIA)
-                .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
-                .build()
-            exoPlayer?.setAudioAttributes(attributes, !mix)
+        when (intent?.action) {
+            ACTION_UPDATE_AUDIO_FOCUS -> {
+                val mix = getSharedPreferences("qianqian_player", MODE_PRIVATE)
+                    .getBoolean("mix_with_other_apps", false)
+                val attributes = AudioAttributes.Builder()
+                    .setUsage(C.USAGE_MEDIA)
+                    .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+                    .build()
+                exoPlayer?.setAudioAttributes(attributes, !mix)
+            }
+            ACTION_UPDATE_GAPLESS -> {
+                val enabled = getSharedPreferences("qianqian_player", MODE_PRIVATE)
+                    .getBoolean("gapless_playback", true)
+                exoPlayer?.setPauseAtEndOfMediaItems(!enabled)
+            }
         }
         return super.onStartCommand(intent, flags, startId)
     }
@@ -190,5 +197,8 @@ class PlaybackService : MediaSessionService() {
         exoPlayer = null
         super.onDestroy()
     }
-    companion object { const val ACTION_UPDATE_AUDIO_FOCUS = "com.qianqian.player.UPDATE_AUDIO_FOCUS" }
+    companion object {
+        const val ACTION_UPDATE_AUDIO_FOCUS = "com.qianqian.player.UPDATE_AUDIO_FOCUS"
+        const val ACTION_UPDATE_GAPLESS = "com.qianqian.player.UPDATE_GAPLESS"
+    }
 }
