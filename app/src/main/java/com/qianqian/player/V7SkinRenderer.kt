@@ -24,6 +24,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.clip
@@ -141,8 +142,17 @@ internal fun V7SkinWindowPreview(
             )
             .border(1.dp, Color.White.copy(alpha = 0.34f), RoundedCornerShape(18.dp))
     ) {
+        // Preserve the skin's original coordinate system. Fit the complete window
+        // uniformly inside the compact header instead of stretching X and Y apart.
+        val fitScale = minOf(
+            maxWidth.value / width.toFloat(),
+            maxHeight.value / height.toFloat()
+        ).coerceAtLeast(0f)
+        val fittedWidth = (width * fitScale).dp
+        val fittedHeight = (height * fitScale).dp
         Canvas(
-            Modifier.fillMaxSize()
+            Modifier.size(fittedWidth, fittedHeight)
+                .align(Alignment.Center)
                 .pointerInput(window, duration, onControl, onSeek, onLyrics, onQueue, onEqualizer, onShuffle, onRepeat, onSettings, onDownload) {
                     detectTapGestures(onPress = { tap ->
                         val px = tap.x * width / size.width

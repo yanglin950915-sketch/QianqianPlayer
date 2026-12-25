@@ -262,6 +262,7 @@ internal fun ClassicHomeScreen(
                     skin = activeSkin,
                     windowName = "player_window",
                     modifier = Modifier.fillMaxWidth(),
+                    compactHeight = playerHeaderHeight,
                     position = position,
                     duration = duration,
                     onControl = { action ->
