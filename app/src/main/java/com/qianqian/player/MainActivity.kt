@@ -938,7 +938,7 @@ private fun PlayerBottomNavigation(
                                 tint = if (selected) appColors.primary else Color(0xFF64717D),
                                 modifier = Modifier.size(21.dp))
                             Text(item.first,
-                                color = if (selected) Color(0xFF202832) else Color(0xFF64717D),
+                                color = if (selected) GlassPalette.textPrimary else GlassPalette.subtle,
                                 fontSize = 10.sp,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
                         }
@@ -3962,7 +3962,7 @@ private fun LocalTrackSearchPage(
                             Text(track.folder, color = GlassPalette.subtle, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
-                    Text(formatDuration(track.duration), color = appColors.onSurfaceVariant, fontSize = 11.sp)
+                    Text(formatDuration(track.duration), color = GlassPalette.textSecondary, fontSize = 11.sp)
                 }
                 HorizontalDivider()
             }
@@ -4058,7 +4058,7 @@ private fun DiscoverMusicPage(
                                 TrackArtwork(track, Modifier.size(42.dp), appColors.primary)
                                 Spacer(Modifier.width(10.dp))
                                 Column(Modifier.weight(1f)) {
-                                    Text(track.title, color = Color(0xFF202832), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(track.title, color = GlassPalette.textPrimary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Text(track.artist, color = GlassPalette.textSecondary, fontSize = 10.sp)
                                 }
                                 Icon(Icons.Default.PlayArrow, null, tint = GlassPalette.icon)
@@ -4080,7 +4080,7 @@ private fun DiscoverMusicPage(
                         TrackArtwork(track, Modifier.size(46.dp), appColors.primary)
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(track.title, color = Color(0xFF202832), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(track.title, color = GlassPalette.textPrimary, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(track.artist + " · " + track.album, color = GlassPalette.textSecondary, fontSize = 11.sp, maxLines = 1)
                             Text(track.source, color = appColors.primary, fontSize = 9.sp)
                         }
@@ -4189,7 +4189,7 @@ private fun CatalogPlaylistSection(
             ) {
                 Icon(Icons.Default.QueueMusic, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(25.dp))
                 Spacer(Modifier.width(10.dp))
-                Text(if (loading) "正在整理推荐歌单…" else "暂时没有推荐歌单，稍后刷新试试。", color = Color(0xFF5D6874), fontSize = 12.sp)
+                Text(if (loading) "正在整理推荐歌单…" else "暂时没有推荐歌单，稍后刷新试试。", color = GlassPalette.textSecondary, fontSize = 12.sp)
             }
         } else {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(end = 4.dp)) {
@@ -4206,7 +4206,7 @@ private fun CatalogPlaylistSection(
                                 Icon(Icons.Default.PlayArrow, null, tint = Color.White, modifier = Modifier.size(17.dp))
                             }
                         }
-                        Text(playlist.title, color = Color(0xFF202832), fontSize = 12.sp,
+                        Text(playlist.title, color = GlassPalette.textPrimary, fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, minLines = 2)
                         Text("${playlist.trackCount} 首 · ${playlist.creator.ifBlank { playlist.source }}",
                             color = GlassPalette.textSecondary, fontSize = 10.sp,
