@@ -862,12 +862,13 @@ private fun SongMetadataEditorDialog(
 
 @Composable
 private fun PlayerBottomNavigation(
+    modifier: Modifier = Modifier,
     mainTab: Int,
     darkTheme: Boolean,
     appColors: androidx.compose.material3.ColorScheme,
     onMainTabChange: (Int) -> Unit
 ) {
-    Box(Modifier.fillMaxWidth().navigationBarsPadding(), contentAlignment = Alignment.Center) {
+    Box(modifier.fillMaxWidth().navigationBarsPadding(), contentAlignment = Alignment.Center) {
         Box(Modifier.fillMaxWidth().padding(horizontal = 34.dp, vertical = 7.dp), contentAlignment = Alignment.Center) {
             val tabItems = listOf(
                 Triple("播放", Icons.Default.GraphicEq, 0),
