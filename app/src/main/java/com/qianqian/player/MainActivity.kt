@@ -425,6 +425,42 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     }
     var historyOpen by remember { mutableStateOf(false) }
     var themeDialogOpen by remember { mutableStateOf(false) }
+    var skinManagerOpen by remember { mutableStateOf(false) }
+    var skinPackage by remember { mutableStateOf<SkinPackageInfo?>(null) }
+    var skinMessage by remember { mutableStateOf("") }
+    LaunchedEffect(Unit) {
+        val savedPath = playerPrefs.getString("active_skin_path", null)
+        if (!savedPath.isNullOrBlank()) {
+            val savedFile = File(savedPath)
+            if (savedFile.isFile) {
+                skinPackage = runCatching { SkinPackageReader.inspect(savedFile) }.getOrElse {
+                    skinMessage = "上次使用的皮肤无法读取：${it.message ?: "文件格式错误"}"
+                    null
+                }
+            }
+        }
+    }
+    val skinImportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            runCatching {
+                val directory = File(context.filesDir, "skins").apply { mkdirs() }
+                val displayName = context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                    if (cursor.moveToFirst()) cursor.getString(0) else null
+                }?.takeIf { it.endsWith(".skn", true) } ?: "imported-${System.currentTimeMillis()}.skn"
+                val destination = File(directory, displayName.replace(Regex("[^A-Za-z0-9._\\-\\u4e00-\\u9fff ]"), "_"))
+                context.contentResolver.openInputStream(uri).use { input ->
+                    requireNotNull(input) { "无法读取所选文件" }
+                    destination.outputStream().use { output -> input.copyTo(output) }
+                }
+                val parsed = SkinPackageReader.inspect(destination)
+                skinPackage = parsed
+                skinMessage = ""
+                playerPrefs.edit().putString("active_skin_path", destination.absolutePath).apply()
+            }.onFailure { error ->
+                skinMessage = "导入失败：${error.message ?: "不是受支持的 V7 .skn 皮肤包"}"
+            }
+        }
+    }
     var themeMode by remember { mutableStateOf(playerPrefs.getString("theme_mode", "system") ?: "system") }
     val darkTheme = when (themeMode) { "light" -> false; "dark" -> true; else -> androidx.compose.foundation.isSystemInDarkTheme() }
     var sleepDeadlineMs by remember { mutableLongStateOf(context.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE).getLong("sleep_deadline", 0L)) }
@@ -1051,7 +1087,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     onEqualizer = { settingsSection = 1; settingsOpen = true },
                     onSettings = { mainTab = 4 },
                     onLyricsAdjust = { lyricsOpen = true },
-                    onSkins = { themeDialogOpen = true },
+                    onSkins = { skinManagerOpen = true },
                     activePlaylist = activePlaylist,
                     remotePlaylistLoading = remotePlaylistLoading,
                     playlistNames = listOf("本地音乐", "我喜欢的音乐") + playlistSnapshot.playlists.keys.toList() +
@@ -1378,7 +1414,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                             "音效与均衡器" -> { settingsSection = 1; settingsOpen = true }
                                             "账号与授权", "曲库与音乐来源" -> { settingsSection = 2; settingsOpen = true }
                                             "歌词与字幕" -> { settingsSection = 4; settingsOpen = true }
-                                            "皮肤与界面" -> themeDialogOpen = true
+                                            "皮肤与界面" -> skinManagerOpen = true
                                             "播放统计" -> historyOpen = true
                                             else -> {
                                                 settingsInfoAction = item.first
@@ -1982,6 +2018,20 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         }
                     },
                     confirmButton = { TextButton(onClick = { themeDialogOpen = false }) { Text("完成") } }
+                )
+            }
+            if (skinManagerOpen) {
+                SkinManagerDialog(
+                    skin = skinPackage,
+                    message = skinMessage,
+                    onImport = { skinImportLauncher.launch(arrayOf("*/*")) },
+                    onApply = {
+                        skinPackage?.let { selected ->
+                            playerPrefs.edit().putString("active_skin_path", selected.file.absolutePath).apply()
+                            skinMessage = "已设为当前皮肤。下一阶段将把 Skin.xml 的控件坐标和贴图映射到 Android 播放界面。"
+                        }
+                    },
+                    onDismiss = { skinManagerOpen = false }
                 )
             }
             if (settingsOpen) {
