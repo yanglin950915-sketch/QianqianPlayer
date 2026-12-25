@@ -935,10 +935,10 @@ private fun PlayerBottomNavigation(
                             verticalArrangement = Arrangement.Center
                         ) {
                             Icon(item.second, contentDescription = item.first,
-                                tint = if (selected) appColors.primary else appColors.onSurfaceVariant,
+                                tint = if (selected) appColors.primary else Color(0xFF64717D),
                                 modifier = Modifier.size(21.dp))
                             Text(item.first,
-                                color = if (selected) { Color(0xFF202832) } else appColors.onSurfaceVariant,
+                                color = if (selected) Color(0xFF202832) else Color(0xFF64717D),
                                 fontSize = 10.sp,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
                         }
