@@ -25,7 +25,7 @@ class SkinPackageReaderTest {
     @Test fun readsV7RootMetadataAndWindowNames() {
         val file = skinFile(
             """<?xml version="1.0" encoding="UTF-8"?>
-                <skin version="2" name="Classic V7" author="TTPlayer">
+                <skin version="2" name="Classic V7" author="TTPlayer" transparent_color="#ff00ff">
                     <player_window image="player.bmp">
                         <play position="10,20,40,50" image="play.bmp"/>
                     </player_window>
@@ -35,6 +35,7 @@ class SkinPackageReaderTest {
         val info = SkinPackageReader.inspect(file)
         assertEquals("Classic V7", info.name)
         assertEquals("TTPlayer", info.author)
+        assertEquals(0xffff00ff.toInt(), info.transparentColor)
         assertTrue(info.windowNames.contains("player_window"))
         assertTrue(info.windowNames.contains("mini_window"))
         assertTrue(info.imageResources.contains("player.bmp"))
