@@ -313,14 +313,25 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() { controllerFuture?.let { MediaController.releaseFuture(it) }; controller = null; super.onDestroy() }
 }
 
+private fun createV7SkinControlHandler(
+    delegate: (String) -> Unit,
+    effects: AudioEffects?,
+    prefs: android.content.SharedPreferences,
+    onEqualizerChanged: () -> Unit
+): (String) -> Unit = { action ->
+    if (action.startsWith("eqslider:") && applyV7EqualizerSlider(action, effects, prefs)) {
+        onEqualizerChanged()
+    } else {
+        delegate(action)
+    }
+}
+
 private fun applyV7EqualizerSlider(action: String, effects: AudioEffects?, prefs: android.content.SharedPreferences): Boolean {
     val parts = action.split(':', limit = 3)
-    val controlName = parts.getOrNull(1).orEmpty()
+    val bandIndex = parts.getOrNull(1)?.toIntOrNull() ?: return false
     val fraction = parts.getOrNull(2)?.toFloatOrNull()?.coerceIn(0f, 1f) ?: return false
-    val rawBand = controlName.toIntOrNull() ?: return false
     val fx = effects ?: return false
-    if (fx.bandCount <= 0) return false
-    val bandIndex = rawBand.takeIf { it in 0 until fx.bandCount } ?: return false
+    if (bandIndex !in 0 until fx.bandCount) return false
     val range = fx.bandRange()
     fx.setBandLevel(bandIndex, (range.first + (range.last - range.first) * fraction).toInt())
     val values = org.json.JSONArray()
@@ -496,6 +507,9 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     var spectrumBars by remember { mutableStateOf(emptyList<Float>()) }
     var audioSessionId by remember { mutableIntStateOf(0) }
     val audioEffects = remember(audioSessionId) { audioSessionId.takeIf { it > 0 }?.let { AudioEffects(it) } }
+    val v7SkinControlHandler = remember(audioEffects, onControl) {
+        createV7SkinControlHandler(onControl, audioEffects, playerPrefs) { effectsRefresh++ }
+    }
     fun persistEqualizerBands(fx: AudioEffects) {
         val values = org.json.JSONArray()
         for (index in 0 until fx.bandCount) values.put(fx.bandLevel(index))
@@ -1082,11 +1096,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         queueTracks = list
                         onPlay(track, list)
                     },
-                    onControl = { action ->
-                        if (action.startsWith("eqslider:") && applyV7EqualizerSlider(action, audioEffects, playerPrefs)) {
-                            effectsRefresh++
-                        } else onControl(action)
-                    },
+                    onControl = v7SkinControlHandler,
                     onSeek = { position = it; player()?.seekTo(it) },
                     onShuffle = {
                         val next = !shuffleEnabled
