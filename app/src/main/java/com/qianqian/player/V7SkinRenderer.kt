@@ -239,6 +239,7 @@ internal fun V7SkinWindowPreview(
                         "lyric" in controlName -> "lyric"
                         "count" in controlName -> "track_count"
                         "status" in controlName -> "status"
+                        "info" in controlName -> "info"
                         else -> controlName
                     }
                     val label = textValues[controlName] ?: textValues[valueKey] ?: control.attributes["text"]
