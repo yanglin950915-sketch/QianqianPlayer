@@ -215,8 +215,8 @@ internal fun ClassicHomeScreen(
     val playlistTheme = activeSkin?.theme?.playlist.orEmpty()
     val lyricTheme = activeSkin?.theme?.lyric.orEmpty()
     val panelSurface = skinPaletteColor(playlistTheme["color_bkgnd"], Color(0xFFF7F9FB))
-    val panelText = skinPaletteColor(playlistTheme["color_text"], Color(0xFF202832))
-    val panelMuted = skinPaletteColor(playlistTheme["color_duration"], Color(0xFF5D6874))
+    val panelText = skinPaletteColor(playlistTheme["color_text"], GlassPalette.textPrimary)
+    val panelMuted = skinPaletteColor(playlistTheme["color_duration"], GlassPalette.textSecondary)
     val playlistHighlight = skinPaletteColor(playlistTheme["color_hilight"], MaterialTheme.colorScheme.primary)
     val sidebarSurface = skinPaletteColor(playlistTheme["color_bkgnd2"], Color(0xFFEAF0F5))
     val rowHeaderSurface = skinPaletteColor(playlistTheme["color_bkgnd2"], Color(0xFFEAF0F5))
@@ -265,9 +265,9 @@ internal fun ClassicHomeScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(Icons.Default.Headphones, contentDescription = "千千静听经典耳机图标",
-                    tint = Color(0xFF435466), modifier = Modifier.size(18.dp))
+                    tint = GlassPalette.icon, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("千千静听", color = Color(0xFF202832), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text("千千静听", color = GlassPalette.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
             }
         }
         if (activeSkin != null) {
@@ -668,7 +668,7 @@ internal fun ClassicHomeScreen(
                                             Modifier.size(34.dp)
                                                 .background(
                                                     if (selected) MaterialTheme.colorScheme.primary.copy(alpha = if (darkMode) .25f else .13f)
-                                                    else if (darkMode) Color(0xFF4A2C19) else Color(0xFFF6E8DA),
+                                                    else Color(0xFFE8EEF3),
                                                     RoundedCornerShape(9.dp)
                                                 ),
                                             contentAlignment = Alignment.Center
@@ -859,7 +859,7 @@ internal fun ClassicHomeScreen(
                 }
                 Box(
                     Modifier.fillMaxSize().clip(RoundedCornerShape(14.dp))
-                        .background(Color(0xDDF1F5F8), RoundedCornerShape(14.dp))
+                        .background(GlassPalette.contentSurface, RoundedCornerShape(14.dp))
                         .clickable { onLyrics() }.padding(horizontal = 8.dp, vertical = 2.dp)
                 ) {
                     if (lyricLines.isEmpty()) {
@@ -1149,9 +1149,9 @@ private fun PanelCaption(title: String, detail: String) {
     Row(Modifier.fillMaxWidth().height(28.dp)
         .padding(horizontal = 9.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        Text(title, color = Color(0xFF202832), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Text(title, color = GlassPalette.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.weight(1f))
-        Text(detail, color = Color(0xFF65717D), fontSize = 9.sp)
+        Text(detail, color = GlassPalette.subtle, fontSize = 9.sp)
     }
 }
 
