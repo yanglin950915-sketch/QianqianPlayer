@@ -4049,7 +4049,7 @@ private fun DiscoverMusicPage(
                         } else hotTracks.forEachIndexed { index, track ->
                             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
                                 .border(1.dp, appColors.outlineVariant, RoundedCornerShape(14.dp))
-                                .background(appColors.surface.copy(alpha = if (darkTheme) .48f else .72f))
+                                .background(Color.White.copy(alpha = .66f))
                                 .clickable { onTrackClick(track, hotTracks) }.padding(horizontal = 10.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically) {
                                 Text((index + 1).toString(), color = appColors.primary, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(25.dp))
