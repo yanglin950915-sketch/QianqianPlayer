@@ -261,7 +261,7 @@ internal fun V7SkinWindowPreview(
                         val vertical = attrs["vertical"].equals("true", true) || h > w
                         val fraction = when {
                             isProgress && duration > 0L -> (position.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
-                            isVolume -> textValues["volume"]?.toFloatOrNull()?.coerceIn(0f, 1f)
+                            isVolume -> textValues["volume"]?.toFloatOrNull()?.coerceIn(0f, 1f) ?: 0.5f
                             else -> (textValues[control.name] ?: textValues[control.name.lowercase()])
                                 ?.toFloatOrNull()?.coerceIn(0f, 1f) ?: 0.5f
                         }

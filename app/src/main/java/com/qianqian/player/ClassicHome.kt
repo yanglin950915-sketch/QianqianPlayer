@@ -705,7 +705,7 @@ internal fun ClassicHomeScreen(
         val eqControls = activeSkin.windowLayouts.firstOrNull { it.name.equals("equalizer_window", true) }?.controls.orEmpty()
         val eqValues = eqControls.mapNotNull { control ->
             val band = v7EqualizerBandIndex(control.name, equalizerBandValues.size) ?: return@mapNotNull null
-            control.name.lowercase() to equalizerBandValues.getOrElse(band) { 0.5f }
+            control.name.lowercase() to equalizerBandValues.getOrElse(band) { 0.5f }.toString()
         }.toMap()
         AlertDialog(
             onDismissRequest = { equalizerSkinWindowOpen = false },
