@@ -613,7 +613,7 @@ private fun QueueReorderRow(
             .padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        TrackArtwork(track, Modifier.size(42.dp), Blue)
+        TrackArtwork(track, Modifier.size(42.dp), MaterialTheme.colorScheme.primary)
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -2501,7 +2501,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                                                 lyricsMessage = if (item.syncedLyrics != null) "已应用并缓存同步歌词" else "已应用普通歌词（不保证逐句同步）"
                                                 lyricsCacheRevision++
                                                 onlineLyrics = emptyList()
-                                            }.padding(vertical = 8.dp), color = Blue)
+                                            }.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.primary)
                                     }
                                 }
                             }
@@ -2722,7 +2722,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                                             historyOpen = false
                                             mainTab = 0
                                         }.padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-                                            Icon(Icons.Default.History, null, tint = Blue)
+                                            Icon(Icons.Default.History, null, tint = MaterialTheme.colorScheme.primary)
                                             Spacer(Modifier.width(10.dp))
                                             Column(Modifier.weight(1f)) {
                                                 Text(track.title, color = appColors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -3907,7 +3907,7 @@ private fun SettingsHomePage(
                         ),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(item.third, null, tint = Blue, modifier = Modifier.size(21.dp))
+                        Icon(item.third, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(21.dp))
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
