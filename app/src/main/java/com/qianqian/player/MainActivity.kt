@@ -1143,7 +1143,8 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             val sheet = CueSheetParser.parse(context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: error("无法读取 CUE 文件"))
             val imported = mutableListOf<Track>()
             sheet.files.forEach { cueAudio ->
-                val audioPath = File(cueFile.parentFile, cueAudio.name).canonicalPath
+                val cueAudioFile = File(cueAudio.name).let { if (it.isAbsolute) it else File(cueFile.parentFile, cueAudio.name) }
+                val audioPath = cueAudioFile.canonicalPath
                 val audio = context.contentResolver.query(
                     MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
                     arrayOf(MediaStore.Audio.Media._ID, MediaStore.Audio.Media.TITLE, MediaStore.Audio.Media.ARTIST, MediaStore.Audio.Media.ALBUM, MediaStore.Audio.Media.DURATION),
@@ -1178,7 +1179,10 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 }
             }
             require(imported.isNotEmpty()) { "CUE 中没有可导入的音轨" }
-            tracks = (tracks.filterNot { it.source == "CUE分轨" && it.sourceId?.substringBeforeLast('#') == cuePath } + imported)
+            val retainedCue = tracks.filterNot { it.source == "CUE分轨" && it.sourceId?.substringBeforeLast('#') == cuePath }
+            val allCue = (retainedCue.filter { it.source == "CUE分轨" } + imported).distinctBy { it.id }
+            playerPrefs.edit().putString("cue_tracks", writeCatalogTracks(allCue)).apply()
+            tracks = retainedCue + imported
             activePlaylist = "本地音乐"
             settingsMessage = "已导入 ${imported.size} 首 CUE 分轨。"
         }.onFailure { settingsMessage = "CUE 导入失败：" + (it.message ?: "文件格式或权限错误") }
@@ -1187,10 +1191,14 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
         if (uri != null) runCatching {
             val raw = context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: error("无法读取 M3U 文件")
             val parsed = M3uPlaylistCodec.parse(raw)
-            val byPath = tracks.associateBy { track ->
-                context.contentResolver.query(track.uri, arrayOf(MediaStore.MediaColumns.DATA), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null } ?: track.uri.toString()
+            val trackPaths = tracks.mapNotNull { track ->
+                val path = runCatching {
+                    context.contentResolver.query(track.uri, arrayOf(MediaStore.MediaColumns.DATA), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
+                }.getOrNull()
+                path?.let { it to track }
             }
-            val byName = tracks.groupBy { it.uri.lastPathSegment.orEmpty() }
+            val byPath = trackPaths.associate { it.first to it.second } + tracks.associateBy { it.uri.toString() }
+            val byName = trackPaths.groupBy { File(it.first).name }.mapValues { (_, values) -> values.first().second }
             val matched = parsed.entries.mapNotNull { entry ->
                 byPath[entry.path] ?: byName[entry.path.substringAfterLast('/').substringAfterLast('\\')].orEmpty().firstOrNull()
             }.distinctBy { it.id }
@@ -1499,7 +1507,9 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 found += Track(key, c.getString(title) ?: "未知歌曲", c.getString(artist) ?: "未知歌手", c.getString(album) ?: "未知专辑", folderName, c.getLong(duration), ContentUris.withAppendedId(collection, key))
             }
         }
-        tracks = found.filterNot { it.id in playlistSnapshot.hiddenLocalIds }
+        val savedCueTracks = readCatalogTracks(playerPrefs, "cue_tracks").filter { it.source == "CUE分轨" }
+        tracks = (found.filterNot { it.id in playlistSnapshot.hiddenLocalIds } + savedCueTracks.filterNot { it.id in playlistSnapshot.hiddenLocalIds })
+            .distinctBy { it.id }
         catalogLoaded = true
     }
     MaterialTheme(colorScheme = if (darkTheme) darkColorScheme(
