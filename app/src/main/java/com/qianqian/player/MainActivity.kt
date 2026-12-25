@@ -859,158 +859,190 @@ private fun SongMetadataEditorDialog(
     )
 }
 
+@Stable
+private class PlayerHomeUiState(
+    context: android.content.Context,
+    playerPrefs: android.content.SharedPreferences,
+    startupSafeMode: Boolean
+) {
+    var tracks by mutableStateOf(emptyList<Track>())
+    var playlistSnapshot by mutableStateOf(PlaylistStore.load(context))
+    var activePlaylist by mutableStateOf("本地音乐")
+    var remotePlaylists by mutableStateOf(emptyList<OnlinePlaylist>())
+    var remotePlaylistTracks by mutableStateOf(emptyList<Track>())
+    var remotePlaylistLoading by mutableStateOf(false)
+    var currentTitle by mutableStateOf("欢迎使用千千静听")
+    var currentArtist by mutableStateOf("扫描本地音乐，开始播放")
+    var currentArtwork by mutableStateOf<Bitmap?>(null)
+    var selectedTab by mutableIntStateOf(0)
+    var mainTab by mutableIntStateOf(0)
+    var settingsSection by mutableIntStateOf(0)
+    var exploreQuery by mutableStateOf("")
+    var onlineQuery by mutableStateOf("")
+    var onlineProvider by mutableStateOf(OnlineMusicRepository.PROVIDER_ALL)
+    var onlineResults by mutableStateOf(emptyList<Track>())
+    var onlineFeatured by mutableStateOf(readCatalogPlaylists(playerPrefs, "catalog_featured"))
+    var onlineRadar by mutableStateOf(readCatalogTracks(playerPrefs, "catalog_radar"))
+    var onlineHotRank by mutableStateOf(readCatalogTracks(playerPrefs, "catalog_hot"))
+    var onlineNewRank by mutableStateOf(readCatalogTracks(playerPrefs, "catalog_new"))
+    var onlineFeaturedLoading by mutableStateOf(false)
+    var onlineLoading by mutableStateOf(false)
+    var onlineMessage by mutableStateOf("搜索在线音乐曲库")
+    var selectedGroup by mutableStateOf<String?>(null)
+    var position by mutableLongStateOf(0L)
+    var duration by mutableLongStateOf(0L)
+    var shuffleEnabled by mutableStateOf(false)
+    var repeatMode by mutableIntStateOf(Player.REPEAT_MODE_OFF)
+    var playbackSpeed by mutableFloatStateOf(playerPrefs.getFloat("playback_speed", 1f).coerceIn(0.5f, 2f))
+    var replayGainEnabled by mutableStateOf(playerPrefs.getBoolean("replaygain_enabled", true))
+    var replayGainAlbumMode by mutableStateOf(playerPrefs.getBoolean("replaygain_album_mode", false))
+    var replayGainScanBusy by mutableStateOf(false)
+    var replayGainScanMessage by mutableStateOf("")
+    var replayGainScanRevision by mutableIntStateOf(0)
+    var playbackFadeEnabled by mutableStateOf(playerPrefs.getBoolean("playback_fade_enabled", true))
+    var playbackFadeDuration by mutableIntStateOf(playerPrefs.getInt("playback_fade_duration", 700).coerceIn(200, 3000))
+    var preferredAudioQuality by mutableStateOf(playerPrefs.getString("audio_quality", "exhigh") ?: "exhigh")
+    var preferredBiliQuality by mutableStateOf(playerPrefs.getString("bili_audio_quality", "80") ?: "80")
+    var bluetoothAutoPlay by mutableStateOf(playerPrefs.getBoolean("bluetooth_auto_play", false))
+    var headsetAutoPlay by mutableStateOf(playerPrefs.getBoolean("bluetooth_headset_auto_play", false))
+    var carAutoPlay by mutableStateOf(playerPrefs.getBoolean("bluetooth_car_auto_play", false))
+    var gaplessPlayback by mutableStateOf(playerPrefs.getBoolean("gapless_playback", true))
+    var mixWithOtherApps by mutableStateOf(playerPrefs.getBoolean("mix_with_other_apps", false))
+    var pictureInPictureEnabled by mutableStateOf(playerPrefs.getBoolean("pip_enabled", false))
+    var autoSkipFailedTrack by mutableStateOf(playerPrefs.getBoolean("auto_skip_failed_track", true))
+    var streamCacheLimitMb by mutableIntStateOf(playerPrefs.getInt("stream_cache_limit_mb", 512).coerceIn(128, 2048))
+    var wifiAudioQuality by mutableStateOf(playerPrefs.getString("wifi_audio_quality", "exhigh") ?: "exhigh")
+    var mobileAudioQuality by mutableStateOf(playerPrefs.getString("mobile_audio_quality", "higher") ?: "higher")
+    var downloadOnlyWifi by mutableStateOf(playerPrefs.getBoolean("download_only_wifi", false))
+    var downloadAudioQuality by mutableStateOf(playerPrefs.getString("download_audio_quality", "higher") ?: "higher")
+    var downloadBiliQuality by mutableStateOf(playerPrefs.getString("download_bili_quality", "80") ?: "80")
+    var lyricFontSizeSp by mutableIntStateOf(playerPrefs.getInt("lyric_font_size", 17).coerceIn(13, 28))
+    var lyricLineSpacingDp by mutableIntStateOf(playerPrefs.getInt("lyric_line_spacing", 8).coerceIn(0, 24))
+    var showLyricTranslation by mutableStateOf(playerPrefs.getBoolean("show_lyric_translation", true))
+    var notificationLyricsEnabled by mutableStateOf(playerPrefs.getBoolean("notification_lyrics_enabled", false))
+    var floatingLyricsEnabled by mutableStateOf(playerPrefs.getBoolean("floating_lyrics_enabled", false))
+    var queueOpen by mutableStateOf(false)
+    var queueTracks by mutableStateOf(emptyList<Track>())
+    var currentTrackId by mutableLongStateOf(-1L)
+    var catalogLoaded by mutableStateOf(false)
+    var playbackRestoreAttempted by mutableStateOf(false)
+    var lyricsCacheRevision by mutableIntStateOf(0)
+    var lyrics by mutableStateOf(emptyList<LrcLine>())
+    var enhancedLyrics by mutableStateOf(emptyList<EnhancedLyricLine>())
+    var plainLyricsText by mutableStateOf("")
+    var lyricsOpen by mutableStateOf(false)
+    var fullScreenLyricsOpen by mutableStateOf(false)
+    var lyricEditorOpen by mutableStateOf(false)
+    var lyricEditorText by mutableStateOf("")
+    var onlineLyrics by mutableStateOf(emptyList<OnlineLyric>())
+    var lyricsLoading by mutableStateOf(false)
+    var lyricsMessage by mutableStateOf("")
+    var lyricsSource by mutableStateOf("auto")
+    var lyricsSourceMenu by mutableStateOf(false)
+    var lyricsOffsetMs by mutableLongStateOf(0L)
+    var translationEndpoint by mutableStateOf("")
+    var translationTarget by mutableStateOf("zh")
+    var translatedLines by mutableStateOf(emptyList<String>())
+    var translationLoading by mutableStateOf(false)
+    var settingsOpen by mutableStateOf(false)
+    var settingsInfoOpen by mutableStateOf(false)
+    var settingsMessage by mutableStateOf("")
+    var metadataEditTrack by mutableStateOf<Track?>(null)
+    var metadataPendingTrack by mutableStateOf<Track?>(null)
+    var metadataTitle by mutableStateOf("")
+    var metadataArtist by mutableStateOf("")
+    var metadataAlbum by mutableStateOf("")
+    var metadataAlbumArtist by mutableStateOf("")
+    var metadataComposer by mutableStateOf("")
+    var metadataYear by mutableStateOf("")
+    var metadataTrackNumber by mutableStateOf("")
+    var metadataDiscNumber by mutableStateOf("")
+    var metadataMessage by mutableStateOf("")
+    var metadataAutoFillLoading by mutableStateOf(false)
+    var artworkTargetTrack by mutableStateOf<Track?>(null)
+    var settingsInfoAction by mutableStateOf("")
+    var cacheBytes by mutableLongStateOf(0L)
+    var openSourceLicensesOpen by mutableStateOf(false)
+    var updateChecking by mutableStateOf(false)
+    var updateStatus by mutableStateOf("尚未检查更新")
+    var updateAvailable by mutableStateOf(false)
+    var updatePageUrl by mutableStateOf("https://github.com/yanglin950915-sketch/QianqianPlayer/releases")
+    var statsRefresh by mutableIntStateOf(0)
+    var historyOpen by mutableStateOf(false)
+    var themeDialogOpen by mutableStateOf(false)
+    var themeMode by mutableStateOf(if (startupSafeMode) "system" else playerPrefs.getString("theme_mode", "system") ?: "system")
+    var themeAccentId by mutableStateOf(if (startupSafeMode) "classic_gold" else playerPrefs.getString("theme_accent", "classic_gold") ?: "classic_gold")
+    var backgroundUri by mutableStateOf(if (startupSafeMode) null else playerPrefs.getString("custom_background_uri", null)?.let(android.net.Uri::parse))
+    var backgroundBitmap by mutableStateOf<Bitmap?>(null)
+    var backgroundScale by mutableFloatStateOf(playerPrefs.getFloat("background_scale", 1f).coerceIn(1f, 1.8f))
+    var sleepDeadlineMs by mutableLongStateOf(context.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE).getLong("sleep_deadline", 0L))
+    var sleepRemainingMinutes by mutableIntStateOf(0)
+    var effectsEnabled by mutableStateOf(playerPrefs.getBoolean("effects_enabled", true))
+    var bassStrength by mutableFloatStateOf(playerPrefs.getInt("bass_strength", 350).toFloat())
+    var virtualizerStrength by mutableFloatStateOf(playerPrefs.getInt("virtualizer_strength", 250).toFloat())
+    var effectsRefresh by mutableIntStateOf(0)
+    var equalizerDialogOpen by mutableStateOf(false)
+    var spectrumBars by mutableStateOf(emptyList<Float>())
+    var waveformBars by mutableStateOf(emptyList<Float>())
+    var audioSessionId by mutableIntStateOf(0)
+    var downloadMessage by mutableStateOf("")
+    var downloadConcurrency by mutableIntStateOf(playerPrefs.getInt("download_concurrency", 2).coerceIn(1, 4))
+    var downloadQueueRefresh by mutableIntStateOf(0)
+    var accountRefresh by mutableIntStateOf(0)
+    var authBusy by mutableStateOf(false)
+    var authMessage by mutableStateOf("")
+    var cookieDialogOpen by mutableStateOf(false)
+    var cookieImportProvider by mutableStateOf("netease")
+    var cookieImportText by mutableStateOf("")
+    var neteasePasswordDialogOpen by mutableStateOf(false)
+    var neteasePhone by mutableStateOf("")
+    var neteaseCountryCode by mutableStateOf("86")
+    var neteasePassword by mutableStateOf("")
+}
+
 @Composable
 private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (String, String, Bitmap?, Long, Long, Boolean) -> Unit, openHomeRequest: Int, onPlay: (Track, List<Track>) -> Unit, onControl: (String) -> Unit, isPlaying: () -> Boolean, player: () -> Player?, onRequestVisualizerPermission: () -> Unit, startupSafeMode: Boolean = false) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val playerPrefs = remember(context) { context.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE) }
-    var tracks by remember { mutableStateOf(emptyList<Track>()) }
-    var playlistSnapshot by remember { mutableStateOf(PlaylistStore.load(context)) }
-    var activePlaylist by remember { mutableStateOf("本地音乐") }
-    var remotePlaylists by remember { mutableStateOf(emptyList<OnlinePlaylist>()) }
-    var remotePlaylistTracks by remember { mutableStateOf(emptyList<Track>()) }
-    var remotePlaylistLoading by remember { mutableStateOf(false) }
+    val ui = remember(context, playerPrefs, startupSafeMode) { PlayerHomeUiState(context, playerPrefs, startupSafeMode) }
     fun remotePlaylistLabel(playlist: OnlinePlaylist): String =
         (if (playlist.source == OnlineMusicRepository.PROVIDER_BILIBILI) "哔哩哔哩 · " else "网易云 · ") + playlist.title
     fun savePlaylistSnapshot(next: PlaylistSnapshot) {
-        playlistSnapshot = next
+        ui.playlistSnapshot = next
         PlaylistStore.save(context, next)
     }
-    val selectedRemotePlaylist = remotePlaylists.firstOrNull { remotePlaylistLabel(it) == activePlaylist }
+    val selectedRemotePlaylist = ui.remotePlaylists.firstOrNull { remotePlaylistLabel(it) == ui.activePlaylist }
     val visiblePlaylistTracks = when {
-        selectedRemotePlaylist != null -> remotePlaylistTracks
-        activePlaylist == "我喜欢的音乐" -> tracks.filter { it.id in playlistSnapshot.favorites }
-        activePlaylist == "本地音乐" -> tracks
-        else -> tracks.filter { it.id in playlistSnapshot.playlists[activePlaylist].orEmpty() }
+        selectedRemotePlaylist != null -> ui.remotePlaylistTracks
+        ui.activePlaylist == "我喜欢的音乐" -> ui.tracks.filter { it.id in ui.playlistSnapshot.favorites }
+        ui.activePlaylist == "本地音乐" -> ui.tracks
+        else -> ui.tracks.filter { it.id in ui.playlistSnapshot.playlists[ui.activePlaylist].orEmpty() }
     }
-    var currentTitle by remember { mutableStateOf("欢迎使用千千静听") }
-    var currentArtist by remember { mutableStateOf("扫描本地音乐，开始播放") }
-    var currentArtwork by remember { mutableStateOf<Bitmap?>(null) }
-    var selectedTab by remember { mutableIntStateOf(0) }
-    var mainTab by remember { mutableIntStateOf(0) }
-    var settingsSection by remember { mutableIntStateOf(0) }
-    var exploreQuery by remember { mutableStateOf("") }
-    var onlineQuery by remember { mutableStateOf("") }
-    var onlineProvider by remember { mutableStateOf(OnlineMusicRepository.PROVIDER_ALL) }
-    var onlineResults by remember { mutableStateOf(emptyList<Track>()) }
-    var onlineFeatured by remember { mutableStateOf(readCatalogPlaylists(playerPrefs, "catalog_featured")) }
-    var onlineRadar by remember { mutableStateOf(readCatalogTracks(playerPrefs, "catalog_radar")) }
-    var onlineHotRank by remember { mutableStateOf(readCatalogTracks(playerPrefs, "catalog_hot")) }
-    var onlineNewRank by remember { mutableStateOf(readCatalogTracks(playerPrefs, "catalog_new")) }
-    var onlineFeaturedLoading by remember { mutableStateOf(false) }
-    var onlineLoading by remember { mutableStateOf(false) }
-    var onlineMessage by remember { mutableStateOf("搜索在线音乐曲库") }
-    var selectedGroup by remember { mutableStateOf<String?>(null) }
-    BackHandler(enabled = mainTab != 0 || selectedGroup != null) {
-        if (selectedGroup != null) selectedGroup = null else mainTab = 0
+    BackHandler(enabled = ui.mainTab != 0 || ui.selectedGroup != null) {
+        if (ui.selectedGroup != null) ui.selectedGroup = null else ui.mainTab = 0
     }
-    var position by remember { mutableLongStateOf(0L) }
-    var duration by remember { mutableLongStateOf(0L) }
-    var shuffleEnabled by remember { mutableStateOf(false) }
-    var repeatMode by remember { mutableIntStateOf(Player.REPEAT_MODE_OFF) }
-    var playbackSpeed by remember { mutableFloatStateOf(playerPrefs.getFloat("playback_speed", 1f).coerceIn(0.5f, 2f)) }
-    var replayGainEnabled by remember { mutableStateOf(playerPrefs.getBoolean("replaygain_enabled", true)) }
-    var replayGainAlbumMode by remember { mutableStateOf(playerPrefs.getBoolean("replaygain_album_mode", false)) }
-    var replayGainScanBusy by remember { mutableStateOf(false) }
-    var replayGainScanMessage by remember { mutableStateOf("") }
-    var replayGainScanRevision by remember { mutableIntStateOf(0) }
-    var playbackFadeEnabled by remember { mutableStateOf(playerPrefs.getBoolean("playback_fade_enabled", true)) }
-    var playbackFadeDuration by remember { mutableIntStateOf(playerPrefs.getInt("playback_fade_duration", 700).coerceIn(200, 3000)) }
-    var preferredAudioQuality by remember { mutableStateOf(playerPrefs.getString("audio_quality", "exhigh") ?: "exhigh") }
-    var preferredBiliQuality by remember { mutableStateOf(playerPrefs.getString("bili_audio_quality", "80") ?: "80") }
-    var bluetoothAutoPlay by remember { mutableStateOf(playerPrefs.getBoolean("bluetooth_auto_play", false)) }
-    var headsetAutoPlay by remember { mutableStateOf(playerPrefs.getBoolean("bluetooth_headset_auto_play", false)) }
-    var carAutoPlay by remember { mutableStateOf(playerPrefs.getBoolean("bluetooth_car_auto_play", false)) }
-    var gaplessPlayback by remember { mutableStateOf(playerPrefs.getBoolean("gapless_playback", true)) }
-    var mixWithOtherApps by remember { mutableStateOf(playerPrefs.getBoolean("mix_with_other_apps", false)) }
-    var pictureInPictureEnabled by remember { mutableStateOf(playerPrefs.getBoolean("pip_enabled", false)) }
-    var autoSkipFailedTrack by remember { mutableStateOf(playerPrefs.getBoolean("auto_skip_failed_track", true)) }
-    var streamCacheLimitMb by remember { mutableIntStateOf(playerPrefs.getInt("stream_cache_limit_mb", 512).coerceIn(128, 2048)) }
-    var wifiAudioQuality by remember { mutableStateOf(playerPrefs.getString("wifi_audio_quality", "exhigh") ?: "exhigh") }
-    var mobileAudioQuality by remember { mutableStateOf(playerPrefs.getString("mobile_audio_quality", "higher") ?: "higher") }
-    var downloadOnlyWifi by remember { mutableStateOf(playerPrefs.getBoolean("download_only_wifi", false)) }
-    var downloadAudioQuality by remember { mutableStateOf(playerPrefs.getString("download_audio_quality", "higher") ?: "higher") }
-    var downloadBiliQuality by remember { mutableStateOf(playerPrefs.getString("download_bili_quality", "80") ?: "80") }
-    var lyricFontSizeSp by remember { mutableIntStateOf(playerPrefs.getInt("lyric_font_size", 17).coerceIn(13, 28)) }
-    var lyricLineSpacingDp by remember { mutableIntStateOf(playerPrefs.getInt("lyric_line_spacing", 8).coerceIn(0, 24)) }
-    var showLyricTranslation by remember { mutableStateOf(playerPrefs.getBoolean("show_lyric_translation", true)) }
-    var notificationLyricsEnabled by remember { mutableStateOf(playerPrefs.getBoolean("notification_lyrics_enabled", false)) }
-    var floatingLyricsEnabled by remember { mutableStateOf(playerPrefs.getBoolean("floating_lyrics_enabled", false)) }
-    var queueOpen by remember { mutableStateOf(false) }
-    var queueTracks by remember { mutableStateOf(emptyList<Track>()) }
-    var currentTrackId by remember { mutableLongStateOf(-1L) }
-    var catalogLoaded by remember { mutableStateOf(false) }
-    var playbackRestoreAttempted by remember { mutableStateOf(false) }
-    var lyricsCacheRevision by remember { mutableIntStateOf(0) }
-    var lyrics by remember { mutableStateOf(emptyList<LrcLine>()) }
-    var enhancedLyrics by remember { mutableStateOf(emptyList<EnhancedLyricLine>()) }
-    var plainLyricsText by remember { mutableStateOf("") }
-    var lyricsOpen by remember { mutableStateOf(false) }
-    var fullScreenLyricsOpen by remember { mutableStateOf(false) }
-    var lyricEditorOpen by remember { mutableStateOf(false) }
-    var lyricEditorText by remember { mutableStateOf("") }
-    var onlineLyrics by remember { mutableStateOf(emptyList<OnlineLyric>()) }
-    var lyricsLoading by remember { mutableStateOf(false) }
-    var lyricsMessage by remember { mutableStateOf("") }
-    var lyricsSource by remember { mutableStateOf("auto") }
-    var lyricsSourceMenu by remember { mutableStateOf(false) }
-    var lyricsOffsetMs by remember { mutableLongStateOf(0L) }
-    var translationEndpoint by remember { mutableStateOf("") }
-    var translationTarget by remember { mutableStateOf("zh") }
-    var translatedLines by remember { mutableStateOf(emptyList<String>()) }
-    var translationLoading by remember { mutableStateOf(false) }
-    var settingsOpen by remember { mutableStateOf(false) }
-    var settingsInfoOpen by remember { mutableStateOf(false) }
-    BackHandler(enabled = settingsOpen || settingsInfoOpen) { if (settingsInfoOpen) settingsInfoOpen = false else settingsOpen = false }
-    var settingsMessage by remember { mutableStateOf("") }
-    var metadataEditTrack by remember { mutableStateOf<Track?>(null) }
-    var metadataPendingTrack by remember { mutableStateOf<Track?>(null) }
-    var metadataTitle by remember { mutableStateOf("") }
-    var metadataArtist by remember { mutableStateOf("") }
-    var metadataAlbum by remember { mutableStateOf("") }
-    var metadataAlbumArtist by remember { mutableStateOf("") }
-    var metadataComposer by remember { mutableStateOf("") }
-    var metadataYear by remember { mutableStateOf("") }
-    var metadataTrackNumber by remember { mutableStateOf("") }
-    var metadataDiscNumber by remember { mutableStateOf("") }
-    var metadataMessage by remember { mutableStateOf("") }
-    var metadataAutoFillLoading by remember { mutableStateOf(false) }
-    var artworkTargetTrack by remember { mutableStateOf<Track?>(null) }
-    var settingsInfoAction by remember { mutableStateOf("") }
-    var cacheBytes by remember { mutableLongStateOf(0L) }
-    var openSourceLicensesOpen by remember { mutableStateOf(false) }
-    var updateChecking by remember { mutableStateOf(false) }
-    var updateStatus by remember { mutableStateOf("尚未检查更新") }
-    var updateAvailable by remember { mutableStateOf(false) }
-    var updatePageUrl by remember { mutableStateOf("https://github.com/yanglin950915-sketch/QianqianPlayer/releases") }
-    var statsRefresh by remember { mutableIntStateOf(0) }
-    LaunchedEffect(settingsInfoOpen, settingsInfoAction) {
-        if (settingsInfoOpen && settingsInfoAction == "下载与存储") {
-            cacheBytes = withContext(Dispatchers.IO) {
+    BackHandler(enabled = ui.settingsOpen || ui.settingsInfoOpen) { if (ui.settingsInfoOpen) ui.settingsInfoOpen = false else ui.settingsOpen = false }
+    LaunchedEffect(ui.settingsInfoOpen, ui.settingsInfoAction) {
+        if (ui.settingsInfoOpen && ui.settingsInfoAction == "下载与存储") {
+            ui.cacheBytes = withContext(Dispatchers.IO) {
                 context.cacheDir.walkTopDown().filter { it.isFile }.sumOf { it.length() } +
                     (context.externalCacheDir?.walkTopDown()?.filter { it.isFile }?.sumOf { it.length() } ?: 0L)
             }
         }
     }
-    var historyOpen by remember { mutableStateOf(false) }
-    var themeDialogOpen by remember { mutableStateOf(false) }
-    var themeMode by remember { mutableStateOf(if (startupSafeMode) "system" else playerPrefs.getString("theme_mode", "system") ?: "system") }
-    var themeAccentId by remember { mutableStateOf(if (startupSafeMode) "classic_gold" else playerPrefs.getString("theme_accent", "classic_gold") ?: "classic_gold") }
-    var backgroundUri by remember { mutableStateOf(if (startupSafeMode) null else playerPrefs.getString("custom_background_uri", null)?.let(android.net.Uri::parse)) }
-    var backgroundBitmap by remember { mutableStateOf<Bitmap?>(null) }
     
-    var backgroundScale by remember { mutableFloatStateOf(playerPrefs.getFloat("background_scale", 1f).coerceIn(1f, 1.8f)) }
     val backgroundPickerLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             runCatching {
                 context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            backgroundUri = uri
+            ui.backgroundUri = uri
             playerPrefs.edit().putString("custom_background_uri", uri.toString()).apply()
         }
     }
-    LaunchedEffect(backgroundUri) {
-        val uri = backgroundUri
-        backgroundBitmap = null
+    LaunchedEffect(ui.backgroundUri) {
+        val uri = ui.backgroundUri
+        ui.backgroundBitmap = null
         if (uri != null) {
             // Decode user-selected wallpapers conservatively: a full-resolution photo can
             // otherwise exhaust the app heap while the first screen is being composed.
@@ -1041,36 +1073,26 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                     null
                 }
             }
-            backgroundBitmap = decoded
+            ui.backgroundBitmap = decoded
             if (decoded == null) {
                 // A stale/revoked URI or unsupported image must never block app startup.
                 playerPrefs.edit().remove("custom_background_uri").apply()
-                backgroundUri = null
+                ui.backgroundUri = null
             }
         }
     }
-    val darkTheme = when (themeMode) { "light" -> false; "dark" -> true; else -> androidx.compose.foundation.isSystemInDarkTheme() }
-    var sleepDeadlineMs by remember { mutableLongStateOf(context.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE).getLong("sleep_deadline", 0L)) }
-    var sleepRemainingMinutes by remember { mutableIntStateOf(0) }
+    val darkTheme = when (ui.themeMode) { "light" -> false; "dark" -> true; else -> androidx.compose.foundation.isSystemInDarkTheme() }
     LaunchedEffect(openHomeRequest) {
         if (openHomeRequest > 0) {
-            mainTab = 0
+            ui.mainTab = 0
         }
     }
     LaunchedEffect(Unit) {
         DownloadQueueManager.restoreAfterAppLaunch(context)
     }
-    var effectsEnabled by remember { mutableStateOf(playerPrefs.getBoolean("effects_enabled", true)) }
-    var bassStrength by remember { mutableFloatStateOf(playerPrefs.getInt("bass_strength", 350).toFloat()) }
-    var virtualizerStrength by remember { mutableFloatStateOf(playerPrefs.getInt("virtualizer_strength", 250).toFloat()) }
-    var effectsRefresh by remember { mutableIntStateOf(0) }
-    var equalizerDialogOpen by remember { mutableStateOf(false) }
-    var spectrumBars by remember { mutableStateOf(emptyList<Float>()) }
-    var waveformBars by remember { mutableStateOf(emptyList<Float>()) }
-    var audioSessionId by remember { mutableIntStateOf(0) }
-    val audioEffects = remember(audioSessionId) { audioSessionId.takeIf { it > 0 }?.let { AudioEffects(it) } }
+    val audioEffects = remember(ui.audioSessionId) { ui.audioSessionId.takeIf { it > 0 }?.let { AudioEffects(it) } }
     val v7SkinControlHandler = remember(audioEffects, onControl) {
-        createV7SkinControlHandler(onControl, audioEffects, playerPrefs) { effectsRefresh++ }
+        createV7SkinControlHandler(onControl, audioEffects, playerPrefs) { ui.effectsRefresh++ }
     }
     fun persistEqualizerBands(fx: AudioEffects) {
         val values = org.json.JSONArray()
@@ -1089,77 +1111,74 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
             fx.setBandLevel(index, saved.optInt(index, fx.bandLevel(index)))
         }
     }
-    LaunchedEffect(audioEffects, effectsEnabled, bassStrength, virtualizerStrength) {
+    LaunchedEffect(audioEffects, ui.effectsEnabled, ui.bassStrength, ui.virtualizerStrength) {
         audioEffects?.let { fx ->
-            fx.setEnabled(effectsEnabled)
-            fx.setBassStrength(bassStrength.toInt())
-            fx.setVirtualizerStrength(playerPrefs.getInt("virtualizer_strength", virtualizerStrength.toInt()).coerceIn(0, 1000))
+            fx.setEnabled(ui.effectsEnabled)
+            fx.setBassStrength(ui.bassStrength.toInt())
+            fx.setVirtualizerStrength(playerPrefs.getInt("virtualizer_strength", ui.virtualizerStrength.toInt()).coerceIn(0, 1000))
             fx.setPreampGain(playerPrefs.getInt("eq_preamp_gain", 0).coerceIn(0, 1200))
         }
     }
-    LaunchedEffect(audioEffects, currentTrackId, replayGainEnabled, replayGainAlbumMode, tracks, replayGainScanRevision) {
+    LaunchedEffect(audioEffects, ui.currentTrackId, ui.replayGainEnabled, ui.replayGainAlbumMode, ui.tracks, ui.replayGainScanRevision) {
         val fx = audioEffects ?: return@LaunchedEffect
         fx.setLoudnessEnabled(
-            replayGainEnabled || playerPrefs.getInt("eq_preamp_gain", 0).coerceIn(0, 1200) > 0
+            ui.replayGainEnabled || playerPrefs.getInt("eq_preamp_gain", 0).coerceIn(0, 1200) > 0
         )
-        if (!replayGainEnabled) {
+        if (!ui.replayGainEnabled) {
             fx.setReplayGainGain(null)
         } else {
-            val localTrack = tracks.firstOrNull { it.id == currentTrackId }
+            val localTrack = ui.tracks.firstOrNull { it.id == ui.currentTrackId }
             val gain = if (localTrack != null) withContext(Dispatchers.IO) {
                 ReplayGainReader.read(context, localTrack.uri)?.gainDb(
-                    useAlbumGain = replayGainAlbumMode
+                    useAlbumGain = ui.replayGainAlbumMode
                 ) ?: playerPrefs.getFloat("replaygain_scan_gain_${localTrack.id}", Float.NaN)
                     .takeIf { it.isFinite() }
             } else null
             fx.setReplayGainGain(gain)
         }
     }
-    LaunchedEffect(playbackSpeed, player) {
-        player()?.setPlaybackParameters(PlaybackParameters(playbackSpeed, 1f))
+    LaunchedEffect(ui.playbackSpeed, player) {
+        player()?.setPlaybackParameters(PlaybackParameters(ui.playbackSpeed, 1f))
     }
-    LaunchedEffect(lyrics, currentTitle, lyricsOffsetMs) {
+    LaunchedEffect(ui.lyrics, ui.currentTitle, ui.lyricsOffsetMs) {
         val lyricPrefs = context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE)
         val encoded = org.json.JSONArray().apply {
-            lyrics.forEach { put("${it.timeMs}|${it.text}") }
+            ui.lyrics.forEach { put("${it.timeMs}|${it.text}") }
         }
         lyricPrefs.edit().putString("display_lines", encoded.toString())
-            .putString("display_title", currentTitle)
-            .putLong("display_offset", lyricsOffsetMs).apply()
-        if (notificationLyricsEnabled || floatingLyricsEnabled) {
+            .putString("display_title", ui.currentTitle)
+            .putLong("display_offset", ui.lyricsOffsetMs).apply()
+        if (ui.notificationLyricsEnabled || ui.floatingLyricsEnabled) {
             runCatching { context.startService(Intent(context, LyricsDisplayService::class.java)) }
         }
     }
-    LaunchedEffect(notificationLyricsEnabled, floatingLyricsEnabled) {
+    LaunchedEffect(ui.notificationLyricsEnabled, ui.floatingLyricsEnabled) {
         context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit()
-            .putBoolean("notification_lyrics_enabled", notificationLyricsEnabled)
-            .putBoolean("floating_lyrics_enabled", floatingLyricsEnabled).apply()
-        if (notificationLyricsEnabled || floatingLyricsEnabled) {
+            .putBoolean("notification_lyrics_enabled", ui.notificationLyricsEnabled)
+            .putBoolean("floating_lyrics_enabled", ui.floatingLyricsEnabled).apply()
+        if (ui.notificationLyricsEnabled || ui.floatingLyricsEnabled) {
             runCatching { context.startService(Intent(context, LyricsDisplayService::class.java)) }
         } else {
             runCatching { context.stopService(Intent(context, LyricsDisplayService::class.java)) }
         }
     }
     val scope = rememberCoroutineScope()
-    var downloadMessage by remember { mutableStateOf("") }
     val downloadTreePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
             runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }
             playerPrefs.edit().putString("download_tree_uri", uri.toString()).apply()
-            downloadMessage = "下载目录已设置"
-            android.widget.Toast.makeText(context, downloadMessage, android.widget.Toast.LENGTH_SHORT).show()
+            ui.downloadMessage = "下载目录已设置"
+            android.widget.Toast.makeText(context, ui.downloadMessage, android.widget.Toast.LENGTH_SHORT).show()
         }
     }
-    var downloadConcurrency by remember { mutableIntStateOf(playerPrefs.getInt("download_concurrency", 2).coerceIn(1, 4)) }
-    var downloadQueueRefresh by remember { mutableIntStateOf(0) }
-    LaunchedEffect(settingsInfoOpen, settingsInfoAction) {
-        while (settingsInfoOpen && settingsInfoAction == "下载与存储") {
-            downloadQueueRefresh++
+    LaunchedEffect(ui.settingsInfoOpen, ui.settingsInfoAction) {
+        while (ui.settingsInfoOpen && ui.settingsInfoAction == "下载与存储") {
+            ui.downloadQueueRefresh++
             delay(700)
         }
     }
     fun downloadCurrentTrack() {
-        val sourceTrack = queueTracks.firstOrNull { it.id == currentTrackId }
+        val sourceTrack = ui.queueTracks.firstOrNull { it.id == ui.currentTrackId }
         if (sourceTrack == null || sourceTrack.sourceId.isNullOrBlank()) {
             android.widget.Toast.makeText(context, "当前歌曲没有可下载的在线来源", android.widget.Toast.LENGTH_SHORT).show()
             return
@@ -1169,18 +1188,18 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
             return
         }
         DownloadQueueManager.enqueue(context, listOf(sourceTrack))
-        downloadQueueRefresh++
+        ui.downloadQueueRefresh++
         android.widget.Toast.makeText(context, "已加入下载队列", android.widget.Toast.LENGTH_SHORT).show()
     }
-    LaunchedEffect(mainTab, onlineProvider) {
+    LaunchedEffect(ui.mainTab, ui.onlineProvider) {
         val cachePrefs = playerPrefs
         val cacheAge = System.currentTimeMillis() - cachePrefs.getLong("catalog_last_refresh", 0L)
-        if (mainTab == 2 && cacheAge >= 6L * 60L * 60L * 1000L) {
-            onlineFeaturedLoading = true
+        if (ui.mainTab == 2 && cacheAge >= 6L * 60L * 60L * 1000L) {
+            ui.onlineFeaturedLoading = true
             val cookies = PlatformAuthStore.cookies(context, "netease")
             val results = withContext(Dispatchers.IO) {
                 Triple(
-                    runCatching { OnlineMusicRepository.featuredPlaylists(if (onlineProvider == OnlineMusicRepository.PROVIDER_ALL) OnlineMusicRepository.PROVIDER_NETEASE else onlineProvider, cookies) },
+                    runCatching { OnlineMusicRepository.featuredPlaylists(if (ui.onlineProvider == OnlineMusicRepository.PROVIDER_ALL) OnlineMusicRepository.PROVIDER_NETEASE else ui.onlineProvider, cookies) },
                     runCatching { OnlineMusicRepository.radarTracks(cookies) },
                     Pair(
                         runCatching { OnlineMusicRepository.hotRankTracks(cookies) },
@@ -1191,39 +1210,38 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
             var refreshedAny = false
             results.first.onSuccess { value ->
                 if (value.isNotEmpty()) {
-                    onlineFeatured = value
+                    ui.onlineFeatured = value
                     cachePrefs.edit().putString("catalog_featured", writeCatalogPlaylists(value)).apply()
                     refreshedAny = true
                 }
             }
             results.second.onSuccess { value ->
                 if (value.isNotEmpty()) {
-                    onlineRadar = value
+                    ui.onlineRadar = value
                     cachePrefs.edit().putString("catalog_radar", writeCatalogTracks(value)).apply()
                     refreshedAny = true
                 }
             }
             results.third.first.onSuccess { value ->
                 if (value.isNotEmpty()) {
-                    onlineHotRank = value
+                    ui.onlineHotRank = value
                     cachePrefs.edit().putString("catalog_hot", writeCatalogTracks(value)).apply()
                     refreshedAny = true
                 }
             }
             results.third.second.onSuccess { value ->
                 if (value.isNotEmpty()) {
-                    onlineNewRank = value
+                    ui.onlineNewRank = value
                     cachePrefs.edit().putString("catalog_new", writeCatalogTracks(value)).apply()
                     refreshedAny = true
                 }
             }
             if (refreshedAny) cachePrefs.edit().putLong("catalog_last_refresh", System.currentTimeMillis()).apply()
-            onlineFeaturedLoading = false
+            ui.onlineFeaturedLoading = false
         }
     }
-    var accountRefresh by remember { mutableIntStateOf(0) }
-    LaunchedEffect(accountRefresh) {
-        remotePlaylists = emptyList()
+    LaunchedEffect(ui.accountRefresh) {
+        ui.remotePlaylists = emptyList()
         val providers = listOf(
             "netease" to OnlineMusicRepository.PROVIDER_NETEASE,
             "bilibili" to OnlineMusicRepository.PROVIDER_BILIBILI
@@ -1239,25 +1257,16 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                 result.onSuccess { loaded += it }
             }
         }
-        remotePlaylists = loaded
-        if (selectedRemotePlaylist != null && loaded.none { remotePlaylistLabel(it) == activePlaylist }) {
-            activePlaylist = "本地音乐"
-            remotePlaylistTracks = emptyList()
+        ui.remotePlaylists = loaded
+        if (selectedRemotePlaylist != null && loaded.none { remotePlaylistLabel(it) == ui.activePlaylist }) {
+            ui.activePlaylist = "本地音乐"
+            ui.remotePlaylistTracks = emptyList()
         }
     }
-    var authBusy by remember { mutableStateOf(false) }
-    var authMessage by remember { mutableStateOf("") }
-    var cookieDialogOpen by remember { mutableStateOf(false) }
-    var cookieImportProvider by remember { mutableStateOf("netease") }
-    var cookieImportText by remember { mutableStateOf("") }
-    var neteasePasswordDialogOpen by remember { mutableStateOf(false) }
-    var neteasePhone by remember { mutableStateOf("") }
-    var neteaseCountryCode by remember { mutableStateOf("86") }
-    var neteasePassword by remember { mutableStateOf("") }
 
     fun importPlatformCookies(provider: String, cookies: Map<String, String>) {
-        authBusy = true
-        authMessage = if (provider == "qq" || provider == "kugou") "正在检查登录凭据字段…" else "正在校验平台账号…"
+        ui.authBusy = true
+        ui.authMessage = if (provider == "qq" || provider == "kugou") "正在检查登录凭据字段…" else "正在校验平台账号…"
         scope.launch {
             val result = runCatching {
                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
@@ -1267,12 +1276,12 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
             result.onSuccess { accountName ->
                 runCatching { PlatformAuthStore.save(context, provider, cookies, accountName) }
                     .onSuccess {
-                        accountRefresh++
-                        authMessage = if (provider == "qq" || provider == "kugou") "登录凭据已保存：$accountName" else "登录成功：$accountName"
+                        ui.accountRefresh++
+                        ui.authMessage = if (provider == "qq" || provider == "kugou") "登录凭据已保存：$accountName" else "登录成功：$accountName"
                     }
-                    .onFailure { authMessage = "安全保存凭据失败：${it.message}" }
-            }.onFailure { authMessage = it.message ?: "账号校验失败" }
-            authBusy = false
+                    .onFailure { ui.authMessage = "安全保存凭据失败：${it.message}" }
+            }.onFailure { ui.authMessage = it.message ?: "账号校验失败" }
+            ui.authBusy = false
         }
     }
 
@@ -1294,7 +1303,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
             }.getOrDefault(emptyMap())
             importPlatformCookies(provider, cookies)
         } else {
-            authMessage = "登录已取消"
+            ui.authMessage = "登录已取消"
         }
     }
 
@@ -1307,14 +1316,14 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
     }
 
     fun loginNeteaseWithPassword() {
-        if (neteasePhone.isBlank() || neteasePassword.isBlank() || authBusy) return
-        authBusy = true
-        authMessage = "正在获取网易云设备校验并登录…"
-        val phone = neteasePhone.trim()
-        val countryCode = neteaseCountryCode.trim().removePrefix("+").ifBlank { "86" }
-        val password = neteasePassword
-        neteasePassword = ""
-        neteasePasswordDialogOpen = false
+        if (ui.neteasePhone.isBlank() || ui.neteasePassword.isBlank() || ui.authBusy) return
+        ui.authBusy = true
+        ui.authMessage = "正在获取网易云设备校验并登录…"
+        val phone = ui.neteasePhone.trim()
+        val countryCode = ui.neteaseCountryCode.trim().removePrefix("+").ifBlank { "86" }
+        val password = ui.neteasePassword
+        ui.neteasePassword = ""
+        ui.neteasePasswordDialogOpen = false
         scope.launch {
             val deviceSnapshot = runCatching {
                 NeteaseYdTokenProvider.getLoginSnapshot(context)
@@ -1330,31 +1339,31 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
             }
             result.onSuccess { login ->
                 runCatching { PlatformAuthStore.save(context, "netease", login.cookies, login.accountName) }
-                    .onSuccess { accountRefresh++; authMessage = "网易云登录成功：" + login.accountName; neteasePhone = "" }
-                    .onFailure { authMessage = "登录凭据安全保存失败：" + it.message }
-            }.onFailure { authMessage = it.message ?: "网易云登录失败" }
-            authBusy = false
+                    .onSuccess { ui.accountRefresh++; ui.authMessage = "网易云登录成功：" + login.accountName; ui.neteasePhone = "" }
+                    .onFailure { ui.authMessage = "登录凭据安全保存失败：" + it.message }
+            }.onFailure { ui.authMessage = it.message ?: "网易云登录失败" }
+            ui.authBusy = false
         }
     }
 
     val artworkPickerLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        val target = artworkTargetTrack
-        artworkTargetTrack = null
+        val target = ui.artworkTargetTrack
+        ui.artworkTargetTrack = null
         if (uri != null && target != null) runCatching {
             context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
             val value = uri.toString()
             playerPrefs.edit().putString("artwork_override_${target.id}", value).apply()
             val updated = target.copy(artworkUrl = value)
-            tracks = tracks.map { if (it.id == target.id) updated else it }
-            queueTracks = queueTracks.map { if (it.id == target.id) updated else it }
+            ui.tracks = ui.tracks.map { if (it.id == target.id) updated else it }
+            ui.queueTracks = ui.queueTracks.map { if (it.id == target.id) updated else it }
             android.widget.Toast.makeText(context, "专辑封面已更新", android.widget.Toast.LENGTH_SHORT).show()
         }.onFailure {
             android.widget.Toast.makeText(context, "封面设置失败：${it.message}", android.widget.Toast.LENGTH_LONG).show()
         }
     }
     val metadataWriteLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
-        val target = metadataPendingTrack
-        metadataPendingTrack = null
+        val target = ui.metadataPendingTrack
+        ui.metadataPendingTrack = null
         if (result.resultCode == android.app.Activity.RESULT_OK && target != null) {
             scope.launch {
                 val writeResult = withContext(Dispatchers.IO) {
@@ -1364,9 +1373,9 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                         }
                         Mp3Id3Writer.write(
                             context, target.uri,
-                            metadataTitle.trim(), metadataArtist.trim(), metadataAlbum.trim(),
-                            metadataAlbumArtist.trim(), metadataComposer.trim(), metadataYear.trim(),
-                            metadataTrackNumber.trim(), metadataDiscNumber.trim()
+                            ui.metadataTitle.trim(), ui.metadataArtist.trim(), ui.metadataAlbum.trim(),
+                            ui.metadataAlbumArtist.trim(), ui.metadataComposer.trim(), ui.metadataYear.trim(),
+                            ui.metadataTrackNumber.trim(), ui.metadataDiscNumber.trim()
                         )
                     }
                 }
@@ -1375,26 +1384,26 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                     // Refresh MediaStore's searchable columns as a secondary index only.
                     runCatching {
                         val values = android.content.ContentValues().apply {
-                            put(MediaStore.Audio.Media.TITLE, metadataTitle.trim())
-                            put(MediaStore.Audio.Media.ARTIST, metadataArtist.trim())
-                            put(MediaStore.Audio.Media.ALBUM, metadataAlbum.trim())
+                            put(MediaStore.Audio.Media.TITLE, ui.metadataTitle.trim())
+                            put(MediaStore.Audio.Media.ARTIST, ui.metadataArtist.trim())
+                            put(MediaStore.Audio.Media.ALBUM, ui.metadataAlbum.trim())
                         }
                         context.contentResolver.update(target.uri, values, null, null)
                     }
-                    val baseTrack = tracks.firstOrNull { it.id == target.id } ?: target
+                    val baseTrack = ui.tracks.firstOrNull { it.id == target.id } ?: target
                     val updated = baseTrack.copy(
-                        title = metadataTitle.trim().ifBlank { baseTrack.title },
-                        artist = metadataArtist.trim().ifBlank { baseTrack.artist },
-                        album = metadataAlbum.trim().ifBlank { baseTrack.album }
+                        title = ui.metadataTitle.trim().ifBlank { baseTrack.title },
+                        artist = ui.metadataArtist.trim().ifBlank { baseTrack.artist },
+                        album = ui.metadataAlbum.trim().ifBlank { baseTrack.album }
                     )
-                    tracks = tracks.map { if (it.id == target.id) updated else it }
-                    queueTracks = queueTracks.map { if (it.id == target.id) updated else it }
-                    if (currentTrackId == target.id) {
-                        currentTitle = updated.title
-                        currentArtist = updated.artist
+                    ui.tracks = ui.tracks.map { if (it.id == target.id) updated else it }
+                    ui.queueTracks = ui.queueTracks.map { if (it.id == target.id) updated else it }
+                    if (ui.currentTrackId == target.id) {
+                        ui.currentTitle = updated.title
+                        ui.currentArtist = updated.artist
                     }
-                    metadataMessage = "MP3 文件标签已写入并校验（歌曲、歌手、专辑及已填写的扩展字段）。"
-                    android.widget.Toast.makeText(context, metadataMessage, android.widget.Toast.LENGTH_SHORT).show()
+                    ui.metadataMessage = "MP3 文件标签已写入并校验（歌曲、歌手、专辑及已填写的扩展字段）。"
+                    android.widget.Toast.makeText(context, ui.metadataMessage, android.widget.Toast.LENGTH_SHORT).show()
                 }.onFailure {
                     android.widget.Toast.makeText(
                         context, "标签保存失败：${it.message}", android.widget.Toast.LENGTH_LONG
@@ -1417,11 +1426,11 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
             return
         }
         runCatching {
-            metadataPendingTrack = track
+            ui.metadataPendingTrack = track
             val request = MediaStore.createWriteRequest(context.contentResolver, listOf(track.uri))
             metadataWriteLauncher.launch(IntentSenderRequest.Builder(request.intentSender).build())
         }.onFailure {
-            metadataPendingTrack = null
+            ui.metadataPendingTrack = null
             android.widget.Toast.makeText(context, "无法请求标签修改权限：${it.message}", android.widget.Toast.LENGTH_LONG).show()
         }
     }
@@ -1483,25 +1492,25 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                 }
             }
             require(imported.isNotEmpty()) { "CUE 中没有可导入的音轨" }
-            val retainedCue = tracks.filterNot { it.source == "CUE分轨" && it.sourceId?.substringBeforeLast('#') == cuePath }
+            val retainedCue = ui.tracks.filterNot { it.source == "CUE分轨" && it.sourceId?.substringBeforeLast('#') == cuePath }
             val allCue = (retainedCue.filter { it.source == "CUE分轨" } + imported).distinctBy { it.id }
             playerPrefs.edit().putString("cue_tracks", writeCatalogTracks(allCue)).apply()
-            tracks = retainedCue + imported
-            activePlaylist = "本地音乐"
-            settingsMessage = "已导入 ${imported.size} 首 CUE 分轨。"
-        }.onFailure { settingsMessage = "CUE 导入失败：" + (it.message ?: "文件格式或权限错误") }
+            ui.tracks = retainedCue + imported
+            ui.activePlaylist = "本地音乐"
+            ui.settingsMessage = "已导入 ${imported.size} 首 CUE 分轨。"
+        }.onFailure { ui.settingsMessage = "CUE 导入失败：" + (it.message ?: "文件格式或权限错误") }
     }
     val m3uImportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) runCatching {
             val raw = context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: error("无法读取 M3U 文件")
             val parsed = M3uPlaylistCodec.parse(raw)
-            val trackPaths = tracks.mapNotNull { track ->
+            val trackPaths = ui.tracks.mapNotNull { track ->
                 val path = runCatching {
                     context.contentResolver.query(track.uri, arrayOf(MediaStore.MediaColumns.DATA), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
                 }.getOrNull()
                 path?.let { it to track }
             }
-            val byUri = tracks.associateBy { it.uri.toString() }
+            val byUri = ui.tracks.associateBy { it.uri.toString() }
             val matched = parsed.entries.mapNotNull { entry ->
                 val baseTrack = M3uTrackMatcher.match(entry.path, trackPaths, byUri)
                 if (baseTrack == null) null else if (entry.clipStartMs == null) baseTrack else {
@@ -1513,7 +1522,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                         title = entry.cueTitle.ifBlank { entry.title.substringBeforeLast(" - ").ifBlank { baseTrack.title } },
                         artist = entry.cueArtist.ifBlank { baseTrack.artist },
                         album = entry.cueAlbum.ifBlank { baseTrack.album },
-                        duration = entry.durationSeconds.takeIf { it > 0L }?.times(1000L) ?: ((end ?: baseTrack.duration) - start).coerceAtLeast(0L),
+                        ui.duration = entry.durationSeconds.takeIf { it > 0L }?.times(1000L) ?: ((end ?: baseTrack.ui.duration) - start).coerceAtLeast(0L),
                         source = "CUE分轨",
                         sourceId = "m3u:" + entry.path + "#" + start,
                         clipStartMs = start,
@@ -1526,28 +1535,28 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
             val baseName = File(displayName).nameWithoutExtension.ifBlank { "导入歌单" }
             var name = baseName
             var suffix = 2
-            while (name in playlistSnapshot.playlists) { name = "$baseName ($suffix)"; suffix++ }
-            savePlaylistSnapshot(playlistSnapshot.copy(playlists = playlistSnapshot.playlists + (name to matched.map { it.id })))
-            activePlaylist = name
-            settingsMessage = "已导入歌单「$name」：匹配 ${matched.size}/${parsed.entries.size} 首。"
-        }.onFailure { settingsMessage = "M3U 导入失败：" + (it.message ?: "文件格式或路径错误") }
+            while (name in ui.playlistSnapshot.playlists) { name = "$baseName ($suffix)"; suffix++ }
+            savePlaylistSnapshot(ui.playlistSnapshot.copy(playlists = ui.playlistSnapshot.playlists + (name to matched.map { it.id })))
+            ui.activePlaylist = name
+            ui.settingsMessage = "已导入歌单「$name」：匹配 ${matched.size}/${parsed.entries.size} 首。"
+        }.onFailure { ui.settingsMessage = "M3U 导入失败：" + (it.message ?: "文件格式或路径错误") }
     }
     val m3uExportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/x-mpegurl")) { uri ->
         if (uri != null) runCatching {
             val exportTracks = when {
-                activePlaylist == "我喜欢的音乐" -> tracks.filter { it.id in playlistSnapshot.favorites }
-                activePlaylist == "本地音乐" -> tracks
-                else -> tracks.filter { it.id in playlistSnapshot.playlists[activePlaylist].orEmpty() }
+                ui.activePlaylist == "我喜欢的音乐" -> ui.tracks.filter { it.id in ui.playlistSnapshot.favorites }
+                ui.activePlaylist == "本地音乐" -> ui.tracks
+                else -> ui.tracks.filter { it.id in ui.playlistSnapshot.playlists[ui.activePlaylist].orEmpty() }
             }
             val entries = exportTracks.mapNotNull { track ->
                 val path = context.contentResolver.query(track.uri, arrayOf(MediaStore.MediaColumns.DATA), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
                     ?: track.uri.toString().takeIf { it.startsWith("content://") }
-                path?.let { M3uEntry(it, track.title + " - " + track.artist, track.duration.takeIf { d -> d > 0L }?.div(1000L) ?: -1L, track.clipStartMs, track.clipEndMs, track.title, track.artist, track.album) }
+                path?.let { M3uEntry(it, track.title + " - " + track.artist, track.ui.duration.takeIf { d -> d > 0L }?.div(1000L) ?: -1L, track.clipStartMs, track.clipEndMs, track.title, track.artist, track.album) }
             }
             val encoded = M3uPlaylistCodec.encode(entries)
             context.contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use { it.write(encoded) } ?: error("无法写入 M3U 文件")
-            settingsMessage = "已导出 ${entries.size} 首歌曲。"
-        }.onFailure { settingsMessage = "M3U 导出失败：" + (it.message ?: "未知错误") }
+            ui.settingsMessage = "已导出 ${entries.size} 首歌曲。"
+        }.onFailure { ui.settingsMessage = "M3U 导出失败：" + (it.message ?: "未知错误") }
     }
 
     val backupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
@@ -1556,7 +1565,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
             root.put("format", "QianqianPlayerBackup")
             root.put("version", 1)
             root.put("createdAt", System.currentTimeMillis())
-            root.put("playlists", PlaylistStore.export(playlistSnapshot))
+            root.put("playlists", PlaylistStore.export(ui.playlistSnapshot))
             listOf("qianqian_player", "qianqian_lyrics", "qianqian_stats").forEach { prefName ->
                 val values = org.json.JSONObject()
                 context.getSharedPreferences(prefName, android.content.Context.MODE_PRIVATE).all.forEach { (key, value) ->
@@ -1572,8 +1581,8 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
             }
             context.contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use { it.write(root.toString(2)) }
                 ?: error("无法写入备份文件")
-            settingsMessage = "备份已导出。"
-        }.onFailure { settingsMessage = "备份失败：" + (it.message ?: "未知错误") }
+            ui.settingsMessage = "备份已导出。"
+        }.onFailure { ui.settingsMessage = "备份失败：" + (it.message ?: "未知错误") }
     }
     val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) runCatching {
@@ -1597,135 +1606,135 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                 }
                 editor.apply()
             }
-            settingsMessage = "备份已恢复。重启应用后可完整刷新设置与歌词缓存。"
-        }.onFailure { settingsMessage = "恢复失败：" + (it.message ?: "备份格式错误") }
+            ui.settingsMessage = "备份已恢复。重启应用后可完整刷新设置与歌词缓存。"
+        }.onFailure { ui.settingsMessage = "恢复失败：" + (it.message ?: "备份格式错误") }
     }
-    LaunchedEffect(currentTrackId, currentTitle, currentArtist) {
-        if (currentTrackId > 0L) {
+    LaunchedEffect(ui.currentTrackId, ui.currentTitle, ui.currentArtist) {
+        if (ui.currentTrackId > 0L) {
             val stats = context.getSharedPreferences("qianqian_stats", android.content.Context.MODE_PRIVATE)
             val now = System.currentTimeMillis()
             val history = runCatching { org.json.JSONArray(stats.getString("history_ids", "[]") ?: "[]") }.getOrDefault(org.json.JSONArray())
             val ordered = buildList {
-                add(currentTrackId)
+                add(ui.currentTrackId)
                 for (index in 0 until history.length()) {
                     val id = history.optLong(index, -1L)
-                    if (id > 0L && id != currentTrackId) add(id)
+                    if (id > 0L && id != ui.currentTrackId) add(id)
                 }
             }.take(100)
             val savedHistory = org.json.JSONArray().apply { ordered.forEach(::put) }
-            stats.edit().putInt("plays_" + currentTrackId, stats.getInt("plays_" + currentTrackId, 0) + 1)
-                .putLong("last_" + currentTrackId, now)
+            stats.edit().putInt("plays_" + ui.currentTrackId, stats.getInt("plays_" + ui.currentTrackId, 0) + 1)
+                .putLong("last_" + ui.currentTrackId, now)
                 .putString("history_ids", savedHistory.toString()).apply()
-            statsRefresh++
+            ui.statsRefresh++
         }
     }
-    LaunchedEffect(sleepDeadlineMs) {
-        if (sleepDeadlineMs > 0L) {
+    LaunchedEffect(ui.sleepDeadlineMs) {
+        if (ui.sleepDeadlineMs > 0L) {
             while (true) {
-                val remainingMs = sleepDeadlineMs - System.currentTimeMillis()
+                val remainingMs = ui.sleepDeadlineMs - System.currentTimeMillis()
                 if (remainingMs <= 0L) break
-                sleepRemainingMinutes = ((remainingMs + 59_999L) / 60_000L).toInt()
+                ui.sleepRemainingMinutes = ((remainingMs + 59_999L) / 60_000L).toInt()
                 delay(1000)
             }
             player()?.pause()
             context.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE).edit().remove("sleep_deadline").apply()
-            sleepRemainingMinutes = 0
-            sleepDeadlineMs = 0L
+            ui.sleepRemainingMinutes = 0
+            ui.sleepDeadlineMs = 0L
         }
     }
     val lyricExportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
         if (uri != null) runCatching {
-            context.contentResolver.openOutputStream(uri)?.use { it.write(lyricEditorText.toByteArray(Charsets.UTF_8)) }
-            lyricsMessage = "LRC 文件已导出"
-        }.onFailure { lyricsMessage = "导出失败：${it.message ?: "无法写入文件"}" }
+            context.contentResolver.openOutputStream(uri)?.use { it.write(ui.lyricEditorText.toByteArray(Charsets.UTF_8)) }
+            ui.lyricsMessage = "LRC 文件已导出"
+        }.onFailure { ui.lyricsMessage = "导出失败：${it.message ?: "无法写入文件"}" }
     }
     val lyricPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null && currentTrackId >= 0L) {
+        if (uri != null && ui.currentTrackId >= 0L) {
             runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-            val selectedTrack = queueTracks.firstOrNull { it.id == currentTrackId } ?: tracks.firstOrNull { it.id == currentTrackId }
+            val selectedTrack = ui.queueTracks.firstOrNull { it.id == ui.currentTrackId } ?: ui.tracks.firstOrNull { it.id == ui.currentTrackId }
             val isLocalTrack = selectedTrack?.source == "本地音乐"
             if (isLocalTrack) {
                 context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit()
-                    .putString("track_$currentTrackId", uri.toString()).putString("source_$currentTrackId", "local").apply()
-                lyricsSource = "local"
+                    .putString("track_$ui.currentTrackId", uri.toString()).putString("source_$ui.currentTrackId", "local").apply()
+                ui.lyricsSource = "local"
             } else {
-                lyricsSource = "auto"
+                ui.lyricsSource = "auto"
             }
             val raw = runCatching { context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty() }.getOrDefault("")
-            lyrics = LrcParser.parse(raw)
-            enhancedLyrics = EnhancedLrcParser.parse(raw)
-            plainLyricsText = if (lyrics.isEmpty()) raw else ""
+            ui.lyrics = LrcParser.parse(raw)
+            ui.enhancedLyrics = EnhancedLrcParser.parse(raw)
+            ui.plainLyricsText = if (ui.lyrics.isEmpty()) raw else ""
             selectedTrack?.let { LyricsCache(context).put(it, raw, "auto") }
-            lyricsCacheRevision++
-            lyricsOpen = true
+            ui.lyricsCacheRevision++
+            ui.lyricsOpen = true
         }
     }
     // Artwork is resolved together with the automatic lyric lookup so a track never needs a manual cover search.
-    LaunchedEffect(currentTrackId, currentTitle, currentArtist, queueTracks) {
-        lyrics = emptyList()
-        enhancedLyrics = emptyList()
-        plainLyricsText = ""
-        lyricEditorOpen = false
-        lyricEditorText = ""
-        translatedLines = emptyList()
-        if (currentTrackId != -1L && currentTitle.isNotBlank()) {
-            currentArtwork = null
-            val preferredArtwork = queueTracks.firstOrNull { it.id == currentTrackId }?.artworkUrl
-            val activeLyricTrack = queueTracks.firstOrNull { it.id == currentTrackId }
-                ?: tracks.firstOrNull { it.id == currentTrackId }
+    LaunchedEffect(ui.currentTrackId, ui.currentTitle, ui.currentArtist, ui.queueTracks) {
+        ui.lyrics = emptyList()
+        ui.enhancedLyrics = emptyList()
+        ui.plainLyricsText = ""
+        ui.lyricEditorOpen = false
+        ui.lyricEditorText = ""
+        ui.translatedLines = emptyList()
+        if (ui.currentTrackId != -1L && ui.currentTitle.isNotBlank()) {
+            ui.currentArtwork = null
+            val preferredArtwork = ui.queueTracks.firstOrNull { it.id == ui.currentTrackId }?.artworkUrl
+            val activeLyricTrack = ui.queueTracks.firstOrNull { it.id == ui.currentTrackId }
+                ?: ui.tracks.firstOrNull { it.id == ui.currentTrackId }
             val isLocalTrack = activeLyricTrack?.source == "本地音乐"
-            currentArtwork = runCatching {
+            ui.currentArtwork = runCatching {
                 ArtworkRepository.load(
-                    context, currentTrackId, currentTitle, currentArtist, preferredArtwork,
+                    context, ui.currentTrackId, ui.currentTitle, ui.currentArtist, preferredArtwork,
                     activeLyricTrack?.uri?.takeIf { isLocalTrack && it.scheme == "content" },
                     allowExternalLookup = isLocalTrack
                 )
             }.getOrNull()
             val prefs = context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE)
-            lyricsOffsetMs = prefs.getLong("offset_$currentTrackId", 0L)
-            translationEndpoint = prefs.getString("translation_endpoint", "") ?: ""
-            translationTarget = prefs.getString("translation_target", "zh") ?: "zh"
-            translatedLines = runCatching {
-                val saved = org.json.JSONArray(prefs.getString("translation_$currentTrackId", "[]") ?: "[]")
+            ui.lyricsOffsetMs = prefs.getLong("offset_$ui.currentTrackId", 0L)
+            ui.translationEndpoint = prefs.getString("translation_endpoint", "") ?: ""
+            ui.translationTarget = prefs.getString("translation_target", "zh") ?: "zh"
+            ui.translatedLines = runCatching {
+                val saved = org.json.JSONArray(prefs.getString("translation_$ui.currentTrackId", "[]") ?: "[]")
                 List(saved.length()) { index -> saved.optString(index) }
             }.getOrDefault(emptyList())
-            lyricsSource = if (isLocalTrack) prefs.getString("source_$currentTrackId", "auto") ?: "auto" else "auto"
-            val local = if (isLocalTrack) prefs.getString("track_$currentTrackId", null) else null
+            ui.lyricsSource = if (isLocalTrack) prefs.getString("source_$ui.currentTrackId", "auto") ?: "auto" else "auto"
+            val local = if (isLocalTrack) prefs.getString("track_$ui.currentTrackId", null) else null
             val stableLyricsCache = LyricsCache(context)
             val cachedOnline = if (isLocalTrack) {
-                if (lyricsSource == "auto") {
+                if (ui.lyricsSource == "auto") {
                     activeLyricTrack?.let { stableLyricsCache.get(it, "auto") }
-                        ?: stableLyricsCache.get(currentTrackId, "auto")
-                        ?: stableLyricsCache.get(currentTrackId, prefs.getString("source_$currentTrackId", "LRCLIB") ?: "LRCLIB")
-                        ?: prefs.getString("online_$currentTrackId", null)
+                        ?: stableLyricsCache.get(ui.currentTrackId, "auto")
+                        ?: stableLyricsCache.get(ui.currentTrackId, prefs.getString("source_$ui.currentTrackId", "LRCLIB") ?: "LRCLIB")
+                        ?: prefs.getString("online_$ui.currentTrackId", null)
                 } else {
-                    activeLyricTrack?.let { stableLyricsCache.get(it, lyricsSource) }
-                        ?: stableLyricsCache.get(currentTrackId, lyricsSource)
-                        ?: prefs.getString("online_$currentTrackId", null)
-                            ?.takeIf { prefs.getString("source_$currentTrackId", "") == lyricsSource }
+                    activeLyricTrack?.let { stableLyricsCache.get(it, ui.lyricsSource) }
+                        ?: stableLyricsCache.get(ui.currentTrackId, ui.lyricsSource)
+                        ?: prefs.getString("online_$ui.currentTrackId", null)
+                            ?.takeIf { prefs.getString("source_$ui.currentTrackId", "") == ui.lyricsSource }
                 }
             } else {
                 activeLyricTrack?.let { stableLyricsCache.get(it, "auto") }
             }
             val autoLookupSuppressed = activeLyricTrack?.let { stableLyricsCache.hasNoMatch(it, "auto") } == true
             val localRaw = local?.let { runCatching { context.contentResolver.openInputStream(android.net.Uri.parse(it))?.bufferedReader(Charsets.UTF_8)?.use { reader -> reader.readText() } }.getOrNull() }
-            val raw = when (lyricsSource) {
+            val raw = when (ui.lyricsSource) {
                 "local" -> localRaw
                 "auto" -> localRaw ?: cachedOnline
-                "edited" -> prefs.getString("edited_$currentTrackId", null) ?: cachedOnline
+                "edited" -> prefs.getString("edited_$ui.currentTrackId", null) ?: cachedOnline
                 else -> cachedOnline
             }
-            lyrics = raw?.let { LrcParser.parse(it) }.orEmpty()
-            enhancedLyrics = raw?.let { EnhancedLrcParser.parse(it) }.orEmpty()
-            plainLyricsText = if (lyrics.isEmpty()) raw.orEmpty() else ""
+            ui.lyrics = raw?.let { LrcParser.parse(it) }.orEmpty()
+            ui.enhancedLyrics = raw?.let { EnhancedLrcParser.parse(it) }.orEmpty()
+            ui.plainLyricsText = if (ui.lyrics.isEmpty()) raw.orEmpty() else ""
 
-            // Auto-match lyrics only after local and cached lyrics have missed.
-            if (raw.isNullOrBlank() && currentTitle.isNotBlank() && activeLyricTrack != null && !autoLookupSuppressed) {
-                lyricsLoading = true
-                lyricsMessage = "正在自动匹配《${currentTitle}》的歌词…"
+            // Auto-match ui.lyrics only after local and cached ui.lyrics have missed.
+            if (raw.isNullOrBlank() && ui.currentTitle.isNotBlank() && activeLyricTrack != null && !autoLookupSuppressed) {
+                ui.lyricsLoading = true
+                ui.lyricsMessage = "正在自动匹配《${ui.currentTitle}》的歌词…"
                 val matchResult = runCatching {
-                    val trackDuration = queueTracks.firstOrNull { it.id == currentTrackId }?.duration ?: duration
-                    if (isLocalTrack) LyricsRepository.autoMatch(currentTitle, currentArtist, trackDuration.takeIf { it > 0L })
+                    val trackDuration = ui.queueTracks.firstOrNull { it.id == ui.currentTrackId }?.ui.duration ?: ui.duration
+                    if (isLocalTrack) LyricsRepository.autoMatch(ui.currentTitle, ui.currentArtist, trackDuration.takeIf { it > 0L })
                     else LyricsRepository.forOnlineTrack(activeLyricTrack)
                 }
                 val matched = matchResult.getOrNull()
@@ -1733,53 +1742,53 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                     val matchedRaw = matched.syncedLyrics ?: matched.plainLyrics.orEmpty()
                     if (matchedRaw.isNotBlank()) {
                         if (isLocalTrack) {
-                            LyricsCache(context).put(currentTrackId, matchedRaw, matched.source)
-                            LyricsCache(context).put(currentTrackId, matchedRaw, "auto")
+                            LyricsCache(context).put(ui.currentTrackId, matchedRaw, matched.source)
+                            LyricsCache(context).put(ui.currentTrackId, matchedRaw, "auto")
                             prefs.edit()
-                                .putString("online_$currentTrackId", matchedRaw)
-                                .putString("source_$currentTrackId", matched.source)
+                                .putString("online_$ui.currentTrackId", matchedRaw)
+                                .putString("source_$ui.currentTrackId", matched.source)
                                 .apply()
                         }
                         activeLyricTrack.let { stableLyricsCache.put(it, matchedRaw, "auto") }
-                        lyricsSource = matched.source
-                        lyrics = LrcParser.parse(matchedRaw)
-                        enhancedLyrics = EnhancedLrcParser.parse(matchedRaw)
-                        plainLyricsText = if (lyrics.isEmpty()) matchedRaw else ""
-                        lyricsMessage = "已自动匹配 · ${matched.source}"
-                        lyricsCacheRevision++
+                        ui.lyricsSource = matched.source
+                        ui.lyrics = LrcParser.parse(matchedRaw)
+                        ui.enhancedLyrics = EnhancedLrcParser.parse(matchedRaw)
+                        ui.plainLyricsText = if (ui.lyrics.isEmpty()) matchedRaw else ""
+                        ui.lyricsMessage = "已自动匹配 · ${matched.source}"
+                        ui.lyricsCacheRevision++
                     } else {
                         activeLyricTrack?.let { stableLyricsCache.markNoMatch(it) }
-                        lyricsMessage = "未获取到有效歌词，可手动搜索"
+                        ui.lyricsMessage = "未获取到有效歌词，可手动搜索"
                     }
                 } else if (matchResult.isSuccess) {
                     activeLyricTrack?.let { stableLyricsCache.markNoMatch(it) }
-                    lyricsMessage = "暂未匹配到歌词，可手动搜索；自动匹配结果已缓存 12 小时"
+                    ui.lyricsMessage = "暂未匹配到歌词，可手动搜索；自动匹配结果已缓存 12 小时"
                 } else {
-                    lyricsMessage = "歌词服务暂时连接失败，可稍后重试；本次不会缓存失败结果"
+                    ui.lyricsMessage = "歌词服务暂时连接失败，可稍后重试；本次不会缓存失败结果"
                 }
-                lyricsLoading = false
+                ui.lyricsLoading = false
             } else if (raw.isNullOrBlank() && autoLookupSuppressed) {
-                lyricsMessage = "已缓存暂无匹配结果，可手动搜索"
+                ui.lyricsMessage = "已缓存暂无匹配结果，可手动搜索"
             }
         }
     }
-    LaunchedEffect(tracks, catalogLoaded) {
-        if (!playbackRestoreAttempted && catalogLoaded) {
-            playbackRestoreAttempted = true
+    LaunchedEffect(ui.tracks, ui.catalogLoaded) {
+        if (!ui.playbackRestoreAttempted && ui.catalogLoaded) {
+            ui.playbackRestoreAttempted = true
             val savedId = playerPrefs.getLong("last_track_id", -1L)
             val savedPosition = playerPrefs.getLong("last_position_ms", 0L)
-            // Relaunch restores the last track and seek position, never resumes playback automatically.
+            // Relaunch restores the last track and seek ui.position, never resumes playback automatically.
             val savedWasPlaying = false
             val serializedQueue = readCatalogTracks(playerPrefs, "last_queue_tracks")
             val savedTrack = serializedQueue.firstOrNull { it.id == savedId }
-                ?: tracks.firstOrNull { it.id == savedId }
+                ?: ui.tracks.firstOrNull { it.id == savedId }
             if (savedTrack != null) {
                 val queueIds = runCatching {
                     val array = org.json.JSONArray(playerPrefs.getString("last_queue_ids", "[]"))
                     (0 until array.length()).map { array.getLong(it) }
                 }.getOrDefault(emptyList())
                 val restoredQueue = if (serializedQueue.isNotEmpty()) serializedQueue.distinctBy { it.id } else {
-                    queueIds.mapNotNull { id -> tracks.firstOrNull { it.id == id } }
+                    queueIds.mapNotNull { id -> ui.tracks.firstOrNull { it.id == id } }
                         .distinctBy { it.id }.ifEmpty { listOf(savedTrack) }
                 }
                 val restoreTrack = restoredQueue.firstOrNull { it.id == savedId } ?: savedTrack
@@ -1788,7 +1797,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                     delay(250)
                 }
                 if (player() != null && player()?.mediaItemCount == 0) {
-                    queueTracks = restoredQueue
+                    ui.queueTracks = restoredQueue
                     playerPrefs.edit().putBoolean("restore_without_autoplay", true).apply()
                     onPlay(restoreTrack, restoredQueue)
                     // Online streams must be re-resolved before seeking; a fixed short delay
@@ -1798,7 +1807,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                         delay(100)
                     }
                     val restoredPlayer = player()
-                    val safePosition = savedPosition.coerceAtMost((restoreTrack.duration - 1000L).coerceAtLeast(0L))
+                    val safePosition = savedPosition.coerceAtMost((restoreTrack.ui.duration - 1000L).coerceAtLeast(0L))
                     if (restoredPlayer?.currentMediaItem?.mediaId == restoreTrack.id.toString()) {
                         restoredPlayer.playWhenReady = false
                         if (safePosition > 0L) restoredPlayer.seekTo(safePosition)
@@ -1810,10 +1819,10 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                         .putBoolean("last_was_playing", false)
                         .remove("restore_without_autoplay")
                         .apply()
-                    currentTrackId = restoreTrack.id
-                    currentTitle = restoreTrack.title
-                    currentArtist = restoreTrack.artist
-                    position = safePosition
+                    ui.currentTrackId = restoreTrack.id
+                    ui.currentTitle = restoreTrack.title
+                    ui.currentArtist = restoreTrack.artist
+                    ui.position = safePosition
                 }
             }
         }
@@ -1823,44 +1832,44 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
         while (true) {
             val active = player()
             if (active != null) {
-                audioSessionId = playerPrefs.getInt("audio_session_id", 0).coerceAtLeast(0)
-                position = active.currentPosition.coerceAtLeast(0L)
+                ui.audioSessionId = playerPrefs.getInt("audio_session_id", 0).coerceAtLeast(0)
+                ui.position = active.currentPosition.coerceAtLeast(0L)
                 context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit()
-                    .putLong("display_position", position).apply()
-                duration = active.duration.takeIf { it > 0L } ?: 0L
+                    .putLong("display_position", ui.position).apply()
+                ui.duration = active.ui.duration.takeIf { it > 0L } ?: 0L
                 active.currentMediaItem?.mediaId?.toLongOrNull()?.let { mediaId ->
-                    if (mediaId != currentTrackId) currentTrackId = mediaId
+                    if (mediaId != ui.currentTrackId) ui.currentTrackId = mediaId
                 }
                 // Online provider IDs are intentionally negative; only -1 means no active track.
-                if (active.currentMediaItem != null && currentTrackId != -1L &&
+                if (active.currentMediaItem != null && ui.currentTrackId != -1L &&
                     System.currentTimeMillis() - lastProgressSave >= 1000L) {
                     playerPrefs.edit()
-                        .putLong("last_track_id", currentTrackId)
-                        .putLong("last_position_ms", position)
+                        .putLong("last_track_id", ui.currentTrackId)
+                        .putLong("last_position_ms", ui.position)
                         .putBoolean("last_was_playing", active.isPlaying || active.playWhenReady)
                         .putBoolean("shuffle_enabled", active.shuffleModeEnabled)
-                        .putInt("repeat_mode", active.repeatMode)
+                        .putInt("repeat_mode", active.ui.repeatMode)
                         .putFloat("player_volume", active.volume)
                         .putInt("last_queue_index", active.currentMediaItemIndex.coerceAtLeast(0))
                         .apply()
                     lastProgressSave = System.currentTimeMillis()
                 }
-                shuffleEnabled = active.shuffleModeEnabled
-                repeatMode = active.repeatMode
+                ui.shuffleEnabled = active.shuffleModeEnabled
+                ui.repeatMode = active.ui.repeatMode
                 active.currentMediaItem?.mediaMetadata?.let { metadata ->
-                    metadata.title?.toString()?.takeIf { it.isNotBlank() }?.let { currentTitle = it }
-                    metadata.artist?.toString()?.takeIf { it.isNotBlank() }?.let { currentArtist = it }
+                    metadata.title?.toString()?.takeIf { it.isNotBlank() }?.let { ui.currentTitle = it }
+                    metadata.artist?.toString()?.takeIf { it.isNotBlank() }?.let { ui.currentArtist = it }
                 }
             }
-            spectrumBars = audioEffects?.latestSpectrum?.take(28).orEmpty()
-            waveformBars = audioEffects?.latestWaveform?.take(28).orEmpty()
+            ui.spectrumBars = audioEffects?.latestSpectrum?.take(28).orEmpty()
+            ui.waveformBars = audioEffects?.latestWaveform?.take(28).orEmpty()
             delay(120)
         }
     }
     LaunchedEffect(Unit) {
         val audioPermission = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE
         if (ContextCompat.checkSelfPermission(context, audioPermission) != PackageManager.PERMISSION_GRANTED) {
-            catalogLoaded = true
+            ui.catalogLoaded = true
             return@LaunchedEffect
         }
         val collection = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
@@ -1871,20 +1880,20 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
             val title = c.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)
             val artist = c.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)
             val album = c.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM)
-            val duration = c.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
+            val ui.duration = c.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
             val data = c.getColumnIndex(MediaStore.Audio.Media.DATA)
             while (c.moveToNext()) {
                 val key = c.getLong(id)
                 val path = if (data >= 0) c.getString(data).orEmpty() else ""
                 val folderName = java.io.File(path).parentFile?.name?.ifBlank { "音乐" } ?: "音乐"
-                found += Track(key, c.getString(title) ?: "未知歌曲", c.getString(artist) ?: "未知歌手", c.getString(album) ?: "未知专辑", folderName, c.getLong(duration), ContentUris.withAppendedId(collection, key))
+                found += Track(key, c.getString(title) ?: "未知歌曲", c.getString(artist) ?: "未知歌手", c.getString(album) ?: "未知专辑", folderName, c.getLong(ui.duration), ContentUris.withAppendedId(collection, key))
             }
         }
         val savedCueTracks = readCatalogTracks(playerPrefs, "cue_tracks").filter { it.source == "CUE分轨" }
-        tracks = (found.filterNot { it.id in playlistSnapshot.hiddenLocalIds } + savedCueTracks.filterNot { it.id in playlistSnapshot.hiddenLocalIds })
+        ui.tracks = (found.filterNot { it.id in ui.playlistSnapshot.hiddenLocalIds } + savedCueTracks.filterNot { it.id in ui.playlistSnapshot.hiddenLocalIds })
             .distinctBy { it.id }
             .map { track -> track.copy(artworkUrl = playerPrefs.getString("artwork_override_${track.id}", null) ?: track.artworkUrl) }
-        catalogLoaded = true
+        ui.catalogLoaded = true
     }
     val accentOptions = listOf(
         Triple("classic_gold", "经典金棕", Color(0xFFA77A43)),
@@ -1894,7 +1903,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
         Triple("violet", "紫罗兰", Color(0xFF8068AD)),
         Triple("black_gold", "黑金", Color(0xFFB08A48))
     )
-    val accentColor = accentOptions.firstOrNull { it.first == themeAccentId }?.third ?: Color(0xFFA77A43)
+    val accentColor = accentOptions.firstOrNull { it.first == ui.themeAccentId }?.third ?: Color(0xFFA77A43)
     MaterialTheme(colorScheme = if (darkTheme) darkColorScheme(
         primary = accentColor, onPrimary = Color(0xFF21170E),
         secondary = accentColor.copy(alpha = 0.82f), onSecondary = Color(0xFF21170E),
@@ -1922,13 +1931,13 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
             }
         }
         Box(Modifier.fillMaxSize().background(pageBackground)) {
-            if (backgroundBitmap != null) {
+            if (ui.backgroundBitmap != null) {
                 Image(
-                    bitmap = backgroundBitmap!!.asImageBitmap(),
+                    bitmap = ui.backgroundBitmap!!.asImageBitmap(),
                     contentDescription = "自定义应用背景",
                     modifier = Modifier.fillMaxSize().graphicsLayer {
-                        scaleX = backgroundScale
-                        scaleY = backgroundScale
+                        scaleX = ui.backgroundScale
+                        scaleY = ui.backgroundScale
                     },
                     contentScale = ContentScale.Crop,
                     alpha = 1f
@@ -1947,90 +1956,90 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                             drawLayer(liquidBackdrop)
                         }
                 ) {
-            if (mainTab == 0) {
-                val activeIndex = lyrics.indexOfLast { it.timeMs + lyricsOffsetMs <= position }
+            if (ui.mainTab == 0) {
+                val activeIndex = ui.lyrics.indexOfLast { it.timeMs + ui.lyricsOffsetMs <= ui.position }
                 ClassicHomeScreen(
                     modifier = Modifier.weight(1f),
                     darkMode = darkTheme,
-                    hasCustomBackground = backgroundBitmap != null,
-                    tracks = visiblePlaylistTracks,
-                    currentTitle = currentTitle,
-                    currentArtist = currentArtist,
-                    currentTrackId = currentTrackId,
-                    currentArtwork = currentArtwork,
-                    position = position,
-                    duration = duration,
+                    hasCustomBackground = ui.backgroundBitmap != null,
+                    ui.tracks = visiblePlaylistTracks,
+                    ui.currentTitle = ui.currentTitle,
+                    ui.currentArtist = ui.currentArtist,
+                    ui.currentTrackId = ui.currentTrackId,
+                    ui.currentArtwork = ui.currentArtwork,
+                    ui.position = ui.position,
+                    ui.duration = ui.duration,
                     isPlaying = isPlaying(),
-                    shuffleEnabled = shuffleEnabled,
-                    repeatMode = repeatMode,
-                    spectrum = spectrumBars,
-                    waveform = waveformBars,
-                    lyricLines = lyrics.mapIndexed { index, line ->
-                        val translation = translatedLines.getOrNull(index)?.takeIf { showLyricTranslation && it.isNotBlank() }
+                    ui.shuffleEnabled = ui.shuffleEnabled,
+                    ui.repeatMode = ui.repeatMode,
+                    spectrum = ui.spectrumBars,
+                    waveform = ui.waveformBars,
+                    lyricLines = ui.lyrics.mapIndexed { index, line ->
+                        val translation = ui.translatedLines.getOrNull(index)?.takeIf { ui.showLyricTranslation && it.isNotBlank() }
                         if (translation == null) line.text else line.text + "\n" + translation
                     },
-                    lyricFontSizeSp = lyricFontSizeSp,
-                    lyricLineSpacingDp = lyricLineSpacingDp,
+                    ui.lyricFontSizeSp = ui.lyricFontSizeSp,
+                    ui.lyricLineSpacingDp = ui.lyricLineSpacingDp,
                     activeLyricIndex = activeIndex,
-                    localTrackCount = tracks.size,
+                    localTrackCount = ui.tracks.size,
                     onPlay = { track, list ->
-                        currentTitle = track.title
-                        currentArtist = track.artist
-                        currentTrackId = track.id
-                        queueTracks = list
+                        ui.currentTitle = track.title
+                        ui.currentArtist = track.artist
+                        ui.currentTrackId = track.id
+                        ui.queueTracks = list
                         onPlay(track, list)
                     },
                     onControl = v7SkinControlHandler,
-                    onSeek = { position = it; player()?.seekTo(it) },
+                    onSeek = { ui.position = it; player()?.seekTo(it) },
                     onShuffle = {
-                        val next = !shuffleEnabled
+                        val next = !ui.shuffleEnabled
                         player()?.shuffleModeEnabled = next
                         playerPrefs.edit().putBoolean("shuffle_enabled", next).apply()
                     },
                     onRepeat = {
-                        val next = when (repeatMode) {
+                        val next = when (ui.repeatMode) {
                             Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
                             Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
                             else -> Player.REPEAT_MODE_OFF
                         }
-                        player()?.repeatMode = next
+                        player()?.ui.repeatMode = next
                         playerPrefs.edit().putInt("repeat_mode", next).apply()
                     },
-                    onLyrics = { lyricsOpen = true },
-                    onFullScreenLyrics = { fullScreenLyricsOpen = true },
-                    onQueue = { queueOpen = true },
-                    onEqualizer = { equalizerDialogOpen = true },
-                    onSettings = { mainTab = 4 },
-                    onLyricsAdjust = { lyricsOpen = true },
-                    onSkins = { themeDialogOpen = true },
-                    activePlaylist = activePlaylist,
-                    remotePlaylistLoading = remotePlaylistLoading,
+                    onLyrics = { ui.lyricsOpen = true },
+                    onFullScreenLyrics = { ui.fullScreenLyricsOpen = true },
+                    onQueue = { ui.queueOpen = true },
+                    onEqualizer = { ui.equalizerDialogOpen = true },
+                    onSettings = { ui.mainTab = 4 },
+                    onLyricsAdjust = { ui.lyricsOpen = true },
+                    onSkins = { ui.themeDialogOpen = true },
+                    ui.activePlaylist = ui.activePlaylist,
+                    ui.remotePlaylistLoading = ui.remotePlaylistLoading,
                     playlistNames = buildList {
                         add("##本地歌单")
                         add("本地音乐")
                         add("我喜欢的音乐")
-                        addAll(playlistSnapshot.playlists.keys.toList())
-                        val neteaseLists = remotePlaylists.filter { it.source == OnlineMusicRepository.PROVIDER_NETEASE }
+                        addAll(ui.playlistSnapshot.playlists.keys.toList())
+                        val neteaseLists = ui.remotePlaylists.filter { it.source == OnlineMusicRepository.PROVIDER_NETEASE }
                         if (neteaseLists.isNotEmpty()) {
                             add("##网易云音乐")
                             addAll(neteaseLists.map { remotePlaylistLabel(it) })
                         }
-                        val biliLists = remotePlaylists.filter { it.source == OnlineMusicRepository.PROVIDER_BILIBILI }
+                        val biliLists = ui.remotePlaylists.filter { it.source == OnlineMusicRepository.PROVIDER_BILIBILI }
                         if (biliLists.isNotEmpty()) {
                             add("##哔哩哔哩")
                             addAll(biliLists.map { remotePlaylistLabel(it) })
                         }
                     },
-                    localPlaylistNames = playlistSnapshot.playlists.keys,
-                    favoriteIds = playlistSnapshot.favorites,
-                    playlistCounts = playlistSnapshot.playlists.mapValues { it.value.size } +
-                        remotePlaylists.associate { remotePlaylistLabel(it) to it.trackCount },
+                    localPlaylistNames = ui.playlistSnapshot.playlists.keys,
+                    favoriteIds = ui.playlistSnapshot.favorites,
+                    playlistCounts = ui.playlistSnapshot.playlists.mapValues { it.value.size } +
+                        ui.remotePlaylists.associate { remotePlaylistLabel(it) to it.trackCount },
                     onSelectPlaylist = { name ->
-                        val remote = remotePlaylists.firstOrNull { remotePlaylistLabel(it) == name }
+                        val remote = ui.remotePlaylists.firstOrNull { remotePlaylistLabel(it) == name }
                         if (remote != null) {
-                            activePlaylist = name
-                            remotePlaylistTracks = emptyList()
-                            remotePlaylistLoading = true
+                            ui.activePlaylist = name
+                            ui.remotePlaylistTracks = emptyList()
+                            ui.remotePlaylistLoading = true
                             scope.launch {
                                 val providerId = if (remote.source == OnlineMusicRepository.PROVIDER_BILIBILI) "bilibili" else "netease"
                                 val result = runCatching {
@@ -2038,85 +2047,85 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                                         OnlineMusicRepository.playlistTracks(remote, PlatformAuthStore.cookies(context, providerId))
                                     }
                                 }
-                                remotePlaylistTracks = result.getOrDefault(emptyList())
-                                remotePlaylistLoading = false
+                                ui.remotePlaylistTracks = result.getOrDefault(emptyList())
+                                ui.remotePlaylistLoading = false
                                 result.exceptionOrNull()?.let {
                                     android.widget.Toast.makeText(context, "歌单加载失败：${it.message}", android.widget.Toast.LENGTH_LONG).show()
                                 }
                             }
                         } else {
-                            activePlaylist = name
-                            remotePlaylistTracks = emptyList()
+                            ui.activePlaylist = name
+                            ui.remotePlaylistTracks = emptyList()
                         }
                     },
                     onToggleFavorite = { id ->
-                        val next = playlistSnapshot.copy(favorites = if (id in playlistSnapshot.favorites) playlistSnapshot.favorites - id else playlistSnapshot.favorites + id)
+                        val next = ui.playlistSnapshot.copy(favorites = if (id in ui.playlistSnapshot.favorites) ui.playlistSnapshot.favorites - id else ui.playlistSnapshot.favorites + id)
                         savePlaylistSnapshot(next)
                     },
                     onCreatePlaylist = { name ->
                         val clean = name.trim()
-                        if (clean.isNotEmpty() && clean !in listOf("本地音乐", "我喜欢的音乐") && clean !in playlistSnapshot.playlists.keys)
-                            savePlaylistSnapshot(playlistSnapshot.copy(playlists = playlistSnapshot.playlists + (clean to emptyList())))
+                        if (clean.isNotEmpty() && clean !in listOf("本地音乐", "我喜欢的音乐") && clean !in ui.playlistSnapshot.playlists.keys)
+                            savePlaylistSnapshot(ui.playlistSnapshot.copy(playlists = ui.playlistSnapshot.playlists + (clean to emptyList())))
                     },
                     onRenamePlaylist = { oldName, newName ->
                         val clean = newName.trim()
-                        if (clean.isNotEmpty() && clean !in listOf("本地音乐", "我喜欢的音乐") && (clean == oldName || clean !in playlistSnapshot.playlists.keys)) {
-                            val updated = (playlistSnapshot.playlists - oldName) + (clean to playlistSnapshot.playlists[oldName].orEmpty())
-                            savePlaylistSnapshot(playlistSnapshot.copy(playlists = updated))
-                            activePlaylist = clean
+                        if (clean.isNotEmpty() && clean !in listOf("本地音乐", "我喜欢的音乐") && (clean == oldName || clean !in ui.playlistSnapshot.playlists.keys)) {
+                            val updated = (ui.playlistSnapshot.playlists - oldName) + (clean to ui.playlistSnapshot.playlists[oldName].orEmpty())
+                            savePlaylistSnapshot(ui.playlistSnapshot.copy(playlists = updated))
+                            ui.activePlaylist = clean
                         }
                     },
                     onDeletePlaylist = { name ->
-                        savePlaylistSnapshot(playlistSnapshot.copy(playlists = playlistSnapshot.playlists - name))
-                        if (activePlaylist == name) activePlaylist = "本地音乐"
+                        savePlaylistSnapshot(ui.playlistSnapshot.copy(playlists = ui.playlistSnapshot.playlists - name))
+                        if (ui.activePlaylist == name) ui.activePlaylist = "本地音乐"
                     },
                     onAddToPlaylist = { id, name ->
-                        val old = playlistSnapshot.playlists[name].orEmpty()
-                        savePlaylistSnapshot(playlistSnapshot.copy(playlists = playlistSnapshot.playlists + (name to (old + id).distinct())))
+                        val old = ui.playlistSnapshot.playlists[name].orEmpty()
+                        savePlaylistSnapshot(ui.playlistSnapshot.copy(playlists = ui.playlistSnapshot.playlists + (name to (old + id).distinct())))
                     },
                     onRemoveFromPlaylist = { id, name ->
                         when (name) {
-                            "我喜欢的音乐" -> savePlaylistSnapshot(playlistSnapshot.copy(favorites = playlistSnapshot.favorites - id))
+                            "我喜欢的音乐" -> savePlaylistSnapshot(ui.playlistSnapshot.copy(favorites = ui.playlistSnapshot.favorites - id))
                             "本地音乐" -> {
-                                savePlaylistSnapshot(playlistSnapshot.copy(hiddenLocalIds = playlistSnapshot.hiddenLocalIds + id, favorites = playlistSnapshot.favorites - id, playlists = playlistSnapshot.playlists.mapValues { it.value - id }))
-                                tracks = tracks.filterNot { it.id == id }
+                                savePlaylistSnapshot(ui.playlistSnapshot.copy(hiddenLocalIds = ui.playlistSnapshot.hiddenLocalIds + id, favorites = ui.playlistSnapshot.favorites - id, playlists = ui.playlistSnapshot.playlists.mapValues { it.value - id }))
+                                ui.tracks = ui.tracks.filterNot { it.id == id }
                             }
-                            else -> savePlaylistSnapshot(playlistSnapshot.copy(playlists = playlistSnapshot.playlists + (name to playlistSnapshot.playlists[name].orEmpty().filterNot { it == id })))
+                            else -> savePlaylistSnapshot(ui.playlistSnapshot.copy(playlists = ui.playlistSnapshot.playlists + (name to ui.playlistSnapshot.playlists[name].orEmpty().filterNot { it == id })))
                         }
                     },
                     onRemoveManyFromPlaylist = { ids, name ->
                         when (name) {
-                            "我喜欢的音乐" -> savePlaylistSnapshot(playlistSnapshot.copy(favorites = playlistSnapshot.favorites - ids.toSet()))
+                            "我喜欢的音乐" -> savePlaylistSnapshot(ui.playlistSnapshot.copy(favorites = ui.playlistSnapshot.favorites - ids.toSet()))
                             "本地音乐" -> {
-                                savePlaylistSnapshot(playlistSnapshot.copy(hiddenLocalIds = playlistSnapshot.hiddenLocalIds + ids, favorites = playlistSnapshot.favorites - ids.toSet(), playlists = playlistSnapshot.playlists.mapValues { it.value - ids.toSet() }))
-                                tracks = tracks.filterNot { it.id in ids }
+                                savePlaylistSnapshot(ui.playlistSnapshot.copy(hiddenLocalIds = ui.playlistSnapshot.hiddenLocalIds + ids, favorites = ui.playlistSnapshot.favorites - ids.toSet(), playlists = ui.playlistSnapshot.playlists.mapValues { it.value - ids.toSet() }))
+                                ui.tracks = ui.tracks.filterNot { it.id in ids }
                             }
-                            else -> savePlaylistSnapshot(playlistSnapshot.copy(playlists = playlistSnapshot.playlists + (name to playlistSnapshot.playlists[name].orEmpty().filterNot { it in ids })))
+                            else -> savePlaylistSnapshot(ui.playlistSnapshot.copy(playlists = ui.playlistSnapshot.playlists + (name to ui.playlistSnapshot.playlists[name].orEmpty().filterNot { it in ids })))
                         }
                     },
                     onRemoveFromLibrary = { ids ->
-                        savePlaylistSnapshot(playlistSnapshot.copy(hiddenLocalIds = playlistSnapshot.hiddenLocalIds + ids, favorites = playlistSnapshot.favorites - ids, playlists = playlistSnapshot.playlists.mapValues { (_, values) -> values - ids }))
-                        tracks = tracks.filterNot { it.id in ids }
+                        savePlaylistSnapshot(ui.playlistSnapshot.copy(hiddenLocalIds = ui.playlistSnapshot.hiddenLocalIds + ids, favorites = ui.playlistSnapshot.favorites - ids, playlists = ui.playlistSnapshot.playlists.mapValues { (_, values) -> values - ids }))
+                        ui.tracks = ui.tracks.filterNot { it.id in ids }
                     },
                     onDownload = { downloadCurrentTrack() },
                     onEditMetadata = { track ->
-                        metadataEditTrack = track
-                        metadataAutoFillLoading = false
-                        metadataMessage = ""
-                        metadataTitle = track.title
-                        metadataArtist = track.artist
-                        metadataAlbum = track.album
-                        metadataAlbumArtist = readMetadataColumn(track, "album_artist")
-                        metadataComposer = readMetadataColumn(track, "composer")
-                        metadataYear = readMetadataColumn(track, "year")
-                        metadataTrackNumber = readMetadataColumn(track, "track")
-                        metadataDiscNumber = readMetadataColumn(track, "disc_number")
+                        ui.metadataEditTrack = track
+                        ui.metadataAutoFillLoading = false
+                        ui.metadataMessage = ""
+                        ui.metadataTitle = track.title
+                        ui.metadataArtist = track.artist
+                        ui.metadataAlbum = track.album
+                        ui.metadataAlbumArtist = readMetadataColumn(track, "album_artist")
+                        ui.metadataComposer = readMetadataColumn(track, "composer")
+                        ui.metadataYear = readMetadataColumn(track, "year")
+                        ui.metadataTrackNumber = readMetadataColumn(track, "track")
+                        ui.metadataDiscNumber = readMetadataColumn(track, "disc_number")
                     },
                     onEditArtwork = { track ->
-                        artworkTargetTrack = track
+                        ui.artworkTargetTrack = track
                         artworkPickerLauncher.launch(arrayOf("image/*"))
                     },
-                    onlinePlaylists = remotePlaylists,
+                    onlinePlaylists = ui.remotePlaylists,
                     onAddToOnlinePlaylist = { track, playlist ->
                         scope.launch {
                             val result = runCatching {
@@ -2124,128 +2133,128 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                             }
                             result.onSuccess {
                                 android.widget.Toast.makeText(context, "已添加到在线歌单「" + playlist.title + "」", android.widget.Toast.LENGTH_SHORT).show()
-                                remotePlaylists = remotePlaylists.map { if (it.id == playlist.id && it.source == playlist.source) it.copy(trackCount = it.trackCount + 1) else it }
+                                ui.remotePlaylists = ui.remotePlaylists.map { if (it.id == playlist.id && it.source == playlist.source) it.copy(trackCount = it.trackCount + 1) else it }
                             }.onFailure {
                                 android.widget.Toast.makeText(context, "在线歌单添加失败：" + (it.message ?: "未知错误"), android.widget.Toast.LENGTH_LONG).show()
                             }
                         }
                     },
                     activeSkin = null,
-                    equalizerState = EqualizerSkinState(audioEffects, effectsRefresh)
+                    equalizerState = EqualizerSkinState(audioEffects, ui.effectsRefresh)
                 )
             }
             
 
-            if (mainTab == 2) {
+            if (ui.mainTab == 2) {
                 DiscoverMusicPage(
                     modifier = Modifier.weight(1f),
                     pageBackground = pageBackground,
                     appColors = appColors,
                     darkTheme = darkTheme,
-                    provider = onlineProvider,
-                    query = onlineQuery,
-                    results = onlineResults,
-                    featured = onlineFeatured,
-                    featuredLoading = onlineFeaturedLoading,
-                    loading = onlineLoading,
-                    message = onlineMessage,
-                    radar = onlineRadar,
-                    newRank = onlineNewRank,
-                    hotRank = onlineHotRank,
-                    localTracks = tracks,
-                    onProviderChange = { onlineProvider = it; onlineResults = emptyList(); onlineMessage = "搜索" + it + "曲库" },
-                    onQueryChange = { onlineQuery = it },
+                    provider = ui.onlineProvider,
+                    query = ui.onlineQuery,
+                    results = ui.onlineResults,
+                    featured = ui.onlineFeatured,
+                    featuredLoading = ui.onlineFeaturedLoading,
+                    loading = ui.onlineLoading,
+                    message = ui.onlineMessage,
+                    radar = ui.onlineRadar,
+                    newRank = ui.onlineNewRank,
+                    hotRank = ui.onlineHotRank,
+                    localTracks = ui.tracks,
+                    onProviderChange = { ui.onlineProvider = it; ui.onlineResults = emptyList(); ui.onlineMessage = "搜索" + it + "曲库" },
+                    onQueryChange = { ui.onlineQuery = it },
                     onRefresh = {
-                        onlineFeaturedLoading = true
+                        ui.onlineFeaturedLoading = true
                         scope.launch {
-                            onlineFeatured = withContext(Dispatchers.IO) {
-                                OnlineMusicRepository.featuredPlaylists(if (onlineProvider == OnlineMusicRepository.PROVIDER_ALL) OnlineMusicRepository.PROVIDER_NETEASE else onlineProvider, PlatformAuthStore.cookies(context, "netease"))
+                            ui.onlineFeatured = withContext(Dispatchers.IO) {
+                                OnlineMusicRepository.featuredPlaylists(if (ui.onlineProvider == OnlineMusicRepository.PROVIDER_ALL) OnlineMusicRepository.PROVIDER_NETEASE else ui.onlineProvider, PlatformAuthStore.cookies(context, "netease"))
                             }
-                            onlineFeaturedLoading = false
+                            ui.onlineFeaturedLoading = false
                         }
                     },
                     onSearch = {
-                        onlineLoading = true
-                        onlineMessage = if (onlineProvider == OnlineMusicRepository.PROVIDER_ALL) "正在搜索全部可用平台…" else "正在连接" + onlineProvider + "…"
+                        ui.onlineLoading = true
+                        ui.onlineMessage = if (ui.onlineProvider == OnlineMusicRepository.PROVIDER_ALL) "正在搜索全部可用平台…" else "正在连接" + ui.onlineProvider + "…"
                         scope.launch {
-                            val cookieProvider = if (onlineProvider == OnlineMusicRepository.PROVIDER_BILIBILI) "bilibili" else "netease"
+                            val cookieProvider = if (ui.onlineProvider == OnlineMusicRepository.PROVIDER_BILIBILI) "bilibili" else "netease"
                             val result = runCatching {
-                                OnlineMusicRepository.search(onlineQuery.trim(), onlineProvider, PlatformAuthStore.cookies(context, cookieProvider))
+                                OnlineMusicRepository.search(ui.onlineQuery.trim(), ui.onlineProvider, PlatformAuthStore.cookies(context, cookieProvider))
                             }
-                            onlineResults = result.getOrDefault(emptyList())
-                            onlineMessage = result.exceptionOrNull()?.message ?: buildString {
-                                append("找到 ").append(onlineResults.size).append(" 首歌曲")
+                            ui.onlineResults = result.getOrDefault(emptyList())
+                            ui.onlineMessage = result.exceptionOrNull()?.message ?: buildString {
+                                append("找到 ").append(ui.onlineResults.size).append(" 首歌曲")
                                 }
-                            onlineLoading = false
+                            ui.onlineLoading = false
                         }
                     },
                     onPlaylistClick = { playlist ->
-                        onlineQuery = playlist.title
-                        onlineLoading = true
+                        ui.onlineQuery = playlist.title
+                        ui.onlineLoading = true
                         scope.launch {
                             val result = runCatching {
                                 OnlineMusicRepository.playlistTracks(playlist, PlatformAuthStore.cookies(context, "netease"))
                             }
-                            onlineResults = result.getOrDefault(emptyList())
-                            onlineMessage = result.exceptionOrNull()?.message ?: "歌单「${playlist.title}」· ${onlineResults.size} 首"
-                            onlineLoading = false
+                            ui.onlineResults = result.getOrDefault(emptyList())
+                            ui.onlineMessage = result.exceptionOrNull()?.message ?: "歌单「${playlist.title}」· ${ui.onlineResults.size} 首"
+                            ui.onlineLoading = false
                         }
                     },
                     onTrackClick = { track, list ->
-                        currentTitle = track.title; currentArtist = track.artist; currentTrackId = track.id
-                        queueTracks = list; onPlay(track, list); mainTab = 0
+                        ui.currentTitle = track.title; ui.currentArtist = track.artist; ui.currentTrackId = track.id
+                        ui.queueTracks = list; onPlay(track, list); ui.mainTab = 0
                     }
                 )
             }
-            if (mainTab == 1) {
+            if (ui.mainTab == 1) {
                 LocalTrackSearchPage(
                     modifier = Modifier.weight(1f),
-                    tracks = tracks,
-                    query = exploreQuery,
-                    lyricsCacheRevision = lyricsCacheRevision,
+                    ui.tracks = ui.tracks,
+                    query = ui.exploreQuery,
+                    ui.lyricsCacheRevision = ui.lyricsCacheRevision,
                     appColors = appColors,
                     pageBackground = pageBackground,
-                    onQueryChange = { exploreQuery = it },
+                    onQueryChange = { ui.exploreQuery = it },
                     onTrackClick = { track, matches ->
-                        currentTitle = track.title
-                        currentArtist = track.artist
-                        currentTrackId = track.id
-                        queueTracks = matches
+                        ui.currentTitle = track.title
+                        ui.currentArtist = track.artist
+                        ui.currentTrackId = track.id
+                        ui.queueTracks = matches
                         onPlay(track, matches)
-                        mainTab = 0
+                        ui.mainTab = 0
                     }
                 )
             }
-            if (mainTab == 4 && !settingsOpen && !settingsInfoOpen) {
+            if (ui.mainTab == 4 && !ui.settingsOpen && !ui.settingsInfoOpen) {
                 SettingsHomePage(
                     modifier = Modifier.weight(1f),
                     darkTheme = darkTheme,
                     appColors = appColors,
                     onSelectItem = { item ->
                         when (item) {
-                            "播放与定时" -> { settingsSection = 0; settingsOpen = true }
+                            "播放与定时" -> { ui.settingsSection = 0; ui.settingsOpen = true }
                             "下载与存储" -> {
-                                settingsInfoAction = item
+                                ui.settingsInfoAction = item
                                 val selected = playerPrefs.getString("download_tree_uri", null)
-                                settingsMessage = "在线歌曲下载会保存到你选择的目录。当前目录：" + if (selected.isNullOrBlank()) "尚未设置" else "已设置"
-                                settingsInfoOpen = true
+                                ui.settingsMessage = "在线歌曲下载会保存到你选择的目录。当前目录：" + if (selected.isNullOrBlank()) "尚未设置" else "已设置"
+                                ui.settingsInfoOpen = true
                             }
                             "关于千千静听" -> {
-                                settingsInfoAction = item
-                                updateStatus = "尚未检查更新"
-                                updateAvailable = false
-                                settingsInfoOpen = true
+                                ui.settingsInfoAction = item
+                                ui.updateStatus = "尚未检查更新"
+                                ui.updateAvailable = false
+                                ui.settingsInfoOpen = true
                             }
-                            "播放体验" -> { settingsSection = 3; settingsOpen = true }
-                            "设备与小窗" -> { settingsSection = 5; settingsOpen = true }
-                            "音效与均衡器" -> { settingsSection = 1; settingsOpen = true }
-                            "曲库与音乐来源" -> { settingsSection = 2; settingsOpen = true }
-                            "歌词与字幕" -> { settingsSection = 4; settingsOpen = true }
-                            "主题与背景" -> themeDialogOpen = true
-                            "播放统计" -> historyOpen = true
+                            "播放体验" -> { ui.settingsSection = 3; ui.settingsOpen = true }
+                            "设备与小窗" -> { ui.settingsSection = 5; ui.settingsOpen = true }
+                            "音效与均衡器" -> { ui.settingsSection = 1; ui.settingsOpen = true }
+                            "曲库与音乐来源" -> { ui.settingsSection = 2; ui.settingsOpen = true }
+                            "歌词与字幕" -> { ui.settingsSection = 4; ui.settingsOpen = true }
+                            "主题与背景" -> ui.themeDialogOpen = true
+                            "播放统计" -> ui.historyOpen = true
                             else -> {
-                                settingsInfoAction = item
-                                settingsMessage = when (item) {
+                                ui.settingsInfoAction = item
+                                ui.settingsMessage = when (item) {
                                     "下载与存储" -> {
                                         val bytes = context.cacheDir.walkTopDown().filter { it.isFile }.sumOf { it.length() } +
                                             (context.externalCacheDir?.walkTopDown()?.filter { it.isFile }?.sumOf { it.length() } ?: 0L)
@@ -2253,21 +2262,21 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                                     }
                                     "播放统计" -> {
                                         val stats = context.getSharedPreferences("qianqian_stats", android.content.Context.MODE_PRIVATE)
-                                        val total = tracks.sumOf { stats.getInt("plays_" + it.id, 0) }
-                                        val top = tracks.sortedByDescending { stats.getInt("plays_" + it.id, 0) }.take(8)
+                                        val total = ui.tracks.sumOf { stats.getInt("plays_" + it.id, 0) }
+                                        val top = ui.tracks.sortedByDescending { stats.getInt("plays_" + it.id, 0) }.take(8)
                                             .filter { stats.getInt("plays_" + it.id, 0) > 0 }
                                             .joinToString("\n") { it.title + " · " + stats.getInt("plays_" + it.id, 0) + " 次" }
                                         "累计播放记录：$total 次\n\n常听歌曲：\n" + top.ifBlank { "暂无播放记录" }
                                     }
                                     else -> "当前版本暂无更多设置。"
                                 }
-                                settingsInfoOpen = true
+                                ui.settingsInfoOpen = true
                             }
                         }
                     }
                 )
             }
-            if (mainTab == 3) {
+            if (ui.mainTab == 3) {
                 Column(Modifier.weight(1f).fillMaxWidth().background(pageBackground).verticalScroll(rememberScrollState()).padding(start = 14.dp, top = 14.dp, end = 14.dp, bottom = 96.dp)) {
                     Row(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFFF29A3D), Color(0xFFA94F12)))).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.Settings, null, tint = Color.White)
@@ -2279,12 +2288,12 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                     }
                     Spacer(Modifier.height(16.dp))
                     listOf("播放与定时", "音效与均衡器", "曲库与音乐来源", "播放体验", "设备与小窗", "歌词与字幕").forEachIndexed { index, label ->
-                        Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).background(appColors.surface, RoundedCornerShape(14.dp)).clickable { settingsSection = when (label) { "播放与定时" -> 0; "音效与均衡器" -> 1; "曲库与音乐来源" -> 2; "播放体验" -> 3; "歌词与字幕" -> 4; else -> 5 }; settingsOpen = true }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).background(appColors.surface, RoundedCornerShape(14.dp)).clickable { ui.settingsSection = when (label) { "播放与定时" -> 0; "音效与均衡器" -> 1; "曲库与音乐来源" -> 2; "播放体验" -> 3; "歌词与字幕" -> 4; else -> 5 }; ui.settingsOpen = true }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                             Icon(when(index) { 0 -> Icons.Default.Timer; 1 -> Icons.Default.Equalizer; else -> Icons.Default.AccountCircle }, null, tint = appColors.primary, modifier = Modifier.size(26.dp))
                             Spacer(Modifier.width(14.dp)); Text(label, Modifier.weight(1f), color = appColors.onSurface, fontWeight = FontWeight.SemiBold); Icon(Icons.Default.ChevronRight, null, tint = appColors.onSurfaceVariant)
                         }
                     }
-                    Row(Modifier.fillMaxWidth().background(appColors.surface, RoundedCornerShape(14.dp)).clickable { lyricsOpen = true }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().background(appColors.surface, RoundedCornerShape(14.dp)).clickable { ui.lyricsOpen = true }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.Subtitles, null, tint = appColors.primary); Spacer(Modifier.width(14.dp)); Text("歌词设置", Modifier.weight(1f), color = appColors.onSurface, fontWeight = FontWeight.SemiBold); Icon(Icons.Default.ChevronRight, null, tint = appColors.onSurfaceVariant)
                     }
                 }
@@ -2297,7 +2306,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                     Triple("曲库", Icons.Default.LibraryMusic, 2),
                     Triple("设置", Icons.Default.Settings, 4)
                 )
-                val selectedIndex = tabItems.indexOfFirst { it.third == mainTab }.coerceAtLeast(0)
+                val selectedIndex = tabItems.indexOfFirst { it.third == ui.mainTab }.coerceAtLeast(0)
                 BoxWithConstraints(
                     Modifier.fillMaxWidth().height(62.dp)
                         .shadow(18.dp, RoundedCornerShape(32.dp), clip = false)
@@ -2309,12 +2318,12 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                             detectDragGestures(
                                 onDragStart = { point ->
                                     val slot = size.width / 3f
-                                    mainTab = listOf(0, 2, 4)[(point.x / slot).toInt().coerceIn(0, 2)]
+                                    ui.mainTab = listOf(0, 2, 4)[(point.x / slot).toInt().coerceIn(0, 2)]
                                 },
                                 onDrag = { change, _ ->
                                     change.consume()
                                     val slot = size.width / 3f
-                                    mainTab = listOf(0, 2, 4)[(change.position.x / slot).toInt().coerceIn(0, 2)]
+                                    ui.mainTab = listOf(0, 2, 4)[(change.ui.position.x / slot).toInt().coerceIn(0, 2)]
                                 }
                             )
                         }
@@ -2323,7 +2332,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                     val indicatorOffset by androidx.compose.animation.core.animateDpAsState(
                         targetValue = tabWidth * selectedIndex,
                         animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 520f),
-                        label = "liquid-tab-position"
+                        label = "liquid-tab-ui.position"
                     )
                     val lensScale = remember { androidx.compose.animation.core.Animatable(1f) }
                     LaunchedEffect(selectedIndex) {
@@ -2345,9 +2354,9 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                     )
                     Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
                         tabItems.forEach { item ->
-                            val selected = mainTab == item.third
+                            val selected = ui.mainTab == item.third
                             Column(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(26.dp))
-                                .clickable { mainTab = item.third }.padding(vertical = 5.dp),
+                                .clickable { ui.mainTab = item.third }.padding(vertical = 5.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                                 Icon(item.second, contentDescription = item.first,
                                     tint = if (selected) appColors.primary else appColors.onSurfaceVariant, modifier = Modifier.size(21.dp))
@@ -2360,13 +2369,13 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                 }
             }
             } // LocalLiquidGlassBackdrop provider
-            if (lyricsOpen) {
-                val activeLyric = lyrics.indexOfLast { it.timeMs + lyricsOffsetMs <= position }
+            if (ui.lyricsOpen) {
+                val activeLyric = ui.lyrics.indexOfLast { it.timeMs + ui.lyricsOffsetMs <= ui.position }
                 GlassAlertDialog(
                     containerColor = appColors.surface,
                     titleContentColor = appColors.onSurface,
                     textContentColor = appColors.onSurface,
-                    onDismissRequest = { lyricsOpen = false },
+                    onDismissRequest = { ui.lyricsOpen = false },
                     title = {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Text("同步歌词", modifier = Modifier.weight(1f))
@@ -2377,8 +2386,8 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Text("歌词来源", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
                                 Spacer(Modifier.width(8.dp))
-                                val selectedTrackForLyrics = queueTracks.firstOrNull { it.id == currentTrackId }
-                                    ?: tracks.firstOrNull { it.id == currentTrackId }
+                                val selectedTrackForLyrics = ui.queueTracks.firstOrNull { it.id == ui.currentTrackId }
+                                    ?: ui.tracks.firstOrNull { it.id == ui.currentTrackId }
                                 val localLyricsTrack = selectedTrackForLyrics?.source == "本地音乐"
                                 val lyricSourceOptions = if (localLyricsTrack) {
                                     listOf("auto" to "自动选择", "local" to "本地歌词", "edited" to "手动编辑",
@@ -2387,8 +2396,8 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                                         "酷狗音乐" to "酷狗音乐", "QQ音乐" to "QQ音乐", "Lyrics.ovh" to "Lyrics.ovh")
                                 } else listOf("auto" to "当前播放平台")
                                 Box {
-                                    TextButton(onClick = { lyricsSourceMenu = true }) {
-                                        Text(when (lyricsSource) {
+                                    TextButton(onClick = { ui.lyricsSourceMenu = true }) {
+                                        Text(when (ui.lyricsSource) {
                                             "local" -> "本地歌词"; "edited" -> "手动编辑"; "LRCLIB" -> "LRCLIB"
                                             "网易云音乐" -> "网易云音乐"; "酷狗音乐" -> "酷狗音乐"; "QQ音乐" -> "QQ音乐"
                                             "Lyrics.ovh" -> "Lyrics.ovh"; "AMLL TTML（网易云/QQ 聚合）" -> "AMLL TTML"
@@ -2396,31 +2405,31 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                                         })
                                         Icon(Icons.Default.ArrowDropDown, null)
                                     }
-                                    GlassDropdownMenu(expanded = lyricsSourceMenu, onDismissRequest = { lyricsSourceMenu = false }) {
+                                    GlassDropdownMenu(expanded = ui.lyricsSourceMenu, onDismissRequest = { ui.lyricsSourceMenu = false }) {
                                         lyricSourceOptions.forEach { (value, label) ->
                                             DropdownMenuItem(text = { Text(label) }, onClick = {
-                                                lyricsSource = value
-                                                lyricsSourceMenu = false
+                                                ui.lyricsSource = value
+                                                ui.lyricsSourceMenu = false
                                                 val prefs = context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE)
-                                                if (localLyricsTrack) prefs.edit().putString("source_$currentTrackId", value).apply()
-                                                val localUri = if (localLyricsTrack) prefs.getString("track_$currentTrackId", null) else null
+                                                if (localLyricsTrack) prefs.edit().putString("source_$ui.currentTrackId", value).apply()
+                                                val localUri = if (localLyricsTrack) prefs.getString("track_$ui.currentTrackId", null) else null
                                                 val localRaw = localUri?.let { uri -> runCatching { context.contentResolver.openInputStream(android.net.Uri.parse(uri))?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } }.getOrNull() }
                                                 val lyricCache = LyricsCache(context)
                                                 val onlineRaw = if (localLyricsTrack) {
                                                     selectedTrackForLyrics?.let { lyricCache.get(it, value) }
-                                                        ?: lyricCache.get(currentTrackId, value)
+                                                        ?: lyricCache.get(ui.currentTrackId, value)
                                                         ?: selectedTrackForLyrics?.let { lyricCache.get(it, "LRCLIB") }
-                                                        ?: lyricCache.get(currentTrackId, "LRCLIB")
-                                                        ?: prefs.getString("online_$currentTrackId", null)
+                                                        ?: lyricCache.get(ui.currentTrackId, "LRCLIB")
+                                                        ?: prefs.getString("online_$ui.currentTrackId", null)
                                                 } else selectedTrackForLyrics?.let { lyricCache.get(it, "auto") }
                                                 val selectedRaw = if (localLyricsTrack) {
                                                     when (value) { "local" -> localRaw; "auto" -> localRaw ?: onlineRaw; else -> onlineRaw }
                                                 } else onlineRaw
-                                                lyrics = selectedRaw?.let { LrcParser.parse(it) }.orEmpty()
-                                                enhancedLyrics = selectedRaw?.let { EnhancedLrcParser.parse(it) }.orEmpty()
-                                                plainLyricsText = if (lyrics.isEmpty()) selectedRaw.orEmpty() else ""
-                                                translatedLines = emptyList()
-                                                lyricsMessage = if (selectedRaw == null) "当前来源暂无缓存歌词，请先匹配或导入。" else "已切换歌词来源"
+                                                ui.lyrics = selectedRaw?.let { LrcParser.parse(it) }.orEmpty()
+                                                ui.enhancedLyrics = selectedRaw?.let { EnhancedLrcParser.parse(it) }.orEmpty()
+                                                ui.plainLyricsText = if (ui.lyrics.isEmpty()) selectedRaw.orEmpty() else ""
+                                                ui.translatedLines = emptyList()
+                                                ui.lyricsMessage = if (selectedRaw == null) "当前来源暂无缓存歌词，请先匹配或导入。" else "已切换歌词来源"
                                             })
                                         }
                                     }
@@ -2428,8 +2437,8 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                             }
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                                 TextButton(onClick = {
-                                    lyricEditorText = if (plainLyricsText.isNotBlank()) plainLyricsText else LrcEditor.serialize(lyrics)
-                                    lyricEditorOpen = true
+                                    ui.lyricEditorText = if (ui.plainLyricsText.isNotBlank()) ui.plainLyricsText else LrcEditor.serialize(ui.lyrics)
+                                    ui.lyricEditorOpen = true
                                 }) { Text("编辑歌词") }
                             }
                             Card(
@@ -2439,106 +2448,106 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                             ) {
                                 Column(Modifier.fillMaxWidth().padding(8.dp)) {
                                     Text("歌词时间微调 · 实时预览", color = appColors.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                                    Text("当前偏移：${if (lyricsOffsetMs >= 0) "+" else ""}${lyricsOffsetMs} ms", color = appColors.onSurface, fontSize = 12.sp)
+                                    Text("当前偏移：${if (ui.lyricsOffsetMs >= 0) "+" else ""}${ui.lyricsOffsetMs} ms", color = appColors.onSurface, fontSize = 12.sp)
                                     Slider(
-                                        value = (lyricsOffsetMs / 1000f).coerceIn(-10f, 10f),
+                                        value = (ui.lyricsOffsetMs / 1000f).coerceIn(-10f, 10f),
                                         onValueChange = { value ->
-                                            lyricsOffsetMs = (value * 1000f).toLong()
-                                            context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putLong("offset_$currentTrackId", lyricsOffsetMs).apply()
+                                            ui.lyricsOffsetMs = (value * 1000f).toLong()
+                                            context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putLong("offset_$ui.currentTrackId", ui.lyricsOffsetMs).apply()
                                         },
                                         valueRange = -10f..10f
                                     )
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                                         TextButton(onClick = {
-                                            lyricsOffsetMs -= 500L
-                                            context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putLong("offset_$currentTrackId", lyricsOffsetMs).apply()
+                                            ui.lyricsOffsetMs -= 500L
+                                            context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putLong("offset_$ui.currentTrackId", ui.lyricsOffsetMs).apply()
                                         }) { Text("提前 0.5 秒") }
-                                        Text(" ${if (lyricsOffsetMs >= 0) "+" else ""}${lyricsOffsetMs} ms ", color = appColors.onSurface, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                        Text(" ${if (ui.lyricsOffsetMs >= 0) "+" else ""}${ui.lyricsOffsetMs} ms ", color = appColors.onSurface, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                         TextButton(onClick = {
-                                            lyricsOffsetMs += 500L
-                                            context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putLong("offset_$currentTrackId", lyricsOffsetMs).apply()
+                                            ui.lyricsOffsetMs += 500L
+                                            context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putLong("offset_$ui.currentTrackId", ui.lyricsOffsetMs).apply()
                                         }) { Text("延后 0.5 秒") }
                                     }
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
                                         TextButton(onClick = {
-                                            lyricsOffsetMs = 0L
-                                            context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putLong("offset_$currentTrackId", 0L).apply()
+                                            ui.lyricsOffsetMs = 0L
+                                            context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putLong("offset_$ui.currentTrackId", 0L).apply()
                                         }) { Text("恢复默认") }
                                     }
                                 }
                             }
                             LyricsLinesList(
-                                lyrics = lyrics,
-                                enhancedLyrics = enhancedLyrics,
-                                plainText = plainLyricsText,
-                                translatedLines = translatedLines,
-                                positionMs = position,
-                                offsetMs = lyricsOffsetMs,
+                                ui.lyrics = ui.lyrics,
+                                ui.enhancedLyrics = ui.enhancedLyrics,
+                                plainText = ui.plainLyricsText,
+                                ui.translatedLines = ui.translatedLines,
+                                positionMs = ui.position,
+                                offsetMs = ui.lyricsOffsetMs,
                                 colors = appColors
                             )
-                            if (lyrics.isNotEmpty()) {
-                                OutlinedTextField(value = translationEndpoint, onValueChange = {
-                                    translationEndpoint = it
+                            if (ui.lyrics.isNotEmpty()) {
+                                OutlinedTextField(value = ui.translationEndpoint, onValueChange = {
+                                    ui.translationEndpoint = it
                                     context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putString("translation_endpoint", it).apply()
                                 }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("LibreTranslate 服务 HTTPS 地址（可选）") })
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    OutlinedTextField(value = translationTarget, onValueChange = {
-                                        translationTarget = it
+                                    OutlinedTextField(value = ui.translationTarget, onValueChange = {
+                                        ui.translationTarget = it
                                         context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putString("translation_target", it).apply()
                                     }, modifier = Modifier.weight(1f).widthIn(min = 0.dp), singleLine = true, label = { Text("目标语言") })
-                                    TextButton(modifier = Modifier.widthIn(min = 76.dp), contentPadding = PaddingValues(horizontal = 6.dp), enabled = !translationLoading && translationEndpoint.startsWith("https://"), onClick = {
-                                        translationLoading = true
+                                    TextButton(modifier = Modifier.widthIn(min = 76.dp), contentPadding = PaddingValues(horizontal = 6.dp), enabled = !ui.translationLoading && ui.translationEndpoint.startsWith("https://"), onClick = {
+                                        ui.translationLoading = true
                                         scope.launch {
-                                            val result = runCatching { LyricsRepository.translate(lyrics.joinToString("\n") { it.text }, translationTarget, translationEndpoint) }
-                                            translatedLines = result.getOrNull()?.lines().orEmpty()
+                                            val result = runCatching { LyricsRepository.translate(ui.lyrics.joinToString("\n") { it.text }, ui.translationTarget, ui.translationEndpoint) }
+                                            ui.translatedLines = result.getOrNull()?.lines().orEmpty()
                                             if (result.isSuccess) {
                                                 val saved = org.json.JSONArray()
-                                                translatedLines.forEach { saved.put(it) }
-                                                context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putString("translation_$currentTrackId", saved.toString()).apply()
+                                                ui.translatedLines.forEach { saved.put(it) }
+                                                context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putString("translation_$ui.currentTrackId", saved.toString()).apply()
                                             }
-                                            lyricsMessage = result.exceptionOrNull()?.message ?: "翻译完成"
-                                            translationLoading = false
+                                            ui.lyricsMessage = result.exceptionOrNull()?.message ?: "翻译完成"
+                                            ui.translationLoading = false
                                         }
-                                    }) { Text(if (translationLoading) "翻译中" else "翻译歌词") }
+                                    }) { Text(if (ui.translationLoading) "翻译中" else "翻译歌词") }
                                 }
                             }
-                            if (lyricsMessage.isNotBlank()) {
+                            if (ui.lyricsMessage.isNotBlank()) {
                                 Spacer(Modifier.height(8.dp))
-                                Text(lyricsMessage, color = appColors.onSurfaceVariant, fontSize = 12.sp)
+                                Text(ui.lyricsMessage, color = appColors.onSurfaceVariant, fontSize = 12.sp)
                             }
-                            if (lyricsLoading) {
+                            if (ui.lyricsLoading) {
                                 Spacer(Modifier.height(8.dp))
                                 LinearProgressIndicator(Modifier.fillMaxWidth())
                             }
-                            if (onlineLyrics.isNotEmpty()) {
+                            if (ui.onlineLyrics.isNotEmpty()) {
                                 Spacer(Modifier.height(8.dp))
                                 Text("在线搜索结果", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                                 LazyColumn(Modifier.heightIn(max = 180.dp)) {
-                                    items(onlineLyrics) { item ->
+                                    items(ui.onlineLyrics) { item ->
                                         Text(item.title + " · " + item.artist,
                                             modifier = Modifier.fillMaxWidth().clickable {
                                                 val raw = item.syncedLyrics ?: item.plainLyrics.orEmpty()
                                                 val parsed = LrcParser.parse(raw)
-                                                lyrics = parsed
-                                                enhancedLyrics = EnhancedLrcParser.parse(raw)
-                                                plainLyricsText = if (parsed.isEmpty()) raw else ""
+                                                ui.lyrics = parsed
+                                                ui.enhancedLyrics = EnhancedLrcParser.parse(raw)
+                                                ui.plainLyricsText = if (parsed.isEmpty()) raw else ""
                                                 val lyricCache = LyricsCache(context)
-                                                val selectedTrack = queueTracks.firstOrNull { it.id == currentTrackId }
-                                                    ?: tracks.firstOrNull { it.id == currentTrackId }
+                                                val selectedTrack = ui.queueTracks.firstOrNull { it.id == ui.currentTrackId }
+                                                    ?: ui.tracks.firstOrNull { it.id == ui.currentTrackId }
                                                 selectedTrack?.let { lyricCache.put(it, raw, "auto") }
                                                 if (selectedTrack?.source == "本地音乐") {
                                                     context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit()
-                                                        .putString("online_$currentTrackId", raw).putString("source_$currentTrackId", item.source).apply()
-                                                    lyricCache.put(currentTrackId, raw, item.source)
-                                                    lyricCache.put(currentTrackId, raw, "auto")
+                                                        .putString("online_$ui.currentTrackId", raw).putString("source_$ui.currentTrackId", item.source).apply()
+                                                    lyricCache.put(ui.currentTrackId, raw, item.source)
+                                                    lyricCache.put(ui.currentTrackId, raw, "auto")
                                                 }
-                                                lyricsSource = item.source
-                                                lyricsOffsetMs = 0L
-                                                context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putLong("offset_$currentTrackId", 0L).apply()
-                                                translatedLines = emptyList()
-                                                lyricsMessage = if (item.syncedLyrics != null) "已应用并缓存同步歌词" else "已应用普通歌词（不保证逐句同步）"
-                                                lyricsCacheRevision++
-                                                onlineLyrics = emptyList()
+                                                ui.lyricsSource = item.source
+                                                ui.lyricsOffsetMs = 0L
+                                                context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putLong("offset_$ui.currentTrackId", 0L).apply()
+                                                ui.translatedLines = emptyList()
+                                                ui.lyricsMessage = if (item.syncedLyrics != null) "已应用并缓存同步歌词" else "已应用普通歌词（不保证逐句同步）"
+                                                ui.lyricsCacheRevision++
+                                                ui.onlineLyrics = emptyList()
                                             }.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.primary)
                                     }
                                 }
@@ -2548,121 +2557,121 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                     confirmButton = {
                         Row {
                             TextButton(onClick = {
-                                lyricsLoading = true
-                                lyricsMessage = "正在自动匹配歌词…"
+                                ui.lyricsLoading = true
+                                ui.lyricsMessage = "正在自动匹配歌词…"
                                 scope.launch {
-                                    val selectedTrack = queueTracks.firstOrNull { it.id == currentTrackId } ?: tracks.firstOrNull { it.id == currentTrackId }
+                                    val selectedTrack = ui.queueTracks.firstOrNull { it.id == ui.currentTrackId } ?: ui.tracks.firstOrNull { it.id == ui.currentTrackId }
                                     val match = runCatching {
-                                        selectedTrack?.let { if (it.source == "本地音乐") LyricsRepository.autoMatch(currentTitle, currentArtist, duration.takeIf { d -> d > 0L }) else LyricsRepository.forOnlineTrack(it) }
+                                        selectedTrack?.let { if (it.source == "本地音乐") LyricsRepository.autoMatch(ui.currentTitle, ui.currentArtist, ui.duration.takeIf { d -> d > 0L }) else LyricsRepository.forOnlineTrack(it) }
                                     }.getOrNull()
                                     val raw = match?.syncedLyrics ?: match?.plainLyrics
                                     if (!raw.isNullOrBlank()) {
-                                        lyrics = LrcParser.parse(raw)
-                                        enhancedLyrics = EnhancedLrcParser.parse(raw)
-                                        plainLyricsText = if (lyrics.isEmpty()) raw else ""
+                                        ui.lyrics = LrcParser.parse(raw)
+                                        ui.enhancedLyrics = EnhancedLrcParser.parse(raw)
+                                        ui.plainLyricsText = if (ui.lyrics.isEmpty()) raw else ""
                                         val matchedSource = match?.source ?: selectedTrack?.source ?: "未知来源"
                                         selectedTrack?.let { LyricsCache(context).put(it, raw, "auto") }
                                         if (selectedTrack?.source == "本地音乐") {
                                             context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit()
-                                                .putString("online_$currentTrackId", raw).putString("source_$currentTrackId", matchedSource).apply()
-                                            LyricsCache(context).put(currentTrackId, raw, matchedSource)
-                                            LyricsCache(context).put(currentTrackId, raw, "auto")
+                                                .putString("online_$ui.currentTrackId", raw).putString("source_$ui.currentTrackId", matchedSource).apply()
+                                            LyricsCache(context).put(ui.currentTrackId, raw, matchedSource)
+                                            LyricsCache(context).put(ui.currentTrackId, raw, "auto")
                                         }
-                                        lyricsSource = matchedSource
-                                        lyricsOffsetMs = 0L
-                                        lyricsMessage = if (match?.syncedLyrics != null) "已自动匹配并缓存同步歌词" else "已匹配普通歌词（无逐句时间戳）"
+                                        ui.lyricsSource = matchedSource
+                                        ui.lyricsOffsetMs = 0L
+                                        ui.lyricsMessage = if (match?.syncedLyrics != null) "已自动匹配并缓存同步歌词" else "已匹配普通歌词（无逐句时间戳）"
                                     } else {
-                                        lyricsMessage = "未找到合适歌词，请手动搜索或导入 LRC。"
+                                        ui.lyricsMessage = "未找到合适歌词，请手动搜索或导入 LRC。"
                                     }
-                                    lyricsLoading = false
+                                    ui.lyricsLoading = false
                                 }
                             }) { Text("自动匹配") }
                             TextButton(onClick = {
-                                lyricsLoading = true
-                                val selectedTrack = queueTracks.firstOrNull { it.id == currentTrackId } ?: tracks.firstOrNull { it.id == currentTrackId }
-                                lyricsMessage = if (selectedTrack?.source == "本地音乐") "正在搜索本地歌曲的歌词补全来源…" else "正在从当前播放平台获取歌词…"
+                                ui.lyricsLoading = true
+                                val selectedTrack = ui.queueTracks.firstOrNull { it.id == ui.currentTrackId } ?: ui.tracks.firstOrNull { it.id == ui.currentTrackId }
+                                ui.lyricsMessage = if (selectedTrack?.source == "本地音乐") "正在搜索本地歌曲的歌词补全来源…" else "正在从当前播放平台获取歌词…"
                                 scope.launch {
                                     val results = if (selectedTrack?.source == "本地音乐") {
-                                        runCatching { LyricsRepository.search(currentTitle, currentArtist, duration.takeIf { it > 0L }) }.getOrDefault(emptyList())
+                                        runCatching { LyricsRepository.search(ui.currentTitle, ui.currentArtist, ui.duration.takeIf { it > 0L }) }.getOrDefault(emptyList())
                                     } else {
                                         val match = runCatching { selectedTrack?.let { LyricsRepository.forOnlineTrack(it) } }.getOrNull()
                                         if (match == null) emptyList() else listOf(match)
                                     }
-                                    onlineLyrics = results
-                                    lyricsLoading = false
-                                    lyricsMessage = if (results.isEmpty()) "当前来源暂未提供歌词；不会转用其他平台搜索。" else "当前来源找到 ${results.size} 条歌词"
+                                    ui.onlineLyrics = results
+                                    ui.lyricsLoading = false
+                                    ui.lyricsMessage = if (results.isEmpty()) "当前来源暂未提供歌词；不会转用其他平台搜索。" else "当前来源找到 ${results.size} 条歌词"
                                 }
-                            }) { Text(if ((queueTracks.firstOrNull { it.id == currentTrackId } ?: tracks.firstOrNull { it.id == currentTrackId })?.source == "本地音乐") "多源搜索" else "当前平台") }
+                            }) { Text(if ((ui.queueTracks.firstOrNull { it.id == ui.currentTrackId } ?: ui.tracks.firstOrNull { it.id == ui.currentTrackId })?.source == "本地音乐") "多源搜索" else "当前平台") }
                             TextButton(onClick = { lyricPicker.launch(arrayOf("*/*")) }) { Text("导入 LRC") }
                         }
                     },
-                    dismissButton = { TextButton(onClick = { lyricsOpen = false }) { Text("关闭") } }
+                    dismissButton = { TextButton(onClick = { ui.lyricsOpen = false }) { Text("关闭") } }
                 )
             }
-            if (fullScreenLyricsOpen) {
+            if (ui.fullScreenLyricsOpen) {
                 FullScreenLyricsDialog(
-                    title = currentTitle,
-                    artist = currentArtist,
-                    lines = lyrics.map { it.text }.ifEmpty { plainLyricsText.lines().filter { it.isNotBlank() } },
-                    activeIndex = lyrics.indexOfLast { it.timeMs + lyricsOffsetMs <= position },
-                    onDismiss = { fullScreenLyricsOpen = false }
+                    title = ui.currentTitle,
+                    artist = ui.currentArtist,
+                    lines = ui.lyrics.map { it.text }.ifEmpty { ui.plainLyricsText.lines().filter { it.isNotBlank() } },
+                    activeIndex = ui.lyrics.indexOfLast { it.timeMs + ui.lyricsOffsetMs <= ui.position },
+                    onDismiss = { ui.fullScreenLyricsOpen = false }
                 )
             }
-            if (lyricEditorOpen) {
+            if (ui.lyricEditorOpen) {
                 LyricsEditorDialog(
-                    text = lyricEditorText,
-                    onTextChange = { lyricEditorText = it },
-                    onExport = { lyricExportLauncher.launch("${currentTitle.ifBlank { "lyrics" }}.lrc") },
-                    onDismiss = { lyricEditorOpen = false },
+                    text = ui.lyricEditorText,
+                    onTextChange = { ui.lyricEditorText = it },
+                    onExport = { lyricExportLauncher.launch("${ui.currentTitle.ifBlank { "ui.lyrics" }}.lrc") },
+                    onDismiss = { ui.lyricEditorOpen = false },
                     onSave = {
-                        if (!LrcEditor.validate(lyricEditorText)) {
-                            lyricsMessage = "歌词内容为空"
+                        if (!LrcEditor.validate(ui.lyricEditorText)) {
+                            ui.lyricsMessage = "歌词内容为空"
                         } else {
-                            val editedTrack = queueTracks.firstOrNull { it.id == currentTrackId } ?: tracks.firstOrNull { it.id == currentTrackId }
+                            val editedTrack = ui.queueTracks.firstOrNull { it.id == ui.currentTrackId } ?: ui.tracks.firstOrNull { it.id == ui.currentTrackId }
                             if (editedTrack?.source == "本地音乐") {
-                                persistEditedLyrics(context, currentTrackId, lyricEditorText)
-                                LyricsCache(context).put(editedTrack, lyricEditorText, "auto")
-                                lyricsSource = "edited"
+                                persistEditedLyrics(context, ui.currentTrackId, ui.lyricEditorText)
+                                LyricsCache(context).put(editedTrack, ui.lyricEditorText, "auto")
+                                ui.lyricsSource = "edited"
                             } else {
-                                editedTrack?.let { LyricsCache(context).put(it, lyricEditorText, "auto") }
-                                lyricsSource = "auto"
+                                editedTrack?.let { LyricsCache(context).put(it, ui.lyricEditorText, "auto") }
+                                ui.lyricsSource = "auto"
                             }
-                            lyricsCacheRevision++
-                            lyrics = LrcParser.parse(lyricEditorText)
-                            enhancedLyrics = EnhancedLrcParser.parse(lyricEditorText)
-                            plainLyricsText = if (lyrics.isEmpty()) lyricEditorText else ""
-                            lyricsMessage = "已保存当前歌曲的手动歌词"
-                            lyricEditorOpen = false
+                            ui.lyricsCacheRevision++
+                            ui.lyrics = LrcParser.parse(ui.lyricEditorText)
+                            ui.enhancedLyrics = EnhancedLrcParser.parse(ui.lyricEditorText)
+                            ui.plainLyricsText = if (ui.lyrics.isEmpty()) ui.lyricEditorText else ""
+                            ui.lyricsMessage = "已保存当前歌曲的手动歌词"
+                            ui.lyricEditorOpen = false
                         }
                     }
                 )
             }
-            metadataEditTrack?.let { track ->
+            ui.metadataEditTrack?.let { track ->
                 SongMetadataEditorDialog(
                     track = track, colors = appColors,
-                    title = metadataTitle, artist = metadataArtist, album = metadataAlbum,
-                    albumArtist = metadataAlbumArtist, composer = metadataComposer,
-                    year = metadataYear, trackNumber = metadataTrackNumber, discNumber = metadataDiscNumber,
-                    onTitleChange = { metadataTitle = it }, onArtistChange = { metadataArtist = it },
-                    onAlbumChange = { metadataAlbum = it }, onAlbumArtistChange = { metadataAlbumArtist = it },
-                    onComposerChange = { metadataComposer = it }, onYearChange = { metadataYear = it },
-                    onTrackNumberChange = { metadataTrackNumber = it }, onDiscNumberChange = { metadataDiscNumber = it },
-                    autoFillLoading = metadataAutoFillLoading,
-                    message = metadataMessage,
+                    title = ui.metadataTitle, artist = ui.metadataArtist, album = ui.metadataAlbum,
+                    albumArtist = ui.metadataAlbumArtist, composer = ui.metadataComposer,
+                    year = ui.metadataYear, trackNumber = ui.metadataTrackNumber, discNumber = ui.metadataDiscNumber,
+                    onTitleChange = { ui.metadataTitle = it }, onArtistChange = { ui.metadataArtist = it },
+                    onAlbumChange = { ui.metadataAlbum = it }, onAlbumArtistChange = { ui.metadataAlbumArtist = it },
+                    onComposerChange = { ui.metadataComposer = it }, onYearChange = { ui.metadataYear = it },
+                    onTrackNumberChange = { ui.metadataTrackNumber = it }, onDiscNumberChange = { ui.metadataDiscNumber = it },
+                    autoFillLoading = ui.metadataAutoFillLoading,
+                    message = ui.metadataMessage,
                     onAutoFill = {
-                        if (!metadataAutoFillLoading) {
-                            metadataAutoFillLoading = true
-                            metadataMessage = "正在按歌曲名、歌手、专辑和时长匹配网易云曲库…"
+                        if (!ui.metadataAutoFillLoading) {
+                            ui.metadataAutoFillLoading = true
+                            ui.metadataMessage = "正在按歌曲名、歌手、专辑和时长匹配网易云曲库…"
                             scope.launch {
                                 val matchResult = runCatching {
                                     withContext(Dispatchers.IO) {
                                         val neteaseMatch = NeteaseApi.matchLocalTrack(
-                                            track.title, track.artist, track.album, track.duration,
+                                            track.title, track.artist, track.album, track.ui.duration,
                                             PlatformAuthStore.cookies(context, "netease")
                                         )
                                         val fallbackMatch = if (neteaseMatch == null || neteaseMatch.title.isBlank() ||
                                             neteaseMatch.artist.isBlank() || neteaseMatch.album.isBlank()) {
-                                            OnlineMusicRepository.matchOtherPlatformTrack(track.title, track.artist, track.album, track.duration)
+                                            OnlineMusicRepository.matchOtherPlatformTrack(track.title, track.artist, track.album, track.ui.duration)
                                         } else null
                                         neteaseMatch to fallbackMatch
                                     }
@@ -2672,76 +2681,76 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                                     val fallbackMatch = pair.second
                                     val match = neteaseMatch ?: fallbackMatch
                                     if (match != null) {
-                                        metadataTitle = neteaseMatch?.title?.takeIf { it.isNotBlank() }
-                                            ?: fallbackMatch?.title?.takeIf { it.isNotBlank() } ?: metadataTitle
-                                        metadataArtist = neteaseMatch?.artist?.takeIf { it.isNotBlank() }
-                                            ?: fallbackMatch?.artist?.takeIf { it.isNotBlank() } ?: metadataArtist
-                                        metadataAlbum = neteaseMatch?.album?.takeIf { it.isNotBlank() }
-                                            ?: fallbackMatch?.album?.takeIf { it.isNotBlank() } ?: metadataAlbum
+                                        ui.metadataTitle = neteaseMatch?.title?.takeIf { it.isNotBlank() }
+                                            ?: fallbackMatch?.title?.takeIf { it.isNotBlank() } ?: ui.metadataTitle
+                                        ui.metadataArtist = neteaseMatch?.artist?.takeIf { it.isNotBlank() }
+                                            ?: fallbackMatch?.artist?.takeIf { it.isNotBlank() } ?: ui.metadataArtist
+                                        ui.metadataAlbum = neteaseMatch?.album?.takeIf { it.isNotBlank() }
+                                            ?: fallbackMatch?.album?.takeIf { it.isNotBlank() } ?: ui.metadataAlbum
                                         val cover = neteaseMatch?.artworkUrl?.takeIf { it.startsWith("https://", true) || it.startsWith("http://", true) }
                                             ?: fallbackMatch?.artworkUrl?.takeIf { it.startsWith("https://", true) || it.startsWith("http://", true) }
                                         cover?.let {
-                                            val enrichedTrack = track.copy(title = metadataTitle, artist = metadataArtist, album = metadataAlbum, artworkUrl = it)
-                                            tracks = tracks.map { item -> if (item.id == track.id) enrichedTrack else item }
-                                            queueTracks = queueTracks.map { item -> if (item.id == track.id) enrichedTrack else item }
+                                            val enrichedTrack = track.copy(title = ui.metadataTitle, artist = ui.metadataArtist, album = ui.metadataAlbum, artworkUrl = it)
+                                            ui.tracks = ui.tracks.map { item -> if (item.id == track.id) enrichedTrack else item }
+                                            ui.queueTracks = ui.queueTracks.map { item -> if (item.id == track.id) enrichedTrack else item }
                                             playerPrefs.edit().putString("artwork_override_${track.id}", it).apply()
                                         }
                                         val source = neteaseMatch?.source ?: fallbackMatch?.source ?: "其他平台"
-                                        metadataMessage = "已匹配${source}曲库：${metadataTitle} · ${metadataArtist}。请核对后保存。"
+                                        ui.metadataMessage = "已匹配${source}曲库：${ui.metadataTitle} · ${ui.metadataArtist}。请核对后保存。"
                                     } else {
-                                        metadataMessage = "网易云、QQ 音乐和酷狗音乐均未找到足够可信的匹配结果，未自动修改任何字段。"
+                                        ui.metadataMessage = "网易云、QQ 音乐和酷狗音乐均未找到足够可信的匹配结果，未自动修改任何字段。"
                                     }
                                 }.onFailure { error ->
-                                    metadataMessage = "多平台匹配失败：${error.message ?: "网络错误"}"
+                                    ui.metadataMessage = "多平台匹配失败：${error.message ?: "网络错误"}"
                                 }
-                                metadataAutoFillLoading = false
+                                ui.metadataAutoFillLoading = false
                             }
                         }
                     },
-                    onDismiss = { metadataEditTrack = null },
-                    onSave = { metadataPendingTrack = track; metadataEditTrack = null; requestMetadataWrite(track) }
+                    onDismiss = { ui.metadataEditTrack = null },
+                    onSave = { ui.metadataPendingTrack = track; ui.metadataEditTrack = null; requestMetadataWrite(track) }
                 )
             }
-            if (equalizerDialogOpen) {
+            if (ui.equalizerDialogOpen) {
                 PlayerEqualizerDialog(
                     context = context,
                     colors = appColors,
                     audioEffects = audioEffects,
-                    effectsRefresh = effectsRefresh,
-                    effectsEnabled = effectsEnabled,
-                    bassStrength = bassStrength,
-                    virtualizerStrength = virtualizerStrength,
-                    onDismiss = { equalizerDialogOpen = false },
+                    ui.effectsRefresh = ui.effectsRefresh,
+                    ui.effectsEnabled = ui.effectsEnabled,
+                    ui.bassStrength = ui.bassStrength,
+                    ui.virtualizerStrength = ui.virtualizerStrength,
+                    onDismiss = { ui.equalizerDialogOpen = false },
                     onRequestVisualizerPermission = onRequestVisualizerPermission,
                     onPersistBands = ::persistEqualizerBands,
-                    onRefresh = { effectsRefresh++ },
+                    onRefresh = { ui.effectsRefresh++ },
                     onEffectsEnabledChange = { enabled ->
-                        effectsEnabled = enabled
+                        ui.effectsEnabled = enabled
                         playerPrefs.edit().putBoolean("effects_enabled", enabled).apply()
                         audioEffects?.setEnabled(enabled)
                     },
                     onBassStrengthChange = { strength ->
-                        bassStrength = strength
+                        ui.bassStrength = strength
                         playerPrefs.edit().putInt("bass_strength", strength.toInt()).apply()
                         audioEffects?.setBassStrength(strength.toInt())
                     },
                     onVirtualizerStrengthChange = { strength ->
-                        virtualizerStrength = strength
+                        ui.virtualizerStrength = strength
                         playerPrefs.edit().putInt("virtualizer_strength", strength.toInt()).apply()
                         audioEffects?.setVirtualizerStrength(strength.toInt())
                     }
                 )
             }
-            if (historyOpen) {
+            if (ui.historyOpen) {
                 val stats = context.getSharedPreferences("qianqian_stats", android.content.Context.MODE_PRIVATE)
                 val historyIds = runCatching {
                     val saved = org.json.JSONArray(stats.getString("history_ids", "[]") ?: "[]")
                     List(saved.length()) { index -> saved.optLong(index) }.distinct()
                 }.getOrDefault(emptyList())
-                val historyTracks = historyIds.mapNotNull { id -> tracks.firstOrNull { it.id == id } }
+                val historyTracks = historyIds.mapNotNull { id -> ui.tracks.firstOrNull { it.id == id } }
                 GlassAlertDialog(
                     containerColor = appColors.surface,
-                    onDismissRequest = { historyOpen = false },
+                    onDismissRequest = { ui.historyOpen = false },
                     title = { Text("播放历史") },
                     text = {
                         Column(Modifier.fillMaxWidth().heightIn(max = 460.dp)) {
@@ -2752,13 +2761,13 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                                 LazyColumn {
                                     items(historyTracks, key = { it.id }) { track ->
                                         Row(Modifier.fillMaxWidth().clickable {
-                                            currentTitle = track.title
-                                            currentArtist = track.artist
-                                            currentTrackId = track.id
-                                            queueTracks = historyTracks
+                                            ui.currentTitle = track.title
+                                            ui.currentArtist = track.artist
+                                            ui.currentTrackId = track.id
+                                            ui.queueTracks = historyTracks
                                             onPlay(track, historyTracks)
-                                            historyOpen = false
-                                            mainTab = 0
+                                            ui.historyOpen = false
+                                            ui.mainTab = 0
                                         }.padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
                                             Icon(Icons.Default.History, null, tint = MaterialTheme.colorScheme.primary)
                                             Spacer(Modifier.width(10.dp))
@@ -2770,7 +2779,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                                             IconButton(onClick = {
                                                 val updated = org.json.JSONArray().apply { historyIds.filterNot { it == track.id }.forEach(::put) }
                                                 stats.edit().putString("history_ids", updated.toString()).apply()
-                                                statsRefresh++
+                                                ui.statsRefresh++
                                             }) { Icon(Icons.Default.Close, "从历史记录移除", tint = appColors.onSurfaceVariant) }
                                         }
                                         HorizontalDivider()
@@ -2779,29 +2788,29 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                             }
                         }
                     },
-                    confirmButton = { TextButton(onClick = { stats.edit().putString("history_ids", "[]").apply(); historyOpen = false; statsRefresh++ }) { Text("清空历史") } },
-                    dismissButton = { TextButton(onClick = { historyOpen = false }) { Text("关闭") } }
+                    confirmButton = { TextButton(onClick = { stats.edit().putString("history_ids", "[]").apply(); ui.historyOpen = false; ui.statsRefresh++ }) { Text("清空历史") } },
+                    dismissButton = { TextButton(onClick = { ui.historyOpen = false }) { Text("关闭") } }
                 )
             }
-            if (settingsInfoOpen) {
+            if (ui.settingsInfoOpen) {
                 Column(Modifier.fillMaxSize().background(pageBackground).statusBarsPadding()) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = { settingsInfoOpen = false }) { Icon(Icons.Default.ArrowBack, "返回", tint = appColors.onSurface) }
+                        IconButton(onClick = { ui.settingsInfoOpen = false }) { Icon(Icons.Default.ArrowBack, "返回", tint = appColors.onSurface) }
                         Column(Modifier.weight(1f)) {
-                            Text(settingsInfoAction, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = appColors.onSurface)
+                            Text(ui.settingsInfoAction, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = appColors.onSurface)
                             Text("设置详情", fontSize = 11.sp, color = appColors.onSurfaceVariant)
                         }
                     }
                     HorizontalDivider(color = appColors.outlineVariant)
                     Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        if (settingsInfoAction == "下载与存储") {
-                            Text(settingsMessage, color = appColors.onSurface)
-                            Text("已缓存大小：" + "%.2f".format(cacheBytes / 1024.0 / 1024.0) + " MB", fontWeight = FontWeight.SemiBold, color = appColors.onSurface)
+                        if (ui.settingsInfoAction == "下载与存储") {
+                            Text(ui.settingsMessage, color = appColors.onSurface)
+                            Text("已缓存大小：" + "%.2f".format(ui.cacheBytes / 1024.0 / 1024.0) + " MB", fontWeight = FontWeight.SemiBold, color = appColors.onSurface)
                             Text("缓存仅包含应用临时文件，不包含你下载保存的歌曲。", color = appColors.onSurfaceVariant, fontSize = 12.sp)
-                            Text("在线播放缓存上限 · ${streamCacheLimitMb} MB", fontWeight = FontWeight.SemiBold, color = appColors.onSurface)
-                            Slider(value = streamCacheLimitMb.toFloat(), onValueChange = {
-                                streamCacheLimitMb = it.toInt()
-                                playerPrefs.edit().putInt("stream_cache_limit_mb", streamCacheLimitMb).apply()
+                            Text("在线播放缓存上限 · ${ui.streamCacheLimitMb} MB", fontWeight = FontWeight.SemiBold, color = appColors.onSurface)
+                            Slider(value = ui.streamCacheLimitMb.toFloat(), onValueChange = {
+                                ui.streamCacheLimitMb = it.toInt()
+                                playerPrefs.edit().putInt("stream_cache_limit_mb", ui.streamCacheLimitMb).apply()
                             }, valueRange = 128f..2048f, steps = 14)
                             Text("新上限在播放器服务下次启动时生效。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
                             HorizontalDivider()
@@ -2809,8 +2818,8 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                             Text("网易云音乐", color = appColors.onSurfaceVariant, fontSize = 12.sp)
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 listOf("exhigh" to "超高", "higher" to "较高", "standard" to "标准", "lower" to "流畅").forEach { (value, label) ->
-                                    FilterChip(selected = downloadAudioQuality == value, onClick = {
-                                        downloadAudioQuality = value
+                                    FilterChip(selected = ui.downloadAudioQuality == value, onClick = {
+                                        ui.downloadAudioQuality = value
                                         playerPrefs.edit().putString("download_audio_quality", value).apply()
                                     }, label = { Text(label, fontSize = 10.sp) })
                                 }
@@ -2818,8 +2827,8 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                             Text("哔哩哔哩", color = appColors.onSurfaceVariant, fontSize = 12.sp)
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 listOf("80" to "高音质", "64" to "较高", "32" to "标准", "16" to "流畅").forEach { (value, label) ->
-                                    FilterChip(selected = downloadBiliQuality == value, onClick = {
-                                        downloadBiliQuality = value
+                                    FilterChip(selected = ui.downloadBiliQuality == value, onClick = {
+                                        ui.downloadBiliQuality = value
                                         playerPrefs.edit().putString("download_bili_quality", value).apply()
                                     }, label = { Text(label, fontSize = 10.sp) })
                                 }
@@ -2828,13 +2837,13 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                             HorizontalDivider()
                             Text("下载目录", fontWeight = FontWeight.SemiBold, color = appColors.onSurface)
                             Text("选择在线歌曲的保存位置。", color = appColors.onSurfaceVariant, fontSize = 12.sp)
-                            Text("并发下载数：$downloadConcurrency", color = appColors.onSurfaceVariant, fontSize = 12.sp)
-                            Slider(value = downloadConcurrency.toFloat(), onValueChange = {
-                                downloadConcurrency = it.toInt().coerceIn(1, 4)
-                                playerPrefs.edit().putInt("download_concurrency", downloadConcurrency).apply()
+                            Text("并发下载数：$ui.downloadConcurrency", color = appColors.onSurfaceVariant, fontSize = 12.sp)
+                            Slider(value = ui.downloadConcurrency.toFloat(), onValueChange = {
+                                ui.downloadConcurrency = it.toInt().coerceIn(1, 4)
+                                playerPrefs.edit().putInt("download_concurrency", ui.downloadConcurrency).apply()
                             }, valueRange = 1f..4f, steps = 2)
                             Button(onClick = {
-                                val onlineTracks = queueTracks.filter { !it.sourceId.isNullOrBlank() && it.source in setOf(
+                                val onlineTracks = ui.queueTracks.filter { !it.sourceId.isNullOrBlank() && it.source in setOf(
                                     OnlineMusicRepository.PROVIDER_NETEASE, OnlineMusicRepository.PROVIDER_QQ, OnlineMusicRepository.PROVIDER_BILIBILI
                                 ) }
                                 if (playerPrefs.getString("download_tree_uri", null).isNullOrBlank()) {
@@ -2843,17 +2852,17 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                                     android.widget.Toast.makeText(context, "当前播放队列没有可下载的在线歌曲", android.widget.Toast.LENGTH_SHORT).show()
                                 } else {
                                     DownloadQueueManager.enqueue(context, onlineTracks)
-                                    downloadQueueRefresh++
+                                    ui.downloadQueueRefresh++
                                     android.widget.Toast.makeText(context, "已加入 ${onlineTracks.size} 首歌曲", android.widget.Toast.LENGTH_SHORT).show()
                                 }
                             }, modifier = Modifier.fillMaxWidth()) { Text("批量加入当前播放队列") }
                             Text("下载任务", fontWeight = FontWeight.SemiBold, color = appColors.onSurface)
-                            val downloadTasks = remember(downloadQueueRefresh) { DownloadQueueManager.tasks(context) }
+                            val downloadTasks = remember(ui.downloadQueueRefresh) { DownloadQueueManager.tasks(context) }
                             if (downloadTasks.any { it.status in setOf("completed", "cancelled", "failed") }) {
                                 TextButton(onClick = {
                                     val removed = DownloadQueueManager.clearFinished(context)
-                                    downloadQueueRefresh++
-                                    downloadMessage = "已清理 $removed 条已结束任务记录"
+                                    ui.downloadQueueRefresh++
+                                    ui.downloadMessage = "已清理 $removed 条已结束任务记录"
                                 }) { Text("清理已结束任务") }
                             }
                             if (downloadTasks.isEmpty()) {
@@ -2872,15 +2881,15 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                                                     color = appColors.onSurfaceVariant, fontSize = 11.sp, maxLines = 2)
                                             }
                                             if (task.status == "downloading" || task.status == "queued" || task.status == "resolving") {
-                                                TextButton(onClick = { DownloadQueueManager.pause(context, task.id); downloadQueueRefresh++ }) { Text("暂停") }
+                                                TextButton(onClick = { DownloadQueueManager.pause(context, task.id); ui.downloadQueueRefresh++ }) { Text("暂停") }
                                             } else if (task.status == "paused" || task.status == "failed" || task.status == "cancelled") {
-                                                TextButton(onClick = { DownloadQueueManager.resume(context, task.id); downloadQueueRefresh++ }) { Text("继续") }
+                                                TextButton(onClick = { DownloadQueueManager.resume(context, task.id); ui.downloadQueueRefresh++ }) { Text("继续") }
                                             }
                                             if (task.status != "completed" && task.status != "cancelled" && task.status != "failed") {
-                                                TextButton(onClick = { DownloadQueueManager.cancel(context, task.id); downloadQueueRefresh++ }) { Text("取消") }
+                                                TextButton(onClick = { DownloadQueueManager.cancel(context, task.id); ui.downloadQueueRefresh++ }) { Text("取消") }
                                             }
                                             if (task.status in setOf("completed", "cancelled", "failed")) {
-                                                TextButton(onClick = { DownloadQueueManager.remove(context, task.id); downloadQueueRefresh++ }) { Text("移除") }
+                                                TextButton(onClick = { DownloadQueueManager.remove(context, task.id); ui.downloadQueueRefresh++ }) { Text("移除") }
                                             }
                                         }
                                         if (task.totalBytes > 0) LinearProgressIndicator(progress = { task.progress / 100f }, modifier = Modifier.fillMaxWidth())
@@ -2888,25 +2897,25 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                                     HorizontalDivider(color = appColors.outlineVariant)
                                 }
                             }
-                        } else if (settingsInfoAction == "关于千千静听") {
+                        } else if (ui.settingsInfoAction == "关于千千静听") {
                             val packageInfo = remember(context) { context.packageManager.getPackageInfo(context.packageName, 0) }
                             Text("千千静听 · Android", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = appColors.onSurface)
                             Text("版本：" + (packageInfo.versionName ?: "未知") + "（" + packageInfo.versionCode + "）", color = appColors.onSurface)
                             Text("经典音乐播放器的 Android 复刻版本。", color = appColors.onSurfaceVariant, fontSize = 12.sp)
                             HorizontalDivider()
-                            Text(updateStatus, color = appColors.onSurfaceVariant, fontSize = 12.sp)
+                            Text(ui.updateStatus, color = appColors.onSurfaceVariant, fontSize = 12.sp)
                         } else {
-                            Text(settingsMessage, color = appColors.onSurface)
+                            Text(ui.settingsMessage, color = appColors.onSurface)
                         }
                     }
                     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
-                        when (settingsInfoAction) {
+                        when (ui.settingsInfoAction) {
                             "关于千千静听" -> {
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    OutlinedButton(onClick = { openSourceLicensesOpen = true }, modifier = Modifier.weight(1f)) { Text("开源许可") }
-                                    Button(enabled = !updateChecking, onClick = {
-                                        updateChecking = true
-                                        updateStatus = "正在检查更新…"
+                                    OutlinedButton(onClick = { ui.openSourceLicensesOpen = true }, modifier = Modifier.weight(1f)) { Text("开源许可") }
+                                    Button(enabled = !ui.updateChecking, onClick = {
+                                        ui.updateChecking = true
+                                        ui.updateStatus = "正在检查更新…"
                                         scope.launch {
                                             val result = withContext(Dispatchers.IO) {
                                                 runCatching {
@@ -2921,35 +2930,35 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                                                     } finally { connection.disconnect() }
                                                 }
                                             }
-                                            updateChecking = false
+                                            ui.updateChecking = false
                                             result.onSuccess { release ->
                                                 if (release == null) {
-                                                    updateAvailable = false
-                                                    updateStatus = "暂未发布正式版本，可前往 GitHub Releases 查看发布信息。"
+                                                    ui.updateAvailable = false
+                                                    ui.updateStatus = "暂未发布正式版本，可前往 GitHub Releases 查看发布信息。"
                                                 } else {
                                                     val tag = release.optString("tag_name", "最新版本")
-                                                    updatePageUrl = release.optString("html_url", "https://github.com/yanglin950915-sketch/QianqianPlayer/releases")
+                                                    ui.updatePageUrl = release.optString("html_url", "https://github.com/yanglin950915-sketch/QianqianPlayer/releases")
                                                     val current = context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "1.0.0"
-                                                    updateAvailable = tag.trimStart('v', 'V') != current.trimStart('v', 'V')
-                                                    updateStatus = if (updateAvailable) "发现版本：" + tag + "（当前：" + current + "）" else "当前已是最新发布版本：" + current
+                                                    ui.updateAvailable = tag.trimStart('v', 'V') != current.trimStart('v', 'V')
+                                                    ui.updateStatus = if (ui.updateAvailable) "发现版本：" + tag + "（当前：" + current + "）" else "当前已是最新发布版本：" + current
                                                 }
-                                            }.onFailure { updateStatus = "检查更新失败：" + (it.message ?: "网络连接异常") }
+                                            }.onFailure { ui.updateStatus = "检查更新失败：" + (it.message ?: "网络连接异常") }
                                         }
-                                    }, modifier = Modifier.weight(1f)) { Text(if (updateChecking) "检查中" else "检查更新") }
+                                    }, modifier = Modifier.weight(1f)) { Text(if (ui.updateChecking) "检查中" else "检查更新") }
                                 }
-                                if (updateAvailable) Button(onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(updatePageUrl))) } }, modifier = Modifier.fillMaxWidth()) { Text("前往下载") }
+                                if (ui.updateAvailable) Button(onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(ui.updatePageUrl))) } }, modifier = Modifier.fillMaxWidth()) { Text("前往下载") }
                             }
                             "下载与存储" -> {
                                 OutlinedButton(onClick = { downloadTreePicker.launch(null) }, modifier = Modifier.fillMaxWidth()) { Text("选择下载目录") }
-                                OutlinedButton(onClick = { playerPrefs.edit().remove("download_tree_uri").apply(); settingsMessage = "已清除下载目录设置" }, modifier = Modifier.fillMaxWidth()) { Text("清除下载目录") }
+                                OutlinedButton(onClick = { playerPrefs.edit().remove("download_tree_uri").apply(); ui.settingsMessage = "已清除下载目录设置" }, modifier = Modifier.fillMaxWidth()) { Text("清除下载目录") }
                                 Button(onClick = {
                                     PlayerMediaCache.clear()
                                     runCatching {
                                         context.cacheDir.listFiles()?.filter { it.name != "stream_audio_cache" }?.forEach { it.deleteRecursively() }
                                         context.externalCacheDir?.deleteRecursively()
                                     }
-                                    cacheBytes = 0L
-                                    settingsMessage = "临时缓存已清理，不会删除下载目录中的音乐。"
+                                    ui.cacheBytes = 0L
+                                    ui.settingsMessage = "临时缓存已清理，不会删除下载目录中的音乐。"
                                 }, modifier = Modifier.fillMaxWidth()) { Text("清理缓存") }
                             }
                             "备份与恢复" -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -2960,12 +2969,12 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                     }
                 }
             }
-            if (openSourceLicensesOpen) {
+            if (ui.openSourceLicensesOpen) {
                 GlassAlertDialog(
                     containerColor = appColors.surface,
                     titleContentColor = appColors.onSurface,
                     textContentColor = appColors.onSurface,
-                    onDismissRequest = { openSourceLicensesOpen = false },
+                    onDismissRequest = { ui.openSourceLicensesOpen = false },
                     title = { Text("开源许可") },
                     text = {
                         Column(Modifier.fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -2977,14 +2986,14 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                             Text("各组件版权归其原作者所有，完整许可文本请以对应项目仓库及发行包附带的许可文件为准。", color = appColors.onSurfaceVariant, fontSize = 12.sp)
                         }
                     },
-                    confirmButton = { TextButton(onClick = { openSourceLicensesOpen = false }) { Text("关闭") } }
+                    confirmButton = { TextButton(onClick = { ui.openSourceLicensesOpen = false }) { Text("关闭") } }
                 )
             }
-            if (themeDialogOpen) {
+            if (ui.themeDialogOpen) {
                 GlassAlertDialog(
                     modifier = Modifier.widthIn(max = 440.dp),
                     containerColor = appColors.surface,
-                    onDismissRequest = { themeDialogOpen = false },
+                    onDismissRequest = { ui.themeDialogOpen = false },
                     title = { Text("主题与背景", color = appColors.onSurface) },
                     text = {
                         Column(
@@ -3014,7 +3023,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                                             Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
                                                 .background(appColors.surfaceVariant.copy(alpha = 0.55f))
                                                 .clickable {
-                                                    themeAccentId = id
+                                                    ui.themeAccentId = id
                                                     playerPrefs.edit().putString("theme_accent", id).apply()
                                                 }.padding(8.dp),
                                             horizontalAlignment = Alignment.CenterHorizontally
@@ -3023,7 +3032,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                                                 Modifier.fillMaxWidth().height(34.dp).clip(RoundedCornerShape(8.dp)).background(color),
                                                 contentAlignment = Alignment.Center
                                             ) {
-                                                if (themeAccentId == id) Icon(Icons.Default.Check, null, tint = Color.White)
+                                                if (ui.themeAccentId == id) Icon(Icons.Default.Check, null, tint = Color.White)
                                             }
                                             Spacer(Modifier.height(5.dp))
                                             Text(label, color = appColors.onSurface, fontSize = 10.sp, maxLines = 1)
@@ -3035,9 +3044,9 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                             HorizontalDivider(color = appColors.outlineVariant)
                             Text("自定义背景", color = appColors.onSurface, fontWeight = FontWeight.SemiBold)
                             Text("选择手机相册中的图片作为应用背景。图片会自动裁剪适配屏幕，不会改变播放器布局。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
-                            if (backgroundBitmap != null) {
+                            if (ui.backgroundBitmap != null) {
                                 Image(
-                                    bitmap = backgroundBitmap!!.asImageBitmap(),
+                                    bitmap = ui.backgroundBitmap!!.asImageBitmap(),
                                     contentDescription = "背景预览",
                                     modifier = Modifier.fillMaxWidth().height(112.dp).clip(RoundedCornerShape(12.dp)),
                                     contentScale = ContentScale.Crop
@@ -3047,22 +3056,22 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                                 OutlinedButton(onClick = { backgroundPickerLauncher.launch(arrayOf("image/*")) }, modifier = Modifier.weight(1f)) {
                                     Icon(Icons.Default.PhotoLibrary, null)
                                     Spacer(Modifier.width(6.dp))
-                                    Text(if (backgroundBitmap == null) "从相册选择" else "更换图片")
+                                    Text(if (ui.backgroundBitmap == null) "从相册选择" else "更换图片")
                                 }
-                                if (backgroundUri != null) {
+                                if (ui.backgroundUri != null) {
                                     TextButton(onClick = {
-                                        backgroundUri = null
-                                        backgroundBitmap = null
+                                        ui.backgroundUri = null
+                                        ui.backgroundBitmap = null
                                         playerPrefs.edit().remove("custom_background_uri").apply()
                                     }) { Text("恢复默认") }
                                 }
                             }
-                            if (backgroundBitmap != null) {
-Text("背景缩放 · %.1f×".format(backgroundScale), color = appColors.onSurface, fontSize = 12.sp)
+                            if (ui.backgroundBitmap != null) {
+Text("背景缩放 · %.1f×".format(ui.backgroundScale), color = appColors.onSurface, fontSize = 12.sp)
                                 Slider(
-                                    value = backgroundScale,
+                                    value = ui.backgroundScale,
                                     onValueChange = {
-                                        backgroundScale = it
+                                        ui.backgroundScale = it
                                         playerPrefs.edit().putFloat("background_scale", it).apply()
                                     },
                                     valueRange = 1f..1.8f
@@ -3073,13 +3082,13 @@ Text("背景缩放 · %.1f×".format(backgroundScale), color = appColors.onSurfa
                             listOf("system" to "跟随系统", "light" to "白天模式", "dark" to "夜间模式").forEach { (value, label) ->
                                 Row(
                                     Modifier.fillMaxWidth().clickable {
-                                        themeMode = value
+                                        ui.themeMode = value
                                         playerPrefs.edit().putString("theme_mode", value).apply()
                                     }.padding(vertical = 3.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    RadioButton(selected = themeMode == value, onClick = {
-                                        themeMode = value
+                                    RadioButton(selected = ui.themeMode == value, onClick = {
+                                        ui.themeMode = value
                                         playerPrefs.edit().putString("theme_mode", value).apply()
                                     })
                                     Spacer(Modifier.width(8.dp))
@@ -3088,31 +3097,31 @@ Text("背景缩放 · %.1f×".format(backgroundScale), color = appColors.onSurfa
                             }
                         }
                     },
-                    confirmButton = { TextButton(onClick = { themeDialogOpen = false }) { Text("完成") } }
+                    confirmButton = { TextButton(onClick = { ui.themeDialogOpen = false }) { Text("完成") } }
                 )
             }
-            if (settingsOpen) {
+            if (ui.settingsOpen) {
                 Column(Modifier.fillMaxSize().background(pageBackground).statusBarsPadding()) {
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        IconButton(onClick = { settingsOpen = false }) { Icon(Icons.Default.ArrowBack, "返回", tint = appColors.onSurface) }
+                        IconButton(onClick = { ui.settingsOpen = false }) { Icon(Icons.Default.ArrowBack, "返回", tint = appColors.onSurface) }
                         Column(Modifier.weight(1f)) {
-                            Text(mapOf(0 to "播放与定时", 1 to "音效与均衡器", 2 to "曲库与音乐来源", 3 to "播放体验", 4 to "歌词与字幕", 5 to "设备与小窗")[settingsSection] ?: "设置", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = appColors.onSurface)
+                            Text(mapOf(0 to "播放与定时", 1 to "音效与均衡器", 2 to "曲库与音乐来源", 3 to "播放体验", 4 to "歌词与字幕", 5 to "设备与小窗")[ui.settingsSection] ?: "设置", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = appColors.onSurface)
                             Text("设置详情", fontSize = 11.sp, color = appColors.onSurfaceVariant)
                         }
                     }
                     HorizontalDivider(color = appColors.outlineVariant)
                     Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp)) {
                         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-                            if (settingsSection == 0) {
+                            if (ui.settingsSection == 0) {
                             Text("播放辅助", fontWeight = FontWeight.Bold, color = appColors.onSurface)
-                            Text("播放速度 · ${"%.2f".format(playbackSpeed)}×", color = appColors.onSurfaceVariant, fontSize = 12.sp)
+                            Text("播放速度 · ${"%.2f".format(ui.playbackSpeed)}×", color = appColors.onSurfaceVariant, fontSize = 12.sp)
                             Slider(
-                                value = playbackSpeed,
+                                value = ui.playbackSpeed,
                                 onValueChange = { value ->
-                                    playbackSpeed = value
+                                    ui.playbackSpeed = value
                                     playerPrefs.edit().putFloat("playback_speed", value).apply()
                                 },
                                 valueRange = 0.5f..2f
@@ -3121,7 +3130,7 @@ Text("背景缩放 · %.1f×".format(backgroundScale), color = appColors.onSurfa
                                 listOf(0.75f, 1f, 1.25f, 1.5f, 2f).forEach { speed ->
                                     TextButton(
                                         onClick = {
-                                            playbackSpeed = speed
+                                            ui.playbackSpeed = speed
                                             playerPrefs.edit().putFloat("playback_speed", speed).apply()
                                         },
                                         contentPadding = PaddingValues(horizontal = 5.dp)
@@ -3129,44 +3138,44 @@ Text("背景缩放 · %.1f×".format(backgroundScale), color = appColors.onSurfa
                                 }
                             }
                             HorizontalDivider()
-                            Text(if (sleepDeadlineMs > 0L) "睡眠定时：剩余 ${sleepRemainingMinutes} 分钟" else "睡眠定时器：未启用", color = appColors.onSurfaceVariant, fontSize = 12.sp)
+                            Text(if (ui.sleepDeadlineMs > 0L) "睡眠定时：剩余 ${ui.sleepRemainingMinutes} 分钟" else "睡眠定时器：未启用", color = appColors.onSurfaceVariant, fontSize = 12.sp)
                             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                                 listOf(15, 30, 45, 60, 90).forEach { minutes ->
                                     TextButton(onClick = {
-                                        sleepDeadlineMs = System.currentTimeMillis() + minutes * 60_000L
-                                        context.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE).edit().putLong("sleep_deadline", sleepDeadlineMs).apply()
+                                        ui.sleepDeadlineMs = System.currentTimeMillis() + minutes * 60_000L
+                                        context.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE).edit().putLong("sleep_deadline", ui.sleepDeadlineMs).apply()
                                     }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text("${minutes}分", fontSize = 11.sp) }
                                 }
                                 TextButton(onClick = {
-                                    sleepDeadlineMs = 0L
+                                    ui.sleepDeadlineMs = 0L
                                     context.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE).edit().remove("sleep_deadline").apply()
                                 }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text("取消", fontSize = 11.sp) }
                             }
                             HorizontalDivider()
                             }
-                            if (settingsSection == 3) {
+                            if (ui.settingsSection == 3) {
                                 ReplayGainSettingsPanel(
-                                    enabled = replayGainEnabled,
-                                    albumMode = replayGainAlbumMode,
+                                    enabled = ui.replayGainEnabled,
+                                    albumMode = ui.replayGainAlbumMode,
                                     colors = appColors,
-                                    currentTrackTitle = tracks.firstOrNull { it.id == currentTrackId }?.title.orEmpty(),
-                                    scanBusy = replayGainScanBusy,
-                                    scanMessage = replayGainScanMessage,
+                                    currentTrackTitle = ui.tracks.firstOrNull { it.id == ui.currentTrackId }?.title.orEmpty(),
+                                    scanBusy = ui.replayGainScanBusy,
+                                    scanMessage = ui.replayGainScanMessage,
                                     onEnabledChange = {
-                                        replayGainEnabled = it
+                                        ui.replayGainEnabled = it
                                         playerPrefs.edit().putBoolean("replaygain_enabled", it).apply()
                                     },
                                     onAlbumModeChange = {
-                                        replayGainAlbumMode = it
+                                        ui.replayGainAlbumMode = it
                                         playerPrefs.edit().putBoolean("replaygain_album_mode", it).apply()
                                     },
                                     onScanCurrent = {
-                                        val target = tracks.firstOrNull { it.id == currentTrackId }
+                                        val target = ui.tracks.firstOrNull { it.id == ui.currentTrackId }
                                         if (target == null) {
-                                            replayGainScanMessage = "当前没有可扫描的本地歌曲"
-                                        } else if (!replayGainScanBusy) {
-                                            replayGainScanBusy = true
-                                            replayGainScanMessage = "正在通过 Android 音频解码器扫描…"
+                                            ui.replayGainScanMessage = "当前没有可扫描的本地歌曲"
+                                        } else if (!ui.replayGainScanBusy) {
+                                            ui.replayGainScanBusy = true
+                                            ui.replayGainScanMessage = "正在通过 Android 音频解码器扫描…"
                                             scope.launch {
                                                 runCatching { ReplayGainScanner.scan(context, target.uri) }
                                                     .onSuccess { result ->
@@ -3174,13 +3183,13 @@ Text("背景缩放 · %.1f×".format(backgroundScale), color = appColors.onSurfa
                                                             .putFloat("replaygain_scan_gain_${target.id}", result.gainDb)
                                                             .putFloat("replaygain_scan_peak_${target.id}", result.peak)
                                                             .apply()
-                                                        replayGainScanMessage = "扫描完成：增益 ${"%+.1f".format(result.gainDb)} dB · 峰值 ${"%.3f".format(result.peak)}"
-                                                        replayGainScanRevision++
+                                                        ui.replayGainScanMessage = "扫描完成：增益 ${"%+.1f".format(result.gainDb)} dB · 峰值 ${"%.3f".format(result.peak)}"
+                                                        ui.replayGainScanRevision++
                                                     }
                                                     .onFailure { error ->
-                                                        replayGainScanMessage = "扫描失败：${error.message ?: "格式不受系统解码器支持"}"
+                                                        ui.replayGainScanMessage = "扫描失败：${error.message ?: "格式不受系统解码器支持"}"
                                                     }
-                                                replayGainScanBusy = false
+                                                ui.replayGainScanBusy = false
                                             }
                                         }
                                     }
@@ -3192,23 +3201,23 @@ Text("背景缩放 · %.1f×".format(backgroundScale), color = appColors.onSurfa
                                         Text("播放淡入淡出", color = appColors.onSurface)
                                         Text("播放、暂停、切歌时柔和过渡，避免突然起停。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
                                     }
-                                    Switch(checked = playbackFadeEnabled, onCheckedChange = {
-                                        playbackFadeEnabled = it
+                                    Switch(checked = ui.playbackFadeEnabled, onCheckedChange = {
+                                        ui.playbackFadeEnabled = it
                                         playerPrefs.edit().putBoolean("playback_fade_enabled", it).apply()
                                     })
                                 }
-                                Text("过渡时长 · ${playbackFadeDuration} ms", color = appColors.onSurfaceVariant, fontSize = 12.sp)
-                                Slider(value = playbackFadeDuration.toFloat(), onValueChange = {
-                                    playbackFadeDuration = it.toInt()
-                                    playerPrefs.edit().putInt("playback_fade_duration", playbackFadeDuration).apply()
-                                }, valueRange = 200f..3000f, enabled = playbackFadeEnabled)
+                                Text("过渡时长 · ${ui.playbackFadeDuration} ms", color = appColors.onSurfaceVariant, fontSize = 12.sp)
+                                Slider(value = ui.playbackFadeDuration.toFloat(), onValueChange = {
+                                    ui.playbackFadeDuration = it.toInt()
+                                    playerPrefs.edit().putInt("playback_fade_duration", ui.playbackFadeDuration).apply()
+                                }, valueRange = 200f..3000f, enabled = ui.playbackFadeEnabled)
                                 HorizontalDivider()
                                 Text("在线音质优先级", fontWeight = FontWeight.Bold, color = appColors.onSurface)
                                 Text("网易云音乐", color = appColors.onSurfaceVariant, fontSize = 12.sp)
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                     listOf("exhigh" to "超高", "higher" to "较高", "standard" to "标准", "lower" to "流畅").forEach { (value, label) ->
-                                        FilterChip(selected = preferredAudioQuality == value, onClick = {
-                                            preferredAudioQuality = value
+                                        FilterChip(selected = ui.preferredAudioQuality == value, onClick = {
+                                            ui.preferredAudioQuality = value
                                             playerPrefs.edit().putString("audio_quality", value).apply()
                                         }, label = { Text(label, fontSize = 10.sp) })
                                     }
@@ -3216,8 +3225,8 @@ Text("背景缩放 · %.1f×".format(backgroundScale), color = appColors.onSurfa
                                 Text("B站音质", color = appColors.onSurfaceVariant, fontSize = 12.sp)
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                     listOf("80" to "高音质", "64" to "较高", "32" to "标准", "16" to "流畅").forEach { (value, label) ->
-                                        FilterChip(selected = preferredBiliQuality == value, onClick = {
-                                            preferredBiliQuality = value
+                                        FilterChip(selected = ui.preferredBiliQuality == value, onClick = {
+                                            ui.preferredBiliQuality = value
                                             playerPrefs.edit().putString("bili_audio_quality", value).apply()
                                         }, label = { Text(label, fontSize = 10.sp) })
                                     }
@@ -3226,8 +3235,8 @@ Text("背景缩放 · %.1f×".format(backgroundScale), color = appColors.onSurfa
                                 Text("Wi-Fi 在线音质", color = appColors.onSurfaceVariant, fontSize = 12.sp)
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                     listOf("exhigh" to "超高", "higher" to "较高", "standard" to "标准", "lower" to "流畅").forEach { (value, label) ->
-                                        FilterChip(selected = wifiAudioQuality == value, onClick = {
-                                            wifiAudioQuality = value
+                                        FilterChip(selected = ui.wifiAudioQuality == value, onClick = {
+                                            ui.wifiAudioQuality = value
                                             playerPrefs.edit().putString("wifi_audio_quality", value).apply()
                                         }, label = { Text(label, fontSize = 10.sp) })
                                     }
@@ -3235,8 +3244,8 @@ Text("背景缩放 · %.1f×".format(backgroundScale), color = appColors.onSurfa
                                 Text("移动网络在线音质", color = appColors.onSurfaceVariant, fontSize = 12.sp)
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                     listOf("exhigh" to "超高", "higher" to "较高", "standard" to "标准", "lower" to "流畅").forEach { (value, label) ->
-                                        FilterChip(selected = mobileAudioQuality == value, onClick = {
-                                            mobileAudioQuality = value
+                                        FilterChip(selected = ui.mobileAudioQuality == value, onClick = {
+                                            ui.mobileAudioQuality = value
                                             playerPrefs.edit().putString("mobile_audio_quality", value).apply()
                                         }, label = { Text(label, fontSize = 10.sp) })
                                     }
@@ -3248,18 +3257,18 @@ Text("背景缩放 · %.1f×".format(backgroundScale), color = appColors.onSurfa
                                         Text("仅在 Wi-Fi 下下载", color = appColors.onSurface)
                                         Text("开启后，移动网络下会阻止当前歌曲下载。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
                                     }
-                                    Switch(checked = downloadOnlyWifi, onCheckedChange = {
-                                        downloadOnlyWifi = it
+                                    Switch(checked = ui.downloadOnlyWifi, onCheckedChange = {
+                                        ui.downloadOnlyWifi = it
                                         playerPrefs.edit().putBoolean("download_only_wifi", it).apply()
                                     })
                                 }
                                 HorizontalDivider()
                             }
-                            if (settingsSection == 5) {
+                            if (ui.settingsSection == 5) {
                                 Text("小窗与后台播放", fontWeight = FontWeight.Bold, color = appColors.onSurface)
                                 Text("竖屏画中画窗口显示封面、歌曲信息、进度和播放控制。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
-                                PipSettingRow(enabled = pictureInPictureEnabled, onEnabledChange = { enabled ->
-                                    pictureInPictureEnabled = enabled
+                                PipSettingRow(enabled = ui.pictureInPictureEnabled, onEnabledChange = { enabled ->
+                                    ui.pictureInPictureEnabled = enabled
                                     playerPrefs.edit().putBoolean("pip_enabled", enabled).apply()
                                     onPipSettingChanged(enabled)
                                 })
@@ -3270,8 +3279,8 @@ Text("背景缩放 · %.1f×".format(backgroundScale), color = appColors.onSurfa
                                         Text("允许与其他应用同时播放", color = appColors.onSurface)
                                         Text("开启后不主动抢占系统音频焦点，可与其他播放器、游戏或应用同时出声；部分应用仍可能自行暂停。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
                                     }
-                                    Switch(checked = mixWithOtherApps, onCheckedChange = { enabled ->
-                                        mixWithOtherApps = enabled
+                                    Switch(checked = ui.mixWithOtherApps, onCheckedChange = { enabled ->
+                                        ui.mixWithOtherApps = enabled
                                         playerPrefs.edit().putBoolean("mix_with_other_apps", enabled).apply()
                                         runCatching {
                                             context.startService(
@@ -3288,8 +3297,8 @@ Text("背景缩放 · %.1f×".format(backgroundScale), color = appColors.onSurfa
                                         Text("无缝播放", color = appColors.onSurface)
                                         Text("连续播放队列时尽量减少曲目之间的空隙；具体效果受音源编码和解码器影响。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
                                     }
-                                    Switch(checked = gaplessPlayback, onCheckedChange = { enabled ->
-                                        gaplessPlayback = enabled
+                                    Switch(checked = ui.gaplessPlayback, onCheckedChange = { enabled ->
+                                        ui.gaplessPlayback = enabled
                                         playerPrefs.edit().putBoolean("gapless_playback", enabled).apply()
                                         runCatching {
                                             context.startService(
@@ -3304,8 +3313,8 @@ Text("背景缩放 · %.1f×".format(backgroundScale), color = appColors.onSurfa
                                         Text("播放失败自动跳过", color = appColors.onSurface)
                                         Text("当前曲目解码或网络播放失败时，尝试继续播放队列下一首。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
                                     }
-                                    Switch(checked = autoSkipFailedTrack, onCheckedChange = {
-                                        autoSkipFailedTrack = it
+                                    Switch(checked = ui.autoSkipFailedTrack, onCheckedChange = {
+                                        ui.autoSkipFailedTrack = it
                                         playerPrefs.edit().putBoolean("auto_skip_failed_track", it).apply()
                                     })
                                 }
@@ -3316,11 +3325,11 @@ Text("背景缩放 · %.1f×".format(backgroundScale), color = appColors.onSurfa
                                         Text("蓝牙耳机连接自动播放", color = appColors.onSurface)
                                         Text("检测到蓝牙耳机音频输出后，若队列中有歌曲则自动播放。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
                                     }
-                                    Switch(checked = headsetAutoPlay, onCheckedChange = {
-                                        headsetAutoPlay = it
-                                        bluetoothAutoPlay = it || carAutoPlay
+                                    Switch(checked = ui.headsetAutoPlay, onCheckedChange = {
+                                        ui.headsetAutoPlay = it
+                                        ui.bluetoothAutoPlay = it || ui.carAutoPlay
                                         playerPrefs.edit().putBoolean("bluetooth_headset_auto_play", it)
-                                            .putBoolean("bluetooth_auto_play", bluetoothAutoPlay).apply()
+                                            .putBoolean("bluetooth_auto_play", ui.bluetoothAutoPlay).apply()
                                     })
                                 }
                                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -3328,11 +3337,11 @@ Text("背景缩放 · %.1f×".format(backgroundScale), color = appColors.onSurfa
                                         Text("车载蓝牙连接自动播放", color = appColors.onSurface)
                                         Text("按蓝牙设备名称进行车载设备识别，部分车机可能需要手动调整。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
                                     }
-                                    Switch(checked = carAutoPlay, onCheckedChange = {
-                                        carAutoPlay = it
-                                        bluetoothAutoPlay = it || headsetAutoPlay
+                                    Switch(checked = ui.carAutoPlay, onCheckedChange = {
+                                        ui.carAutoPlay = it
+                                        ui.bluetoothAutoPlay = it || ui.headsetAutoPlay
                                         playerPrefs.edit().putBoolean("bluetooth_car_auto_play", it)
-                                            .putBoolean("bluetooth_auto_play", bluetoothAutoPlay).apply()
+                                            .putBoolean("bluetooth_auto_play", ui.bluetoothAutoPlay).apply()
                                     })
                                 }
                                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -3347,17 +3356,17 @@ Text("背景缩放 · %.1f×".format(backgroundScale), color = appColors.onSurfa
                                 Text("播放器会向系统媒体会话提供歌曲标题、歌手和专辑信息。标准蓝牙车机通常不支持歌词字段；歌词显示需要车机厂商协议支持，无法由播放器单方面保证。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
 
                             }
-                            if (settingsSection == 4) {
+                            if (ui.settingsSection == 4) {
                                 Text("歌词显示", fontWeight = FontWeight.Bold, color = appColors.onSurface)
-                                Text("当前歌词字号 · ${lyricFontSizeSp} sp", color = appColors.onSurfaceVariant, fontSize = 12.sp)
-                                Slider(value = lyricFontSizeSp.toFloat(), onValueChange = {
-                                    lyricFontSizeSp = it.toInt()
-                                    playerPrefs.edit().putInt("lyric_font_size", lyricFontSizeSp).apply()
+                                Text("当前歌词字号 · ${ui.lyricFontSizeSp} sp", color = appColors.onSurfaceVariant, fontSize = 12.sp)
+                                Slider(value = ui.lyricFontSizeSp.toFloat(), onValueChange = {
+                                    ui.lyricFontSizeSp = it.toInt()
+                                    playerPrefs.edit().putInt("lyric_font_size", ui.lyricFontSizeSp).apply()
                                 }, valueRange = 13f..28f, steps = 14)
-                                Text("歌词行距 · ${lyricLineSpacingDp} dp", color = appColors.onSurfaceVariant, fontSize = 12.sp)
-                                Slider(value = lyricLineSpacingDp.toFloat(), onValueChange = {
-                                    lyricLineSpacingDp = it.toInt()
-                                    playerPrefs.edit().putInt("lyric_line_spacing", lyricLineSpacingDp).apply()
+                                Text("歌词行距 · ${ui.lyricLineSpacingDp} dp", color = appColors.onSurfaceVariant, fontSize = 12.sp)
+                                Slider(value = ui.lyricLineSpacingDp.toFloat(), onValueChange = {
+                                    ui.lyricLineSpacingDp = it.toInt()
+                                    playerPrefs.edit().putInt("lyric_line_spacing", ui.lyricLineSpacingDp).apply()
                                 }, valueRange = 0f..24f, steps = 11)
                                 HorizontalDivider()
                                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -3365,8 +3374,8 @@ Text("背景缩放 · %.1f×".format(backgroundScale), color = appColors.onSurfa
                                         Text("显示已匹配的翻译歌词", color = appColors.onSurface)
                                         Text("仅在当前歌曲存在对应翻译时显示，不会自动生成翻译。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
                                     }
-                                    Switch(checked = showLyricTranslation, onCheckedChange = {
-                                        showLyricTranslation = it
+                                    Switch(checked = ui.showLyricTranslation, onCheckedChange = {
+                                        ui.showLyricTranslation = it
                                         playerPrefs.edit().putBoolean("show_lyric_translation", it).apply()
                                     })
                                 }
@@ -3376,11 +3385,11 @@ Text("背景缩放 · %.1f×".format(backgroundScale), color = appColors.onSurfa
                                         Text("在通知栏显示当前歌词", color = appColors.onSurface)
                                         Text("与当前播放进度同步；Android 13 及以上需要通知权限。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
                                     }
-                                    Switch(checked = notificationLyricsEnabled, onCheckedChange = { enabled ->
+                                    Switch(checked = ui.notificationLyricsEnabled, onCheckedChange = { enabled ->
                                         if (enabled && Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                                             (context as? ComponentActivity)?.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 7702)
                                         }
-                                        notificationLyricsEnabled = enabled
+                                        ui.notificationLyricsEnabled = enabled
                                     })
                                 }
                                 Text("悬浮歌词", fontWeight = FontWeight.Bold, color = appColors.onSurface)
@@ -3389,12 +3398,12 @@ Text("背景缩放 · %.1f×".format(backgroundScale), color = appColors.onSurfa
                                         Text("显示桌面悬浮歌词", color = appColors.onSurface)
                                         Text("需要允许千千静听显示在其他应用上层；关闭开关即可移除悬浮窗。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
                                     }
-                                    Switch(checked = floatingLyricsEnabled, onCheckedChange = { enabled ->
+                                    Switch(checked = ui.floatingLyricsEnabled, onCheckedChange = { enabled ->
                                         if (enabled && !android.provider.Settings.canDrawOverlays(context)) {
                                             val intent = Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:" + context.packageName))
                                             runCatching { context.startActivity(intent) }
                                         }
-                                        floatingLyricsEnabled = enabled
+                                        ui.floatingLyricsEnabled = enabled
                                     })
                                 }
                                 HorizontalDivider()
@@ -3402,44 +3411,44 @@ Text("背景缩放 · %.1f×".format(backgroundScale), color = appColors.onSurfa
                                 Text("歌词来源选择、单曲时间偏移和歌词重新匹配可在播放页的歌词面板中操作；每首歌曲的偏移会单独保存。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
                                 Text("悬浮歌词与车机歌词取决于系统悬浮窗授权和车机协议，本版本不会显示无法保证生效的开关。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
                             }
-                            if (settingsSection == 1) {
+                            if (ui.settingsSection == 1) {
                                 EqualizerSettingsPanel(
                                     context = context, colors = appColors, audioEffects = audioEffects,
-                                    effectsRefresh = effectsRefresh, effectsEnabled = effectsEnabled,
-                                    bassStrength = bassStrength, virtualizerStrength = virtualizerStrength,
+                                    ui.effectsRefresh = ui.effectsRefresh, ui.effectsEnabled = ui.effectsEnabled,
+                                    ui.bassStrength = ui.bassStrength, ui.virtualizerStrength = ui.virtualizerStrength,
                                     onRequestVisualizerPermission = onRequestVisualizerPermission,
                                     onPersistBands = ::persistEqualizerBands,
-                                    onRefresh = { effectsRefresh++ },
+                                    onRefresh = { ui.effectsRefresh++ },
                                     onEffectsEnabledChange = { enabled ->
-                                        effectsEnabled = enabled
+                                        ui.effectsEnabled = enabled
                                         playerPrefs.edit().putBoolean("effects_enabled", enabled).apply()
                                         audioEffects?.setEnabled(enabled)
                                     },
                                     onBassStrengthChange = { strength ->
-                                        bassStrength = strength
+                                        ui.bassStrength = strength
                                         playerPrefs.edit().putInt("bass_strength", strength.toInt()).apply()
                                         audioEffects?.setBassStrength(strength.toInt())
                                     },
                                     onVirtualizerStrengthChange = { strength ->
-                                        virtualizerStrength = strength
+                                        ui.virtualizerStrength = strength
                                         playerPrefs.edit().putInt("virtualizer_strength", strength.toInt()).apply()
                                         audioEffects?.setVirtualizerStrength(strength.toInt())
                                     }
                                 )
                             }
-                            if (settingsSection == 2) {
+                            if (ui.settingsSection == 2) {
                             Text("本地歌单与分轨", fontWeight = FontWeight.Bold, color = appColors.onSurface)
                             Text("兼容常见 M3U/M3U8 歌单；CUE 可将整张无损专辑按 INDEX 时间拆分为独立曲目。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedButton(onClick = { m3uImportLauncher.launch(arrayOf("audio/x-mpegurl", "audio/mpegurl", "application/x-mpegURL", "text/plain", "*/*")) }, modifier = Modifier.weight(1f)) { Text("导入 M3U") }
-                                OutlinedButton(onClick = { m3uExportLauncher.launch((activePlaylist.takeIf { it !in listOf("本地音乐", "我喜欢的音乐") } ?: "千千静听歌单") + ".m3u") }, modifier = Modifier.weight(1f)) { Text("导出当前歌单") }
+                                OutlinedButton(onClick = { m3uExportLauncher.launch((ui.activePlaylist.takeIf { it !in listOf("本地音乐", "我喜欢的音乐") } ?: "千千静听歌单") + ".m3u") }, modifier = Modifier.weight(1f)) { Text("导出当前歌单") }
                             }
                             Button(onClick = { cueImportLauncher.launch(arrayOf("application/x-cue", "text/plain", "*/*")) }, modifier = Modifier.fillMaxWidth()) { Text("导入 CUE 并生成分轨") }
-                            if (settingsMessage.isNotBlank()) Text(settingsMessage, color = appColors.onSurfaceVariant, fontSize = 11.sp)
+                            if (ui.settingsMessage.isNotBlank()) Text(ui.settingsMessage, color = appColors.onSurfaceVariant, fontSize = 11.sp)
                             HorizontalDivider()
                             Text("第三方平台账号", fontWeight = FontWeight.Bold, color = appColors.onSurface)
                             listOf("netease" to "网易云音乐", "qq" to "QQ音乐", "kugou" to "酷狗音乐", "bilibili" to "哔哩哔哩").forEach { (provider, label) ->
-                                val account = remember(accountRefresh, provider) { PlatformAuthStore.state(context, provider) }
+                                val account = remember(ui.accountRefresh, provider) { PlatformAuthStore.state(context, provider) }
                                 Column(
                                     Modifier.fillMaxWidth().padding(vertical = 7.dp)
                                         .background(appColors.surfaceVariant, RoundedCornerShape(14.dp)).padding(10.dp)
@@ -3459,14 +3468,14 @@ Text("背景缩放 · %.1f×".format(backgroundScale), color = appColors.onSurfa
                                         if (account.loggedIn) {
                                             TextButton(onClick = {
                                                 PlatformAuthStore.logout(context, provider)
-                                                accountRefresh++
-                                                authMessage = "$label 已退出登录"
+                                                ui.accountRefresh++
+                                                ui.authMessage = "$label 已退出登录"
                                             }) { Text("退出") }
                                         }
                                     }
                                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                         if (provider == "netease") {
-                                            OutlinedButton(onClick = { neteasePasswordDialogOpen = true }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) { Text("手机号/密码", fontSize = 10.sp) }
+                                            OutlinedButton(onClick = { ui.neteasePasswordDialogOpen = true }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) { Text("手机号/密码", fontSize = 10.sp) }
                                         }
                                         if (provider == "netease" || provider == "bilibili") {
                                             Button(
@@ -3479,18 +3488,18 @@ Text("背景缩放 · %.1f×".format(backgroundScale), color = appColors.onSurfa
                                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
                                         ) { Text("网页登录", fontSize = 11.sp) }
                                         TextButton(onClick = {
-                                            cookieImportProvider = provider
-                                            cookieImportText = ""
-                                            cookieDialogOpen = true
+                                            ui.cookieImportProvider = provider
+                                            ui.cookieImportText = ""
+                                            ui.cookieDialogOpen = true
                                         }, contentPadding = PaddingValues(horizontal = 6.dp)) {
                                             Text("导入 Cookie", fontSize = 11.sp)
                                         }
                                     }
                                 }
                             }
-                            if (authBusy) LinearProgressIndicator(Modifier.fillMaxWidth())
-                            if (authMessage.isNotBlank()) {
-                                Text(authMessage, color = appColors.onSurface, fontSize = 11.sp, modifier = Modifier.padding(vertical = 4.dp))
+                            if (ui.authBusy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                            if (ui.authMessage.isNotBlank()) {
+                                Text(ui.authMessage, color = appColors.onSurface, fontSize = 11.sp, modifier = Modifier.padding(vertical = 4.dp))
                             }
                             Text(
                                 "网易云和哔哩哔哩支持扫码登录；QQ 音乐与酷狗音乐使用官方网页登录并读取完整 Cookie 字段。凭据使用 Android Keystore 加密保存在本机；QQ/酷狗当前仅校验必要凭据字段，不代表 VIP 音频播放权限。",
@@ -3506,39 +3515,39 @@ Text("背景缩放 · %.1f×".format(backgroundScale), color = appColors.onSurfa
 
                     }
                     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.End) {
-                        TextButton(onClick = { settingsOpen = false }) { Text("完成") }
+                        TextButton(onClick = { ui.settingsOpen = false }) { Text("完成") }
                     }
                 }
             }
-            if (neteasePasswordDialogOpen) {
+            if (ui.neteasePasswordDialogOpen) {
                 GlassAlertDialog(
-                    onDismissRequest = { neteasePasswordDialogOpen = false; neteasePassword = "" },
+                    onDismissRequest = { ui.neteasePasswordDialogOpen = false; ui.neteasePassword = "" },
                     title = { Text("网易云音乐 · 手机号密码登录") },
                     text = {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("登录请求通过网易云 WebAPI 加密传输；密码只用于本次请求，不会保存在本机。若账号触发风控，请改用扫码登录。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedTextField(value = neteaseCountryCode, onValueChange = { neteaseCountryCode = it.filter(Char::isDigit).take(4) }, modifier = Modifier.width(88.dp), singleLine = true, label = { Text("区号") })
-                                OutlinedTextField(value = neteasePhone, onValueChange = { neteasePhone = it }, modifier = Modifier.weight(1f), singleLine = true, label = { Text("手机号") })
+                                OutlinedTextField(value = ui.neteaseCountryCode, onValueChange = { ui.neteaseCountryCode = it.filter(Char::isDigit).take(4) }, modifier = Modifier.width(88.dp), singleLine = true, label = { Text("区号") })
+                                OutlinedTextField(value = ui.neteasePhone, onValueChange = { ui.neteasePhone = it }, modifier = Modifier.weight(1f), singleLine = true, label = { Text("手机号") })
                             }
-                            OutlinedTextField(value = neteasePassword, onValueChange = { neteasePassword = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("密码") }, visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation())
+                            OutlinedTextField(value = ui.neteasePassword, onValueChange = { ui.neteasePassword = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("密码") }, visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation())
                         }
                     },
-                    confirmButton = { TextButton(enabled = neteasePhone.isNotBlank() && neteasePassword.isNotBlank() && !authBusy, onClick = { loginNeteaseWithPassword() }) { Text("登录") } },
-                    dismissButton = { TextButton(onClick = { neteasePasswordDialogOpen = false; neteasePassword = "" }) { Text("取消") } }
+                    confirmButton = { TextButton(enabled = ui.neteasePhone.isNotBlank() && ui.neteasePassword.isNotBlank() && !ui.authBusy, onClick = { loginNeteaseWithPassword() }) { Text("登录") } },
+                    dismissButton = { TextButton(onClick = { ui.neteasePasswordDialogOpen = false; ui.neteasePassword = "" }) { Text("取消") } }
                 )
             }
-            if (cookieDialogOpen) {
+            if (ui.cookieDialogOpen) {
                 GlassAlertDialog(
-                    onDismissRequest = { cookieDialogOpen = false },
-                    title = { Text("导入" + (mapOf("netease" to "网易云音乐", "bilibili" to "哔哩哔哩", "qq" to "QQ音乐", "kugou" to "酷狗音乐")[cookieImportProvider] ?: "平台") + " Cookie") },
+                    onDismissRequest = { ui.cookieDialogOpen = false },
+                    title = { Text("导入" + (mapOf("netease" to "网易云音乐", "bilibili" to "哔哩哔哩", "qq" to "QQ音乐", "kugou" to "酷狗音乐")[ui.cookieImportProvider] ?: "平台") + " Cookie") },
                     text = {
                         Column {
                             Text("粘贴从你本人已登录的浏览器复制的 Cookie 请求头。应用会先校验账号，再加密保存。", fontSize = 12.sp, color = appColors.onSurfaceVariant)
                             Spacer(Modifier.height(8.dp))
                             OutlinedTextField(
-                                value = cookieImportText,
-                                onValueChange = { cookieImportText = it },
+                                value = ui.cookieImportText,
+                                onValueChange = { ui.cookieImportText = it },
                                 modifier = Modifier.fillMaxWidth(),
                                 minLines = 3,
                                 maxLines = 5,
@@ -3548,46 +3557,46 @@ Text("背景缩放 · %.1f×".format(backgroundScale), color = appColors.onSurfa
                     },
                     confirmButton = {
                         TextButton(
-                            enabled = cookieImportText.isNotBlank() && !authBusy,
+                            enabled = ui.cookieImportText.isNotBlank() && !ui.authBusy,
                             onClick = {
-                                val cookies = PlatformAuthStore.parseCookieHeader(cookieImportText)
-                                cookieDialogOpen = false
-                                importPlatformCookies(cookieImportProvider, cookies)
+                                val cookies = PlatformAuthStore.parseCookieHeader(ui.cookieImportText)
+                                ui.cookieDialogOpen = false
+                                importPlatformCookies(ui.cookieImportProvider, cookies)
                             }
                         ) { Text("校验并保存") }
                     },
                     dismissButton = {
-                        TextButton(onClick = { cookieDialogOpen = false }) { Text("取消") }
+                        TextButton(onClick = { ui.cookieDialogOpen = false }) { Text("取消") }
                     }
                 )
             }
-            if (queueOpen) {
+            if (ui.queueOpen) {
                 GlassAlertDialog(
                     containerColor = appColors.surface,
                     titleContentColor = appColors.onSurface,
                     textContentColor = appColors.onSurfaceVariant,
-                    onDismissRequest = { queueOpen = false },
-                    title = { Text("播放队列（${queueTracks.size} 首）") },
+                    onDismissRequest = { ui.queueOpen = false },
+                    title = { Text("播放队列（${ui.queueTracks.size} 首）") },
                     text = {
                         LazyColumn(modifier = Modifier.heightIn(max = 420.dp)) {
-                            itemsIndexed(queueTracks, key = { _, item -> item.id }) { index, queued ->
+                            itemsIndexed(ui.queueTracks, key = { _, item -> item.id }) { index, queued ->
                                 QueueReorderRow(
                                     track = queued,
                                     index = index,
                                     onClick = {
-                                        currentTitle = queued.title
-                                        currentArtist = queued.artist
-                                        currentTrackId = queued.id
-                                        onPlay(queued, queueTracks)
-                                        queueOpen = false
+                                        ui.currentTitle = queued.title
+                                        ui.currentArtist = queued.artist
+                                        ui.currentTrackId = queued.id
+                                        onPlay(queued, ui.queueTracks)
+                                        ui.queueOpen = false
                                     },
                                     onMove = { targetIndex ->
-                                        val fromIndex = queueTracks.indexOfFirst { it.id == queued.id }
-                                        if (fromIndex >= 0 && targetIndex in queueTracks.indices && targetIndex != fromIndex) {
-                                            val reordered = queueTracks.toMutableList().apply {
+                                        val fromIndex = ui.queueTracks.indexOfFirst { it.id == queued.id }
+                                        if (fromIndex >= 0 && targetIndex in ui.queueTracks.indices && targetIndex != fromIndex) {
+                                            val reordered = ui.queueTracks.toMutableList().apply {
                                                 add(targetIndex, removeAt(fromIndex))
                                             }
-                                            queueTracks = reordered
+                                            ui.queueTracks = reordered
                                             player()?.moveMediaItem(fromIndex, targetIndex)
                                             playerPrefs.edit()
                                                 .putString("last_queue_ids", org.json.JSONArray().apply { reordered.forEach { put(it.id) } }.toString())
@@ -3596,10 +3605,10 @@ Text("背景缩放 · %.1f×".format(backgroundScale), color = appColors.onSurfa
                                         }
                                     },
                                     onRemove = {
-                                        val removeIndex = queueTracks.indexOfFirst { it.id == queued.id }
+                                        val removeIndex = ui.queueTracks.indexOfFirst { it.id == queued.id }
                                         if (removeIndex >= 0) {
-                                            val remaining = queueTracks.toMutableList().apply { removeAt(removeIndex) }
-                                            queueTracks = remaining
+                                            val remaining = ui.queueTracks.toMutableList().apply { removeAt(removeIndex) }
+                                            ui.queueTracks = remaining
                                             player()?.removeMediaItem(removeIndex)
                                             playerPrefs.edit()
                                                 .putString("last_queue_ids", org.json.JSONArray().apply { remaining.forEach { put(it.id) } }.toString())
@@ -3612,7 +3621,7 @@ Text("背景缩放 · %.1f×".format(backgroundScale), color = appColors.onSurfa
                             }
                         }
                     },
-                    confirmButton = { TextButton(onClick = { queueOpen = false }) { Text("关闭") } }
+                    confirmButton = { TextButton(onClick = { ui.queueOpen = false }) { Text("关闭") } }
                 )
             }
         }
