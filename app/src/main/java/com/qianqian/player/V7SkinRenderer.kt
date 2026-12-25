@@ -44,6 +44,10 @@ internal fun V7SkinWindowPreview(
     onLyrics: () -> Unit = {},
     onQueue: () -> Unit = {},
     onEqualizer: () -> Unit = {},
+    onShuffle: () -> Unit = {},
+    onRepeat: () -> Unit = {},
+    onSettings: () -> Unit = {},
+    onDownload: () -> Unit = {},
     textValues: Map<String, String> = emptyMap()
 ) {
     val window = skin.windowLayouts.firstOrNull { it.name.equals(windowName, true) }
