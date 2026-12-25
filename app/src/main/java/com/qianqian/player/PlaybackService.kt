@@ -118,13 +118,21 @@ class PlaybackService : MediaSessionService() {
                 .setHttpRequestHeaders(dataSpec.httpRequestHeaders + headers)
                 .build()
         }
-        val cacheFactory = CacheDataSource.Factory()
-            .setCache(PlayerMediaCache.get(this))
-            .setUpstreamDataSourceFactory(providerAwareFactory)
-            .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+        // A damaged/unavailable cache must never prevent the app from starting.
+        // Fall back to the same provider-aware network source without disk caching.
+        val mediaSourceFactory = runCatching {
+            androidx.media3.exoplayer.source.DefaultMediaSourceFactory(this).setDataSourceFactory(
+                CacheDataSource.Factory()
+                    .setCache(PlayerMediaCache.get(this))
+                    .setUpstreamDataSourceFactory(providerAwareFactory)
+                    .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+            )
+        }.getOrElse {
+            androidx.media3.exoplayer.source.DefaultMediaSourceFactory(this).setDataSourceFactory(providerAwareFactory)
+        }
         val mixWithOtherApps = getSharedPreferences("qianqian_player", MODE_PRIVATE).getBoolean("mix_with_other_apps", false)
         val player = ExoPlayer.Builder(this)
-            .setMediaSourceFactory(androidx.media3.exoplayer.source.DefaultMediaSourceFactory(this).setDataSourceFactory(cacheFactory))
+            .setMediaSourceFactory(mediaSourceFactory)
             .setHandleAudioBecomingNoisy(true)
             .setAudioAttributes(audioAttributes, !mixWithOtherApps)
             .build()
@@ -168,7 +176,7 @@ class PlaybackService : MediaSessionService() {
             .build()
         lyricSyncHandler.post(lyricSync)
         audioManager = getSystemService(AUDIO_SERVICE) as AudioManager
-        audioManager?.registerAudioDeviceCallback(bluetoothOutputCallback, Handler(mainLooper))
+        runCatching { audioManager?.registerAudioDeviceCallback(bluetoothOutputCallback, Handler(mainLooper)) }
     }
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
