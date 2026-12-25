@@ -45,6 +45,22 @@ class SkinPackageReaderTest {
         assertTrue(info.windowLayouts.any { it.name == "mini_window" && it.controls.isEmpty() })
     }
 
+    @Test fun readsPairedControlElementsAndKeepsTheirAttributes() {
+        val file = skinFile(
+            """<skin version="2" name="Paired">
+                <player_window image="player.bmp">
+                    <play position="1,2,31,42" image="play.bmp"></play>
+                    <lyric position="40,2,70,42" image="lyric.bmp"/>
+                </player_window>
+            </skin>""".trimIndent()
+        )
+        val controls = SkinPackageReader.inspect(file).windowLayouts.first().controls
+        assertEquals(2, controls.size)
+        assertEquals("play.bmp", controls[0].image)
+        assertEquals(SkinRect(1, 2, 31, 42), controls[0].position)
+        assertEquals("lyric.bmp", controls[1].image)
+    }
+
     @Test fun rejectsUnsupportedSkinVersion() {
         val file = skinFile("""<skin version="1" name="Old"/>""")
         val error = runCatching { SkinPackageReader.inspect(file) }.exceptionOrNull()

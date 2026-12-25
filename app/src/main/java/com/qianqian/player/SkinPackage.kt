@@ -111,7 +111,7 @@ object SkinPackageReader {
             RegexOption.IGNORE_CASE
         )
         val controlPattern = Regex(
-            "<([A-Za-z_][A-Za-z0-9_.:-]*)\\b([^<>]*?)/>",
+            "<([A-Za-z_][A-Za-z0-9_.:-]*)\\b([^<>]*?)(?:/\\s*>|>([\\s\\S]*?)</\\1\\s*>)",
             RegexOption.IGNORE_CASE
         )
         return windowPattern.findAll(xml).map { window ->

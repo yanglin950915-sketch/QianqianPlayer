@@ -133,6 +133,15 @@ internal fun V7SkinWindowPreview(
                         drawRect(Color(0xAA7C563B), androidx.compose.ui.geometry.Offset(left, top),
                             androidx.compose.ui.geometry.Size(w, h))
                     }
+                    if ((control.name.contains("progress", true) || control.name.contains("seek", true)) &&
+                        duration > 0L && rect.width > 0) {
+                        val fraction = (position.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
+                        drawRect(
+                            Color(0xDFFF8A30),
+                            androidx.compose.ui.geometry.Offset(left, top + h - 3f),
+                            androidx.compose.ui.geometry.Size(w * fraction, 3f)
+                        )
+                    }
                 }
             }
         }
