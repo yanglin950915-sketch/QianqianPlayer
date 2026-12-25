@@ -42,11 +42,17 @@ internal fun SkinManagerDialog(
                         fontSize = 10.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    V7SkinWindowPreview(
-                        skin = skin,
-                        windowName = "player_window",
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    GlassPanel(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(18.dp),
+                        padding = 6.dp
+                    ) {
+                        V7SkinWindowPreview(
+                            skin = skin,
+                            windowName = "player_window",
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
                     skin.preview?.let { bitmap ->
                         Text("皮肤原始资源图", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Image(
