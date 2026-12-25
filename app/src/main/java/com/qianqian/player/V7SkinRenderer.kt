@@ -335,7 +335,9 @@ internal fun V7SkinWindowPreview(
                         } else android.graphics.Typeface.NORMAL
                         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                             color = textColor
-                            textSize = control.attributes["font_size"]?.toFloatOrNull()?.coerceIn(6f, 96f) ?: (h * .58f).coerceIn(8f, 48f)
+                            textSize = control.attributes["font_size"]?.toFloatOrNull()?.coerceIn(6f, 96f)
+                                ?: if (control.name.contains("lyric", true)) (h * .30f).coerceIn(10f, 20f)
+                                else (h * .58f).coerceIn(8f, 48f)
                             typeface = android.graphics.Typeface.create(control.attributes["font"] ?: "sans-serif", fontStyle)
                             textAlign = when (control.attributes["align"]?.lowercase()) {
                                 "center" -> Paint.Align.CENTER
