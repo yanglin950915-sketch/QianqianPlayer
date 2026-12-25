@@ -881,7 +881,6 @@ private fun PlayerBottomNavigation(
                     .shadow(18.dp, RoundedCornerShape(32.dp), clip = false)
                     .clip(RoundedCornerShape(32.dp))
                     .liquidGlassBackdropSurface(darkTheme)
-                    .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = .96f), Color(0xFF9EABB8).copy(alpha = .40f))), RoundedCornerShape(32.dp))
                     .padding(5.dp)
                     .pointerInput(Unit) {
                         detectDragGestures(
@@ -915,10 +914,15 @@ private fun PlayerBottomNavigation(
                         .graphicsLayer { scaleX = lensScale.value; scaleY = 1f + (lensScale.value - 1f) * 0.62f }
                         .clip(RoundedCornerShape(28.dp))
                         .background(Brush.verticalGradient(listOf(
-                            Color(0xEFFFFFFF),
-                            Color(0xD9E8EEF4),
-                            Color(0xC8FFFFFF)
+                            Color(0x70FFFFFF),
+                            Color(0x35F5F8FA),
+                            Color(0x58C8D6E2)
                         )))
+                        .border(1.dp, Brush.verticalGradient(listOf(
+                            Color.White.copy(alpha = .76f),
+                            Color(0x66899AA8),
+                            Color.White.copy(alpha = .30f)
+                        )), RoundedCornerShape(28.dp))
                         
                 )
                 Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
