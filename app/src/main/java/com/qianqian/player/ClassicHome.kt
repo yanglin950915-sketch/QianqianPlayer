@@ -152,9 +152,9 @@ internal fun ClassicHomeScreen(
 
     val displaySurface = if (darkMode) Color(0xFF17110C) else Color(0xFFFFF1E2)
     val skinScrollState = rememberScrollState()
-    val useSkinWindowScroll = activeSkin != null && hasSkinPlaylistWindow && hasSkinLyricsWindow
     val hasSkinPlaylistWindow = activeSkin?.windowNames?.any { it.equals("playlist_window", true) } == true
     val hasSkinLyricsWindow = activeSkin?.windowNames?.any { it.equals("lyric_window", true) } == true
+    val useSkinWindowScroll = activeSkin != null && hasSkinPlaylistWindow && hasSkinLyricsWindow
     val screenWidthDp = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
     val miniWindowWidthDp = run {
         val miniWidth = activeSkin?.windowLayouts?.firstOrNull { it.name.equals("mini_window", true) }?.position?.width
