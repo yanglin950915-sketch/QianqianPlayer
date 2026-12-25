@@ -253,6 +253,24 @@ internal fun ClassicHomeScreen(
             )
         }
         if (activeSkin != null) {
+            // A wide seek target is easier to scrub accurately than the original tiny skin slider.
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 46.dp).padding(horizontal = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(formatClassic(position), color = panelMuted, fontSize = 11.sp,
+                    modifier = Modifier.width(42.dp))
+                Slider(
+                    value = if (duration > 0L) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f,
+                    onValueChange = { if (duration > 0L) onSeek((it * duration).toLong()) },
+                    enabled = duration > 0L,
+                    modifier = Modifier.weight(1f).padding(horizontal = 6.dp),
+                    colors = SliderDefaults.colors(thumbColor = SkinBlue, activeTrackColor = SkinBlue,
+                        inactiveTrackColor = borderTone.copy(alpha = .5f))
+                )
+                Text(formatClassic(duration), color = panelMuted, fontSize = 11.sp,
+                    modifier = Modifier.width(42.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+            }
             // Original V7 skin visuals plus Android-sized touch targets.
             Row(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
