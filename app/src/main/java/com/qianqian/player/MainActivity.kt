@@ -4004,11 +4004,16 @@ private fun PipMiniPlayer(title: String, artist: String, artwork: Bitmap?, posit
                     Box(Modifier.fillMaxWidth(progress).fillMaxHeight().background(Color(0xFFFFB36B)))
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(formatClassic(position), color = Color(0xFFBCA996), fontSize = 9.sp)
+                    Text(formatPipTime(position), color = Color(0xFFBCA996), fontSize = 9.sp)
                     Text(if (playing) "正在播放" else "已暂停", color = Color(0xFFFFC18B), fontSize = 9.sp)
-                    Text(formatClassic(duration), color = Color(0xFFBCA996), fontSize = 9.sp)
+                    Text(formatPipTime(duration), color = Color(0xFFBCA996), fontSize = 9.sp)
                 }
             }
         }
     }
+}
+
+private fun formatPipTime(milliseconds: Long): String {
+    val seconds = milliseconds.coerceAtLeast(0L) / 1000L
+    return "%02d:%02d".format(seconds / 60L, seconds % 60L)
 }
