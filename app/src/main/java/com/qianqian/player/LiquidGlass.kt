@@ -41,17 +41,21 @@ class LiquidGlassBackdropState(val layer: GraphicsLayer) {
 val LocalLiquidGlassBackdrop = staticCompositionLocalOf<LiquidGlassBackdropState?> { null }
 
 @Composable
-fun Modifier.liquidGlassBackdropSurface(darkMode: Boolean): Modifier {
+fun Modifier.liquidGlassBackdropSurface(
+    darkMode: Boolean,
+    shape: Shape = RoundedCornerShape(32.dp)
+): Modifier {
     val backdrop = LocalLiquidGlassBackdrop.current
     val density = LocalDensity.current
     val blurRadius = with(density) { 19.dp.toPx() }
-    val capsuleShape = remember { RoundedCornerShape(32.dp) }
+    val glassShape = remember(shape) { shape }
+    val accent = androidx.compose.material3.MaterialTheme.colorScheme.primary
     val position = remember { mutableStateOf(Offset.Zero) }
     val glassLayer = rememberGraphicsLayer()
 
     return this
         .onGloballyPositioned { coordinates -> position.value = coordinates.positionInRoot() }
-        .clip(capsuleShape)
+        .clip(glassShape)
         .drawWithContent {
             val source = backdrop
             if (source != null) {
@@ -69,8 +73,8 @@ fun Modifier.liquidGlassBackdropSurface(darkMode: Boolean): Modifier {
                 drawLayer(glassLayer)
             }
 
-            val tintTop = if (darkMode) Color(0x664A2C19) else Color(0x99FFF6EC)
-            val tintBottom = if (darkMode) Color(0x443A281A) else Color(0x66E8C7A6)
+            val tintTop = if (darkMode) accent.copy(alpha = .18f) else Color.White.copy(alpha = .42f)
+            val tintBottom = if (darkMode) accent.copy(alpha = .12f) else accent.copy(alpha = .08f)
             drawRect(Brush.verticalGradient(listOf(tintTop, tintBottom)))
             // No bright rim strokes: they produced a persistent horizontal white seam
             // on some displays. The tinted live backdrop and host outline define the capsule.
