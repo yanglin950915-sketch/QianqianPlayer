@@ -935,7 +935,7 @@ private fun PlayerBottomNavigation(
                             verticalArrangement = Arrangement.Center
                         ) {
                             Icon(item.second, contentDescription = item.first,
-                                tint = if (selected) appColors.primary else Color(0xFF64717D),
+                                tint = if (selected) appColors.primary else GlassPalette.subtle,
                                 modifier = Modifier.size(21.dp))
                             Text(item.first,
                                 color = if (selected) GlassPalette.textPrimary else GlassPalette.subtle,
