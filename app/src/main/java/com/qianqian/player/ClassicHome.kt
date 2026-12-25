@@ -623,34 +623,34 @@ internal fun ClassicHomeScreen(
             onDismissRequest = { lyricSkinWindowOpen = false },
             title = { Text("千千静听 V7 歌词窗口") },
             text = {
-                Column(Modifier.fillMaxWidth()) {
-                    V7SkinWindowPreview(
-                        skin = activeSkin, windowName = "lyric_window", modifier = Modifier.fillMaxWidth(),
-                        onControl = { action -> if (action == "close" || action == "mini") lyricSkinWindowOpen = false else onControl(action) },
-                        onLyrics = { lyricSkinWindowOpen = false },
-                        textValues = mapOf(
-                            "title" to currentTitle, "artist" to currentArtist,
-                            "lyric" to lyricLines.getOrNull(activeLyricIndex).orEmpty(),
-                            "current_lyric" to lyricLines.getOrNull(activeLyricIndex).orEmpty()
-                        )
-                    )
-                    LazyColumn(
-                        Modifier.fillMaxWidth().heightIn(max = 260.dp),
-                        state = lyricListState
-                    ) {
-                        itemsIndexed(lyricLines) { index, line ->
-                            Text(
-                                line,
-                                Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 7.dp),
-                                color = if (index == activeLyricIndex) SkinBlue else panelText,
-                                fontSize = if (index == activeLyricIndex) 15.sp else 12.sp,
-                                fontWeight = if (index == activeLyricIndex) FontWeight.Bold else FontWeight.Normal,
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                            )
+                V7SkinWindowPreview(
+                    skin = activeSkin, windowName = "lyric_window", modifier = Modifier.fillMaxWidth(),
+                    onControl = { action -> if (action == "close" || action == "mini") lyricSkinWindowOpen = false else onControl(action) },
+                    onLyrics = { lyricSkinWindowOpen = false },
+                    overlayControlName = "lyric",
+                    overlayContent = {
+                        LazyColumn(Modifier.fillMaxSize(), state = lyricListState) {
+                            itemsIndexed(lyricLines) { index, line ->
+                                Text(
+                                    line,
+                                    Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp),
+                                    color = if (index == activeLyricIndex) SkinBlue else panelText,
+                                    fontSize = if (index == activeLyricIndex) 11.sp else 9.sp,
+                                    fontWeight = if (index == activeLyricIndex) FontWeight.Bold else FontWeight.Normal,
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
-                    }
-                }
-            },
+                    },
+                    textValues = mapOf(
+                        "title" to currentTitle, "artist" to currentArtist,
+                        "lyric" to lyricLines.getOrNull(activeLyricIndex).orEmpty(),
+                        "current_lyric" to lyricLines.getOrNull(activeLyricIndex).orEmpty()
+                    )
+                )
+            }
             confirmButton = { TextButton(onClick = { lyricSkinWindowOpen = false }) { Text("关闭") } }
         )
     }
@@ -659,39 +659,40 @@ internal fun ClassicHomeScreen(
             onDismissRequest = { playlistSkinWindowOpen = false },
             title = { Text("千千静听 V7 播放列表") },
             text = {
-                Column(Modifier.fillMaxWidth()) {
-                    V7SkinWindowPreview(
-                        skin = activeSkin, windowName = "playlist_window", modifier = Modifier.fillMaxWidth(),
-                        onControl = { action -> if (action == "close" || action == "mini") playlistSkinWindowOpen = false else onControl(action) },
-                        onQueue = { playlistSkinWindowOpen = false },
-                        textValues = mapOf("title" to "播放列表", "track_count" to tracks.size.toString())
-                    )
-                    LazyColumn(Modifier.heightIn(max = 340.dp)) {
-                        items(tracks, key = { it.id }) { track ->
-                            val selected = track.id == currentTrackId
-                            Row(
-                                Modifier.fillMaxWidth()
-                                    .clip(RoundedCornerShape(7.dp))
-                                    .background(if (selected) SkinBlue.copy(alpha = .14f) else Color.Transparent)
-                                    .clickable { onPlay(track, tracks); playlistSkinWindowOpen = false }
-                                    .padding(vertical = 7.dp, horizontal = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                if (selected) {
-                                    Text("▶", color = SkinBlue, fontSize = 10.sp, modifier = Modifier.width(18.dp))
-                                } else {
-                                    Spacer(Modifier.width(18.dp))
+                V7SkinWindowPreview(
+                    skin = activeSkin, windowName = "playlist_window", modifier = Modifier.fillMaxWidth(),
+                    onControl = { action -> if (action == "close" || action == "mini") playlistSkinWindowOpen = false else onControl(action) },
+                    onQueue = { playlistSkinWindowOpen = false },
+                    overlayControlName = "playlist",
+                    overlayContent = {
+                        LazyColumn(Modifier.fillMaxSize()) {
+                            items(tracks, key = { it.id }) { track ->
+                                val selected = track.id == currentTrackId
+                                Row(
+                                    Modifier.fillMaxWidth()
+                                        .clip(RoundedCornerShape(5.dp))
+                                        .background(if (selected) SkinBlue.copy(alpha = .14f) else Color.Transparent)
+                                        .clickable { onPlay(track, tracks); playlistSkinWindowOpen = false }
+                                        .padding(vertical = 2.dp, horizontal = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    if (selected) {
+                                        Text("▶", color = SkinBlue, fontSize = 8.sp, modifier = Modifier.width(12.dp))
+                                    } else {
+                                        Spacer(Modifier.width(12.dp))
+                                    }
+                                    Column(Modifier.weight(1f)) {
+                                        Text(track.title, color = if (selected) SkinBlue else panelText, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(track.artist.ifBlank { "未知艺术家" }, color = panelMuted, fontSize = 8.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    }
+                                    Text(formatClassic(track.duration), color = panelMuted, fontSize = 8.sp)
                                 }
-                                Column(Modifier.weight(1f)) {
-                                    Text(track.title, color = if (selected) SkinBlue else panelText, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text(track.artist.ifBlank { "未知艺术家" }, color = panelMuted, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                }
-                                Text(formatClassic(track.duration), color = panelMuted, fontSize = 9.sp)
                             }
                         }
-                    }
-                }
-            },
+                    },
+                    textValues = mapOf("title" to "播放列表", "track_count" to tracks.size.toString())
+                )
+            }
             confirmButton = { TextButton(onClick = { playlistSkinWindowOpen = false }) { Text("关闭") } }
         )
     }

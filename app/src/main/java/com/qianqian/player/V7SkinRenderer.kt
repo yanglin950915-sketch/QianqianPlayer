@@ -3,7 +3,12 @@ package com.qianqian.player
 import android.graphics.Paint
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -47,6 +52,8 @@ internal fun V7SkinWindowPreview(
     onSettings: () -> Unit = {},
     onDownload: () -> Unit = {},
     spectrumValues: List<Float> = emptyList(),
+    overlayControlName: String? = null,
+    overlayContent: @Composable BoxScope.() -> Unit = {},
     textValues: Map<String, String> = emptyMap()
 ) {
     val window = skin.windowLayouts.firstOrNull { it.name.equals(windowName, true) }
@@ -82,7 +89,7 @@ internal fun V7SkinWindowPreview(
     val backgroundBitmap = window?.backgroundImage?.let { images[it.lowercase()] }
     val width = window?.position?.width?.takeIf { it > 0 } ?: backgroundBitmap?.width ?: skin.playerWindowWidth.takeIf { it > 0 } ?: 600
     val height = window?.position?.height?.takeIf { it > 0 } ?: backgroundBitmap?.height ?: skin.playerWindowHeight.takeIf { it > 0 } ?: 180
-    Box(
+    BoxWithConstraints(
         modifier.fillMaxWidth().heightIn(max = 260.dp)
             .aspectRatio(width.toFloat() / height.coerceAtLeast(1))
     ) {
@@ -357,6 +364,25 @@ internal fun V7SkinWindowPreview(
                 }
             }
         }
+        val overlayRect = overlayControlName?.let { target ->
+            window?.controls?.firstOrNull { it.name.equals(target, true) }?.position
+        }
+        if (overlayRect != null && overlayRect.width > 0 && overlayRect.height > 0) {
+            val scaleX = maxWidth / width.toFloat()
+            val scaleY = maxHeight / height.toFloat()
+            Box(
+                Modifier.offset(
+                    x = scaleX * overlayRect.left,
+                    y = scaleY * overlayRect.top
+                ).size(
+                    width = scaleX * overlayRect.width,
+                    height = scaleY * overlayRect.height
+                )
+            ) {
+                Box(Modifier.fillMaxSize()) {
+                    overlayContent()
+                }
+            }
+        }
     }
 }
-
