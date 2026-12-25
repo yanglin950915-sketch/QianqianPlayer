@@ -1126,7 +1126,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             val cookies = PlatformAuthStore.cookies(context, "netease")
             val results = withContext(Dispatchers.IO) {
                 Triple(
-                    runCatching { OnlineMusicRepository.featuredPlaylists(onlineProvider, cookies) },
+                    runCatching { OnlineMusicRepository.featuredPlaylists(if (onlineProvider == OnlineMusicRepository.PROVIDER_ALL) OnlineMusicRepository.PROVIDER_NETEASE else onlineProvider, cookies) },
                     runCatching { OnlineMusicRepository.radarTracks(cookies) },
                     Pair(
                         runCatching { OnlineMusicRepository.hotRankTracks(cookies) },
@@ -2042,7 +2042,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         onlineFeaturedLoading = true
                         scope.launch {
                             onlineFeatured = withContext(Dispatchers.IO) {
-                                OnlineMusicRepository.featuredPlaylists(onlineProvider, PlatformAuthStore.cookies(context, "netease"))
+                                OnlineMusicRepository.featuredPlaylists(if (onlineProvider == OnlineMusicRepository.PROVIDER_ALL) OnlineMusicRepository.PROVIDER_NETEASE else onlineProvider, PlatformAuthStore.cookies(context, "netease"))
                             }
                             onlineFeaturedLoading = false
                         }
