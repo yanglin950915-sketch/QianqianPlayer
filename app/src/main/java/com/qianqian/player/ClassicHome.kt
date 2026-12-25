@@ -157,7 +157,7 @@ internal fun ClassicHomeScreen(
         selectedIds = emptySet()
     }
     // Close the in-list search field before allowing the system back action to leave the app.
-    BackHandler(enabled = query.isNotBlank()) {
+    BackHandler(enabled = query.isNotEmpty()) {
         query = ""
     }
     val shown = remember(tracks, query) {
