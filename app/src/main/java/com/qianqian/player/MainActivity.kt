@@ -2495,6 +2495,15 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                         metadataTitle = match.title
                                         metadataArtist = match.artist
                                         metadataAlbum = match.album
+                                        match.artworkUrl?.takeIf { it.startsWith("https://", true) || it.startsWith("http://", true) }?.let { cover ->
+                                            val enrichedTrack = track.copy(
+                                                title = match.title, artist = match.artist, album = match.album,
+                                                artworkUrl = cover
+                                            )
+                                            tracks = tracks.map { if (it.id == track.id) enrichedTrack else it }
+                                            queueTracks = queueTracks.map { if (it.id == track.id) enrichedTrack else it }
+                                            playerPrefs.edit().putString("artwork_override_${track.id}", cover).apply()
+                                        }
                                         metadataMessage = "已匹配网易云曲库：${match.title} · ${match.artist}。请核对后保存。"
                                     } else {
                                         metadataMessage = "没有找到足够可信的匹配结果，未自动修改任何字段。"
