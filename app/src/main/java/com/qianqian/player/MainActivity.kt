@@ -2695,6 +2695,13 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                             }, modifier = Modifier.fillMaxWidth()) { Text("批量加入当前播放队列") }
                             Text("下载任务", fontWeight = FontWeight.SemiBold, color = appColors.onSurface)
                             val downloadTasks = remember(downloadQueueRefresh) { DownloadQueueManager.tasks(context) }
+                            if (downloadTasks.any { it.status in setOf("completed", "cancelled", "failed") }) {
+                                TextButton(onClick = {
+                                    val removed = DownloadQueueManager.clearFinished(context)
+                                    downloadQueueRefresh++
+                                    downloadMessage = "已清理 $removed 条已结束任务记录"
+                                }) { Text("清理已结束任务") }
+                            }
                             if (downloadTasks.isEmpty()) {
                                 Text("暂无下载任务", color = appColors.onSurfaceVariant, fontSize = 12.sp)
                             } else {
@@ -2707,15 +2714,19 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                                     "queued" -> "等待中"; "resolving" -> "获取音源"; "downloading" -> "下载中 · ${task.progress}%"
                                                     "paused" -> "已暂停"; "completed" -> "已完成"; "cancelled" -> "已取消"
                                                     else -> "失败：${task.error}"
+                                                } + if (task.downloadedBytes > 0L) " · ${task.downloadedBytes / (1024 * 1024)} MB" else ""
                                                 }, color = appColors.onSurfaceVariant, fontSize = 11.sp, maxLines = 2)
                                             }
                                             if (task.status == "downloading" || task.status == "queued" || task.status == "resolving") {
-                                                TextButton(onClick = { DownloadQueueManager.pause(task.id); downloadQueueRefresh++ }) { Text("暂停") }
+                                                TextButton(onClick = { DownloadQueueManager.pause(context, task.id); downloadQueueRefresh++ }) { Text("暂停") }
                                             } else if (task.status == "paused" || task.status == "failed" || task.status == "cancelled") {
                                                 TextButton(onClick = { DownloadQueueManager.resume(context, task.id); downloadQueueRefresh++ }) { Text("继续") }
                                             }
-                                            if (task.status != "completed" && task.status != "cancelled") {
+                                            if (task.status != "completed" && task.status != "cancelled" && task.status != "failed") {
                                                 TextButton(onClick = { DownloadQueueManager.cancel(context, task.id); downloadQueueRefresh++ }) { Text("取消") }
+                                            }
+                                            if (task.status in setOf("completed", "cancelled", "failed")) {
+                                                TextButton(onClick = { DownloadQueueManager.remove(context, task.id); downloadQueueRefresh++ }) { Text("移除") }
                                             }
                                         }
                                         if (task.totalBytes > 0) LinearProgressIndicator(progress = { task.progress / 100f }, modifier = Modifier.fillMaxWidth())
