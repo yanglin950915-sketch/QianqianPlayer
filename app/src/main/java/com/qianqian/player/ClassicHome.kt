@@ -601,6 +601,7 @@ internal fun ClassicHomeScreen(
             text = {
                 V7SkinWindowPreview(
                     skin = activeSkin, windowName = "lyric_window", modifier = Modifier.fillMaxWidth(),
+                    onControl = { action -> if (action == "close" || action == "mini") lyricSkinWindowOpen = false else onControl(action) },
                     onLyrics = { lyricSkinWindowOpen = false },
                     textValues = mapOf(
                         "title" to currentTitle, "artist" to currentArtist,
@@ -620,6 +621,8 @@ internal fun ClassicHomeScreen(
                 Column(Modifier.fillMaxWidth()) {
                     V7SkinWindowPreview(
                         skin = activeSkin, windowName = "playlist_window", modifier = Modifier.fillMaxWidth(),
+                        onControl = { action -> if (action == "close" || action == "mini") playlistSkinWindowOpen = false else onControl(action) },
+                        onQueue = { playlistSkinWindowOpen = false },
                         textValues = mapOf("title" to "播放列表", "track_count" to tracks.size.toString())
                     )
                     LazyColumn(Modifier.heightIn(max = 300.dp)) {
@@ -642,7 +645,17 @@ internal fun ClassicHomeScreen(
             title = { Text("千千静听 V7 均衡器") },
             text = {
                 Column(Modifier.fillMaxWidth().heightIn(max = 440.dp)) {
-                    V7SkinWindowPreview(skin = activeSkin, windowName = "equalizer_window", modifier = Modifier.fillMaxWidth())
+                    V7SkinWindowPreview(
+                        skin = activeSkin, windowName = "equalizer_window", modifier = Modifier.fillMaxWidth(),
+                        onControl = { action ->
+                            if (action == "close" || action == "mini") equalizerSkinWindowOpen = false
+                            else if (action == "eq_reset") audioEffects?.let { fx ->
+                                for (index in 0 until fx.bandCount) fx.setBandLevel(index, 0)
+                                equalizerRefresh++
+                                onEqualizerBandsChanged()
+                            }
+                        }
+                    )
                     val fx = audioEffects
                     if (fx == null || fx.bandCount <= 0) {
                         Text("当前音频会话暂时无法提供系统均衡器。", color = panelMuted, fontSize = 12.sp)
