@@ -246,7 +246,7 @@ internal fun ClassicHomeScreen(
     // Keep the root Column bounded so its weighted playlist/lyrics panels share the rest.
     BoxWithConstraints(
         modifier = modifier.fillMaxSize()
-            .background(if (hasCustomBackground) Color.Transparent else Brush.verticalGradient(shellBrush))
+            .background(Brush.verticalGradient(if (hasCustomBackground) listOf(Color.Transparent, Color.Transparent, Color.Transparent) else shellBrush))
     ) {
         val headerGap = if (activeSkin != null) 4.dp else 9.dp
         // The default brand strip is part of the same 22% player budget,
