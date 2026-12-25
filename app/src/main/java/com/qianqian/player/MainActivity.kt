@@ -104,7 +104,16 @@ class MainActivity : ComponentActivity() {
         applyEdgeToEdgeSystemBars()
         if (intent.getBooleanExtra(EXTRA_OPEN_HOME, false)) openHomeRequest = 1
         val p = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE
-        if (ContextCompat.checkSelfPermission(this, p) != PackageManager.PERMISSION_GRANTED) permission.launch(p)
+        // Launch runtime permission only after the Activity has entered STARTED.
+        // Starting an Activity Result flow during initial onCreate can race first-frame setup.
+        if (ContextCompat.checkSelfPermission(this, p) != PackageManager.PERMISSION_GRANTED) {
+            window.decorView.post {
+                if (!isFinishing && !isDestroyed &&
+                    lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED) &&
+                    ContextCompat.checkSelfPermission(this, p) != PackageManager.PERMISSION_GRANTED
+                ) permission.launch(p)
+            }
+        }
         controllerFuture = MediaController.Builder(this, SessionToken(this, ComponentName(this, PlaybackService::class.java))).buildAsync()
         controllerFuture?.addListener({
             runCatching {
