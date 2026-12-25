@@ -1151,7 +1151,7 @@ private fun PanelCaption(title: String, detail: String) {
         verticalAlignment = Alignment.CenterVertically) {
         Text(title, color = GlassPalette.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.weight(1f))
-        Text(detail, color = GlassPalette.subtle, fontSize = 9.sp)
+        Text(detail, color = GlassPalette.textSecondary, fontSize = 9.sp)
     }
 }
 
