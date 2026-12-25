@@ -297,7 +297,7 @@ object NeteaseApi {
     }
 
     private fun normalizeMatchText(value: String): String =
-        value.lowercase().replace(Regex("[\\p{Punct}\\p{IsPunctuation}\\s·・、，。！？：；（）【】《》「」『』_-]"), "")
+        value.lowercase().replace(Regex("[\\p{P}\\s·・、，。！？：；（）【】《》「」『』_-]"), "")
 
     fun resolvePlaybackUrls(
         ids: List<String>,
