@@ -232,7 +232,7 @@ internal fun ClassicHomeScreen(
     // is constrained to exactly one fifth of the available screen height.
     val playerHeaderHeight = (screenHeightDp * 0.20f).dp
     // Scale the default player's fixed rows as one system on short landscape / split-screen headers.
-    val playerContentScale = (playerHeaderHeight / 84.dp).coerceIn(0.45f, 1f)
+    val playerContentScale = (playerHeaderHeight / 88.dp).coerceIn(0.45f, 1f)
     val playerArtworkSize = (screenWidthDp * 0.27f).coerceIn(84f, 108f).dp
     val miniWindowWidthDp = run {
         val miniWidth = activeSkin?.windowLayouts?.firstOrNull { it.name.equals("mini_window", true) }?.position?.width
