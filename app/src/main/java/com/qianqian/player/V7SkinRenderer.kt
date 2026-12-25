@@ -137,6 +137,11 @@ internal fun V7SkinWindowPreview(
                                 val value = if (rect.width > 0) ((px - rect.left) / rect.width).coerceIn(0f, 1f) else 0f
                                 onControl("volume:$value")
                             }
+                            name.contains("eqfactor") || name.contains("equalizerband") -> {
+                                val rect = hit.position ?: return@detectTapGestures
+                                val value = if (rect.width > 0) ((px - rect.left) / rect.width).coerceIn(0f, 1f) else 0.5f
+                                onControl("eqslider:" + hit.name + ":" + value)
+                            }
                             name.contains("open") || name.contains("add") -> onQueue()
                         }
                     })
@@ -152,7 +157,9 @@ internal fun V7SkinWindowPreview(
                                 val slider = control.name.contains("progress", true) ||
                                     control.name.contains("seek", true) ||
                                     control.name.contains("position", true) ||
-                                    control.name.contains("volume", true)
+                                    control.name.contains("volume", true) ||
+                                    control.name.contains("eqfactor", true) ||
+                                    control.name.contains("equalizerband", true)
                                 slider && px >= rect.left && px <= rect.right && py >= rect.top && py <= rect.bottom
                             }
                         },
@@ -163,6 +170,8 @@ internal fun V7SkinWindowPreview(
                             val fraction = if (rect.width > 0) ((px - rect.left) / rect.width).coerceIn(0f, 1f) else 0f
                             if (control.name.contains("volume", true)) {
                                 onControl("volume:$fraction")
+                            } else if (control.name.contains("eqfactor", true) || control.name.contains("equalizerband", true)) {
+                                onControl("eqslider:" + control.name + ":" + fraction)
                             } else if (duration > 0L) {
                                 onSeek((fraction * duration).toLong())
                             }

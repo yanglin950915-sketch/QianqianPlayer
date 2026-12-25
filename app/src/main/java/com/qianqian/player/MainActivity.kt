@@ -1066,7 +1066,29 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         queueTracks = list
                         onPlay(track, list)
                     },
-                    onControl = onControl,
+                    onControl = { action ->
+                        if (action.startsWith("eqslider:")) {
+                            val parts = action.split(':', limit = 3)
+                            val controlName = parts.getOrNull(1).orEmpty()
+                            val fraction = parts.getOrNull(2)?.toFloatOrNull()?.coerceIn(0f, 1f)
+                            val bandDigits = controlName.filter(Char::isDigit)
+                            val rawBand = bandDigits.toIntOrNull()
+                            val fx = audioEffects
+                            if (fraction != null && rawBand != null && fx != null && fx.bandCount > 0) {
+                                val bandIndex = when {
+                                    rawBand in 1..fx.bandCount -> rawBand - 1
+                                    rawBand in 0 until fx.bandCount -> rawBand
+                                    else -> -1
+                                }
+                                if (bandIndex >= 0) {
+                                    val range = fx.bandRange()
+                                    fx.setBandLevel(bandIndex, (range.first + (range.last - range.first) * fraction).toInt())
+                                    persistEqualizerBands(fx)
+                                    effectsRefresh++
+                                }
+                            }
+                        } else onControl(action)
+                    },
                     onSeek = { position = it; player()?.seekTo(it) },
                     onShuffle = {
                         val next = !shuffleEnabled
