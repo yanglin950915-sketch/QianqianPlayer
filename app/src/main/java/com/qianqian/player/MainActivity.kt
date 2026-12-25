@@ -904,6 +904,8 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     var virtualizerStrength by remember { mutableFloatStateOf(playerPrefs.getInt("virtualizer_strength", 250).toFloat()) }
     var effectsRefresh by remember { mutableIntStateOf(0) }
     var spectrumBars by remember { mutableStateOf(emptyList<Float>()) }
+    var waveformBars by remember { mutableStateOf(emptyList<Float>()) }
+    var visualizerMode by remember { mutableStateOf(playerPrefs.getString("visualizer_mode", "spectrum") ?: "spectrum") }
     var audioSessionId by remember { mutableIntStateOf(0) }
     val audioEffects = remember(audioSessionId) { audioSessionId.takeIf { it > 0 }?.let { AudioEffects(it) } }
     val v7SkinControlHandler = remember(audioEffects, onControl) {
@@ -1621,6 +1623,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 }
             }
             spectrumBars = audioEffects?.latestSpectrum?.take(28).orEmpty()
+            waveformBars = audioEffects?.latestWaveform?.take(28).orEmpty()
             delay(120)
         }
     }
@@ -1709,6 +1712,13 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     shuffleEnabled = shuffleEnabled,
                     repeatMode = repeatMode,
                     spectrum = spectrumBars,
+                    waveform = waveformBars,
+                    visualizerMode = visualizerMode,
+                    onCycleVisualization = {
+                        val modes = listOf("spectrum", "scope", "dream")
+                        visualizerMode = modes[(modes.indexOf(visualizerMode).coerceAtLeast(0) + 1) % modes.size]
+                        playerPrefs.edit().putString("visualizer_mode", visualizerMode).apply()
+                    },
                     lyricLines = lyrics.mapIndexed { index, line ->
                         val translation = translatedLines.getOrNull(index)?.takeIf { showLyricTranslation && it.isNotBlank() }
                         if (translation == null) line.text else line.text + "\n" + translation

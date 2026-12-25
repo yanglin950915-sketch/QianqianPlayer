@@ -76,6 +76,9 @@ internal fun ClassicHomeScreen(
     shuffleEnabled: Boolean,
     repeatMode: Int,
     spectrum: List<Float>,
+    waveform: List<Float> = emptyList(),
+    visualizerMode: String = "spectrum",
+    onCycleVisualization: () -> Unit = {},
     lyricLines: List<String>,
     lyricFontSizeSp: Int = 17,
     lyricLineSpacingDp: Int = 8,
@@ -373,14 +376,47 @@ internal fun ClassicHomeScreen(
                     Text(if (currentTitle.isBlank()) "千千静听" else currentTitle, color = panelText, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(currentArtist.ifBlank { "未知艺术家" }, color = panelMuted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Spacer(Modifier.height(8.dp))
-                    Box(Modifier.fillMaxWidth(.82f).height(36.dp).clip(RoundedCornerShape(8.dp)).background(displaySurface.copy(alpha = .18f)).padding(horizontal = 4.dp, vertical = 3.dp)) {
-                        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.Bottom) {
-                            val values = if (spectrum.isEmpty()) List(28) { i -> .10f + ((i * 29 + 13) % 48) / 100f } else List(28) { i -> spectrum.getOrElse(i % spectrum.size) { .15f } }
-                            values.forEach { raw ->
-                                Box(Modifier.weight(1f).fillMaxHeight((raw * if (isPlaying) pulse else .38f).coerceIn(.04f, .78f))
-                                    .background(Brush.verticalGradient(if (darkMode) listOf(Color(0x99FFFFC0), Color(0x99E87518)) else listOf(Color(0x99FFC078), Color(0x99E87518)))))
+                    Box(
+                        Modifier.fillMaxWidth(.82f).height(36.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(displaySurface.copy(alpha = .18f))
+                            .clickable { onCycleVisualization() }
+                            .padding(horizontal = 4.dp, vertical = 3.dp)
+                    ) {
+                        val isScope = visualizerMode == "scope"
+                        val values = when (visualizerMode) {
+                            "scope" -> if (waveform.isEmpty()) List(28) { .08f } else
+                                List(28) { index -> kotlin.math.abs(waveform[(index * waveform.size / 28).coerceIn(0, waveform.lastIndex)]) }
+                            "dream" -> if (spectrum.isEmpty()) List(28) { i -> .12f + ((i * 17 + 9) % 50) / 100f } else
+                                List(28) { i -> (spectrum[i % spectrum.size] * (0.72f + (i % 5) * 0.07f)).coerceIn(0f, 1f) }
+                            else -> if (spectrum.isEmpty()) List(28) { i -> .10f + ((i * 29 + 13) % 48) / 100f } else
+                                List(28) { i -> spectrum.getOrElse(i % spectrum.size) { .15f } }
+                        }
+                        Row(
+                            Modifier.fillMaxSize(),
+                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                            verticalAlignment = if (isScope) Alignment.CenterVertically else Alignment.Bottom
+                        ) {
+                            values.forEachIndexed { index, raw ->
+                                val height = if (isScope) (raw * if (isPlaying) pulse else .45f).coerceIn(.04f, .92f)
+                                    else (raw * if (isPlaying) pulse else .38f).coerceIn(.04f, .78f)
+                                val colors = when (visualizerMode) {
+                                    "scope" -> listOf(Color(0xAA6FD6D1), Color(0xAA3E9FAE))
+                                    "dream" -> listOf(Color(0xBCEB9C45), Color(0xBCEB5E73), Color(0xBC8666D8))
+                                    else -> if (darkMode) listOf(Color(0x99FFFFC0), Color(0x99E87518)) else listOf(Color(0x99FFC078), Color(0x99E87518))
+                                }
+                                Box(
+                                    Modifier.weight(1f).fillMaxHeight(height)
+                                        .background(Brush.verticalGradient(colors), RoundedCornerShape(2.dp))
+                                )
                             }
                         }
+                        Text(
+                            when (visualizerMode) { "scope" -> "SCOPE"; "dream" -> "DREAM"; else -> "SPECTRUM" },
+                            modifier = Modifier.align(Alignment.TopEnd).padding(end = 2.dp),
+                            color = panelMuted.copy(alpha = .72f),
+                            fontSize = 6.sp
+                        )
                     }
                 }
             }
