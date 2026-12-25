@@ -183,7 +183,10 @@ internal fun ClassicHomeScreen(
                     "time" to formatClassic(position),
                     "position" to formatClassic(position),
                     "duration" to formatClassic(duration),
-                    "status" to if (isPlaying) "Playing" else "Stopped"
+                    "status" to if (isPlaying) "Playing" else "Stopped",
+                    "is_playing" to isPlaying.toString(),
+                    "shuffle_enabled" to shuffleEnabled.toString(),
+                    "repeat_mode" to repeatMode.toString()
                 )
             )
         }

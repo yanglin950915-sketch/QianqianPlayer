@@ -181,8 +181,21 @@ internal fun V7SkinWindowPreview(
                     val top = rect.top.toFloat()
                     val w = rect.width.toFloat().coerceAtLeast(1f)
                     val h = rect.height.toFloat().coerceAtLeast(1f)
-                    val pressedImage = control.attributes["image_down"] ?: control.attributes["down_image"] ?: control.attributes["pressed_image"]
-                    val normalImage = control.image
+                    val attrs = control.attributes
+                    val isPlaying = textValues["is_playing"]?.toBooleanStrictOrNull() ?: false
+                    val isShuffle = textValues["shuffle_enabled"]?.toBooleanStrictOrNull() ?: false
+                    val repeatMode = textValues["repeat_mode"]?.toIntOrNull() ?: 0
+                    val stateImage = when {
+                        control.name.contains("shuffle", true) || control.name.contains("random", true) ->
+                            if (isShuffle) attrs["image_on"] ?: attrs["image_selected"] else attrs["image_off"] ?: attrs["image_normal"]
+                        control.name.contains("repeat", true) || control.name.contains("loop", true) ->
+                            if (repeatMode != 0) attrs["image_on"] ?: attrs["image_selected"] else attrs["image_off"] ?: attrs["image_normal"]
+                        control.name.contains("play", true) || control.name.contains("pause", true) ->
+                            if (isPlaying) attrs["image_pause"] ?: attrs["image_on"] else attrs["image_play"] ?: attrs["image_off"]
+                        else -> attrs["image_normal"]
+                    }
+                    val pressedImage = attrs["image_down"] ?: attrs["down_image"] ?: attrs["pressed_image"]
+                    val normalImage = stateImage ?: control.image
                     val imageName = if (pressedControlName == control.name) pressedImage ?: normalImage else normalImage
                     val bitmap = imageName?.let { images[it.lowercase()] }
                     if (bitmap != null) {
