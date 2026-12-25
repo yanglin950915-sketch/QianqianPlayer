@@ -63,7 +63,7 @@ internal fun GlassAlertDialog(
         title = if (title == null) null else dialogTitle,
         text = if (text == null) null else dialogText,
         shape = shape,
-        containerColor = containerColor,
+        containerColor = containerColor.copy(alpha = containerColor.alpha.coerceAtMost(0.84f)),
         iconContentColor = iconContentColor,
         titleContentColor = titleContentColor,
         textContentColor = textContentColor,
@@ -73,7 +73,7 @@ internal fun GlassAlertDialog(
 }
 
 @Composable
-private fun GlassDialogWindowEffect() {
+internal fun GlassDialogWindowEffect() {
     val view = LocalView.current
     SideEffect {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
