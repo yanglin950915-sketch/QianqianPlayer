@@ -500,7 +500,7 @@ internal fun ClassicHomeScreen(
                                             }
                                         }
                                         if (!isRemote) {
-                                            DropdownMenu(expanded = playlistMenuName == name, onDismissRequest = { playlistMenuName = null }) {
+                                            GlassDropdownMenu(expanded = playlistMenuName == name, onDismissRequest = { playlistMenuName = null }) {
                                                 DropdownMenuItem(text = { Text("重命名歌单") }, onClick = {
                                                     renamePlaylistName = name; renamePlaylistOpen = true; playlistMenuName = null
                                                 })
@@ -618,7 +618,7 @@ internal fun ClassicHomeScreen(
                                         IconButton(onClick = { actionTrack = track }, modifier = Modifier.size(27.dp)) {
                                             Icon(Icons.Default.MoreVert, "更多操作", tint = panelMuted, modifier = Modifier.size(15.dp))
                                         }
-                                        DropdownMenu(expanded = actionTrack?.id == track.id, onDismissRequest = { actionTrack = null }) {
+                                        GlassDropdownMenu(expanded = actionTrack?.id == track.id, onDismissRequest = { actionTrack = null }) {
                                             if (track.source == "本地音乐") {
                                                 DropdownMenuItem(text = { Text("编辑歌曲标签") }, onClick = {
                                                     onEditMetadata(track)

@@ -2,13 +2,16 @@ package com.qianqian.player
 
 import android.os.Build
 import android.view.WindowManager
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
@@ -77,7 +80,8 @@ internal fun GlassDialogWindowEffect() {
     val view = LocalView.current
     SideEffect {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val window = (view.parent as? DialogWindowProvider)?.window
+            val window = (view as? DialogWindowProvider)?.window
+                ?: (view.parent as? DialogWindowProvider)?.window
             if (window != null) {
                 runCatching {
                     window.addFlags(
@@ -124,3 +128,23 @@ internal fun GlassPanel(
 
 private fun Color.luminanceEstimate(): Float =
     (red * 0.2126f + green * 0.7152f + blue * 0.0722f)
+
+@Composable
+internal fun GlassDropdownMenu(
+    expanded: Boolean,
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = onDismissRequest,
+        modifier = modifier,
+        shape = RoundedCornerShape(18.dp),
+        containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
+        tonalElevation = 0.dp,
+        shadowElevation = 12.dp,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.42f)),
+        content = content
+    )
+}

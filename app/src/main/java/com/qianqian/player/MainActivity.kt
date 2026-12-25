@@ -765,6 +765,11 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     var metadataTitle by remember { mutableStateOf("") }
     var metadataArtist by remember { mutableStateOf("") }
     var metadataAlbum by remember { mutableStateOf("") }
+    var metadataAlbumArtist by remember { mutableStateOf("") }
+    var metadataComposer by remember { mutableStateOf("") }
+    var metadataYear by remember { mutableStateOf("") }
+    var metadataTrackNumber by remember { mutableStateOf("") }
+    var metadataDiscNumber by remember { mutableStateOf("") }
     var metadataMessage by remember { mutableStateOf("") }
     var artworkTargetTrack by remember { mutableStateOf<Track?>(null) }
     var settingsInfoAction by remember { mutableStateOf("") }
@@ -1170,6 +1175,11 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     put(MediaStore.Audio.Media.TITLE, metadataTitle.trim())
                     put(MediaStore.Audio.Media.ARTIST, metadataArtist.trim())
                     put(MediaStore.Audio.Media.ALBUM, metadataAlbum.trim())
+                    put("album_artist", metadataAlbumArtist.trim())
+                    put("composer", metadataComposer.trim())
+                    metadataYear.trim().toIntOrNull()?.let { put("year", it) }
+                    metadataTrackNumber.trim().toIntOrNull()?.let { put("track", it) }
+                    metadataDiscNumber.trim().toIntOrNull()?.let { put("disc_number", it) }
                 }
                 val changed = context.contentResolver.update(target.uri, values, null, null)
                 require(changed > 0) { "系统未允许修改该音频文件的媒体信息" }
@@ -1193,6 +1203,12 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             android.widget.Toast.makeText(context, "未获得修改音乐文件的授权", android.widget.Toast.LENGTH_SHORT).show()
         }
     }
+    fun readMetadataColumn(track: Track, column: String): String = runCatching {
+        context.contentResolver.query(track.uri, arrayOf(column), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) cursor.getString(0).orEmpty() else ""
+        } ?: ""
+    }.getOrDefault("")
+
     fun requestMetadataWrite(track: Track) {
         if (Build.VERSION.SDK_INT < 30) {
             android.widget.Toast.makeText(context, "标签编辑需要 Android 11 或更高版本的系统媒体授权", android.widget.Toast.LENGTH_LONG).show()
@@ -1795,6 +1811,11 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         metadataTitle = track.title
                         metadataArtist = track.artist
                         metadataAlbum = track.album
+                        metadataAlbumArtist = readMetadataColumn(track, "album_artist")
+                        metadataComposer = readMetadataColumn(track, "composer")
+                        metadataYear = readMetadataColumn(track, "year")
+                        metadataTrackNumber = readMetadataColumn(track, "track")
+                        metadataDiscNumber = readMetadataColumn(track, "disc_number")
                     },
                     onEditArtwork = { track ->
                         artworkTargetTrack = track
@@ -2205,7 +2226,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                         Text(when (lyricsSource) { "local" -> "本地歌词"; "edited" -> "手动编辑"; "LRCLIB" -> "LRCLIB"; "网易云音乐" -> "网易云音乐"; "酷狗音乐" -> "酷狗音乐"; "AMLL TTML（网易云/QQ 聚合）" -> "AMLL TTML"; else -> "自动选择" })
                                         Icon(Icons.Default.ArrowDropDown, null)
                                     }
-                                    DropdownMenu(expanded = lyricsSourceMenu, onDismissRequest = { lyricsSourceMenu = false }) {
+                                    GlassDropdownMenu(expanded = lyricsSourceMenu, onDismissRequest = { lyricsSourceMenu = false }) {
                                         listOf("auto" to "自动选择", "local" to "本地歌词", "edited" to "手动编辑", "网易云音乐" to "网易云音乐", "LRCLIB" to "LRCLIB", "AMLL TTML（网易云/QQ 聚合）" to "AMLL TTML", "酷狗音乐" to "酷狗音乐").forEach { (value, label) ->
                                             DropdownMenuItem(text = { Text(label) }, onClick = {
                                                 lyricsSource = value
@@ -2417,12 +2438,22 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     onDismissRequest = { metadataEditTrack = null },
                     title = { Text("编辑歌曲标签") },
                     text = {
-                        Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                        Column(
+                            Modifier.fillMaxWidth().heightIn(max = 460.dp).verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(9.dp)
+                        ) {
                             Text(track.title, color = appColors.onSurfaceVariant, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             OutlinedTextField(value = metadataTitle, onValueChange = { metadataTitle = it }, label = { Text("歌曲名称") }, singleLine = true)
                             OutlinedTextField(value = metadataArtist, onValueChange = { metadataArtist = it }, label = { Text("歌手") }, singleLine = true)
                             OutlinedTextField(value = metadataAlbum, onValueChange = { metadataAlbum = it }, label = { Text("专辑") }, singleLine = true)
-                            Text("保存时 Android 会弹出系统授权窗口。当前仅编辑标题、歌手和专辑，不会改动音频内容。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
+                            OutlinedTextField(value = metadataAlbumArtist, onValueChange = { metadataAlbumArtist = it }, label = { Text("专辑艺术家") }, singleLine = true)
+                            OutlinedTextField(value = metadataComposer, onValueChange = { metadataComposer = it }, label = { Text("作曲") }, singleLine = true)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedTextField(value = metadataYear, onValueChange = { metadataYear = it.filter(Char::isDigit).take(4) }, modifier = Modifier.weight(1f), label = { Text("年份") }, singleLine = true)
+                                OutlinedTextField(value = metadataTrackNumber, onValueChange = { metadataTrackNumber = it.filter(Char::isDigit).take(4) }, modifier = Modifier.weight(1f), label = { Text("音轨序号") }, singleLine = true)
+                                OutlinedTextField(value = metadataDiscNumber, onValueChange = { metadataDiscNumber = it.filter(Char::isDigit).take(3) }, modifier = Modifier.weight(1f), label = { Text("碟号") }, singleLine = true)
+                            }
+                            Text("保存前 Android 会弹出系统媒体授权。可写字段取决于系统 MediaStore 与文件格式；这不是对音频文件所有私有标签字段的通用写入器。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
                         }
                     },
                     confirmButton = {
