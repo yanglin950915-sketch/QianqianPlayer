@@ -109,23 +109,34 @@ fun Modifier.liquidGlassBackdropSurface(
 private class LiquidGlassLensShader {
     private val shader = RuntimeShader(SOURCE)
     private var cachedBlurRadius = Float.NaN
+    private var cachedWidth = Float.NaN
+    private var cachedHeight = Float.NaN
     private var cachedBlur: RenderEffect? = null
+    private var cachedEffect: RenderEffect? = null
 
     fun createEffect(width: Float, height: Float, blurRadius: Float): RenderEffect {
+        val geometryChanged = cachedWidth != width || cachedHeight != height
+        val blurChanged = cachedBlurRadius != blurRadius
+        if (cachedEffect != null && !geometryChanged && !blurChanged) return cachedEffect!!
+
         shader.setFloatUniform("surfaceSize", width, height)
         shader.setFloatUniform("cornerRadius", height * 0.5f)
         shader.setFloatUniform("refractionPx", 2.2f)
         shader.setFloatUniform("edgeWidthPx", 22f)
         shader.setFloatUniform("rimStrength", 0.085f)
 
-        val blur = if (cachedBlur == null || cachedBlurRadius != blurRadius) {
+        val blur = if (cachedBlur == null || blurChanged) {
             RenderEffect.createBlurEffect(blurRadius, blurRadius, Shader.TileMode.CLAMP).also {
                 cachedBlur = it
                 cachedBlurRadius = blurRadius
             }
         } else cachedBlur!!
         val lens = RenderEffect.createRuntimeShaderEffect(shader, "child")
-        return RenderEffect.createChainEffect(lens, blur)
+        return RenderEffect.createChainEffect(lens, blur).also {
+            cachedWidth = width
+            cachedHeight = height
+            cachedEffect = it
+        }
     }
 
     private companion object {
