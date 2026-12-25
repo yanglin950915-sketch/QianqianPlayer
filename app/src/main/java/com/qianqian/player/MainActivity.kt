@@ -548,7 +548,7 @@ private fun QueueReorderRow(
             .padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(Icons.Default.MusicNote, null, tint = Blue)
+        TrackArtwork(track, Modifier.size(42.dp), Blue)
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
