@@ -181,6 +181,8 @@ internal fun V7SkinWindowPreview(
                     val h = rect.height.toFloat().coerceAtLeast(1f)
                     val attrs = control.attributes
                     val isPlaying = textValues["is_playing"]?.toBooleanStrictOrNull() ?: false
+                    if (control.name.equals("play", true) && isPlaying) return@forEach
+                    if (control.name.equals("pause", true) && !isPlaying) return@forEach
                     val isShuffle = textValues["shuffle_enabled"]?.toBooleanStrictOrNull() ?: false
                     val repeatMode = textValues["repeat_mode"]?.toIntOrNull() ?: 0
                     val stateImage = when {
