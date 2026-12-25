@@ -881,7 +881,7 @@ private fun PlayerBottomNavigation(
                     .shadow(18.dp, RoundedCornerShape(32.dp), clip = false)
                     .clip(RoundedCornerShape(32.dp))
                     .liquidGlassBackdropSurface(darkTheme)
-                    .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = if (darkTheme) .40f else .76f), appColors.outlineVariant.copy(alpha = .30f))), RoundedCornerShape(32.dp))
+                    .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = .76f), Color(0xFFB8C3CF).copy(alpha = .28f))), RoundedCornerShape(32.dp))
                     .padding(5.dp)
                     .pointerInput(Unit) {
                         detectDragGestures(
@@ -915,9 +915,9 @@ private fun PlayerBottomNavigation(
                         .graphicsLayer { scaleX = lensScale.value; scaleY = 1f + (lensScale.value - 1f) * 0.62f }
                         .clip(RoundedCornerShape(28.dp))
                         .background(Brush.verticalGradient(listOf(
-                            if (darkTheme) Color(0x88777D86) else Color(0xCCFFFFFF),
-                            if (darkTheme) Color(0x66545A63) else Color(0x99E9EDF2),
-                            if (darkTheme) Color(0xAA30343A) else Color(0xBBFFFFFF)
+                            Color(0xBFFFFFFF),
+                            Color(0x99DCE4EC),
+                            Color(0x88FFFFFF)
                         )))
                         
                 )
@@ -2199,7 +2199,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
         val discoverTabContent: @Composable (Modifier) -> Unit = { pageModifier ->
                 DiscoverMusicPage(
                     modifier = pageModifier,
-                    pageBackground = pageBackground,
+                    pageBackground = if (backgroundBitmap != null) Color.Transparent else pageBackground,
                     appColors = appColors,
                     darkTheme = darkTheme,
                     provider = onlineProvider,
@@ -4150,9 +4150,9 @@ private fun SettingsHomePage(
                         .background(
                             Brush.linearGradient(
                                 listOf(
-                                    Color.White.copy(alpha = if (darkTheme) 0.12f else 0.68f),
-                                    appColors.surface.copy(alpha = if (darkTheme) 0.58f else 0.76f),
-                                    appColors.primary.copy(alpha = if (darkTheme) 0.10f else 0.07f)
+                                    Color.White.copy(alpha = 0.68f),
+                                    Color(0xFFDCE4EC).copy(alpha = 0.62f),
+                                    Color.White.copy(alpha = 0.54f)
                                 )
                             ),
                             settingShape
@@ -4161,9 +4161,9 @@ private fun SettingsHomePage(
                             1.dp,
                             Brush.linearGradient(
                                 listOf(
-                                    Color.White.copy(alpha = if (darkTheme) 0.72f else 0.95f),
-                                    appColors.primary.copy(alpha = 0.34f),
-                                    Color.White.copy(alpha = if (darkTheme) 0.18f else 0.56f)
+                                    Color.White.copy(alpha = 0.82f),
+                                    Color(0xFFB8C3CF).copy(alpha = 0.32f),
+                                    Color.White.copy(alpha = 0.48f)
                                 )
                             ),
                             settingShape
