@@ -650,7 +650,7 @@ internal fun ClassicHomeScreen(
                         "current_lyric" to lyricLines.getOrNull(activeLyricIndex).orEmpty()
                     )
                 )
-            }
+            },
             confirmButton = { TextButton(onClick = { lyricSkinWindowOpen = false }) { Text("关闭") } }
         )
     }
@@ -692,7 +692,7 @@ internal fun ClassicHomeScreen(
                     },
                     textValues = mapOf("title" to "播放列表", "track_count" to tracks.size.toString())
                 )
-            }
+            },
             confirmButton = { TextButton(onClick = { playlistSkinWindowOpen = false }) { Text("关闭") } }
         )
     }
