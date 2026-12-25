@@ -1223,7 +1223,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             val sheet = CueSheetParser.parse(context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: error("无法读取 CUE 文件"))
             val imported = mutableListOf<Track>()
             sheet.files.forEach { cueAudio ->
-                val normalizedCueName = cueAudio.name.replace('\\\\', '/')
+                val normalizedCueName = cueAudio.name.replace('\\', '/')
                 val resolvedCueName = if (Regex("^[A-Za-z]:/").containsMatchIn(normalizedCueName)) normalizedCueName.substringAfterLast('/') else normalizedCueName
                 val cueAudioFile = File(resolvedCueName).let { if (it.isAbsolute) it else File(cueFile.parentFile, resolvedCueName) }
                 val audioPath = cueAudioFile.canonicalPath
