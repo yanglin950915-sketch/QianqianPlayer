@@ -1170,7 +1170,8 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         savePlaylistSnapshot(playlistSnapshot.copy(hiddenLocalIds = playlistSnapshot.hiddenLocalIds + ids, favorites = playlistSnapshot.favorites - ids, playlists = playlistSnapshot.playlists.mapValues { (_, values) -> values - ids }))
                         tracks = tracks.filterNot { it.id in ids }
                     },
-                    onDownload = { downloadCurrentTrack() }
+                    onDownload = { downloadCurrentTrack() },
+                    activeSkin = skinPackage
                 )
             }
             
