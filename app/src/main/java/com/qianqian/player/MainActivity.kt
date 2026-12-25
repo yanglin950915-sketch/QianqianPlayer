@@ -1007,15 +1007,43 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
     }
     LaunchedEffect(backgroundUri) {
         val uri = backgroundUri
-        backgroundBitmap = if (uri == null) null else withContext(Dispatchers.IO) {
-            runCatching {
-                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-                var sample = 1
-                while (bounds.outWidth / sample > 1800 || bounds.outHeight / sample > 2400) sample *= 2
-                val options = BitmapFactory.Options().apply { inSampleSize = sample.coerceAtLeast(1) }
-                context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
-            }.getOrNull()
+        backgroundBitmap = null
+        if (uri != null) {
+            // Decode user-selected wallpapers conservatively: a full-resolution photo can
+            // otherwise exhaust the app heap while the first screen is being composed.
+            val decoded = withContext(Dispatchers.IO) {
+                try {
+                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    context.contentResolver.openInputStream(uri)?.use {
+                        BitmapFactory.decodeStream(it, null, bounds)
+                    }
+                    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+                        null
+                    } else {
+                        var sample = 1
+                        while (bounds.outWidth / sample > 1080 || bounds.outHeight / sample > 1920) {
+                            sample *= 2
+                        }
+                        val options = BitmapFactory.Options().apply {
+                            inSampleSize = sample.coerceAtLeast(1)
+                            inPreferredConfig = Bitmap.Config.RGB_565
+                        }
+                        context.contentResolver.openInputStream(uri)?.use {
+                            BitmapFactory.decodeStream(it, null, options)
+                        }
+                    }
+                } catch (_: OutOfMemoryError) {
+                    null
+                } catch (_: Exception) {
+                    null
+                }
+            }
+            backgroundBitmap = decoded
+            if (decoded == null) {
+                // A stale/revoked URI or unsupported image must never block app startup.
+                playerPrefs.edit().remove("custom_background_uri").apply()
+                backgroundUri = null
+            }
         }
     }
     val darkTheme = when (themeMode) { "light" -> false; "dark" -> true; else -> androidx.compose.foundation.isSystemInDarkTheme() }
