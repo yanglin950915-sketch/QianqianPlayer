@@ -22,7 +22,7 @@ internal fun SkinManagerDialog(
     onApply: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
+    GlassAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("千千静听 V7 皮肤", fontWeight = FontWeight.Bold) },
         text = {
