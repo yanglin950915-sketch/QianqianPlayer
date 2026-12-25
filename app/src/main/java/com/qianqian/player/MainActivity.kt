@@ -3341,10 +3341,44 @@ private fun LocalTrackSearchPage(
     onQueryChange: (String) -> Unit,
     onTrackClick: (Track, List<Track>) -> Unit
 ) {
-    val matches = remember(tracks, query) {
-        tracks.filter {
-            query.isBlank() || it.title.contains(query, true) ||
-                it.artist.contains(query, true) || it.album.contains(query, true)
+    var searchScope by remember { mutableStateOf("全部") }
+    var sortMode by remember { mutableStateOf("匹配度") }
+    var sortMenuOpen by remember { mutableStateOf(false) }
+    val searchScopes = listOf("全部", "歌曲", "歌手", "专辑", "文件夹")
+    val sortModes = listOf("匹配度", "歌曲名", "歌手", "专辑", "时长")
+    val matches = remember(tracks, query, searchScope, sortMode) {
+        val terms = query.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
+        val filtered = tracks.filter { track ->
+            val fields = when (searchScope) {
+                "歌曲" -> listOf(track.title)
+                "歌手" -> listOf(track.artist)
+                "专辑" -> listOf(track.album)
+                "文件夹" -> listOf(track.folder)
+                else -> listOf(track.title, track.artist, track.album, track.folder)
+            }
+            terms.isEmpty() || terms.all { term -> fields.any { it.contains(term, ignoreCase = true) } }
+        }
+        when (sortMode) {
+            "歌曲名" -> filtered.sortedBy { it.title.lowercase() }
+            "歌手" -> filtered.sortedWith(compareBy<Track> { it.artist.lowercase() }.thenBy { it.title.lowercase() })
+            "专辑" -> filtered.sortedWith(compareBy<Track> { it.album.lowercase() }.thenBy { it.title.lowercase() })
+            "时长" -> filtered.sortedByDescending { it.duration }
+            else -> filtered.sortedWith(
+                compareByDescending<Track> { track ->
+                    if (terms.isEmpty()) 0 else terms.sumOf { term ->
+                        when {
+                            track.title.equals(term, true) -> 100
+                            track.title.startsWith(term, true) -> 60
+                            track.title.contains(term, true) -> 40
+                            track.artist.equals(term, true) -> 35
+                            track.artist.contains(term, true) -> 25
+                            track.album.contains(term, true) -> 15
+                            track.folder.contains(term, true) -> 5
+                            else -> 0
+                        }
+                    }
+                }.thenBy { it.title.lowercase() }
+            )
         }
     }
     Column(modifier.fillMaxWidth().background(pageBackground).padding(14.dp)) {
@@ -3370,8 +3404,35 @@ private fun LocalTrackSearchPage(
             placeholder = { Text("输入歌曲或歌手名称") },
             leadingIcon = { Icon(Icons.Default.Search, null) }
         )
-        Text("搜索结果：" + matches.size + " 首", color = appColors.onSurfaceVariant,
-            fontSize = 12.sp, modifier = Modifier.padding(vertical = 10.dp))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("搜索结果：${matches.size} 首", color = appColors.onSurfaceVariant,
+                fontSize = 12.sp, modifier = Modifier.weight(1f).padding(vertical = 10.dp))
+            Box {
+                TextButton(onClick = { sortMenuOpen = true }) {
+                    Icon(Icons.Default.Sort, null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(sortMode, fontSize = 11.sp)
+                }
+                DropdownMenu(expanded = sortMenuOpen, onDismissRequest = { sortMenuOpen = false }) {
+                    sortModes.forEach { mode ->
+                        DropdownMenuItem(
+                            text = { Text(mode) },
+                            onClick = { sortMode = mode; sortMenuOpen = false },
+                            leadingIcon = if (sortMode == mode) ({ Icon(Icons.Default.Check, null) }) else null
+                        )
+                    }
+                }
+            }
+        }
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(7.dp), contentPadding = PaddingValues(bottom = 8.dp)) {
+            items(searchScopes) { scope ->
+                FilterChip(
+                    selected = searchScope == scope,
+                    onClick = { searchScope = scope },
+                    label = { Text(scope, fontSize = 11.sp) }
+                )
+            }
+        }
         LazyColumn {
             items(matches, key = { it.id }) { track ->
                 Row(
@@ -3381,11 +3442,14 @@ private fun LocalTrackSearchPage(
                         .padding(horizontal = 12.dp, vertical = 11.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Default.MusicNote, null, tint = appColors.primary)
+                    TrackArtwork(track, Modifier.size(46.dp), appColors.primary)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(track.title, fontWeight = FontWeight.Medium)
-                        Text(track.artist + " · " + track.album, color = appColors.onSurfaceVariant, fontSize = 12.sp)
+                        Text(track.title, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(track.artist + " · " + track.album, color = appColors.onSurfaceVariant, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (track.folder.isNotBlank()) {
+                            Text(track.folder, color = appColors.onSurfaceVariant.copy(alpha = .72f), fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
                     }
                     Text(formatDuration(track.duration), color = appColors.onSurfaceVariant, fontSize = 11.sp)
                 }
