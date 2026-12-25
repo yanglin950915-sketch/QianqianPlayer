@@ -652,7 +652,7 @@ internal fun ClassicHomeScreen(
         }
 
         if (createPlaylistOpen) {
-            AlertDialog(
+            GlassAlertDialog(
                 onDismissRequest = { createPlaylistOpen = false },
                 title = { Text("新建歌单") },
                 text = { OutlinedTextField(value = newPlaylistName, onValueChange = { newPlaylistName = it }, singleLine = true, label = { Text("歌单名称") }) },
@@ -661,7 +661,7 @@ internal fun ClassicHomeScreen(
             )
         }
         if (renamePlaylistOpen) {
-            AlertDialog(
+            GlassAlertDialog(
                 onDismissRequest = { renamePlaylistOpen = false },
                 title = { Text("重命名歌单") },
                 text = { OutlinedTextField(value = renamePlaylistName, onValueChange = { renamePlaylistName = it }, singleLine = true, label = { Text("新名称") }) },
@@ -843,7 +843,7 @@ internal fun ClassicHomeScreen(
         }
     }
     if (lyricSkinWindowOpen && activeSkin?.windowNames?.any { it.equals("lyric_window", true) } == true) {
-        AlertDialog(
+        GlassAlertDialog(
             onDismissRequest = { lyricSkinWindowOpen = false },
             title = { Text("千千静听 V7 歌词窗口") },
             text = {
@@ -879,7 +879,7 @@ internal fun ClassicHomeScreen(
         )
     }
     if (playlistSkinWindowOpen && activeSkin?.windowNames?.any { it.equals("playlist_window", true) } == true) {
-        AlertDialog(
+        GlassAlertDialog(
             onDismissRequest = { playlistSkinWindowOpen = false },
             title = { Text("千千静听 V7 播放列表") },
             text = {
