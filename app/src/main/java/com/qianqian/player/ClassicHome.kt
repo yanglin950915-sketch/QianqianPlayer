@@ -87,7 +87,9 @@ internal fun ClassicHomeScreen(
     onRemoveManyFromPlaylist: (List<Long>, String) -> Unit,
     onRemoveFromLibrary: (List<Long>) -> Unit,
     onDownload: () -> Unit,
-    activeSkin: SkinPackageInfo? = null
+    activeSkin: SkinPackageInfo? = null,
+    equalizerBandValues: List<Float> = emptyList(),
+    onEqualizerBandChange: (Int, Float) -> Unit = { _, _ -> }
 ) {
     val appContext = androidx.compose.ui.platform.LocalContext.current
     var volumeLevel by remember(appContext) {
@@ -700,6 +702,11 @@ internal fun ClassicHomeScreen(
         )
     }
     if (equalizerSkinWindowOpen && activeSkin?.windowNames?.any { it.equals("equalizer_window", true) } == true) {
+        val eqControls = activeSkin.windowLayouts.firstOrNull { it.name.equals("equalizer_window", true) }?.controls.orEmpty()
+        val eqValues = eqControls.mapNotNull { control ->
+            val band = v7EqualizerBandIndex(control.name, equalizerBandValues.size) ?: return@mapNotNull null
+            control.name.lowercase() to equalizerBandValues.getOrElse(band) { 0.5f }
+        }.toMap()
         AlertDialog(
             onDismissRequest = { equalizerSkinWindowOpen = false },
             title = { Text("千千静听 V7 均衡器") },
@@ -709,9 +716,18 @@ internal fun ClassicHomeScreen(
                     windowName = "equalizer_window",
                     modifier = Modifier.fillMaxWidth(),
                     onControl = { action ->
-                        if (action == "close" || action == "mini") equalizerSkinWindowOpen = false
-                        else onEqualizer()
-                    }
+                        when {
+                            action == "close" || action == "mini" -> equalizerSkinWindowOpen = false
+                            action.startsWith("slider:") -> {
+                                val parts = action.split(':')
+                                val band = parts.getOrNull(1)?.let { v7EqualizerBandIndex(it, equalizerBandValues.size) }
+                                val fraction = parts.getOrNull(2)?.toFloatOrNull()?.coerceIn(0f, 1f)
+                                if (band != null && fraction != null) onEqualizerBandChange(band, fraction)
+                            }
+                            else -> onEqualizer()
+                        }
+                    },
+                    textValues = eqValues
                 )
             },
             confirmButton = {
@@ -785,6 +801,19 @@ private fun ClassicButton(
         contentAlignment = Alignment.Center
     ) {
         Icon(icon, label, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(when { compact -> 15.dp; large -> 28.dp; else -> 22.dp }))
+    }
+}
+
+
+private fun v7EqualizerBandIndex(name: String, bandCount: Int): Int? {
+    if (bandCount <= 0) return null
+    val lower = name.lowercase()
+    if (!lower.contains("eq") && !lower.contains("band") && !lower.contains("slider")) return null
+    val number = Regex("\\d+").find(lower)?.value?.toIntOrNull() ?: return null
+    return when {
+        number in 1..bandCount -> number - 1
+        number in 0 until bandCount -> number
+        else -> null
     }
 }
 

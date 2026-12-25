@@ -1171,7 +1171,22 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         tracks = tracks.filterNot { it.id in ids }
                     },
                     onDownload = { downloadCurrentTrack() },
-                    activeSkin = skinPackage
+                    activeSkin = skinPackage,
+                    equalizerBandValues = audioEffects?.let { fx ->
+                        val range = fx.bandRange()
+                        val span = (range.last - range.first).coerceAtLeast(1)
+                        List(fx.bandCount) { index ->
+                            ((fx.bandLevel(index) - range.first).toFloat() / span).coerceIn(0f, 1f)
+                        }
+                    }.orEmpty(),
+                    onEqualizerBandChange = { band, fraction ->
+                        audioEffects?.let { fx ->
+                            val range = fx.bandRange()
+                            fx.setBandLevel(band, (range.first + fraction * (range.last - range.first)).toInt())
+                            persistEqualizerBands(fx)
+                            effectsRefresh++
+                        }
+                    }
                 )
             }
             
