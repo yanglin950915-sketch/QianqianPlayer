@@ -230,12 +230,6 @@ internal fun ClassicHomeScreen(
     val hasSkinLyricsWindow = activeSkin?.windowNames?.any { it.equals("lyric_window", true) } == true
     val screenConfiguration = androidx.compose.ui.platform.LocalConfiguration.current
     val screenWidthDp = screenConfiguration.screenWidthDp
-    val screenHeightDp = screenConfiguration.screenHeightDp
-    // The entire player header (skin + seek + transport + volume + panel toggles)
-    // is constrained to exactly one fifth of the available screen height.
-    val playerHeaderHeight = (screenHeightDp * 0.20f).dp
-    // Scale the default player's fixed rows as one system on short landscape / split-screen headers.
-    val playerContentScale = (playerHeaderHeight / 88.dp).coerceIn(0.45f, 1f)
     val playerArtworkSize = (screenWidthDp * 0.27f).coerceIn(84f, 108f).dp
     val miniWindowWidthDp = run {
         val miniWidth = activeSkin?.windowLayouts?.firstOrNull { it.name.equals("mini_window", true) }?.position?.width
@@ -245,15 +239,20 @@ internal fun ClassicHomeScreen(
             (screenWidthDp * 0.92f * miniWidth / mainWidth).coerceIn(180f, screenWidthDp * 0.95f)
         } else 320f.coerceAtMost(screenWidthDp * 0.95f)
     }
-    // Do not put the root player column in verticalScroll: that measures it with
-    // unbounded height and breaks weight(1f), starving the playlist/lyrics panels.
-    val homeColumnModifier = modifier.fillMaxSize()
-        .background(Brush.verticalGradient(shellBrush))
-        .padding(horizontal = 10.dp, vertical = 6.dp)
-    Column(
-        homeColumnModifier,
-        verticalArrangement = Arrangement.spacedBy(if (activeSkin != null) 4.dp else 9.dp)
+    // Measure against the real space granted by the parent, not screenConfiguration:
+    // the latter can include space unavailable to this page (system bars, split-screen,
+    // navigation mode). The player card + top inset + panel gap together use 20%.
+    // Keep the root Column bounded so its weighted playlist/lyrics panels share the rest.
+    BoxWithConstraints(
+        modifier = modifier.fillMaxSize()
+            .background(Brush.verticalGradient(shellBrush))
     ) {
+        val headerGap = if (activeSkin != null) 4.dp else 9.dp
+        val playerHeaderHeight = (maxHeight * 0.20f - 6.dp - headerGap).coerceAtLeast(36.dp)
+        Column(
+            Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(headerGap)
+        ) {
         if (activeSkin != null) {
             // Render the imported V7 player window once, at its native aspect ratio.
             // The surrounding header owns the 20% screen-height budget; the skin
@@ -366,7 +365,10 @@ internal fun ClassicHomeScreen(
                         if (duration > 0L) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
                     ).height(2.dp).background(SkinBlue))
                 } else {
-                    val contentScale = ((playerHeaderHeight.value - 8f) / 80f).coerceIn(0.55f, 1f)
+                    // Scale all three rows together to consume the measured card height.
+                    // The old 1f ceiling left a large empty header on tall portrait screens,
+                    // while the minimum keeps compact landscape rows from collapsing.
+                    val contentScale = ((playerHeaderHeight.value - 8f) / 80f).coerceIn(0.55f, 1.9f)
                     Column(
                         Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 3.dp),
                         verticalArrangement = Arrangement.spacedBy(1.dp * contentScale)
@@ -828,6 +830,7 @@ internal fun ClassicHomeScreen(
                     }
                 }
             }
+        }
         }
         }
     }
