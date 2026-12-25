@@ -2351,7 +2351,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                     listOf("播放与定时", "音效与均衡器", "曲库与音乐来源", "播放体验", "设备与小窗", "歌词与字幕").forEachIndexed { index, label ->
                         Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).softLightGlass(RoundedCornerShape(14.dp), elevation = 4.dp).clickable { settingsSection = when (label) { "播放与定时" -> 0; "音效与均衡器" -> 1; "曲库与音乐来源" -> 2; "播放体验" -> 3; "歌词与字幕" -> 4; else -> 5 }; settingsOpen = true }.padding(horizontal = 8.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                             Icon(when(index) { 0 -> Icons.Default.Timer; 1 -> Icons.Default.Equalizer; else -> Icons.Default.AccountCircle }, null, tint = appColors.primary, modifier = Modifier.size(26.dp))
-                            Spacer(Modifier.width(14.dp)); Text(label, Modifier.weight(1f), color = appColors.onSurface, fontWeight = FontWeight.SemiBold); Icon(Icons.Default.ChevronRight, null, tint = Color(0xFF65717D))
+                            Spacer(Modifier.width(14.dp)); Text(label, Modifier.weight(1f), color = Color(0xFF202832), fontWeight = FontWeight.SemiBold); Icon(Icons.Default.ChevronRight, null, tint = Color(0xFF65717D))
                         }
                     }
                     Row(Modifier.fillMaxWidth().softLightGlass(RoundedCornerShape(14.dp), elevation = 4.dp).clickable { lyricsOpen = true }.padding(horizontal = 8.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -4058,10 +4058,10 @@ private fun DiscoverMusicPage(
                                 TrackArtwork(track, Modifier.size(42.dp), appColors.primary)
                                 Spacer(Modifier.width(10.dp))
                                 Column(Modifier.weight(1f)) {
-                                    Text(track.title, color = appColors.onSurface, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text(track.artist, color = appColors.onSurfaceVariant, fontSize = 10.sp)
+                                    Text(track.title, color = Color(0xFF202832), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(track.artist, color = Color(0xFF5D6874), fontSize = 10.sp)
                                 }
-                                Icon(Icons.Default.PlayArrow, null, tint = appColors.onSurfaceVariant)
+                                Icon(Icons.Default.PlayArrow, null, tint = Color(0xFF5D6874))
                             }
                         }
                     }
@@ -4080,8 +4080,8 @@ private fun DiscoverMusicPage(
                         TrackArtwork(track, Modifier.size(46.dp), appColors.primary)
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(track.title, color = appColors.onSurface, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(track.artist + " · " + track.album, color = appColors.onSurfaceVariant, fontSize = 11.sp, maxLines = 1)
+                            Text(track.title, color = Color(0xFF202832), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(track.artist + " · " + track.album, color = Color(0xFF5D6874), fontSize = 11.sp, maxLines = 1)
                             Text(track.source, color = appColors.primary, fontSize = 9.sp)
                         }
                         Icon(Icons.Default.PlayCircle, "播放", tint = appColors.primary)
@@ -4189,7 +4189,7 @@ private fun CatalogPlaylistSection(
             ) {
                 Icon(Icons.Default.QueueMusic, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(25.dp))
                 Spacer(Modifier.width(10.dp))
-                Text(if (loading) "正在整理推荐歌单…" else "暂时没有推荐歌单，稍后刷新试试。", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                Text(if (loading) "正在整理推荐歌单…" else "暂时没有推荐歌单，稍后刷新试试。", color = Color(0xFF5D6874), fontSize = 12.sp)
             }
         } else {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(end = 4.dp)) {
@@ -4206,7 +4206,7 @@ private fun CatalogPlaylistSection(
                                 Icon(Icons.Default.PlayArrow, null, tint = Color.White, modifier = Modifier.size(17.dp))
                             }
                         }
-                        Text(playlist.title, color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp,
+                        Text(playlist.title, color = Color(0xFF202832), fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, minLines = 2)
                         Text("${playlist.trackCount} 首 · ${playlist.creator.ifBlank { playlist.source }}",
                             color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp,
@@ -4293,9 +4293,9 @@ private fun CatalogTrackSection(
                         verticalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
                         OnlinePlaylistCover(track.artworkUrl.orEmpty(), Modifier.fillMaxWidth().aspectRatio(1f), MaterialTheme.colorScheme.primary)
-                        Text(track.title, color = MaterialTheme.colorScheme.onSurface, fontSize = 11.sp,
+                        Text(track.title, color = Color(0xFF202832), fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold, maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis)
-                        Text(track.artist, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp,
+                        Text(track.artist, color = Color(0xFF5D6874), fontSize = 10.sp,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
