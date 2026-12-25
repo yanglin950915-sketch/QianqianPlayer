@@ -2366,34 +2366,50 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Text("歌词来源", color = Navy, fontWeight = FontWeight.Medium)
                                 Spacer(Modifier.width(8.dp))
+                                val selectedTrackForLyrics = queueTracks.firstOrNull { it.id == currentTrackId }
+                                    ?: tracks.firstOrNull { it.id == currentTrackId }
+                                val localLyricsTrack = selectedTrackForLyrics?.source == "本地音乐"
+                                val lyricSourceOptions = if (localLyricsTrack) {
+                                    listOf("auto" to "自动选择", "local" to "本地歌词", "edited" to "手动编辑",
+                                        "网易云音乐" to "网易云音乐", "LRCLIB" to "LRCLIB",
+                                        "AMLL TTML（网易云/QQ 聚合）" to "AMLL TTML",
+                                        "酷狗音乐" to "酷狗音乐", "QQ音乐" to "QQ音乐", "Lyrics.ovh" to "Lyrics.ovh")
+                                } else listOf("auto" to "当前播放平台")
                                 Box {
                                     TextButton(onClick = { lyricsSourceMenu = true }) {
-                                        Text(when (lyricsSource) { "local" -> "本地歌词"; "edited" -> "手动编辑"; "LRCLIB" -> "LRCLIB"; "网易云音乐" -> "网易云音乐"; "酷狗音乐" -> "酷狗音乐"; "QQ音乐" -> "QQ音乐"; "Lyrics.ovh" -> "Lyrics.ovh"; "AMLL TTML（网易云/QQ 聚合）" -> "AMLL TTML"; else -> "自动选择" })
+                                        Text(when (lyricsSource) {
+                                            "local" -> "本地歌词"; "edited" -> "手动编辑"; "LRCLIB" -> "LRCLIB"
+                                            "网易云音乐" -> "网易云音乐"; "酷狗音乐" -> "酷狗音乐"; "QQ音乐" -> "QQ音乐"
+                                            "Lyrics.ovh" -> "Lyrics.ovh"; "AMLL TTML（网易云/QQ 聚合）" -> "AMLL TTML"
+                                            else -> if (localLyricsTrack) "自动选择" else "当前播放平台"
+                                        })
                                         Icon(Icons.Default.ArrowDropDown, null)
                                     }
                                     GlassDropdownMenu(expanded = lyricsSourceMenu, onDismissRequest = { lyricsSourceMenu = false }) {
-                                        listOf("auto" to "自动选择", "local" to "本地歌词", "edited" to "手动编辑", "网易云音乐" to "网易云音乐", "LRCLIB" to "LRCLIB", "AMLL TTML（网易云/QQ 聚合）" to "AMLL TTML", "酷狗音乐" to "酷狗音乐", "QQ音乐" to "QQ音乐", "Lyrics.ovh" to "Lyrics.ovh").forEach { (value, label) ->
+                                        lyricSourceOptions.forEach { (value, label) ->
                                             DropdownMenuItem(text = { Text(label) }, onClick = {
                                                 lyricsSource = value
                                                 lyricsSourceMenu = false
                                                 val prefs = context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE)
-                                                prefs.edit().putString("source_$currentTrackId", value).apply()
-                                                val localUri = prefs.getString("track_$currentTrackId", null)
+                                                if (localLyricsTrack) prefs.edit().putString("source_$currentTrackId", value).apply()
+                                                val localUri = if (localLyricsTrack) prefs.getString("track_$currentTrackId", null) else null
                                                 val localRaw = localUri?.let { uri -> runCatching { context.contentResolver.openInputStream(android.net.Uri.parse(uri))?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } }.getOrNull() }
-                                                val selectedTrack = queueTracks.firstOrNull { it.id == currentTrackId }
-                                                    ?: tracks.firstOrNull { it.id == currentTrackId }
                                                 val lyricCache = LyricsCache(context)
-                                                val onlineRaw = selectedTrack?.let { lyricCache.get(it, value) }
-                                                    ?: lyricCache.get(currentTrackId, value)
-                                                    ?: selectedTrack?.let { lyricCache.get(it, "LRCLIB") }
-                                                    ?: lyricCache.get(currentTrackId, "LRCLIB")
-                                                    ?: prefs.getString("online_$currentTrackId", null)
-                                                val selectedRaw = when (value) { "local" -> localRaw; "auto" -> localRaw ?: onlineRaw; else -> onlineRaw }
+                                                val onlineRaw = if (localLyricsTrack) {
+                                                    selectedTrackForLyrics?.let { lyricCache.get(it, value) }
+                                                        ?: lyricCache.get(currentTrackId, value)
+                                                        ?: selectedTrackForLyrics?.let { lyricCache.get(it, "LRCLIB") }
+                                                        ?: lyricCache.get(currentTrackId, "LRCLIB")
+                                                        ?: prefs.getString("online_$currentTrackId", null)
+                                                } else selectedTrackForLyrics?.let { lyricCache.get(it, "auto") }
+                                                val selectedRaw = if (localLyricsTrack) {
+                                                    when (value) { "local" -> localRaw; "auto" -> localRaw ?: onlineRaw; else -> onlineRaw }
+                                                } else onlineRaw
                                                 lyrics = selectedRaw?.let { LrcParser.parse(it) }.orEmpty()
                                                 enhancedLyrics = selectedRaw?.let { EnhancedLrcParser.parse(it) }.orEmpty()
                                                 plainLyricsText = if (lyrics.isEmpty()) selectedRaw.orEmpty() else ""
                                                 translatedLines = emptyList()
-                                                lyricsMessage = if (selectedRaw == null) "该来源暂无缓存歌词，请先搜索或导入。" else "已切换歌词来源"
+                                                lyricsMessage = if (selectedRaw == null) "当前来源暂无缓存歌词，请先匹配或导入。" else "已切换歌词来源"
                                             })
                                         }
                                     }
