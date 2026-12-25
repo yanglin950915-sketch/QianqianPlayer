@@ -2,6 +2,8 @@ package com.qianqian.player
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -41,16 +43,37 @@ internal fun SkinManagerDialog(
                 }
                 if (skin != null) {
                     Column(
-                        Modifier.fillMaxWidth()
-                            .padding(1.dp)
-                            .then(Modifier),
-                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(skin.name, fontWeight = FontWeight.SemiBold)
                         Text("作者：${skin.author}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text("资源：${skin.resourceCount} 项 · 图片：${skin.imageResources.size} 张", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text("窗口：${skin.windowNames.joinToString("、").ifBlank { "未识别" }}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text("预览资源：${skin.previewEntry ?: "未找到"}", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        skin.windowLayouts.forEach { window ->
+                            HorizontalDivider()
+                            Text(
+                                "${window.name} · ${window.controls.size} 个控件" +
+                                    (window.position?.let { " · ${it.width}×${it.height}" } ?: ""),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                "背景：${window.backgroundImage ?: "无"}",
+                                fontSize = 10.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            window.controls.forEach { control ->
+                                val rect = control.position?.let { "${it.left},${it.top} – ${it.right},${it.bottom}" } ?: "无坐标"
+                                val image = control.image?.let { " · $it" }.orEmpty()
+                                Text(
+                                    "• ${control.name}  $rect$image",
+                                    fontSize = 10.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
                     }
                 } else {
                     Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = RoundedCornerShape(12.dp)) {
