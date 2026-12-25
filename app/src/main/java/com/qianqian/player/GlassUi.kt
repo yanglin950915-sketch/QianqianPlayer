@@ -104,8 +104,10 @@ internal fun GlassPanel(
     content: @Composable BoxScope.() -> Unit
 ) {
     val dark = MaterialTheme.colorScheme.surface.luminanceEstimate() < 0.42f
-    val top = if (dark) Color(0xCC34271F) else Color(0xDDFEFDFC)
-    val bottom = if (dark) Color(0xAA211A15) else Color(0xBFE9DCCF)
+    // Keep enough transparency for the platform's blur-behind to remain visible.
+    // The layered tint is also the fallback on devices that do not support blur.
+    val top = if (dark) Color(0xB832271F) else Color(0xBDFEFDFC)
+    val bottom = if (dark) Color(0x98211A15) else Color(0x98E9DCCF)
     Box(
         modifier
             .shadow(14.dp, shape, clip = false)
@@ -115,8 +117,8 @@ internal fun GlassPanel(
                 1.dp,
                 Brush.verticalGradient(
                     listOf(
-                        Color.White.copy(alpha = if (dark) 0.30f else 0.82f),
-                        MaterialTheme.colorScheme.outline.copy(alpha = 0.34f)
+                        Color.White.copy(alpha = if (dark) 0.34f else 0.76f),
+                        MaterialTheme.colorScheme.outline.copy(alpha = 0.22f)
                     )
                 ),
                 shape
@@ -139,12 +141,30 @@ internal fun GlassDropdownMenu(
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
-        modifier = modifier,
+        modifier = modifier
+            .clip(RoundedCornerShape(18.dp))
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        MaterialTheme.colorScheme.surface.copy(alpha = 0.82f),
+                        MaterialTheme.colorScheme.surface.copy(alpha = 0.68f)
+                    )
+                )
+            )
+            .border(
+                BorderStroke(
+                    1.dp,
+                    Brush.verticalGradient(
+                        listOf(Color.White.copy(alpha = 0.52f), MaterialTheme.colorScheme.outline.copy(alpha = 0.24f))
+                    )
+                ),
+                RoundedCornerShape(18.dp)
+            ),
         shape = RoundedCornerShape(18.dp),
-        containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
+        containerColor = Color.Transparent,
         tonalElevation = 0.dp,
-        shadowElevation = 12.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.42f)),
+        shadowElevation = 14.dp,
+        border = null,
         content = content
     )
 }

@@ -276,7 +276,7 @@ internal fun ClassicHomeScreen(
             // Original V7 skin visuals plus Android-sized touch targets.
             Row(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
-                    .background(panelSurface.copy(alpha = if (darkMode) .96f else .99f))
+                    .background(panelSurface.copy(alpha = if (activeSkin != null) if (darkMode) .76f else .70f else if (darkMode) .96f else .99f))
                     .border(1.dp, borderTone.copy(alpha = .78f), RoundedCornerShape(16.dp))
                     .heightIn(min = 64.dp).padding(horizontal = 4.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly,
@@ -352,7 +352,7 @@ internal fun ClassicHomeScreen(
             Modifier.weight(1.12f).fillMaxWidth()
                 .shadow(5.dp, RoundedCornerShape(20.dp), ambientColor = Color.Black.copy(alpha = .08f), spotColor = Color.Black.copy(alpha = .08f))
                 .clip(RoundedCornerShape(20.dp))
-                .background(panelSurface.copy(alpha = if (darkMode) .94f else .98f))
+                .background(panelSurface.copy(alpha = if (activeSkin != null) if (darkMode) .78f else .72f else if (darkMode) .94f else .98f))
                 .border(1.dp, borderTone.copy(alpha = .72f), RoundedCornerShape(20.dp))
                 .padding(horizontal = 11.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -491,7 +491,7 @@ internal fun ClassicHomeScreen(
                 Modifier.weight(if (lyricsVisible) .95f else 1.5f).fillMaxWidth()
                     .shadow(5.dp, RoundedCornerShape(20.dp), ambientColor = Color.Black.copy(alpha = .07f), spotColor = Color.Black.copy(alpha = .07f))
                     .clip(RoundedCornerShape(20.dp))
-                    .background(panelSurface.copy(alpha = if (darkMode) .96f else .98f), RoundedCornerShape(20.dp))
+                    .background(panelSurface.copy(alpha = if (activeSkin != null) if (darkMode) .76f else .70f else if (darkMode) .96f else .98f), RoundedCornerShape(20.dp))
                     .border(1.dp, borderTone.copy(alpha = if (darkMode) .82f else .72f), RoundedCornerShape(20.dp))
                     .padding(horizontal = 5.dp, vertical = 5.dp)
             ) {

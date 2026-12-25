@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.platform.LocalDensity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -116,6 +117,7 @@ internal fun V7SkinWindowPreview(
     }
 
     val backgroundBitmap = window?.backgroundImage?.let { images[it.lowercase()] }
+    val touchTargetPx = with(LocalDensity.current) { 12.dp.toPx() }
     val width = window?.position?.width?.takeIf { it > 0 } ?: backgroundBitmap?.width ?: skin.playerWindowWidth.takeIf { it > 0 } ?: 600
     val height = window?.position?.height?.takeIf { it > 0 } ?: backgroundBitmap?.height ?: skin.playerWindowHeight.takeIf { it > 0 } ?: 180
     BoxWithConstraints(
@@ -138,7 +140,9 @@ internal fun V7SkinWindowPreview(
                         val py = tap.y * height / size.height
                         val hit = window?.controls.orEmpty().lastOrNull { control ->
                             val rect = control.position ?: return@lastOrNull false
-                            px >= rect.left && px <= rect.right && py >= rect.top && py <= rect.bottom
+                            val hitPadding = touchTargetPx * width / size.width
+                            px >= rect.left - hitPadding && px <= rect.right + hitPadding &&
+                                py >= rect.top - hitPadding && py <= rect.bottom + hitPadding
                         }
                         pressedControlName = hit?.name
                         val released = tryAwaitRelease()
@@ -210,7 +214,9 @@ internal fun V7SkinWindowPreview(
                                     control.name.contains("balance", true) ||
                                     control.name.contains("surround", true) ||
                                     control.name.contains("preamp", true)
-                                slider && px >= rect.left && px <= rect.right && py >= rect.top && py <= rect.bottom
+                                val hitPadding = touchTargetPx * width / size.width
+                                slider && px >= rect.left - hitPadding && px <= rect.right + hitPadding &&
+                                    py >= rect.top - hitPadding && py <= rect.bottom + hitPadding
                             }
                         },
                         onDrag = { change, _ ->
@@ -243,8 +249,32 @@ internal fun V7SkinWindowPreview(
                 if (background != null) {
                     drawImage(background, dstSize = androidx.compose.ui.unit.IntSize(width, height))
                 } else {
-                    drawRect(Color(0xFF34261D), size = androidx.compose.ui.geometry.Size(width.toFloat(), height.toFloat()))
+                    drawRect(
+                        Brush.verticalGradient(
+                            listOf(Color(0xCCFFFFFF), Color(0x443C3028), Color(0xAA211A15))
+                        ),
+                        size = androidx.compose.ui.geometry.Size(width.toFloat(), height.toFloat())
+                    )
                 }
+                // A restrained glass veil modernizes imported bitmap skins without
+                // blurring their original artwork or softening text/control hit areas.
+                drawRect(
+                    Brush.verticalGradient(
+                        listOf(
+                            Color.White.copy(alpha = 0.13f),
+                            Color.White.copy(alpha = 0.035f),
+                            Color.Black.copy(alpha = 0.075f)
+                        )
+                    ),
+                    size = androidx.compose.ui.geometry.Size(width.toFloat(), height.toFloat())
+                )
+                drawRoundRect(
+                    color = Color.White.copy(alpha = 0.30f),
+                    topLeft = androidx.compose.ui.geometry.Offset(1f, 1f),
+                    size = androidx.compose.ui.geometry.Size((width - 2).coerceAtLeast(1).toFloat(), (height - 2).coerceAtLeast(1).toFloat()),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(12f, 12f),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.1f)
+                )
                 window?.controls.orEmpty().forEach { control ->
                     val rect = control.position ?: return@forEach
                     val left = rect.left.toFloat()
@@ -298,8 +328,24 @@ internal fun V7SkinWindowPreview(
                             listOf("play", "pause", "stop", "prev", "next", "mute", "open", "lyric", "equalizer", "playlist", "queue", "shuffle", "repeat", "close", "exit", "minimize", "minimode", "download", "setting")
                                 .any { control.name.contains(it, true) }
                         if (isButton) {
-                            drawRect(Color(0xAA7C563B), androidx.compose.ui.geometry.Offset(left, top),
-                                androidx.compose.ui.geometry.Size(w, h))
+                            val buttonShape = androidx.compose.ui.geometry.CornerRadius(
+                                minOf(h * 0.24f, 12f), minOf(h * 0.24f, 12f)
+                            )
+                            drawRoundRect(
+                                Brush.verticalGradient(
+                                    listOf(Color.White.copy(alpha = 0.30f), Color.White.copy(alpha = 0.08f))
+                                ),
+                                topLeft = androidx.compose.ui.geometry.Offset(left, top),
+                                size = androidx.compose.ui.geometry.Size(w, h),
+                                cornerRadius = buttonShape
+                            )
+                            drawRoundRect(
+                                color = Color.White.copy(alpha = 0.38f),
+                                topLeft = androidx.compose.ui.geometry.Offset(left, top),
+                                size = androidx.compose.ui.geometry.Size(w, h),
+                                cornerRadius = buttonShape,
+                                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1f)
+                            )
                         }
                     }
                     val isProgress = control.name.contains("progress", true) || control.name.contains("seek", true) || control.name.contains("position", true)
