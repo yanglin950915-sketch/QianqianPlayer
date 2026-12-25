@@ -520,6 +520,7 @@ private fun QueueReorderRow(
     index: Int,
     onClick: () -> Unit,
     onMove: (Int) -> Unit,
+    onRemove: () -> Unit,
     artistColor: Color
 ) {
     val threshold = with(androidx.compose.ui.platform.LocalDensity.current) { 44.dp.toPx() }
@@ -555,7 +556,9 @@ private fun QueueReorderRow(
             Text(track.artist, color = artistColor, fontSize = 12.sp)
         }
         Text(formatDuration(track.duration), color = artistColor, fontSize = 11.sp)
-        Spacer(Modifier.width(8.dp))
+        IconButton(onClick = onRemove, modifier = Modifier.size(34.dp)) {
+            Icon(Icons.Default.Close, contentDescription = "从队列移除", tint = artistColor, modifier = Modifier.size(17.dp))
+        }
         Icon(Icons.Default.DragHandle, contentDescription = "长按拖动排序", tint = artistColor)
     }
 }
@@ -3315,6 +3318,18 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                             playerPrefs.edit()
                                                 .putString("last_queue_ids", org.json.JSONArray().apply { reordered.forEach { put(it.id) } }.toString())
                                                 .putString("last_queue_tracks", writeCatalogTracks(reordered))
+                                                .apply()
+                                        }
+                                    },
+                                    onRemove = {
+                                        val removeIndex = queueTracks.indexOfFirst { it.id == queued.id }
+                                        if (removeIndex >= 0) {
+                                            val remaining = queueTracks.toMutableList().apply { removeAt(removeIndex) }
+                                            queueTracks = remaining
+                                            player()?.removeMediaItem(removeIndex)
+                                            playerPrefs.edit()
+                                                .putString("last_queue_ids", org.json.JSONArray().apply { remaining.forEach { put(it.id) } }.toString())
+                                                .putString("last_queue_tracks", writeCatalogTracks(remaining))
                                                 .apply()
                                         }
                                     },
