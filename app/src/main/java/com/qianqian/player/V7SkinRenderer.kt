@@ -70,7 +70,7 @@ internal fun V7SkinWindowPreview(
                         val entry = zip.entries().asSequence().firstOrNull {
                             it.name.equals(requested, true) || it.name.endsWith("/$requested", true)
                         } ?: return@mapNotNull null
-                        val bitmap = zip.getInputStream(entry).use { SkinPackageReader.decodeImageBytes(it.readBytes()) }
+                        val bitmap = zip.getInputStream(entry).use { SkinPackageReader.decodeImageBytes(it.readBytes(), skin.transparentColor) }
                             ?: return@mapNotNull null
                         requested.lowercase() to bitmap.asImageBitmap()
                     }.toMap()
@@ -79,8 +79,9 @@ internal fun V7SkinWindowPreview(
         }
     }
 
-    val width = window?.position?.width?.takeIf { it > 0 } ?: skin.playerWindowWidth.takeIf { it > 0 } ?: 600
-    val height = window?.position?.height?.takeIf { it > 0 } ?: skin.playerWindowHeight.takeIf { it > 0 } ?: 180
+    val backgroundBitmap = window?.backgroundImage?.let { images[it.lowercase()] }
+    val width = window?.position?.width?.takeIf { it > 0 } ?: backgroundBitmap?.width ?: skin.playerWindowWidth.takeIf { it > 0 } ?: 600
+    val height = window?.position?.height?.takeIf { it > 0 } ?: backgroundBitmap?.height ?: skin.playerWindowHeight.takeIf { it > 0 } ?: 180
     Box(
         modifier.fillMaxWidth().heightIn(max = 260.dp)
             .aspectRatio(width.toFloat() / height.coerceAtLeast(1))
@@ -219,17 +220,81 @@ internal fun V7SkinWindowPreview(
                             dstSize = androidx.compose.ui.unit.IntSize(w.toInt(), h.toInt())
                         )
                     } else {
-                        drawRect(Color(0xAA7C563B), androidx.compose.ui.geometry.Offset(left, top),
-                            androidx.compose.ui.geometry.Size(w, h))
+                        val isButton = listOf("play", "pause", "stop", "prev", "next", "mute", "open", "lyric", "equalizer", "playlist", "queue", "shuffle", "repeat", "close", "exit", "minimize", "minimode", "download", "setting")
+                            .any { control.name.contains(it, true) }
+                        if (isButton) {
+                            drawRect(Color(0xAA7C563B), androidx.compose.ui.geometry.Offset(left, top),
+                                androidx.compose.ui.geometry.Size(w, h))
+                        }
                     }
-                    if ((control.name.contains("progress", true) || control.name.contains("seek", true)) &&
-                        duration > 0L && rect.width > 0) {
-                        val fraction = (position.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
-                        drawRect(
-                            Color(0xDFFF8A30),
-                            androidx.compose.ui.geometry.Offset(left, top + h - 3f),
-                            androidx.compose.ui.geometry.Size(w * fraction, 3f)
-                        )
+                    val isProgress = control.name.contains("progress", true) || control.name.contains("seek", true) || control.name.contains("position", true)
+                    val isVolume = control.name.contains("volume", true)
+                    val isSlider = isProgress || isVolume || control.name.contains("balance", true) ||
+                        control.name.contains("surround", true) || control.name.contains("preamp", true) ||
+                        control.name.contains("eqfactor", true)
+                    if (isSlider) {
+                        val vertical = attrs["vertical"].equals("true", true) || h > w
+                        val fraction = when {
+                            isProgress && duration > 0L -> (position.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
+                            isVolume -> textValues["volume"]?.toFloatOrNull()?.coerceIn(0f, 1f)
+                            else -> 0.5f
+                        } ?: 0.5f
+                        val barBitmap = attrs["bar_image"]?.takeIf { it.isNotBlank() }?.let { images[it.lowercase()] }
+                        if (barBitmap != null) {
+                            drawImage(
+                                barBitmap,
+                                dstOffset = androidx.compose.ui.unit.IntOffset(left.toInt(), top.toInt()),
+                                dstSize = androidx.compose.ui.unit.IntSize(w.toInt(), h.toInt())
+                            )
+                        }
+                        val fillBitmap = attrs["fill_image"]?.takeIf { it.isNotBlank() }?.let { images[it.lowercase()] }
+                        if (fillBitmap != null) {
+                            if (vertical) {
+                                val srcHeight = (fillBitmap.height * fraction).toInt().coerceIn(1, fillBitmap.height)
+                                val dstHeight = (h * fraction).toInt().coerceIn(1, h.toInt().coerceAtLeast(1))
+                                drawImage(
+                                    fillBitmap,
+                                    srcOffset = androidx.compose.ui.unit.IntOffset(0, fillBitmap.height - srcHeight),
+                                    srcSize = androidx.compose.ui.unit.IntSize(fillBitmap.width, srcHeight),
+                                    dstOffset = androidx.compose.ui.unit.IntOffset(left.toInt(), (top + h - dstHeight).toInt()),
+                                    dstSize = androidx.compose.ui.unit.IntSize(w.toInt(), dstHeight)
+                                )
+                            } else {
+                                val srcWidth = (fillBitmap.width * fraction).toInt().coerceIn(1, fillBitmap.width)
+                                val dstWidth = (w * fraction).toInt().coerceIn(1, w.toInt().coerceAtLeast(1))
+                                drawImage(
+                                    fillBitmap,
+                                    srcOffset = androidx.compose.ui.unit.IntOffset.Zero,
+                                    srcSize = androidx.compose.ui.unit.IntSize(srcWidth, fillBitmap.height),
+                                    dstOffset = androidx.compose.ui.unit.IntOffset(left.toInt(), top.toInt()),
+                                    dstSize = androidx.compose.ui.unit.IntSize(dstWidth, h.toInt())
+                                )
+                            }
+                        } else if (isProgress || isVolume) {
+                            if (vertical) {
+                                drawRect(
+                                    Color(0xDFFF8A30),
+                                    androidx.compose.ui.geometry.Offset(left, top + h * (1f - fraction)),
+                                    androidx.compose.ui.geometry.Size(w, h * fraction)
+                                )
+                            } else {
+                                drawRect(
+                                    Color(0xDFFF8A30),
+                                    androidx.compose.ui.geometry.Offset(left, top + h - 3f),
+                                    androidx.compose.ui.geometry.Size(w * fraction, 3f)
+                                )
+                            }
+                        }
+                        val thumbBitmap = attrs["thumb_image"]?.takeIf { it.isNotBlank() }?.let { images[it.lowercase()] }
+                        if (thumbBitmap != null) {
+                            val thumbX = if (vertical) left + (w - thumbBitmap.width) / 2f else left + (w - thumbBitmap.width) * fraction
+                            val thumbY = if (vertical) top + (h - thumbBitmap.height) * (1f - fraction) else top + (h - thumbBitmap.height) / 2f
+                            drawImage(
+                                thumbBitmap,
+                                dstOffset = androidx.compose.ui.unit.IntOffset(thumbX.toInt(), thumbY.toInt()),
+                                dstSize = androidx.compose.ui.unit.IntSize(thumbBitmap.width, thumbBitmap.height)
+                            )
+                        }
                     }
                     if (control.name.contains("visual", true) || control.name.contains("spectrum", true)) {
                         val values = spectrumValues.ifEmpty { List(24) { 0.12f } }
@@ -241,16 +306,6 @@ internal fun V7SkinWindowPreview(
                                 Color(0xFFE87518),
                                 androidx.compose.ui.geometry.Offset(left + index * (barWidth + barGap), top + h - barHeight),
                                 androidx.compose.ui.geometry.Size(barWidth, barHeight)
-                            )
-                        }
-                    }
-                    if (control.name.contains("volume", true) && rect.width > 0) {
-                        val fraction = textValues["volume"]?.toFloatOrNull()?.coerceIn(0f, 1f)
-                        if (fraction != null) {
-                            drawRect(
-                                Color(0xDFFF8A30),
-                                androidx.compose.ui.geometry.Offset(left, top + h - 3f),
-                                androidx.compose.ui.geometry.Size(w * fraction, 3f)
                             )
                         }
                     }
