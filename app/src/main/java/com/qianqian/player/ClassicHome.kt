@@ -368,7 +368,7 @@ internal fun ClassicHomeScreen(
                     // Scale all three rows together to consume the measured card height.
                     // The old 1f ceiling left a large empty header on tall portrait screens,
                     // while the minimum keeps compact landscape rows from collapsing.
-                    val contentScale = ((playerHeaderHeight.value - 8f) / 80f).coerceIn(0.55f, 1.9f)
+                    val contentScale = ((playerHeaderHeight.value - 8f) / 98f).coerceIn(0.48f, 1.65f)
                     Column(
                         Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 3.dp),
                         verticalArrangement = Arrangement.spacedBy(1.dp * contentScale)
@@ -392,6 +392,57 @@ internal fun ClassicHomeScreen(
                                 Text(currentArtist.ifBlank { "未知艺术家" }, color = panelMuted, fontSize = 10.sp * contentScale, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                             Text(if (isPlaying) "播放中" else "已停止", color = panelMuted, fontSize = 8.sp * contentScale)
+                        }
+                        // Restore the built-in live visualizer without increasing the
+                        // player header budget. Its height is included in contentScale above.
+                        Box(
+                            Modifier.fillMaxWidth().height(18.dp * contentScale)
+                                .clip(RoundedCornerShape(7.dp))
+                                .background(displaySurface.copy(alpha = .18f))
+                                .clickable {
+                                    visualizerMode = when (visualizerMode) {
+                                        "spectrum" -> "scope"
+                                        "scope" -> "dream"
+                                        else -> "spectrum"
+                                    }
+                                    playerPreferences.edit().putString("visualizer_mode", visualizerMode).apply()
+                                }
+                                .padding(horizontal = 4.dp, vertical = 2.dp)
+                        ) {
+                            val isScope = visualizerMode == "scope"
+                            val values = when (visualizerMode) {
+                                "scope" -> if (waveform.isEmpty()) List(28) { .08f } else
+                                    List(28) { index -> kotlin.math.abs(waveform[(index * waveform.size / 28).coerceIn(0, waveform.lastIndex)]) }
+                                "dream" -> if (spectrum.isEmpty()) List(28) { i -> .12f + ((i * 17 + 9) % 50) / 100f } else
+                                    List(28) { i -> (spectrum[i % spectrum.size] * (0.72f + (i % 5) * 0.07f)).coerceIn(0f, 1f) }
+                                else -> if (spectrum.isEmpty()) List(28) { i -> .10f + ((i * 29 + 13) % 48) / 100f } else
+                                    List(28) { i -> spectrum.getOrElse(i % spectrum.size) { .15f } }
+                            }
+                            Row(
+                                Modifier.fillMaxSize(),
+                                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                verticalAlignment = if (isScope) Alignment.CenterVertically else Alignment.Bottom
+                            ) {
+                                values.forEachIndexed { index, raw ->
+                                    val height = if (isScope) (raw * if (isPlaying) pulse else .45f).coerceIn(.04f, .92f)
+                                        else (raw * if (isPlaying) pulse else .38f).coerceIn(.04f, .78f)
+                                    val colors = when (visualizerMode) {
+                                        "scope" -> listOf(Color(0xAA6FD6D1), Color(0xAA3E9FAE))
+                                        "dream" -> listOf(Color(0xBCEB9C45), Color(0xBCEB5E73), Color(0xBC8666D8))
+                                        else -> if (darkMode) listOf(Color(0x99FFFFC0), Color(0x99E87518)) else listOf(Color(0x99FFC078), Color(0x99E87518))
+                                    }
+                                    Box(
+                                        Modifier.weight(1f).fillMaxHeight(height)
+                                            .background(Brush.verticalGradient(colors), RoundedCornerShape(2.dp))
+                                    )
+                                }
+                            }
+                            Text(
+                                when (visualizerMode) { "scope" -> "SCOPE"; "dream" -> "DREAM"; else -> "SPECTRUM" },
+                                modifier = Modifier.align(Alignment.TopEnd).padding(end = 2.dp),
+                                color = panelMuted.copy(alpha = .72f),
+                                fontSize = 6.sp
+                            )
                         }
                         Row(Modifier.fillMaxWidth().height(14.dp * contentScale), verticalAlignment = Alignment.CenterVertically) {
                             Text(formatClassic(position), color = panelMuted, fontSize = 9.sp * contentScale, modifier = Modifier.width(34.dp * contentScale))
