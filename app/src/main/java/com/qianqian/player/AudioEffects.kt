@@ -49,6 +49,8 @@ class AudioEffects(sessionId: Int) : AutoCloseable {
     }
     val bassStrength: Int get() = bass?.roundedStrength?.toInt() ?: 0
     val virtualizerStrength: Int get() = virtualizer?.roundedStrength?.toInt() ?: 0
+    @Volatile var preampGain: Int = 0
+        private set
     fun bandLabel(index: Int): String = equalizer?.getCenterFreq(index.toShort())?.div(1000)?.let { "${it} Hz" } ?: ""
     fun bandLevel(index: Int): Int = equalizer?.getBandLevel(index.toShort())?.toInt() ?: 0
     fun bandRange(): IntRange {
@@ -62,7 +64,11 @@ class AudioEffects(sessionId: Int) : AutoCloseable {
     fun setBassStrength(value: Int) { bass?.setStrength(value.coerceIn(0, 1000).toShort()) }
     fun setVirtualizerStrength(value: Int) { virtualizer?.setStrength(value.coerceIn(0, 1000).toShort()) }
     /** V7 preamp control, expressed in millibels (0 dB .. +12 dB). */
-    fun setPreampGain(millibels: Int) { loudness?.setTargetGain(millibels.coerceIn(0, 1200)) }
+    fun setPreampGain(millibels: Int) {
+        val value = millibels.coerceIn(0, 1200)
+        runCatching { loudness?.setTargetGain(value) }
+        preampGain = value
+    }
     fun setEnabled(enabled: Boolean) {
         equalizer?.enabled = enabled
         bass?.enabled = enabled

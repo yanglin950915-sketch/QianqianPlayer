@@ -95,13 +95,17 @@ internal fun ClassicHomeScreen(
     val appContext = androidx.compose.ui.platform.LocalContext.current
     val equalizerBandFractions = remember(equalizerState.refresh, equalizerState.effects) {
         val fx = equalizerState.effects
-        if (fx == null || fx.bandCount <= 0) emptyMap()
-        else {
-            val range = fx.bandRange()
-            val span = (range.last - range.first).coerceAtLeast(1)
-            (0 until fx.bandCount).associate { index ->
-                "eq_band_$index" to ((fx.bandLevel(index) - range.first).toFloat() / span).coerceIn(0f, 1f)
+        if (fx == null) emptyMap()
+        else buildMap {
+            if (fx.bandCount > 0) {
+                val range = fx.bandRange()
+                val span = (range.last - range.first).coerceAtLeast(1)
+                for (index in 0 until fx.bandCount) {
+                    put("eq_band_$index", ((fx.bandLevel(index) - range.first).toFloat() / span).coerceIn(0f, 1f))
+                }
             }
+            put("eq_preamp", (fx.preampGain / 1200f).coerceIn(0f, 1f))
+            put("eq_surround", (fx.virtualizerStrength / 1000f).coerceIn(0f, 1f))
         }
     }
     var volumeLevel by remember(appContext) {

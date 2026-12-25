@@ -283,14 +283,18 @@ internal fun V7SkinWindowPreview(
                     val isProgress = control.name.contains("progress", true) || control.name.contains("seek", true) || control.name.contains("position", true)
                     val isVolume = control.name.contains("volume", true)
                     val isEqualizerBand = control.name.contains("eqfactor", true) || control.name.contains("equalizerband", true)
+                    val isPreamp = control.name.contains("preamp", true)
+                    val isSurround = control.name.contains("surround", true)
                     val equalizerBandIndex = if (isEqualizerBand) v7EqualizerBandIndex(window, control) else -1
                     val isSlider = isProgress || isVolume || control.name.contains("balance", true) ||
-                        control.name.contains("surround", true) || control.name.contains("preamp", true) || isEqualizerBand
+                        isSurround || isPreamp || isEqualizerBand
                     if (isSlider) {
                         val vertical = attrs["vertical"].equals("true", true) || h > w
                         val fraction = when {
                             isProgress && duration > 0L -> (position.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
                             isVolume -> textValues["volume"]?.toFloatOrNull()?.coerceIn(0f, 1f)
+                            isPreamp -> textValues["eq_preamp"]?.toFloatOrNull()?.coerceIn(0f, 1f)
+                            isSurround -> textValues["eq_surround"]?.toFloatOrNull()?.coerceIn(0f, 1f)
                             isEqualizerBand && equalizerBandIndex >= 0 -> textValues["eq_band_$equalizerBandIndex"]?.toFloatOrNull()?.coerceIn(0f, 1f)
                             else -> 0.5f
                         } ?: 0.5f
