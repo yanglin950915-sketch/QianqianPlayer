@@ -215,8 +215,8 @@ internal fun ClassicHomeScreen(
     val playlistTheme = activeSkin?.theme?.playlist.orEmpty()
     val lyricTheme = activeSkin?.theme?.lyric.orEmpty()
     val panelSurface = skinPaletteColor(playlistTheme["color_bkgnd"], appColors.surface)
-    val panelText = skinPaletteColor(playlistTheme["color_text"], appColors.onSurface)
-    val panelMuted = skinPaletteColor(playlistTheme["color_duration"], appColors.onSurfaceVariant)
+    val panelText = skinPaletteColor(playlistTheme["color_text"], Color(0xFF202832))
+    val panelMuted = skinPaletteColor(playlistTheme["color_duration"], Color(0xFF5D6874))
     val playlistHighlight = skinPaletteColor(playlistTheme["color_hilight"], MaterialTheme.colorScheme.primary)
     val sidebarSurface = skinPaletteColor(playlistTheme["color_bkgnd2"], appColors.surfaceVariant)
     val rowHeaderSurface = skinPaletteColor(playlistTheme["color_bkgnd2"], appColors.surfaceVariant)
@@ -224,7 +224,7 @@ internal fun ClassicHomeScreen(
     val rowSurfaceB = skinPaletteColor(playlistTheme["color_bkgnd2"], appColors.surfaceVariant.copy(alpha = .72f))
     val selectedSurface = skinPaletteColor(playlistTheme["color_select"], appColors.primary.copy(alpha = .14f))
     val borderTone = appColors.outlineVariant
-    val lyricInactive = skinPaletteColor(lyricTheme["text_color"], if (darkMode) Color(0xFFBDA58E) else Color(0xFF8F725B))
+    val lyricInactive = skinPaletteColor(lyricTheme["text_color"], Color(0xFF596574))
     val lyricActive = skinPaletteColor(lyricTheme["hilight_color"], MaterialTheme.colorScheme.primary)
     val displaySurface = skinPaletteColor(lyricTheme["bkgnd_color"], appColors.surfaceVariant)
     val hasSkinPlaylistWindow = activeSkin?.windowNames?.any { it.equals("playlist_window", true) } == true
@@ -263,11 +263,11 @@ internal fun ClassicHomeScreen(
                     .shadow(8.dp, RoundedCornerShape(12.dp), ambientColor = Color.Black.copy(alpha = .10f), spotColor = Color.Black.copy(alpha = .10f))
                     .clip(RoundedCornerShape(12.dp))
                     .background(Brush.verticalGradient(listOf(
-                        Color(0xBFFFFFFF),
-                        Color(0x99DCE4EC),
-                        Color(0x88FFFFFF)
+                        Color(0xEFFFFFFF),
+                        Color(0xD9E8EEF4),
+                        Color(0xC8FFFFFF)
                     )))
-                    .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = .76f), Color(0xFFB8C3CF).copy(alpha = .28f))), RoundedCornerShape(12.dp))
+                    .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = .96f), Color(0xFF9EABB8).copy(alpha = .40f))), RoundedCornerShape(12.dp))
                     .padding(horizontal = 15.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -345,7 +345,7 @@ internal fun ClassicHomeScreen(
                     .shadow(6.dp, RoundedCornerShape(14.dp), ambientColor = Color.Black.copy(alpha = .10f), spotColor = Color.Black.copy(alpha = .10f))
                     .clip(RoundedCornerShape(14.dp))
                     .background(Brush.verticalGradient(listOf(Color(0xBFFFFFFF), Color(0x99DCE4EC))), RoundedCornerShape(14.dp))
-                    .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = .76f), Color(0xFFB8C3CF).copy(alpha = .28f))), RoundedCornerShape(14.dp))
+                    .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = .96f), Color(0xFF9EABB8).copy(alpha = .40f))), RoundedCornerShape(14.dp))
             ) {
                 if (playerHeaderHeight <= 54.dp) {
                     Row(
@@ -541,7 +541,7 @@ internal fun ClassicHomeScreen(
                     .shadow(5.dp, RoundedCornerShape(20.dp), ambientColor = Color.Black.copy(alpha = .07f), spotColor = Color.Black.copy(alpha = .07f))
                     .clip(RoundedCornerShape(20.dp))
                     .background(Brush.verticalGradient(listOf(Color(0xBFFFFFFF), Color(0x99DCE4EC))), RoundedCornerShape(20.dp))
-                    .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = .76f), Color(0xFFB8C3CF).copy(alpha = .28f))), RoundedCornerShape(20.dp))
+                    .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = .96f), Color(0xFF9EABB8).copy(alpha = .40f))), RoundedCornerShape(20.dp))
                     .padding(horizontal = 5.dp, vertical = 5.dp)
             ) {
                 PanelCaption(if (activePlaylist == "本地音乐") "音乐列表" else activePlaylist.substringAfter(" · ", activePlaylist), if (remotePlaylistLoading) "正在加载" else "共 ${tracks.size} 首")
