@@ -1200,7 +1200,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             val byPath = trackPaths.associate { it.first to it.second } + tracks.associateBy { it.uri.toString() }
             val byName = trackPaths.groupBy { File(it.first).name }.mapValues { (_, values) -> values.first().second }
             val matched = parsed.entries.mapNotNull { entry ->
-                byPath[entry.path] ?: byName[entry.path.substringAfterLast('/').substringAfterLast('\\')].orEmpty().firstOrNull()
+                byPath[entry.path] ?: byName[entry.path.substringAfterLast('/').substringAfterLast('\\')]
             }.distinctBy { it.id }
             require(matched.isNotEmpty()) { "歌单中的路径没有匹配到本机曲库歌曲" }
             val displayName = context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null } ?: "导入歌单.m3u"
