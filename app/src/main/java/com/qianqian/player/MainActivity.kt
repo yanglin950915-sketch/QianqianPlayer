@@ -3005,16 +3005,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                                 }
                             }
                             if (backgroundBitmap != null) {
-                                Text("背景显示强度 · ${(backgroundOpacity * 100).toInt()}%", color = appColors.onSurface, fontSize = 12.sp)
-                                Slider(
-                                    value = backgroundOpacity,
-                                    onValueChange = {
-                                        backgroundOpacity = it
-                                        playerPrefs.edit().putFloat("background_opacity", it).apply()
-                                    },
-                                    valueRange = 0.05f..0.75f
-                                )
-                                Text("背景缩放 · %.1f×".format(backgroundScale), color = appColors.onSurface, fontSize = 12.sp)
+Text("背景缩放 · %.1f×".format(backgroundScale), color = appColors.onSurface, fontSize = 12.sp)
                                 Slider(
                                     value = backgroundScale,
                                     onValueChange = {
