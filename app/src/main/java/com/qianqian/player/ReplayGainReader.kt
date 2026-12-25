@@ -50,7 +50,7 @@ object ReplayGainReader {
                     if (count <= 0) return ByteArray(0)
                     val buffer = ByteArray(count)
                     val read = Os.pread(descriptor.fileDescriptor, buffer, 0, count, offset)
-                    if (read <= 0) ByteArray(0) else buffer.copyOf(read)
+                    return if (read <= 0) ByteArray(0) else buffer.copyOf(read)
                 }
                 val head = readAt(0L, minOf(size, MAX_HEAD.toLong()).toInt())
                 parse(head) ?: if (size > MAX_HEAD) {
@@ -141,7 +141,7 @@ object ReplayGainReader {
             var index = 1
             while (index + 1 < frame.size && !(frame[index] == 0.toByte() && frame[index + 1] == 0.toByte())) index += 2
             index
-        } else frame.indexOf(0, 1).let { if (it < 0) frame.size else it }
+        } else findByte(frame, 0, 1).let { if (it < 0) frame.size else it }
         if (separator >= frame.size) return
         val description = frame.copyOfRange(1, separator).toString(charset).trim('\u0000', ' ', '\uFEFF')
         val valueStart = if (encoding == 1 || encoding == 2) (separator + 2).coerceAtMost(frame.size) else (separator + 1).coerceAtMost(frame.size)
@@ -167,7 +167,7 @@ object ReplayGainReader {
             if (offset + 8 > footer) return@repeat
             val valueSize = little(offset).toInt()
             offset += 8
-            val keyEnd = bytes.indexOf(0, offset).let { if (it < 0 || it > footer) footer else it }
+            val keyEnd = findByte(bytes, 0, offset).let { if (it < 0 || it > footer) footer else it }
             if (keyEnd == footer) return@repeat
             val key = bytes.copyOfRange(offset, keyEnd).toString(Charsets.US_ASCII).uppercase()
             offset = keyEnd + 1
@@ -187,6 +187,13 @@ object ReplayGainReader {
             number("REPLAYGAIN_ALBUM_PEAK")
         )
         return tags.takeIf { it.trackGainDb != null || it.albumGainDb != null || it.trackPeak != null || it.albumPeak != null }
+    }
+
+    private fun findByte(bytes: ByteArray, value: Byte, start: Int): Int {
+        for (index in start.coerceAtLeast(0) until bytes.size) {
+            if (bytes[index] == value) return index
+        }
+        return -1
     }
 
     private fun syncSafe(bytes: ByteArray, offset: Int): Int =
