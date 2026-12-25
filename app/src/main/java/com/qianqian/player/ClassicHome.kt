@@ -92,6 +92,8 @@ internal fun ClassicHomeScreen(
     var playlistVisible by remember { mutableStateOf(true) }
     var lyricsVisible by remember { mutableStateOf(true) }
     var miniWindowOpen by remember { mutableStateOf(false) }
+    var lyricSkinWindowOpen by remember { mutableStateOf(false) }
+    var playlistSkinWindowOpen by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var createPlaylistOpen by remember { mutableStateOf(false) }
     var newPlaylistName by remember { mutableStateOf("") }
@@ -148,8 +150,14 @@ internal fun ClassicHomeScreen(
                 duration = duration,
                 onControl = { action -> if (action == "mini") miniWindowOpen = true else onControl(action) },
                 onSeek = onSeek,
-                onLyrics = onLyrics,
-                onQueue = onQueue,
+                onLyrics = {
+                    if (activeSkin?.windowNames?.any { it.equals("lyric_window", true) } == true) lyricSkinWindowOpen = true
+                    else onLyrics()
+                },
+                onQueue = {
+                    if (activeSkin?.windowNames?.any { it.equals("playlist_window", true) } == true) playlistSkinWindowOpen = true
+                    else onQueue()
+                },
                 onEqualizer = onEqualizer,
                 textValues = mapOf(
                     "title" to currentTitle,
@@ -556,6 +564,48 @@ internal fun ClassicHomeScreen(
                 )
             },
             confirmButton = { TextButton(onClick = { miniWindowOpen = false }) { Text("返回主窗口") } }
+        )
+    }
+    if (lyricSkinWindowOpen && activeSkin?.windowNames?.any { it.equals("lyric_window", true) } == true) {
+        AlertDialog(
+            onDismissRequest = { lyricSkinWindowOpen = false },
+            title = { Text("千千静听 V7 歌词窗口") },
+            text = {
+                V7SkinWindowPreview(
+                    skin = activeSkin, windowName = "lyric_window", modifier = Modifier.fillMaxWidth(),
+                    onLyrics = { lyricSkinWindowOpen = false },
+                    textValues = mapOf(
+                        "title" to currentTitle, "artist" to currentArtist,
+                        "lyric" to lyricLines.getOrNull(activeLyricIndex).orEmpty(),
+                        "current_lyric" to lyricLines.getOrNull(activeLyricIndex).orEmpty()
+                    )
+                )
+            },
+            confirmButton = { TextButton(onClick = { lyricSkinWindowOpen = false }) { Text("关闭") } }
+        )
+    }
+    if (playlistSkinWindowOpen && activeSkin?.windowNames?.any { it.equals("playlist_window", true) } == true) {
+        AlertDialog(
+            onDismissRequest = { playlistSkinWindowOpen = false },
+            title = { Text("千千静听 V7 播放列表") },
+            text = {
+                Column(Modifier.fillMaxWidth()) {
+                    V7SkinWindowPreview(
+                        skin = activeSkin, windowName = "playlist_window", modifier = Modifier.fillMaxWidth(),
+                        textValues = mapOf("title" to "播放列表", "track_count" to tracks.size.toString())
+                    )
+                    LazyColumn(Modifier.heightIn(max = 300.dp)) {
+                        items(tracks.take(80)) { track ->
+                            Text(
+                                "${track.title}  —  ${track.artist}",
+                                Modifier.fillMaxWidth().clickable { onPlay(track, tracks); playlistSkinWindowOpen = false }.padding(vertical = 8.dp, horizontal = 6.dp),
+                                color = panelText, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { playlistSkinWindowOpen = false }) { Text("关闭") } }
         )
     }
 }
