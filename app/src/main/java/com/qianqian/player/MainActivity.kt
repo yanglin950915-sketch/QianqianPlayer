@@ -2007,32 +2007,22 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 )
             }
             if (mainTab == 1) {
-                Column(Modifier.weight(1f).fillMaxWidth().background(pageBackground).padding(14.dp)) {
-                    Row(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFFF29A3D), Color(0xFFA94F12)))).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Search, null, tint = Color.White)
-                        Spacer(Modifier.width(10.dp))
-                        Column {
-                            Text("音乐搜索", color = appColors.onSurface, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                            Text("搜索本地歌曲、歌手与专辑", color = Color(0xFFFFE2C2), fontSize = 10.sp)
-                        }
+                LocalTrackSearchPage(
+                    modifier = Modifier.weight(1f),
+                    tracks = tracks,
+                    query = exploreQuery,
+                    appColors = appColors,
+                    pageBackground = pageBackground,
+                    onQueryChange = { exploreQuery = it },
+                    onTrackClick = { track, matches ->
+                        currentTitle = track.title
+                        currentArtist = track.artist
+                        currentTrackId = track.id
+                        queueTracks = matches
+                        onPlay(track, matches)
+                        mainTab = 0
                     }
-                    Spacer(Modifier.height(12.dp))
-                    OutlinedTextField(value = exploreQuery, onValueChange = { exploreQuery = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text("输入歌曲或歌手名称") }, leadingIcon = { Icon(Icons.Default.Search, null) })
-                    val matches = tracks.filter { exploreQuery.isBlank() || it.title.contains(exploreQuery, true) || it.artist.contains(exploreQuery, true) || it.album.contains(exploreQuery, true) }
-                    Text("搜索结果：" + matches.size + " 首", color = appColors.onSurfaceVariant, fontSize = 12.sp, modifier = Modifier.padding(vertical = 10.dp))
-                    LazyColumn {
-                        items(matches, key = { it.id }) { track ->
-                            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(14.dp)).background(appColors.surface)
-                                .clickable { currentTitle = track.title; currentArtist = track.artist; currentTrackId = track.id; queueTracks = matches; onPlay(track, matches); mainTab = 0 }
-                                .padding(horizontal = 12.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.MusicNote, null, tint = appColors.primary); Spacer(Modifier.width(12.dp))
-                                Column(Modifier.weight(1f)) { Text(track.title, fontWeight = FontWeight.Medium); Text(track.artist + " · " + track.album, color = appColors.onSurfaceVariant, fontSize = 12.sp) }
-                                Text(formatDuration(track.duration), color = appColors.onSurfaceVariant, fontSize = 11.sp)
-                            }
-                            HorizontalDivider()
-                        }
-                    }
-                }
+                )
             }
             if (mainTab == 4 && !settingsOpen && !settingsInfoOpen) {
                 SettingsHomePage(
@@ -3235,6 +3225,70 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
         }
     }
 }
+}
+
+@Composable
+private fun LocalTrackSearchPage(
+    modifier: Modifier = Modifier,
+    tracks: List<Track>,
+    query: String,
+    appColors: ColorScheme,
+    pageBackground: Color,
+    onQueryChange: (String) -> Unit,
+    onTrackClick: (Track, List<Track>) -> Unit
+) {
+    val matches = remember(tracks, query) {
+        tracks.filter {
+            query.isBlank() || it.title.contains(query, true) ||
+                it.artist.contains(query, true) || it.album.contains(query, true)
+        }
+    }
+    Column(modifier.fillMaxWidth().background(pageBackground).padding(14.dp)) {
+        Row(
+            Modifier.fillMaxWidth()
+                .background(Brush.verticalGradient(listOf(Color(0xFFF29A3D), Color(0xFFA94F12))))
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(Icons.Default.Search, null, tint = Color.White)
+            Spacer(Modifier.width(10.dp))
+            Column {
+                Text("音乐搜索", color = appColors.onSurface, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text("搜索本地歌曲、歌手与专辑", color = Color(0xFFFFE2C2), fontSize = 10.sp)
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        OutlinedTextField(
+            value = query,
+            onValueChange = onQueryChange,
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            placeholder = { Text("输入歌曲或歌手名称") },
+            leadingIcon = { Icon(Icons.Default.Search, null) }
+        )
+        Text("搜索结果：" + matches.size + " 首", color = appColors.onSurfaceVariant,
+            fontSize = 12.sp, modifier = Modifier.padding(vertical = 10.dp))
+        LazyColumn {
+            items(matches, key = { it.id }) { track ->
+                Row(
+                    Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                        .clip(RoundedCornerShape(14.dp)).background(appColors.surface)
+                        .clickable { onTrackClick(track, matches) }
+                        .padding(horizontal = 12.dp, vertical = 11.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Default.MusicNote, null, tint = appColors.primary)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(track.title, fontWeight = FontWeight.Medium)
+                        Text(track.artist + " · " + track.album, color = appColors.onSurfaceVariant, fontSize = 12.sp)
+                    }
+                    Text(formatDuration(track.duration), color = appColors.onSurfaceVariant, fontSize = 11.sp)
+                }
+                HorizontalDivider()
+            }
+        }
+    }
 }
 
 @Composable
