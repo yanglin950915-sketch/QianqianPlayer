@@ -370,9 +370,17 @@ private fun applyV7EqualizerReset(effects: AudioEffects?, prefs: android.content
     val fx = effects ?: return false
     if (fx.bandCount <= 0) return false
     for (index in 0 until fx.bandCount) fx.setBandLevel(index, 0)
+    fx.setBassStrength(0)
+    fx.setVirtualizerStrength(0)
+    fx.setPreampGain(0)
     val values = org.json.JSONArray()
     for (index in 0 until fx.bandCount) values.put(fx.bandLevel(index))
-    prefs.edit().putString("eq_band_levels", values.toString()).apply()
+    prefs.edit()
+        .putString("eq_band_levels", values.toString())
+        .putInt("bass_strength", 0)
+        .putInt("virtualizer_strength", 0)
+        .putInt("eq_preamp_gain", 0)
+        .apply()
     return true
 }
 
