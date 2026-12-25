@@ -101,6 +101,8 @@ class MainActivity : ComponentActivity() {
     private val visualizerPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> if (granted) recreate() }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val startupSafeMode = getSharedPreferences("qianqian_player", MODE_PRIVATE)
+            .getBoolean("startup_safe_mode", false)
         applyEdgeToEdgeSystemBars()
         if (intent.getBooleanExtra(EXTRA_OPEN_HOME, false)) openHomeRequest = 1
         val p = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE
@@ -130,6 +132,7 @@ class MainActivity : ComponentActivity() {
             if (pipMode) {
                 PipMiniPlayer(pipTitle, pipArtist, pipArtwork, pipPosition, pipDuration, pipIsPlaying, onControl = { action -> when (action) { "prev" -> controller?.seekToPreviousMediaItem(); "next" -> controller?.seekToNextMediaItem(); "play" -> if (controller?.isPlaying == true) controller?.pause() else controller?.play() } })
             } else PlayerHome(
+            startupSafeMode = startupSafeMode,
             onPipSettingChanged = { enabled -> getSharedPreferences("qianqian_player", MODE_PRIVATE).edit().putBoolean("pip_enabled", enabled).apply(); updatePictureInPictureParams() },
             onPipSnapshot = { title, artist, artwork, position, duration, playing ->
                 pipTitle = title; pipArtist = artist; pipArtwork = artwork; pipPosition = position; pipDuration = duration; pipIsPlaying = playing
@@ -857,7 +860,7 @@ private fun SongMetadataEditorDialog(
 }
 
 @Composable
-private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (String, String, Bitmap?, Long, Long, Boolean) -> Unit, openHomeRequest: Int, onPlay: (Track, List<Track>) -> Unit, onControl: (String) -> Unit, isPlaying: () -> Boolean, player: () -> Player?, onRequestVisualizerPermission: () -> Unit) {
+private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (String, String, Bitmap?, Long, Long, Boolean) -> Unit, openHomeRequest: Int, onPlay: (Track, List<Track>) -> Unit, onControl: (String) -> Unit, isPlaying: () -> Boolean, player: () -> Player?, onRequestVisualizerPermission: () -> Unit, startupSafeMode: Boolean = false) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val playerPrefs = remember(context) { context.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE) }
     var tracks by remember { mutableStateOf(emptyList<Track>()) }
@@ -990,9 +993,9 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
     }
     var historyOpen by remember { mutableStateOf(false) }
     var themeDialogOpen by remember { mutableStateOf(false) }
-    var themeMode by remember { mutableStateOf(playerPrefs.getString("theme_mode", "system") ?: "system") }
-    var themeAccentId by remember { mutableStateOf(playerPrefs.getString("theme_accent", "classic_gold") ?: "classic_gold") }
-    var backgroundUri by remember { mutableStateOf(playerPrefs.getString("custom_background_uri", null)?.let(android.net.Uri::parse)) }
+    var themeMode by remember { mutableStateOf(if (startupSafeMode) "system" else playerPrefs.getString("theme_mode", "system") ?: "system") }
+    var themeAccentId by remember { mutableStateOf(if (startupSafeMode) "classic_gold" else playerPrefs.getString("theme_accent", "classic_gold") ?: "classic_gold") }
+    var backgroundUri by remember { mutableStateOf(if (startupSafeMode) null else playerPrefs.getString("custom_background_uri", null)?.let(android.net.Uri::parse)) }
     var backgroundBitmap by remember { mutableStateOf<Bitmap?>(null) }
     
     var backgroundScale by remember { mutableFloatStateOf(playerPrefs.getFloat("background_scale", 1f).coerceIn(1f, 1.8f)) }
@@ -2988,6 +2991,21 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                             Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState()),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
+                            if (startupSafeMode) {
+                                Text(
+                                    "检测到上次启动异常，已临时使用默认主题并停用自定义背景。崩溃记录保存在 Android/data/com.qianqian.player/files/startup-crash.txt。",
+                                    color = appColors.onSurfaceVariant,
+                                    fontSize = 11.sp
+                                )
+                                OutlinedButton(
+                                    onClick = {
+                                        playerPrefs.edit().remove("startup_safe_mode").apply()
+                                        (context as? android.app.Activity)?.recreate()
+                                    },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) { Text("重新启用主题与背景功能") }
+                                HorizontalDivider(color = appColors.outlineVariant)
+                            }
                             Text("默认主题色", color = appColors.onSurface, fontWeight = FontWeight.SemiBold)
                             accentOptions.chunked(3).forEach { rowOptions ->
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
