@@ -683,6 +683,46 @@ private fun EqualizerSettingsPanel(
 }
 
 @Composable
+private fun PlayerEqualizerDialog(
+    context: android.content.Context,
+    colors: androidx.compose.material3.ColorScheme,
+    audioEffects: AudioEffects?,
+    effectsRefresh: Int,
+    effectsEnabled: Boolean,
+    bassStrength: Float,
+    virtualizerStrength: Float,
+    onDismiss: () -> Unit,
+    onRequestVisualizerPermission: () -> Unit,
+    onPersistBands: (AudioEffects) -> Unit,
+    onRefresh: () -> Unit,
+    onEffectsEnabledChange: (Boolean) -> Unit,
+    onBassStrengthChange: (Float) -> Unit,
+    onVirtualizerStrengthChange: (Float) -> Unit
+) {
+    GlassAlertDialog(
+        modifier = Modifier.widthIn(max = 430.dp),
+        containerColor = colors.surface.copy(alpha = 0.90f),
+        onDismissRequest = onDismiss,
+        title = { Text("千千静听 · 均衡器") },
+        text = {
+            Column(Modifier.fillMaxWidth().heightIn(max = 570.dp).verticalScroll(rememberScrollState())) {
+                EqualizerSettingsPanel(
+                    context = context, colors = colors, audioEffects = audioEffects,
+                    effectsRefresh = effectsRefresh, effectsEnabled = effectsEnabled,
+                    bassStrength = bassStrength, virtualizerStrength = virtualizerStrength,
+                    onRequestVisualizerPermission = onRequestVisualizerPermission,
+                    onPersistBands = onPersistBands, onRefresh = onRefresh,
+                    onEffectsEnabledChange = onEffectsEnabledChange,
+                    onBassStrengthChange = onBassStrengthChange,
+                    onVirtualizerStrengthChange = onVirtualizerStrengthChange
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("完成") } }
+    )
+}
+
+@Composable
 private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Unit, onControl: (String) -> Unit, isPlaying: () -> Boolean, player: () -> Player?, onRequestVisualizerPermission: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val playerPrefs = remember(context) { context.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE) }
@@ -2515,26 +2555,33 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 )
             }
             if (equalizerDialogOpen) {
-                GlassAlertDialog(
-                    modifier = Modifier.widthIn(max = 430.dp),
-                    containerColor = appColors.surface.copy(alpha = 0.90f),
-                    onDismissRequest = { equalizerDialogOpen = false },
-                    title = { Text("千千静听 · 均衡器") },
-                    text = {
-                        Column(Modifier.fillMaxWidth().heightIn(max = 570.dp).verticalScroll(rememberScrollState())) {
-                            EqualizerSettingsPanel(
-                                context = context, colors = appColors, audioEffects = audioEffects,
-                                effectsRefresh = effectsRefresh, effectsEnabled = effectsEnabled,
-                                bassStrength = bassStrength, virtualizerStrength = virtualizerStrength,
-                                onRequestVisualizerPermission = onRequestVisualizerPermission,
-                                onPersistBands = ::persistEqualizerBands, onRefresh = { effectsRefresh++ },
-                                onEffectsEnabledChange = { enabled -> effectsEnabled = enabled; playerPrefs.edit().putBoolean("effects_enabled", enabled).apply(); audioEffects?.setEnabled(enabled) },
-                                onBassStrengthChange = { strength -> bassStrength = strength; playerPrefs.edit().putInt("bass_strength", strength.toInt()).apply(); audioEffects?.setBassStrength(strength.toInt()) },
-                                onVirtualizerStrengthChange = { strength -> virtualizerStrength = strength; playerPrefs.edit().putInt("virtualizer_strength", strength.toInt()).apply(); audioEffects?.setVirtualizerStrength(strength.toInt()) }
-                            )
-                        }
+                PlayerEqualizerDialog(
+                    context = context,
+                    colors = appColors,
+                    audioEffects = audioEffects,
+                    effectsRefresh = effectsRefresh,
+                    effectsEnabled = effectsEnabled,
+                    bassStrength = bassStrength,
+                    virtualizerStrength = virtualizerStrength,
+                    onDismiss = { equalizerDialogOpen = false },
+                    onRequestVisualizerPermission = onRequestVisualizerPermission,
+                    onPersistBands = ::persistEqualizerBands,
+                    onRefresh = { effectsRefresh++ },
+                    onEffectsEnabledChange = { enabled ->
+                        effectsEnabled = enabled
+                        playerPrefs.edit().putBoolean("effects_enabled", enabled).apply()
+                        audioEffects?.setEnabled(enabled)
                     },
-                    confirmButton = { TextButton(onClick = { equalizerDialogOpen = false }) { Text("完成") } }
+                    onBassStrengthChange = { strength ->
+                        bassStrength = strength
+                        playerPrefs.edit().putInt("bass_strength", strength.toInt()).apply()
+                        audioEffects?.setBassStrength(strength.toInt())
+                    },
+                    onVirtualizerStrengthChange = { strength ->
+                        virtualizerStrength = strength
+                        playerPrefs.edit().putInt("virtualizer_strength", strength.toInt()).apply()
+                        audioEffects?.setVirtualizerStrength(strength.toInt())
+                    }
                 )
             }
             if (historyOpen) {
