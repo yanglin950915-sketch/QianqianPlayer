@@ -229,8 +229,8 @@ internal fun ClassicHomeScreen(
     val screenConfiguration = androidx.compose.ui.platform.LocalConfiguration.current
     val screenWidthDp = screenConfiguration.screenWidthDp
     val screenHeightDp = screenConfiguration.screenHeightDp
-    // Compact only the V7 player window on phones; playlist/lyrics keep their native proportions.
-    val v7PlayerWindowHeight = (screenHeightDp * 0.25f).coerceIn(154f, 188f).dp
+    // Keep the complete V7 player header compact on phones; playlist/lyrics retain their native proportions.
+    val v7PlayerWindowHeight = (screenHeightDp * 0.15f).coerceIn(112f, 132f).dp
     val playerArtworkSize = (screenWidthDp * 0.27f).coerceIn(84f, 108f).dp
     val miniWindowWidthDp = run {
         val miniWidth = activeSkin?.windowLayouts?.firstOrNull { it.name.equals("mini_window", true) }?.position?.width
@@ -246,7 +246,7 @@ internal fun ClassicHomeScreen(
         .let { base -> if (useSkinWindowScroll) base.verticalScroll(skinScrollState) else base }
     Column(
         homeColumnModifier,
-        verticalArrangement = Arrangement.spacedBy(9.dp)
+        verticalArrangement = Arrangement.spacedBy(if (activeSkin != null) 4.dp else 9.dp)
     ) {
         if (activeSkin != null) {
             V7SkinWindowPreview(
@@ -297,7 +297,7 @@ internal fun ClassicHomeScreen(
         if (activeSkin != null) {
             // A wide seek target is easier to scrub accurately than the original tiny skin slider.
             Row(
-                Modifier.fillMaxWidth().heightIn(min = 46.dp).padding(horizontal = 6.dp),
+                Modifier.fillMaxWidth().height(32.dp).padding(horizontal = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(formatClassic(position), color = panelMuted, fontSize = 11.sp,
@@ -318,29 +318,29 @@ internal fun ClassicHomeScreen(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
                     .background(panelSurface.copy(alpha = if (activeSkin != null) if (darkMode) .76f else .70f else if (darkMode) .96f else .99f))
                     .border(1.dp, borderTone.copy(alpha = .78f), RoundedCornerShape(16.dp))
-                    .heightIn(min = 64.dp).padding(horizontal = 4.dp, vertical = 4.dp),
+                    .height(50.dp).padding(horizontal = 2.dp, vertical = 1.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = onShuffle, modifier = Modifier.size(52.dp)) {
+                IconButton(onClick = onShuffle, modifier = Modifier.size(44.dp)) {
                     Icon(Icons.Default.Shuffle, "随机播放", tint = if (shuffleEnabled) SkinBlue else panelText, modifier = Modifier.size(24.dp))
                 }
-                IconButton(onClick = { onControl("prev") }, modifier = Modifier.size(52.dp)) {
+                IconButton(onClick = { onControl("prev") }, modifier = Modifier.size(44.dp)) {
                     Icon(Icons.Default.SkipPrevious, "上一首", tint = panelText, modifier = Modifier.size(30.dp))
                 }
-                IconButton(onClick = { onControl("play") }, modifier = Modifier.size(56.dp)) {
+                IconButton(onClick = { onControl("play") }, modifier = Modifier.size(46.dp)) {
                     Icon(if (isPlaying) Icons.Default.PauseCircleFilled else Icons.Default.PlayCircleFilled,
                         "播放/暂停", tint = SkinBlue, modifier = Modifier.size(42.dp))
                 }
-                IconButton(onClick = { onControl("next") }, modifier = Modifier.size(52.dp)) {
+                IconButton(onClick = { onControl("next") }, modifier = Modifier.size(44.dp)) {
                     Icon(Icons.Default.SkipNext, "下一首", tint = panelText, modifier = Modifier.size(30.dp))
                 }
-                IconButton(onClick = onRepeat, modifier = Modifier.size(52.dp)) {
+                IconButton(onClick = onRepeat, modifier = Modifier.size(44.dp)) {
                     Icon(if (repeatMode == 1) Icons.Default.RepeatOne else Icons.Default.Repeat,
                         "循环模式", tint = if (repeatMode != 0) SkinBlue else panelText, modifier = Modifier.size(23.dp))
                 }
             }
-            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 6.dp),
+            Row(Modifier.fillMaxWidth().height(34.dp).padding(horizontal = 6.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.VolumeDown, contentDescription = "音量", tint = panelMuted, modifier = Modifier.size(20.dp))
                 Slider(
@@ -357,7 +357,7 @@ internal fun ClassicHomeScreen(
                 Text("${(volumeLevel * 100).toInt()}%", color = panelMuted, fontSize = 11.sp,
                     modifier = Modifier.width(38.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
             }
-            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth().height(38.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 OutlinedButton(onClick = { setPlaylistVisible(!playlistVisible) },
                     modifier = Modifier.weight(1f).heightIn(min = 44.dp), contentPadding = PaddingValues(horizontal = 6.dp)) {
                     Icon(Icons.Default.QueueMusic, null, modifier = Modifier.size(18.dp))
