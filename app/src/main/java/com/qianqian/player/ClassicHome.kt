@@ -231,7 +231,6 @@ internal fun ClassicHomeScreen(
     // The entire player header (skin + seek + transport + volume + panel toggles)
     // is constrained to exactly one fifth of the available screen height.
     val playerHeaderHeight = (screenHeightDp * 0.20f).dp
-    val v7PlayerWindowHeight = (screenHeightDp * 0.045f).coerceIn(28f, 38f).dp
     val playerArtworkSize = (screenWidthDp * 0.27f).coerceIn(84f, 108f).dp
     val miniWindowWidthDp = run {
         val miniWidth = activeSkin?.windowLayouts?.firstOrNull { it.name.equals("mini_window", true) }?.position?.width
@@ -251,137 +250,62 @@ internal fun ClassicHomeScreen(
         verticalArrangement = Arrangement.spacedBy(if (activeSkin != null) 4.dp else 9.dp)
     ) {
         if (activeSkin != null) {
-            Column(
+            // Render the imported V7 player window once, at its native aspect ratio.
+            // The surrounding header owns the 20% screen-height budget; the skin
+            // itself is never squashed into a 28–38dp strip and no duplicate
+            // Android transport/seek/volume rows are stacked underneath it.
+            Box(
                 Modifier.fillMaxWidth().height(playerHeaderHeight).clipToBounds(),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
+                contentAlignment = Alignment.Center
             ) {
-            V7SkinWindowPreview(
-                skin = activeSkin,
-                windowName = "player_window",
-                modifier = Modifier.fillMaxWidth(),
-                compactHeight = v7PlayerWindowHeight,
-                position = position,
-                duration = duration,
-                onControl = { action ->
-                    if (action.startsWith("volume:")) action.substringAfter(":").toFloatOrNull()?.let { volumeLevel = it.coerceIn(0f, 1f) }
-                    if (action == "mini") miniWindowOpen = true else onControl(action)
-                },
-                onSeek = onSeek,
-                onLyrics = {
-                    if (hasSkinLyricsWindow) setLyricsVisible(!lyricsVisible) else onLyrics()
-                },
-                onQueue = {
-                    if (hasSkinPlaylistWindow) setPlaylistVisible(!playlistVisible) else onQueue()
-                },
-                onEqualizer = {
-                    if (activeSkin?.windowNames?.any { it.equals("equalizer_window", true) } == true) equalizerSkinWindowOpen = true
-                    else onEqualizer()
-                },
-                onShuffle = onShuffle,
-                onRepeat = onRepeat,
-                onSettings = onSettings,
-                onDownload = onDownload,
-                spectrumValues = spectrum,
-                textValues = mapOf(
-                    "title" to currentTitle,
-                    "song_title" to currentTitle,
-                    "artist" to currentArtist,
-                    "song_artist" to currentArtist,
-                    "time" to formatClassic(position),
-                    "position" to formatClassic(position),
-                    "duration" to formatClassic(duration),
-                    "status" to if (isPlaying) "Playing" else "Stopped",
-                    "stereo" to "Stereo",
-                    "info" to listOf(currentTitle, currentArtist).filter { it.isNotBlank() }.joinToString(" - "),
-                    "is_playing" to isPlaying.toString(),
-                    "shuffle_enabled" to shuffleEnabled.toString(),
-                    "repeat_mode" to repeatMode.toString(),
-                    "volume" to volumeLevel.toString()
-                ) + equalizerBandFractions.mapValues { it.value.toString() }
-            )
-        }
-        if (activeSkin != null) {
-            // A wide seek target is easier to scrub accurately than the original tiny skin slider.
-            Row(
-                Modifier.fillMaxWidth().height(18.dp).padding(horizontal = 6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(formatClassic(position), color = panelMuted, fontSize = 11.sp,
-                    modifier = Modifier.width(42.dp))
-                Slider(
-                    value = if (duration > 0L) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f,
-                    onValueChange = { if (duration > 0L) onSeek((it * duration).toLong()) },
-                    enabled = duration > 0L,
-                    modifier = Modifier.weight(1f).padding(horizontal = 6.dp),
-                    colors = SliderDefaults.colors(thumbColor = SkinBlue, activeTrackColor = SkinBlue,
-                        inactiveTrackColor = borderTone.copy(alpha = .5f))
-                )
-                Text(formatClassic(duration), color = panelMuted, fontSize = 11.sp,
-                    modifier = Modifier.width(42.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
-            }
-            // Original V7 skin visuals plus Android-sized touch targets.
-            Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                    .background(panelSurface.copy(alpha = if (activeSkin != null) if (darkMode) .76f else .70f else if (darkMode) .96f else .99f))
-                    .border(1.dp, borderTone.copy(alpha = .78f), RoundedCornerShape(16.dp))
-                    .height(36.dp).padding(horizontal = 1.dp, vertical = 0.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(onClick = onShuffle, modifier = Modifier.size(36.dp)) {
-                    Icon(Icons.Default.Shuffle, "随机播放", tint = if (shuffleEnabled) SkinBlue else panelText, modifier = Modifier.size(24.dp))
-                }
-                IconButton(onClick = { onControl("prev") }, modifier = Modifier.size(36.dp)) {
-                    Icon(Icons.Default.SkipPrevious, "上一首", tint = panelText, modifier = Modifier.size(30.dp))
-                }
-                IconButton(onClick = { onControl("play") }, modifier = Modifier.size(38.dp)) {
-                    Icon(if (isPlaying) Icons.Default.PauseCircleFilled else Icons.Default.PlayCircleFilled,
-                        "播放/暂停", tint = SkinBlue, modifier = Modifier.size(42.dp))
-                }
-                IconButton(onClick = { onControl("next") }, modifier = Modifier.size(36.dp)) {
-                    Icon(Icons.Default.SkipNext, "下一首", tint = panelText, modifier = Modifier.size(30.dp))
-                }
-                IconButton(onClick = onRepeat, modifier = Modifier.size(36.dp)) {
-                    Icon(if (repeatMode == 1) Icons.Default.RepeatOne else Icons.Default.Repeat,
-                        "循环模式", tint = if (repeatMode != 0) SkinBlue else panelText, modifier = Modifier.size(23.dp))
-                }
-            }
-            Row(Modifier.fillMaxWidth().height(18.dp).padding(horizontal = 6.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.VolumeDown, contentDescription = "音量", tint = panelMuted, modifier = Modifier.size(20.dp))
-                Slider(
-                    value = volumeLevel.coerceIn(0f, 1f),
-                    onValueChange = {
-                        volumeLevel = it
-                        appContext.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE)
-                            .edit().putFloat("player_volume", it).apply()
-                        onControl("volume:$it")
+                V7SkinWindowPreview(
+                    skin = activeSkin,
+                    windowName = "player_window",
+                    modifier = Modifier.fillMaxWidth(),
+                    position = position,
+                    duration = duration,
+                    onControl = { action ->
+                        if (action.startsWith("volume:")) {
+                            action.substringAfter(":").toFloatOrNull()?.let { value ->
+                                volumeLevel = value.coerceIn(0f, 1f)
+                                panelPrefs.edit().putFloat("player_volume", volumeLevel).apply()
+                            }
+                        }
+                        if (action == "mini") miniWindowOpen = true else onControl(action)
                     },
-                    modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
-                    colors = SliderDefaults.colors(thumbColor = SkinBlue, activeTrackColor = SkinBlue)
+                    onSeek = onSeek,
+                    onLyrics = {
+                        if (hasSkinLyricsWindow) setLyricsVisible(!lyricsVisible) else onLyrics()
+                    },
+                    onQueue = {
+                        if (hasSkinPlaylistWindow) setPlaylistVisible(!playlistVisible) else onQueue()
+                    },
+                    onEqualizer = {
+                        if (activeSkin.windowNames.any { it.equals("equalizer_window", true) }) equalizerSkinWindowOpen = true
+                        else onEqualizer()
+                    },
+                    onShuffle = onShuffle,
+                    onRepeat = onRepeat,
+                    onSettings = onSettings,
+                    onDownload = onDownload,
+                    spectrumValues = spectrum,
+                    textValues = mapOf(
+                        "title" to currentTitle,
+                        "song_title" to currentTitle,
+                        "artist" to currentArtist,
+                        "song_artist" to currentArtist,
+                        "time" to formatClassic(position),
+                        "position" to formatClassic(position),
+                        "duration" to formatClassic(duration),
+                        "status" to if (isPlaying) "Playing" else "Stopped",
+                        "stereo" to "Stereo",
+                        "info" to listOf(currentTitle, currentArtist).filter { it.isNotBlank() }.joinToString(" - "),
+                        "is_playing" to isPlaying.toString(),
+                        "shuffle_enabled" to shuffleEnabled.toString(),
+                        "repeat_mode" to repeatMode.toString(),
+                        "volume" to volumeLevel.toString()
+                    ) + equalizerBandFractions.mapValues { it.value.toString() }
                 )
-                Text("${(volumeLevel * 100).toInt()}%", color = panelMuted, fontSize = 11.sp,
-                    modifier = Modifier.width(38.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
-            }
-            Row(Modifier.fillMaxWidth().height(30.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                OutlinedButton(onClick = { setPlaylistVisible(!playlistVisible) },
-                    modifier = Modifier.weight(1f).height(30.dp), contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) {
-                    Icon(Icons.Default.QueueMusic, null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(4.dp)); Text("列表", fontSize = 12.sp)
-                }
-                OutlinedButton(onClick = { setLyricsVisible(!lyricsVisible) },
-                    modifier = Modifier.weight(1f).height(30.dp), contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) {
-                    Icon(Icons.Default.Lyrics, null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(4.dp)); Text("歌词", fontSize = 12.sp)
-                }
-                OutlinedButton(onClick = {
-                    if (activeSkin.windowNames.any { it.equals("equalizer_window", true) }) equalizerSkinWindowOpen = true
-                    else onEqualizer()
-                }, modifier = Modifier.weight(1f).height(30.dp), contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) {
-                    Icon(Icons.Default.Equalizer, null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(4.dp)); Text("均衡器", fontSize = 12.sp)
-                }
-            }
             }
         }
         if (activeSkin == null) {
