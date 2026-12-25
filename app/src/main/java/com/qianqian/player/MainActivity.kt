@@ -2533,7 +2533,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                                         lyrics = LrcParser.parse(raw)
                                         enhancedLyrics = EnhancedLrcParser.parse(raw)
                                         plainLyricsText = if (lyrics.isEmpty()) raw else ""
-                                        val matchedSource = match.source
+                                        val matchedSource = match?.source ?: selectedTrack?.source ?: "未知来源"
                                         selectedTrack?.let { LyricsCache(context).put(it, raw, "auto") }
                                         if (selectedTrack?.source == "本地音乐") {
                                             context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit()
