@@ -161,14 +161,14 @@ object SkinPackageReader {
             val compression = intAt(30)
             val height = kotlin.math.abs(rawHeight)
             if (width in 1..8192 && height in 1..8192 && width.toLong() * height <= 20_000_000L &&
-                bits in setOf(8, 16, 24, 32) && compression == 0) {
+                bits in setOf(1, 4, 8, 16, 24, 32) && compression == 0) {
                 val stride = ((width * bits + 31) / 32) * 4
                 if (pixelOffset >= 0 && pixelOffset.toLong() + stride.toLong() * height <= bytes.size) {
-                    val palette = if (bits == 8) {
+                    val palette = if (bits <= 8) {
                         val dibSize = intAt(14).coerceAtLeast(40)
                         val paletteStart = 14 + dibSize
                         val declaredColors = intAt(46)
-                        val count = (if (declaredColors > 0) declaredColors else 256).coerceIn(1, 256)
+                        val count = (if (declaredColors > 0) declaredColors else (1 shl bits)).coerceIn(1, 256)
                         if (paletteStart.toLong() + count * 4L > pixelOffset || paletteStart.toLong() + count * 4L > bytes.size) {
                             return null
                         }
@@ -187,6 +187,16 @@ object SkinPackageReader {
                         var p = pixelOffset + sourceY * stride
                         for (x in 0 until width) {
                             val color = when (bits) {
+                                1 -> {
+                                    val packed = bytes[p + x / 8].toInt() and 0xff
+                                    val index = (packed shr (7 - (x % 8))) and 0x01
+                                    palette?.getOrNull(index) ?: return null
+                                }
+                                4 -> {
+                                    val packed = bytes[p + x / 2].toInt() and 0xff
+                                    val index = if (x % 2 == 0) packed shr 4 else packed and 0x0f
+                                    palette?.getOrNull(index) ?: return null
+                                }
                                 8 -> {
                                     val index = bytes[p++].toInt() and 0xff
                                     palette?.getOrNull(index) ?: return null
