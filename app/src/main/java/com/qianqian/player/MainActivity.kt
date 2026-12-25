@@ -881,6 +881,7 @@ private fun PlayerBottomNavigation(
                     .shadow(18.dp, RoundedCornerShape(32.dp), clip = false)
                     .clip(RoundedCornerShape(32.dp))
                     .liquidGlassBackdropSurface(darkTheme)
+                    .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = if (darkTheme) .40f else .76f), appColors.outlineVariant.copy(alpha = .30f))), RoundedCornerShape(32.dp))
                     .padding(5.dp)
                     .pointerInput(Unit) {
                         detectDragGestures(
@@ -4149,10 +4150,7 @@ private fun SettingsHomePage(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
-                        Modifier.size(38.dp).background(
-                            if (darkTheme) Color(0xFF4A2C19) else Color(0xFFFCE8D4),
-                            RoundedCornerShape(11.dp)
-                        ),
+                        Modifier.size(38.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(item.third, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(21.dp))
