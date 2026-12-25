@@ -634,13 +634,28 @@ internal fun ClassicHomeScreen(
                         onQueue = { playlistSkinWindowOpen = false },
                         textValues = mapOf("title" to "播放列表", "track_count" to tracks.size.toString())
                     )
-                    LazyColumn(Modifier.heightIn(max = 300.dp)) {
-                        items(tracks.take(80)) { track ->
-                            Text(
-                                "${track.title}  —  ${track.artist}",
-                                Modifier.fillMaxWidth().clickable { onPlay(track, tracks); playlistSkinWindowOpen = false }.padding(vertical = 8.dp, horizontal = 6.dp),
-                                color = panelText, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
-                            )
+                    LazyColumn(Modifier.heightIn(max = 340.dp)) {
+                        items(tracks, key = { it.id }) { track ->
+                            val selected = track.id == currentTrackId
+                            Row(
+                                Modifier.fillMaxWidth()
+                                    .clip(RoundedCornerShape(7.dp))
+                                    .background(if (selected) SkinBlue.copy(alpha = .14f) else Color.Transparent)
+                                    .clickable { onPlay(track, tracks); playlistSkinWindowOpen = false }
+                                    .padding(vertical = 7.dp, horizontal = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                if (selected) {
+                                    Text("▶", color = SkinBlue, fontSize = 10.sp, modifier = Modifier.width(18.dp))
+                                } else {
+                                    Spacer(Modifier.width(18.dp))
+                                }
+                                Column(Modifier.weight(1f)) {
+                                    Text(track.title, color = if (selected) SkinBlue else panelText, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(track.artist.ifBlank { "未知艺术家" }, color = panelMuted, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                                Text(formatClassic(track.duration), color = panelMuted, fontSize = 9.sp)
+                            }
                         }
                     }
                 }
