@@ -881,7 +881,6 @@ private fun PlayerBottomNavigation(
                     .shadow(18.dp, RoundedCornerShape(32.dp), clip = false)
                     .clip(RoundedCornerShape(32.dp))
                     .liquidGlassBackdropSurface(darkTheme)
-                    .border(1.dp, appColors.outline.copy(alpha = if (darkTheme) .38f else .48f), RoundedCornerShape(32.dp))
                     .padding(5.dp)
                     .pointerInput(Unit) {
                         detectDragGestures(
@@ -915,11 +914,11 @@ private fun PlayerBottomNavigation(
                         .graphicsLayer { scaleX = lensScale.value; scaleY = 1f + (lensScale.value - 1f) * 0.62f }
                         .clip(RoundedCornerShape(28.dp))
                         .background(Brush.verticalGradient(listOf(
-                            appColors.surfaceVariant.copy(alpha = if (darkTheme) .76f else .82f),
-                            appColors.primary.copy(alpha = if (darkTheme) .20f else .10f),
-                            appColors.surface.copy(alpha = if (darkTheme) .64f else .88f)
+                            if (darkTheme) Color(0x88777D86) else Color(0xCCFFFFFF),
+                            if (darkTheme) Color(0x66545A63) else Color(0x99E9EDF2),
+                            if (darkTheme) Color(0xAA30343A) else Color(0xBBFFFFFF)
                         )))
-                        .border(1.dp, appColors.outline.copy(alpha = if (darkTheme) .34f else .40f), RoundedCornerShape(28.dp))
+                        
                 )
                 Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
                     tabItems.forEach { item ->
@@ -931,10 +930,10 @@ private fun PlayerBottomNavigation(
                             verticalArrangement = Arrangement.Center
                         ) {
                             Icon(item.second, contentDescription = item.first,
-                                tint = if (selected) appColors.primary else appColors.onSurfaceVariant,
+                                tint = if (selected) { if (darkTheme) Color.White else Color(0xFF252A31) } else appColors.onSurfaceVariant,
                                 modifier = Modifier.size(21.dp))
                             Text(item.first,
-                                color = if (selected) appColors.primary else appColors.onSurfaceVariant,
+                                color = if (selected) { if (darkTheme) Color.White else Color(0xFF252A31) } else appColors.onSurfaceVariant,
                                 fontSize = 10.sp,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
                         }
