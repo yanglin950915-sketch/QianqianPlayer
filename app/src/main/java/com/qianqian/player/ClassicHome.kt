@@ -87,10 +87,21 @@ internal fun ClassicHomeScreen(
     onRemoveManyFromPlaylist: (List<Long>, String) -> Unit,
     onRemoveFromLibrary: (List<Long>) -> Unit,
     onDownload: () -> Unit,
-    activeSkin: SkinPackageInfo? = null
+    activeSkin: SkinPackageInfo? = null,
+    equalizerBandValues: List<Float> = emptyList(),
+    onEqualizerBandChange: (Int, Float) -> Unit = { _, _ -> }
 ) {
+    val appContext = androidx.compose.ui.platform.LocalContext.current
+    var volumeLevel by remember(appContext) {
+        mutableFloatStateOf(appContext.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE)
+            .getFloat("player_volume", 1f).coerceIn(0f, 1f))
+    }
     var playlistVisible by remember { mutableStateOf(true) }
     var lyricsVisible by remember { mutableStateOf(true) }
+    var miniWindowOpen by remember { mutableStateOf(false) }
+    var lyricSkinWindowOpen by remember { mutableStateOf(false) }
+    var playlistSkinWindowOpen by remember { mutableStateOf(false) }
+    var equalizerSkinWindowOpen by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var createPlaylistOpen by remember { mutableStateOf(false) }
     var newPlaylistName by remember { mutableStateOf("") }
@@ -142,9 +153,50 @@ internal fun ClassicHomeScreen(
             V7SkinWindowPreview(
                 skin = activeSkin,
                 windowName = "player_window",
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                position = position,
+                duration = duration,
+                onControl = { action ->
+                    if (action.startsWith("volume:")) action.substringAfter(":").toFloatOrNull()?.let { volumeLevel = it.coerceIn(0f, 1f) }
+                    if (action == "mini") miniWindowOpen = true else onControl(action)
+                },
+                onSeek = onSeek,
+                onLyrics = {
+                    if (activeSkin?.windowNames?.any { it.equals("lyric_window", true) } == true) lyricSkinWindowOpen = true
+                    else onLyrics()
+                },
+                onQueue = {
+                    if (activeSkin?.windowNames?.any { it.equals("playlist_window", true) } == true) playlistSkinWindowOpen = true
+                    else onQueue()
+                },
+                onEqualizer = {
+                    if (activeSkin?.windowNames?.any { it.equals("equalizer_window", true) } == true) equalizerSkinWindowOpen = true
+                    else onEqualizer()
+                },
+                onShuffle = onShuffle,
+                onRepeat = onRepeat,
+                onSettings = onSettings,
+                onDownload = onDownload,
+                spectrumValues = spectrum,
+                textValues = mapOf(
+                    "title" to currentTitle,
+                    "song_title" to currentTitle,
+                    "artist" to currentArtist,
+                    "song_artist" to currentArtist,
+                    "time" to formatClassic(position),
+                    "position" to formatClassic(position),
+                    "duration" to formatClassic(duration),
+                    "status" to if (isPlaying) "Playing" else "Stopped",
+                    "stereo" to "Stereo",
+                    "info" to listOf(currentTitle, currentArtist).filter { it.isNotBlank() }.joinToString(" - "),
+                    "is_playing" to isPlaying.toString(),
+                    "shuffle_enabled" to shuffleEnabled.toString(),
+                    "repeat_mode" to repeatMode.toString(),
+                    "volume" to volumeLevel.toString()
+                )
             )
         }
+        if (activeSkin == null) {
         Row(
             Modifier.fillMaxWidth().height(30.dp)
                 .padding(horizontal = 4.dp),
@@ -243,8 +295,15 @@ internal fun ClassicHomeScreen(
                 Spacer(Modifier.weight(1f))
                 WindowToggle("列表", playlistVisible) { playlistVisible = !playlistVisible }
                 WindowToggle("歌词", lyricsVisible) { lyricsVisible = !lyricsVisible }
-                WindowToggle("均衡器") { onEqualizer() }
+                WindowToggle("均衡器") {
+                    if (activeSkin?.windowNames?.any { it.equals("equalizer_window", true) } == true) equalizerSkinWindowOpen = true
+                    else onEqualizer()
+                }
+                if (activeSkin?.windowNames?.any { it.equals("mini_window", true) } == true) {
+                    WindowToggle("迷你") { miniWindowOpen = true }
+                }
             }
+        }
         }
 
         if (playlistVisible) {
@@ -515,6 +574,173 @@ internal fun ClassicHomeScreen(
             Spacer(Modifier.weight(if (!playlistVisible) 1.5f else 0.0001f).fillMaxWidth())
         }
     }
+    if (miniWindowOpen && activeSkin?.windowNames?.any { it.equals("mini_window", true) } == true) {
+        androidx.compose.ui.window.Dialog(
+            onDismissRequest = { miniWindowOpen = false },
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Box(
+                Modifier.width(320.dp)
+                    .background(Color.Transparent)
+            ) {
+                V7SkinWindowPreview(
+                    skin = activeSkin,
+                    windowName = "mini_window",
+                    modifier = Modifier.fillMaxWidth(),
+                    position = position,
+                    duration = duration,
+                    onControl = { action ->
+                        if (action == "mini" || action == "close") miniWindowOpen = false
+                        else onControl(action)
+                    },
+                    onSeek = onSeek,
+                    onLyrics = {
+                        if (activeSkin?.windowNames?.any { it.equals("lyric_window", true) } == true) lyricSkinWindowOpen = true
+                        else onLyrics()
+                    },
+                    onQueue = {
+                        if (activeSkin?.windowNames?.any { it.equals("playlist_window", true) } == true) playlistSkinWindowOpen = true
+                        else onQueue()
+                    },
+                    onEqualizer = {
+                        if (activeSkin?.windowNames?.any { it.equals("equalizer_window", true) } == true) equalizerSkinWindowOpen = true
+                        else onEqualizer()
+                    },
+                    onShuffle = onShuffle,
+                    onRepeat = onRepeat,
+                    onSettings = onSettings,
+                    onDownload = onDownload,
+                    spectrumValues = spectrum,
+                    textValues = mapOf(
+                        "title" to currentTitle, "artist" to currentArtist,
+                        "time" to formatClassic(position), "duration" to formatClassic(duration),
+                        "is_playing" to isPlaying.toString(),
+                        "shuffle_enabled" to shuffleEnabled.toString(),
+                        "repeat_mode" to repeatMode.toString(),
+                        "volume" to volumeLevel.toString()
+                    )
+                )
+            }
+        }
+    }
+    if (lyricSkinWindowOpen && activeSkin?.windowNames?.any { it.equals("lyric_window", true) } == true) {
+        androidx.compose.ui.window.Dialog(
+            onDismissRequest = { lyricSkinWindowOpen = false },
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Box(Modifier.width(360.dp).background(Color.Transparent)) {
+                V7SkinWindowPreview(
+                    skin = activeSkin, windowName = "lyric_window", modifier = Modifier.fillMaxWidth(),
+                    onControl = { action -> if (action == "close" || action == "mini") lyricSkinWindowOpen = false else onControl(action) },
+                    onLyrics = { lyricSkinWindowOpen = false },
+                    overlayControlName = "lyric",
+                    overlayContent = {
+                        LazyColumn(Modifier.fillMaxSize(), state = lyricListState) {
+                            itemsIndexed(lyricLines) { index, line ->
+                                Text(
+                                    line,
+                                    Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp),
+                                    color = if (index == activeLyricIndex) SkinBlue else panelText,
+                                    fontSize = if (index == activeLyricIndex) 11.sp else 9.sp,
+                                    fontWeight = if (index == activeLyricIndex) FontWeight.Bold else FontWeight.Normal,
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    },
+                    textValues = mapOf(
+                        "title" to currentTitle, "artist" to currentArtist,
+                        "lyric" to lyricLines.getOrNull(activeLyricIndex).orEmpty(),
+                        "current_lyric" to lyricLines.getOrNull(activeLyricIndex).orEmpty()
+                    )
+                )
+            }
+        }
+    }
+    if (playlistSkinWindowOpen && activeSkin?.windowNames?.any { it.equals("playlist_window", true) } == true) {
+        androidx.compose.ui.window.Dialog(
+            onDismissRequest = { playlistSkinWindowOpen = false },
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Box(Modifier.width(360.dp).background(Color.Transparent)) {
+                V7SkinWindowPreview(
+                    skin = activeSkin, windowName = "playlist_window", modifier = Modifier.fillMaxWidth(),
+                    onControl = { action -> if (action == "close" || action == "mini") playlistSkinWindowOpen = false else onControl(action) },
+                    onQueue = { playlistSkinWindowOpen = false },
+                    overlayControlName = "playlist",
+                    overlayContent = {
+                        LazyColumn(Modifier.fillMaxSize()) {
+                            items(tracks, key = { it.id }) { track ->
+                                val selected = track.id == currentTrackId
+                                Row(
+                                    Modifier.fillMaxWidth()
+                                        .clip(RoundedCornerShape(5.dp))
+                                        .background(if (selected) SkinBlue.copy(alpha = .14f) else Color.Transparent)
+                                        .clickable { onPlay(track, tracks); playlistSkinWindowOpen = false }
+                                        .padding(vertical = 2.dp, horizontal = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    if (selected) {
+                                        Text("▶", color = SkinBlue, fontSize = 8.sp, modifier = Modifier.width(12.dp))
+                                    } else {
+                                        Spacer(Modifier.width(12.dp))
+                                    }
+                                    Column(Modifier.weight(1f)) {
+                                        Text(track.title, color = if (selected) SkinBlue else panelText, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(track.artist.ifBlank { "未知艺术家" }, color = panelMuted, fontSize = 8.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    }
+                                    Text(formatClassic(track.duration), color = panelMuted, fontSize = 8.sp)
+                                }
+                            }
+                        }
+                    },
+                    textValues = mapOf("title" to "播放列表", "track_count" to tracks.size.toString())
+                )
+            }
+        }
+    }
+    if (equalizerSkinWindowOpen && activeSkin?.windowNames?.any { it.equals("equalizer_window", true) } == true) {
+        val eqControls = activeSkin.windowLayouts.firstOrNull { it.name.equals("equalizer_window", true) }?.controls.orEmpty()
+        val eqValues = eqControls.mapNotNull { control ->
+            val band = v7EqualizerBandIndex(control.name, equalizerBandValues.size) ?: return@mapNotNull null
+            control.name.lowercase() to equalizerBandValues.getOrElse(band) { 0.5f }.toString()
+        }.toMap()
+        AlertDialog(
+            onDismissRequest = { equalizerSkinWindowOpen = false },
+            title = { Text("千千静听 V7 均衡器") },
+            text = {
+                V7SkinWindowPreview(
+                    skin = activeSkin,
+                    windowName = "equalizer_window",
+                    modifier = Modifier.fillMaxWidth(),
+                    onControl = { action ->
+                        when {
+                            action == "close" || action == "mini" -> equalizerSkinWindowOpen = false
+                            action.startsWith("slider:") -> {
+                                val parts = action.split(':')
+                                val band = parts.getOrNull(1)?.let { v7EqualizerBandIndex(it, equalizerBandValues.size) }
+                                val fraction = parts.getOrNull(2)?.toFloatOrNull()?.coerceIn(0f, 1f)
+                                if (band != null && fraction != null) onEqualizerBandChange(band, fraction)
+                            }
+                            else -> onEqualizer()
+                        }
+                    },
+                    textValues = eqValues
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    equalizerSkinWindowOpen = false
+                    onEqualizer()
+                }) { Text("打开完整均衡器") }
+            },
+            dismissButton = {
+                TextButton(onClick = { equalizerSkinWindowOpen = false }) { Text("关闭") }
+            }
+        )
+    }
 }
 
 @Composable
@@ -575,6 +801,19 @@ private fun ClassicButton(
         contentAlignment = Alignment.Center
     ) {
         Icon(icon, label, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(when { compact -> 15.dp; large -> 28.dp; else -> 22.dp }))
+    }
+}
+
+
+private fun v7EqualizerBandIndex(name: String, bandCount: Int): Int? {
+    if (bandCount <= 0) return null
+    val lower = name.lowercase()
+    if (!lower.contains("eq") && !lower.contains("band") && !lower.contains("slider")) return null
+    val number = Regex("\\d+").find(lower)?.value?.toIntOrNull() ?: return null
+    return when {
+        number in 1..bandCount -> number - 1
+        number in 0 until bandCount -> number
+        else -> null
     }
 }
 

@@ -40,7 +40,8 @@ data class SkinPackageInfo(
     val playerWindowHeight: Int = 0,
     val imageResources: List<String> = emptyList(),
     val windowNames: List<String> = emptyList(),
-    val windowLayouts: List<SkinWindowLayout> = emptyList()
+    val windowLayouts: List<SkinWindowLayout> = emptyList(),
+    val transparentColor: Int? = null
 )
 
 /**
@@ -82,6 +83,8 @@ object SkinPackageReader {
         require(version == 2) { "不支持的千千静听皮肤格式版本：$version（当前仅支持 V7 Skin.xml version=2）" }
         val name = attribute(rootTag, "name").ifBlank { file.nameWithoutExtension }
         val author = attribute(rootTag, "author").ifBlank { "未知作者" }
+        val transparentColor = attribute(rootTag, "transparent_color").takeIf { it.isNotBlank() }
+            ?.let(::parseHexColor)
         val playerTag = Regex("<player_window\\b([^>]*)>", RegexOption.IGNORE_CASE).find(xml)?.groupValues?.get(1).orEmpty()
         val preferredImage = attribute(playerTag, "image")
         val imageResources = entries.keys.filter {
@@ -90,7 +93,7 @@ object SkinPackageReader {
         val imageEntry = imageResources.firstOrNull { it.equals(preferredImage, true) || it.endsWith("/$preferredImage", true) }
             ?: imageResources.firstOrNull()
         val preview = imageEntry?.let { key ->
-            entries[key]?.let { decodeImage(it) }
+            entries[key]?.let { decodeImageBytes(it, transparentColor) }
         }
         val previewSize = preview
         val width = previewSize?.width ?: 0
@@ -99,7 +102,7 @@ object SkinPackageReader {
         val windowNames = windowLayouts.map { it.name }
         return SkinPackageInfo(
             file, name, author, entries.size, preview, imageEntry,
-            width, height, imageResources, windowNames, windowLayouts
+            width, height, imageResources, windowNames, windowLayouts, transparentColor
         )
     }
 
@@ -111,7 +114,7 @@ object SkinPackageReader {
             RegexOption.IGNORE_CASE
         )
         val controlPattern = Regex(
-            "<([A-Za-z_][A-Za-z0-9_.:-]*)\\b([^<>]*?)/>",
+            "<([A-Za-z_][A-Za-z0-9_.:-]*)\\b([^<>]*?)(?:/\\s*>|>([\\s\\S]*?)</\\1\\s*>)",
             RegexOption.IGNORE_CASE
         )
         return windowPattern.findAll(xml).map { window ->
@@ -119,8 +122,9 @@ object SkinPackageReader {
             val windowAttributes = parseAttributes(window.groupValues[2])
             val controls = controlPattern.findAll(window.groupValues.getOrElse(3) { "" }).map { match ->
                 val attrs = parseAttributes(match.groupValues[2])
+                val semanticName = attrs["action"] ?: attrs["command"] ?: attrs["name"] ?: match.groupValues[1]
                 SkinControlLayout(
-                    name = match.groupValues[1],
+                    name = semanticName,
                     position = parseRect(attrs["position"]),
                     attributes = attrs
                 )
@@ -146,7 +150,7 @@ object SkinPackageReader {
         return SkinRect(parts[0], parts[1], parts[2], parts[3])
     }
 
-    private fun decodeImage(bytes: ByteArray): Bitmap? {
+    internal fun decodeImageBytes(bytes: ByteArray, transparentColor: Int? = null): Bitmap? {
         if (bytes.size >= 54 && bytes[0] == 'B'.code.toByte() && bytes[1] == 'M'.code.toByte()) {
             fun intAt(offset: Int): Int = (bytes[offset].toInt() and 0xff) or
                 ((bytes[offset + 1].toInt() and 0xff) shl 8) or
@@ -160,21 +164,70 @@ object SkinPackageReader {
             val compression = intAt(30)
             val height = kotlin.math.abs(rawHeight)
             if (width in 1..8192 && height in 1..8192 && width.toLong() * height <= 20_000_000L &&
-                (bits == 24 || bits == 32) && compression == 0) {
+                bits in setOf(1, 4, 8, 16, 24, 32) && compression == 0) {
                 val stride = ((width * bits + 31) / 32) * 4
                 if (pixelOffset >= 0 && pixelOffset.toLong() + stride.toLong() * height <= bytes.size) {
+                    val palette = if (bits <= 8) {
+                        val dibSize = intAt(14).coerceAtLeast(40)
+                        val paletteStart = 14 + dibSize
+                        val declaredColors = intAt(46)
+                        val count = (if (declaredColors > 0) declaredColors else (1 shl bits)).coerceIn(1, 256)
+                        if (paletteStart.toLong() + count * 4L > pixelOffset || paletteStart.toLong() + count * 4L > bytes.size) {
+                            return null
+                        }
+                        IntArray(count) { index ->
+                            val p = paletteStart + index * 4
+                            val blue = bytes[p].toInt() and 0xff
+                            val green = bytes[p + 1].toInt() and 0xff
+                            val red = bytes[p + 2].toInt() and 0xff
+                            (0xff shl 24) or (red shl 16) or (green shl 8) or blue
+                        }
+                    } else null
                     val pixels = IntArray(width * height)
                     var hasAlpha = false
+                    val transparentRgb = transparentColor?.and(0x00ffffff)
                     for (y in 0 until height) {
                         val sourceY = if (rawHeight > 0) height - 1 - y else y
                         var p = pixelOffset + sourceY * stride
                         for (x in 0 until width) {
-                            val blue = bytes[p++].toInt() and 0xff
-                            val green = bytes[p++].toInt() and 0xff
-                            val red = bytes[p++].toInt() and 0xff
-                            val alpha = if (bits == 32) bytes[p++].toInt() and 0xff else 255
-                            if (alpha != 0 && alpha != 255) hasAlpha = true
-                            pixels[y * width + x] = (alpha shl 24) or (red shl 16) or (green shl 8) or blue
+                            val color = when (bits) {
+                                1 -> {
+                                    val packed = bytes[p + x / 8].toInt() and 0xff
+                                    val index = (packed shr (7 - (x % 8))) and 0x01
+                                    palette?.getOrNull(index) ?: return null
+                                }
+                                4 -> {
+                                    val packed = bytes[p + x / 2].toInt() and 0xff
+                                    val index = if (x % 2 == 0) packed shr 4 else packed and 0x0f
+                                    palette?.getOrNull(index) ?: return null
+                                }
+                                8 -> {
+                                    val index = bytes[p++].toInt() and 0xff
+                                    palette?.getOrNull(index) ?: return null
+                                }
+                                16 -> {
+                                    val value = shortAt(p)
+                                    p += 2
+                                    val red = ((value shr 10) and 0x1f) * 255 / 31
+                                    val green = ((value shr 5) and 0x1f) * 255 / 31
+                                    val blue = (value and 0x1f) * 255 / 31
+                                    (0xff shl 24) or (red shl 16) or (green shl 8) or blue
+                                }
+                                else -> {
+                                    val blue = bytes[p++].toInt() and 0xff
+                                    val green = bytes[p++].toInt() and 0xff
+                                    val red = bytes[p++].toInt() and 0xff
+                                    val alpha = if (bits == 32) bytes[p++].toInt() and 0xff else 255
+                                    if (alpha != 0 && alpha != 255) hasAlpha = true
+                                    (alpha shl 24) or (red shl 16) or (green shl 8) or blue
+                                }
+                            }
+                            if (transparentRgb != null && (color and 0x00ffffff) == transparentRgb) {
+                                hasAlpha = true
+                                pixels[y * width + x] = 0
+                            } else {
+                                pixels[y * width + x] = color
+                            }
                         }
                     }
                     if (bits == 32 && !hasAlpha) {
@@ -192,7 +245,28 @@ object SkinPackageReader {
                 bounds.outWidth.toLong() * bounds.outHeight > 20_000_000L) {
                 null
             } else {
-                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return@runCatching null
+                val key = transparentColor?.and(0x00ffffff) ?: return@runCatching decoded
+                val mutable = decoded.copy(Config.ARGB_8888, true) ?: return@runCatching decoded
+                val pixels = IntArray(mutable.width * mutable.height)
+                mutable.getPixels(pixels, 0, mutable.width, 0, 0, mutable.width, mutable.height)
+                for (index in pixels.indices) {
+                    if ((pixels[index] and 0x00ffffff) == key) pixels[index] = 0
+                }
+                mutable.setPixels(pixels, 0, mutable.width, 0, 0, mutable.width, mutable.height)
+                if (decoded !== mutable) decoded.recycle()
+                mutable
+            }
+        }.getOrNull()
+    }
+
+    private fun parseHexColor(value: String): Int? {
+        val hex = value.trim().removePrefix("#")
+        return runCatching {
+            when (hex.length) {
+                6 -> (0xff000000L or hex.toLong(16)).toInt()
+                8 -> hex.toLong(16).toInt()
+                else -> null
             }
         }.getOrNull()
     }
