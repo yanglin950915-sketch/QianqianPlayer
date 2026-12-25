@@ -214,7 +214,7 @@ internal fun ClassicHomeScreen(
                     "shuffle_enabled" to shuffleEnabled.toString(),
                     "repeat_mode" to repeatMode.toString(),
                     "volume" to volumeLevel.toString()
-                ) + equalizerBandFractions
+                ) + equalizerBandFractions.mapValues { it.value.toString() }
             )
         }
         if (activeSkin == null) {
@@ -707,7 +707,7 @@ internal fun ClassicHomeScreen(
                         "shuffle_enabled" to shuffleEnabled.toString(),
                         "repeat_mode" to repeatMode.toString(),
                         "volume" to volumeLevel.toString()
-                    ) + equalizerBandFractions
+                    ) + equalizerBandFractions.mapValues { it.value.toString() }
                 )
             }
         }
@@ -799,7 +799,7 @@ internal fun ClassicHomeScreen(
                     skin = activeSkin,
                     windowName = "equalizer_window",
                     modifier = Modifier.fillMaxWidth(),
-                    textValues = equalizerBandFractions,
+                    textValues = equalizerBandFractions.mapValues { it.value.toString() },
                     onControl = { action ->
                         if (action == "close" || action == "mini") equalizerSkinWindowOpen = false
                         else if (action.startsWith("eqslider:") || action == "eqreset") onControl(action)
