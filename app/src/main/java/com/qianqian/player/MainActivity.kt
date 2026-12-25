@@ -540,7 +540,7 @@ private fun LyricsEditorDialog(
     onDismiss: () -> Unit,
     onSave: () -> Unit
 ) {
-    AlertDialog(
+    GlassAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("编辑歌词") },
         text = {
@@ -2180,7 +2180,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             } // LocalLiquidGlassBackdrop provider
             if (lyricsOpen) {
                 val activeLyric = lyrics.indexOfLast { it.timeMs + lyricsOffsetMs <= position }
-                AlertDialog(
+                GlassAlertDialog(
                     containerColor = appColors.surface,
                     titleContentColor = appColors.onSurface,
                     textContentColor = appColors.onSurface,
@@ -2394,7 +2394,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 )
             }
             metadataEditTrack?.let { track ->
-                AlertDialog(
+                GlassAlertDialog(
                     containerColor = appColors.surface,
                     onDismissRequest = { metadataEditTrack = null },
                     title = { Text("编辑歌曲标签") },
@@ -2424,7 +2424,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     List(saved.length()) { index -> saved.optLong(index) }.distinct()
                 }.getOrDefault(emptyList())
                 val historyTracks = historyIds.mapNotNull { id -> tracks.firstOrNull { it.id == id } }
-                AlertDialog(
+                GlassAlertDialog(
                     containerColor = appColors.surface,
                     onDismissRequest = { historyOpen = false },
                     title = { Text("播放历史") },
@@ -2635,7 +2635,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 }
             }
             if (openSourceLicensesOpen) {
-                AlertDialog(
+                GlassAlertDialog(
                     containerColor = appColors.surface,
                     titleContentColor = appColors.onSurface,
                     textContentColor = appColors.onSurface,
@@ -2655,7 +2655,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 )
             }
             if (themeDialogOpen) {
-                AlertDialog(
+                GlassAlertDialog(
                     containerColor = appColors.surface,
                     onDismissRequest = { themeDialogOpen = false },
                     title = { Text("外观模式", color = appColors.onSurface) },
@@ -3069,7 +3069,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 }
             }
             if (neteasePasswordDialogOpen) {
-                AlertDialog(
+                GlassAlertDialog(
                     onDismissRequest = { neteasePasswordDialogOpen = false; neteasePassword = "" },
                     title = { Text("网易云音乐 · 手机号密码登录") },
                     text = {
@@ -3087,7 +3087,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 )
             }
             if (cookieDialogOpen) {
-                AlertDialog(
+                GlassAlertDialog(
                     onDismissRequest = { cookieDialogOpen = false },
                     title = { Text(if (cookieImportProvider == "netease") "导入网易云 Cookie" else "导入哔哩哔哩 Cookie") },
                     text = {
@@ -3120,7 +3120,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 )
             }
             if (queueOpen) {
-                AlertDialog(
+                GlassAlertDialog(
                     containerColor = appColors.surface,
                     titleContentColor = appColors.onSurface,
                     textContentColor = appColors.onSurfaceVariant,
