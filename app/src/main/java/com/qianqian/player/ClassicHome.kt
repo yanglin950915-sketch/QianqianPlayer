@@ -87,9 +87,17 @@ internal fun ClassicHomeScreen(
     onRemoveManyFromPlaylist: (List<Long>, String) -> Unit,
     onRemoveFromLibrary: (List<Long>) -> Unit,
     onDownload: () -> Unit,
-    activeSkin: SkinPackageInfo? = null
+    activeSkin: SkinPackageInfo? = null,
+    equalizerBandLevels: List<Int> = emptyList(),
+    equalizerBandRange: IntRange = 0..0
 ) {
     val appContext = androidx.compose.ui.platform.LocalContext.current
+    val equalizerBandFractions = remember(equalizerBandLevels, equalizerBandRange) {
+        val span = (equalizerBandRange.last - equalizerBandRange.first).coerceAtLeast(1)
+        equalizerBandLevels.mapIndexed { index, level ->
+            "eq_band_$index" to ((level - equalizerBandRange.first).toFloat() / span).coerceIn(0f, 1f)
+        }.toMap()
+    }
     var volumeLevel by remember(appContext) {
         mutableFloatStateOf(appContext.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE)
             .getFloat("player_volume", 1f).coerceIn(0f, 1f))
@@ -191,7 +199,7 @@ internal fun ClassicHomeScreen(
                     "shuffle_enabled" to shuffleEnabled.toString(),
                     "repeat_mode" to repeatMode.toString(),
                     "volume" to volumeLevel.toString()
-                )
+                ) + equalizerBandFractions
             )
         }
         if (activeSkin == null) {
@@ -616,7 +624,7 @@ internal fun ClassicHomeScreen(
                         "shuffle_enabled" to shuffleEnabled.toString(),
                         "repeat_mode" to repeatMode.toString(),
                         "volume" to volumeLevel.toString()
-                    )
+                    ) + equalizerBandFractions
                 )
             }
         }
@@ -708,6 +716,7 @@ internal fun ClassicHomeScreen(
                     skin = activeSkin,
                     windowName = "equalizer_window",
                     modifier = Modifier.fillMaxWidth(),
+                    textValues = equalizerBandFractions,
                     onControl = { action ->
                         if (action == "close" || action == "mini") equalizerSkinWindowOpen = false
                         else onEqualizer()
