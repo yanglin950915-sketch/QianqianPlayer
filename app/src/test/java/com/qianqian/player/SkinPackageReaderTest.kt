@@ -38,6 +38,11 @@ class SkinPackageReaderTest {
         assertTrue(info.windowNames.contains("player_window"))
         assertTrue(info.windowNames.contains("mini_window"))
         assertTrue(info.imageResources.contains("player.bmp"))
+        val playerWindow = info.windowLayouts.first { it.name == "player_window" }
+        assertEquals(1, playerWindow.controls.size)
+        assertEquals(SkinRect(10, 20, 40, 50), playerWindow.controls.single().position)
+        assertEquals("play.bmp", playerWindow.controls.single().image)
+        assertTrue(info.windowLayouts.any { it.name == "mini_window" && it.controls.isEmpty() })
     }
 
     @Test fun rejectsUnsupportedSkinVersion() {
