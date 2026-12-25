@@ -89,6 +89,11 @@ internal fun ClassicHomeScreen(
     onDownload: () -> Unit,
     activeSkin: SkinPackageInfo? = null
 ) {
+    val appContext = androidx.compose.ui.platform.LocalContext.current
+    var volumeLevel by remember(appContext) {
+        mutableFloatStateOf(appContext.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE)
+            .getFloat("player_volume", 1f).coerceIn(0f, 1f))
+    }
     var playlistVisible by remember { mutableStateOf(true) }
     var lyricsVisible by remember { mutableStateOf(true) }
     var miniWindowOpen by remember { mutableStateOf(false) }
@@ -150,7 +155,10 @@ internal fun ClassicHomeScreen(
                 modifier = Modifier.fillMaxWidth(),
                 position = position,
                 duration = duration,
-                onControl = { action -> if (action == "mini") miniWindowOpen = true else onControl(action) },
+                onControl = { action ->
+                    if (action.startsWith("volume:")) action.substringAfter(":").toFloatOrNull()?.let { volumeLevel = it.coerceIn(0f, 1f) }
+                    if (action == "mini") miniWindowOpen = true else onControl(action)
+                },
                 onSeek = onSeek,
                 onLyrics = {
                     if (activeSkin?.windowNames?.any { it.equals("lyric_window", true) } == true) lyricSkinWindowOpen = true
@@ -180,7 +188,8 @@ internal fun ClassicHomeScreen(
                     "info" to listOf(currentTitle, currentArtist).filter { it.isNotBlank() }.joinToString(" - "),
                     "is_playing" to isPlaying.toString(),
                     "shuffle_enabled" to shuffleEnabled.toString(),
-                    "repeat_mode" to repeatMode.toString()
+                    "repeat_mode" to repeatMode.toString(),
+                    "volume" to volumeLevel.toString()
                 )
             )
         }
@@ -573,7 +582,10 @@ internal fun ClassicHomeScreen(
                     modifier = Modifier.fillMaxWidth(),
                     position = position,
                     duration = duration,
-                    onControl = { action -> if (action == "mini" || action == "close") miniWindowOpen = false else onControl(action) },
+                    onControl = { action ->
+                        if (action.startsWith("volume:")) action.substringAfter(":").toFloatOrNull()?.let { volumeLevel = it.coerceIn(0f, 1f) }
+                        if (action == "mini" || action == "close") miniWindowOpen = false else onControl(action)
+                    },
                     onSeek = onSeek,
                     onLyrics = {
                         if (activeSkin?.windowNames?.any { it.equals("lyric_window", true) } == true) lyricSkinWindowOpen = true
@@ -596,7 +608,8 @@ internal fun ClassicHomeScreen(
                         "time" to formatClassic(position), "duration" to formatClassic(duration),
                         "is_playing" to isPlaying.toString(),
                         "shuffle_enabled" to shuffleEnabled.toString(),
-                        "repeat_mode" to repeatMode.toString()
+                        "repeat_mode" to repeatMode.toString(),
+                        "volume" to volumeLevel.toString()
                     )
                 )
             },

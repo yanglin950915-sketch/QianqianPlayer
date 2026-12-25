@@ -230,6 +230,16 @@ internal fun V7SkinWindowPreview(
                             androidx.compose.ui.geometry.Size(w * fraction, 3f)
                         )
                     }
+                    if (control.name.contains("volume", true) && rect.width > 0) {
+                        val fraction = textValues["volume"]?.toFloatOrNull()?.coerceIn(0f, 1f)
+                        if (fraction != null) {
+                            drawRect(
+                                Color(0xDFFF8A30),
+                                androidx.compose.ui.geometry.Offset(left, top + h - 3f),
+                                androidx.compose.ui.geometry.Size(w * fraction, 3f)
+                            )
+                        }
+                    }
                     val controlName = control.name.lowercase()
                     val valueKey = when {
                         "artist" in controlName -> "artist"
