@@ -3341,20 +3341,30 @@ private fun LocalTrackSearchPage(
     onQueryChange: (String) -> Unit,
     onTrackClick: (Track, List<Track>) -> Unit
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val lyricPrefs = remember(context) { context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE) }
     var searchScope by remember { mutableStateOf("全部") }
     var sortMode by remember { mutableStateOf("匹配度") }
     var sortMenuOpen by remember { mutableStateOf(false) }
-    val searchScopes = listOf("全部", "歌曲", "歌手", "专辑", "文件夹")
+    val searchScopes = listOf("全部", "歌曲", "歌手", "专辑", "歌词", "文件夹")
     val sortModes = listOf("匹配度", "歌曲名", "歌手", "专辑", "时长")
-    val matches = remember(tracks, query, searchScope, sortMode) {
+    val matches = remember(tracks, query, searchScope, sortMode, lyricPrefs) {
         val terms = query.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
         val filtered = tracks.filter { track ->
             val fields = when (searchScope) {
                 "歌曲" -> listOf(track.title)
                 "歌手" -> listOf(track.artist)
                 "专辑" -> listOf(track.album)
+                "歌词" -> listOf(
+                    lyricPrefs.getString("online_${track.id}", "").orEmpty(),
+                    lyricPrefs.getString("edited_${track.id}", "").orEmpty()
+                )
                 "文件夹" -> listOf(track.folder)
-                else -> listOf(track.title, track.artist, track.album, track.folder)
+                else -> listOf(
+                    track.title, track.artist, track.album, track.folder,
+                    lyricPrefs.getString("online_${track.id}", "").orEmpty(),
+                    lyricPrefs.getString("edited_${track.id}", "").orEmpty()
+                )
             }
             terms.isEmpty() || terms.all { term -> fields.any { it.contains(term, ignoreCase = true) } }
         }
