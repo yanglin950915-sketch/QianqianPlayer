@@ -2347,7 +2347,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                     listOf("播放与定时", "音效与均衡器", "曲库与音乐来源", "播放体验", "设备与小窗", "歌词与字幕").forEachIndexed { index, label ->
                         Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).clickable { settingsSection = when (label) { "播放与定时" -> 0; "音效与均衡器" -> 1; "曲库与音乐来源" -> 2; "播放体验" -> 3; "歌词与字幕" -> 4; else -> 5 }; settingsOpen = true }.padding(horizontal = 8.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                             Icon(when(index) { 0 -> Icons.Default.Timer; 1 -> Icons.Default.Equalizer; else -> Icons.Default.AccountCircle }, null, tint = appColors.primary, modifier = Modifier.size(26.dp))
-                            Spacer(Modifier.width(14.dp)); Text(label, Modifier.weight(1f), color = appColors.onSurface, fontWeight = FontWeight.SemiBold); Icon(Icons.Default.ChevronRight, null, tint = appColors.onSurfaceVariant)
+                            Spacer(Modifier.width(14.dp)); Text(label, Modifier.weight(1f), color = appColors.onSurface, fontWeight = FontWeight.SemiBold); Icon(Icons.Default.ChevronRight, null, tint = Color(0xFF65717D))
                         }
                     }
                     Row(Modifier.fillMaxWidth().clickable { lyricsOpen = true }.padding(horizontal = 8.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -4150,9 +4150,9 @@ private fun SettingsHomePage(
                         .background(
                             Brush.linearGradient(
                                 listOf(
-                                    Color.White.copy(alpha = 0.68f),
-                                    Color(0xFFDCE4EC).copy(alpha = 0.62f),
-                                    Color.White.copy(alpha = 0.54f)
+                                    Color.White.copy(alpha = 0.90f),
+                                    Color(0xFFE8EEF4).copy(alpha = 0.88f),
+                                    Color.White.copy(alpha = 0.98f)
                                 )
                             ),
                             settingShape
@@ -4161,9 +4161,9 @@ private fun SettingsHomePage(
                             1.dp,
                             Brush.linearGradient(
                                 listOf(
-                                    Color.White.copy(alpha = 0.82f),
-                                    Color(0xFFB8C3CF).copy(alpha = 0.32f),
-                                    Color.White.copy(alpha = 0.48f)
+                                    Color.White.copy(alpha = 0.98f),
+                                    Color(0xFF9EABB8).copy(alpha = 0.42f),
+                                    Color.White.copy(alpha = 0.76f)
                                 )
                             ),
                             settingShape
@@ -4180,8 +4180,8 @@ private fun SettingsHomePage(
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(item.first, color = appColors.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                        Text(item.second, color = appColors.onSurfaceVariant, fontSize = 11.sp)
+                        Text(item.first, color = Color(0xFF202832), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                        Text(item.second, color = Color(0xFF5D6874), fontSize = 11.sp)
                     }
                     Icon(Icons.Default.ChevronRight, null, tint = appColors.onSurfaceVariant)
                 }
