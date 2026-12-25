@@ -658,7 +658,18 @@ internal fun ClassicHomeScreen(
                     Text("刷新：$equalizerRefresh", color = panelMuted, fontSize = 1.sp)
                 }
             },
-            confirmButton = { TextButton(onClick = { equalizerSkinWindowOpen = false }) { Text("完成") } },
+            confirmButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(onClick = {
+                        audioEffects?.let { fx ->
+                            for (index in 0 until fx.bandCount) fx.setBandLevel(index, 0)
+                            equalizerRefresh++
+                            onEqualizerBandsChanged()
+                        }
+                    }) { Text("重置") }
+                    TextButton(onClick = { equalizerSkinWindowOpen = false }) { Text("完成") }
+                }
+            },
             dismissButton = { TextButton(onClick = { equalizerSkinWindowOpen = false; onEqualizer() }) { Text("完整设置") } }
         )
     }
