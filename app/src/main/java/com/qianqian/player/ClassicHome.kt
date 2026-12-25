@@ -100,7 +100,6 @@ internal fun ClassicHomeScreen(
     var lyricSkinWindowOpen by remember { mutableStateOf(false) }
     var playlistSkinWindowOpen by remember { mutableStateOf(false) }
     var equalizerSkinWindowOpen by remember { mutableStateOf(false) }
-    val appContext = androidx.compose.ui.platform.LocalContext.current
     var query by remember { mutableStateOf("") }
     var createPlaylistOpen by remember { mutableStateOf(false) }
     var newPlaylistName by remember { mutableStateOf("") }
