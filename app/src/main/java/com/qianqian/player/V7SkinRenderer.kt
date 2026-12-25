@@ -220,8 +220,9 @@ internal fun V7SkinWindowPreview(
                             dstSize = androidx.compose.ui.unit.IntSize(w.toInt(), h.toInt())
                         )
                     } else {
-                        val isButton = listOf("play", "pause", "stop", "prev", "next", "mute", "open", "lyric", "equalizer", "playlist", "queue", "shuffle", "repeat", "close", "exit", "minimize", "minimode", "download", "setting")
-                            .any { control.name.contains(it, true) }
+                        val isButton = w <= 100f && h <= 60f &&
+                            listOf("play", "pause", "stop", "prev", "next", "mute", "open", "lyric", "equalizer", "playlist", "queue", "shuffle", "repeat", "close", "exit", "minimize", "minimode", "download", "setting")
+                                .any { control.name.contains(it, true) }
                         if (isButton) {
                             drawRect(Color(0xAA7C563B), androidx.compose.ui.geometry.Offset(left, top),
                                 androidx.compose.ui.geometry.Size(w, h))
