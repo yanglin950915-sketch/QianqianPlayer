@@ -3393,7 +3393,7 @@ private fun LocalTrackSearchPage(
             else -> filtered.sortedWith(
                 compareByDescending<Track> { track ->
                     if (terms.isEmpty()) 0 else terms.sumOf { term ->
-                        when {
+                        (when {
                             track.title.equals(term, true) -> 100
                             track.title.startsWith(term, true) -> 60
                             track.title.contains(term, true) -> 40
@@ -3402,7 +3402,7 @@ private fun LocalTrackSearchPage(
                             track.album.contains(term, true) -> 15
                             track.folder.contains(term, true) -> 5
                             else -> 0
-                        }
+                        }).toLong()
                     }
                 }.thenBy { it.title.lowercase() }
             )
