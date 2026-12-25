@@ -9,11 +9,9 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
 
 /**
- * Minimal Android-safe ID3v2.3 writer for MP3 files.
+ * Android-safe ID3v2.3/2.4 writer for MP3 files.
  *
  * It rewrites the tag in a temporary file first, then replaces the MediaStore document only
  * after the new tag has been generated. Unsupported formats are rejected instead of reporting
@@ -123,7 +121,7 @@ object Mp3Id3Writer {
                 if (id.all { it == '\u0000' }) break
                 val frameSize = if (major == 4) syncSafeInt(body, cursor + 4)
                     else bigEndianInt(body, cursor + 4)
-                if (frameSize <= 0 || cursor + 10 + frameSize > body.size) break
+                if (frameSize < 0 || cursor + 10 + frameSize > body.size) break
                 if (id !in replacedIds) {
                     preserved += body.copyOfRange(cursor, cursor + 10 + frameSize)
                 }
@@ -206,7 +204,13 @@ object Mp3Id3Writer {
         val header = ByteArray(10)
         val input = context.contentResolver.openInputStream(uri) ?: error("无法校验写入结果")
         input.use { stream ->
-            if (stream.read(header) != 10 || header[0] != 'I'.code.toByte() ||
+            var headerBytes = 0
+            while (headerBytes < header.size) {
+                val count = stream.read(header, headerBytes, header.size - headerBytes)
+                if (count < 0) break
+                headerBytes += count
+            }
+            if (headerBytes != 10 || header[0] != 'I'.code.toByte() ||
                 header[1] != 'D'.code.toByte() || header[2] != '3'.code.toByte()) {
                 error("写入后未读取到 ID3 标签")
             }
@@ -214,7 +218,7 @@ object Mp3Id3Writer {
                 ((header[7].toInt() and 0x7f) shl 14) or
                 ((header[8].toInt() and 0x7f) shl 7) or
                 (header[9].toInt() and 0x7f)
-            require(bodySize in 0..(1024 * 1024)) { "新标签长度异常" }
+            require(bodySize in 0..(64 * 1024 * 1024)) { "新标签长度异常" }
             val body = ByteArray(bodySize)
             var offset = 0
             while (offset < body.size) {
@@ -230,7 +234,11 @@ object Mp3Id3Writer {
                 if (id.all { it == '\u0000' }) break
                 val size = if ((header[3].toInt() and 0xff) == 4) syncSafeInt(body, cursor + 4)
                     else bigEndianInt(body, cursor + 4)
-                if (size <= 0 || cursor + 10 + size > body.size) break
+                if (size < 0 || cursor + 10 + size > body.size) break
+                if (size == 0) {
+                    cursor += 10
+                    continue
+                }
                 val encoding = body[cursor + 10].toInt() and 0xff
                 val charset = when (encoding) {
                     1 -> Charsets.UTF_16
