@@ -139,7 +139,7 @@ object Mp3Id3Writer {
     ): ByteArray {
         val major = existing.majorVersion
         val frames = ByteArrayOutputStream()
-        existing.preservedFrames.forEach(frames::write)
+        existing.preservedFrames.forEach { frame -> frames.write(frame) }
         writeTextFrame(frames, major, "TIT2", title)
         writeTextFrame(frames, major, "TPE1", artist)
         writeTextFrame(frames, major, "TALB", album)
