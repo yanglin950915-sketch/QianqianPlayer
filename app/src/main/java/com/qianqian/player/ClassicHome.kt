@@ -791,10 +791,19 @@ internal fun ClassicHomeScreen(
         )
     }
     if (equalizerSkinWindowOpen && activeSkin?.windowNames?.any { it.equals("equalizer_window", true) } == true) {
-        AlertDialog(
+        androidx.compose.ui.window.Dialog(
             onDismissRequest = { equalizerSkinWindowOpen = false },
-            title = { Text("千千静听 V7 均衡器") },
-            text = {
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            val equalizerWidth = run {
+                val skinWidth = activeSkin.windowLayouts.firstOrNull { it.name.equals("equalizer_window", true) }?.position?.width
+                val mainWidth = activeSkin.windowLayouts.firstOrNull { it.name.equals("player_window", true) }?.position?.width
+                    ?: activeSkin.playerWindowWidth
+                if (skinWidth != null && mainWidth != null && mainWidth > 0) {
+                    (screenWidthDp * 0.92f * skinWidth / mainWidth).coerceIn(200f, screenWidthDp * 0.95f)
+                } else (screenWidthDp * 0.92f).coerceAtMost(460f)
+            }
+            Box(Modifier.width(equalizerWidth.dp).background(Color.Transparent)) {
                 V7SkinWindowPreview(
                     skin = activeSkin,
                     windowName = "equalizer_window",
@@ -806,17 +815,8 @@ internal fun ClassicHomeScreen(
                         else onEqualizer()
                     }
                 )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    equalizerSkinWindowOpen = false
-                    onEqualizer()
-                }) { Text("打开完整均衡器") }
-            },
-            dismissButton = {
-                TextButton(onClick = { equalizerSkinWindowOpen = false }) { Text("关闭") }
             }
-        )
+        }
     }
 }
 
