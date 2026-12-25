@@ -103,11 +103,10 @@ internal fun GlassPanel(
     padding: Dp = 12.dp,
     content: @Composable BoxScope.() -> Unit
 ) {
-    val dark = MaterialTheme.colorScheme.surface.luminanceEstimate() < 0.42f
-    // Keep enough transparency for the platform's blur-behind to remain visible.
-    // The layered tint is also the fallback on devices that do not support blur.
-    val top = if (dark) Color(0xB832271F) else Color(0xBDFEFDFC)
-    val bottom = if (dark) Color(0x98211A15) else Color(0x98E9DCCF)
+    // Theme-independent neutral frosted glass: theme changes affect content contrast,
+    // never the material tint itself.
+    val top = Color(0xBFFFFFFF)
+    val bottom = Color(0x99DCE4EC)
     Box(
         modifier
             .shadow(14.dp, shape, clip = false)
@@ -117,8 +116,8 @@ internal fun GlassPanel(
                 1.dp,
                 Brush.verticalGradient(
                     listOf(
-                        Color.White.copy(alpha = if (dark) 0.34f else 0.76f),
-                        MaterialTheme.colorScheme.outline.copy(alpha = 0.22f)
+                        Color.White.copy(alpha = 0.78f),
+                        Color(0xFFB8C3CF).copy(alpha = 0.30f)
                     )
                 ),
                 shape
@@ -146,8 +145,8 @@ internal fun GlassDropdownMenu(
             .background(
                 Brush.verticalGradient(
                     listOf(
-                        MaterialTheme.colorScheme.surface.copy(alpha = 0.82f),
-                        MaterialTheme.colorScheme.surface.copy(alpha = 0.68f)
+                        Color(0xBFFFFFFF),
+                        Color(0x99DCE4EC)
                     )
                 )
             )
@@ -155,7 +154,7 @@ internal fun GlassDropdownMenu(
                 BorderStroke(
                     1.dp,
                     Brush.verticalGradient(
-                        listOf(Color.White.copy(alpha = 0.52f), MaterialTheme.colorScheme.outline.copy(alpha = 0.24f))
+                        listOf(Color.White.copy(alpha = 0.76f), Color(0xFFB8C3CF).copy(alpha = 0.28f))
                     )
                 ),
                 RoundedCornerShape(18.dp)
