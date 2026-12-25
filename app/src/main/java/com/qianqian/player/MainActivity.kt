@@ -88,6 +88,12 @@ class MainActivity : ComponentActivity() {
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var openHomeRequest by mutableIntStateOf(0)
     private var pipMode by mutableStateOf(false)
+    private var pipTitle by mutableStateOf("千千静听")
+    private var pipArtist by mutableStateOf("")
+    private var pipArtwork by mutableStateOf<Bitmap?>(null)
+    private var pipPosition by mutableLongStateOf(0L)
+    private var pipDuration by mutableLongStateOf(0L)
+    private var pipIsPlaying by mutableStateOf(false)
     private val pipPlaybackListener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) { updatePictureInPictureParams() }
     }
@@ -111,9 +117,14 @@ class MainActivity : ComponentActivity() {
                 updatePictureInPictureParams()
             }
         }, ContextCompat.getMainExecutor(this))
-        setContent { PlayerHome(
-            pipMode = pipMode,
+        setContent {
+            if (pipMode) {
+                PipMiniPlayer(pipTitle, pipArtist, pipArtwork, pipPosition, pipDuration, pipIsPlaying)
+            } else PlayerHome(
             onPipSettingChanged = { enabled -> getSharedPreferences("qianqian_player", MODE_PRIVATE).edit().putBoolean("pip_enabled", enabled).apply(); updatePictureInPictureParams() },
+            onPipSnapshot = { title, artist, artwork, position, duration, playing ->
+                pipTitle = title; pipArtist = artist; pipArtwork = artwork; pipPosition = position; pipDuration = duration; pipIsPlaying = playing
+            },
             openHomeRequest = openHomeRequest,
             onPlay = { track, queue ->
                 val selectedIndex = queue.indexOf(track).coerceAtLeast(0)
@@ -815,7 +826,7 @@ private fun SongMetadataEditorDialog(
 }
 
 @Composable
-private fun PlayerHome(pipMode: Boolean, onPipSettingChanged: (Boolean) -> Unit, openHomeRequest: Int, onPlay: (Track, List<Track>) -> Unit, onControl: (String) -> Unit, isPlaying: () -> Boolean, player: () -> Player?, onRequestVisualizerPermission: () -> Unit) {
+private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (String, String, Bitmap?, Long, Long, Boolean) -> Unit, openHomeRequest: Int, onPlay: (Track, List<Track>) -> Unit, onControl: (String) -> Unit, isPlaying: () -> Boolean, player: () -> Player?, onRequestVisualizerPermission: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val playerPrefs = remember(context) { context.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE) }
     var tracks by remember { mutableStateOf(emptyList<Track>()) }
@@ -952,6 +963,7 @@ private fun PlayerHome(pipMode: Boolean, onPipSettingChanged: (Boolean) -> Unit,
     var skinPackage by remember { mutableStateOf<SkinPackageInfo?>(null) }
     var skinConfigFile by remember { mutableStateOf<File?>(null) }
     var skinMessage by remember { mutableStateOf("") }
+    SideEffect { onPipSnapshot(currentTitle, currentArtist, currentArtwork, position, duration, isPlaying()) }
     LaunchedEffect(Unit) {
         val savedPath = playerPrefs.getString("active_skin_path", null)
         val savedConfigPath = playerPrefs.getString("active_skin_config_path", null)
@@ -1873,10 +1885,6 @@ private fun PlayerHome(pipMode: Boolean, onPipSettingChanged: (Boolean) -> Unit,
             }
         }
         Box(Modifier.fillMaxSize().background(pageBackground)) {
-            if (pipMode) {
-                PipMiniPlayer(title = currentTitle, artist = currentArtist, artwork = currentArtwork, position = position, duration = duration, playing = isPlaying())
-            } else {
-
             val liquidBackdrop = rememberGraphicsLayer()
             val liquidBackdropState = remember { LiquidGlassBackdropState(liquidBackdrop) }
             CompositionLocalProvider(LocalLiquidGlassBackdrop provides liquidBackdropState) {
@@ -3096,18 +3104,11 @@ private fun PlayerHome(pipMode: Boolean, onPipSettingChanged: (Boolean) -> Unit,
                                     })
                                 }
                                 HorizontalDivider()
-                                Text("小窗播放", fontWeight = FontWeight.Bold, color = appColors.onSurface)
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Column(Modifier.weight(1f)) {
-                                        Text("后台时以小窗显示播放器", color = appColors.onSurface)
-                                        Text("播放中按 Home 或手势返回桌面时进入系统画中画；点击系统画中画窗口的展开按钮即可返回应用。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
-                                    }
-                                    Switch(checked = pictureInPictureEnabled, onCheckedChange = { enabled ->
-                                        pictureInPictureEnabled = enabled
-                                        playerPrefs.edit().putBoolean("pip_enabled", enabled).apply()
-                                        onPipSettingChanged(enabled)
-                                    })
-                                }
+                                PipSettingRow(enabled = pictureInPictureEnabled, onEnabledChange = { enabled ->
+                                    pictureInPictureEnabled = enabled
+                                    playerPrefs.edit().putBoolean("pip_enabled", enabled).apply()
+                                    onPipSettingChanged(enabled)
+                                })
                                 HorizontalDivider()
                                 Text("音频焦点", fontWeight = FontWeight.Bold, color = appColors.onSurface)
                                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -3460,8 +3461,6 @@ private fun PlayerHome(pipMode: Boolean, onPipSettingChanged: (Boolean) -> Unit,
                 )
             }
         }
-                }
-}
 }
 }
 
@@ -4030,4 +4029,19 @@ private fun PipMiniPlayer(title: String, artist: String, artwork: Bitmap?, posit
 private fun formatPipTime(milliseconds: Long): String {
     val seconds = milliseconds.coerceAtLeast(0L) / 1000L
     return "%02d:%02d".format(seconds / 60L, seconds % 60L)
+}
+
+
+@Composable
+private fun PipSettingRow(enabled: Boolean, onEnabledChange: (Boolean) -> Unit) {
+    Column {
+        Text("小窗播放", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("后台时以小窗显示播放器", color = MaterialTheme.colorScheme.onSurface)
+                Text("播放中按 Home 或手势返回桌面时进入系统画中画；点击系统画中画窗口的展开按钮即可返回应用。", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+            }
+            Switch(checked = enabled, onCheckedChange = onEnabledChange)
+        }
+    }
 }
