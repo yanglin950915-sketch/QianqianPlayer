@@ -859,6 +859,91 @@ private fun SongMetadataEditorDialog(
     )
 }
 
+
+@Composable
+private fun PlayerBottomNavigation(
+    mainTab: Int,
+    darkTheme: Boolean,
+    appColors: androidx.compose.material3.ColorScheme,
+    onMainTabChange: (Int) -> Unit
+) {
+    Box(Modifier.fillMaxWidth().navigationBarsPadding(), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().padding(horizontal = 34.dp, vertical = 7.dp), contentAlignment = Alignment.Center) {
+            val tabItems = listOf(
+                Triple("播放", Icons.Default.GraphicEq, 0),
+                Triple("曲库", Icons.Default.LibraryMusic, 2),
+                Triple("设置", Icons.Default.Settings, 4)
+            )
+            val selectedIndex = tabItems.indexOfFirst { it.third == mainTab }.coerceAtLeast(0)
+            BoxWithConstraints(
+                Modifier.fillMaxWidth().height(62.dp)
+                    .shadow(18.dp, RoundedCornerShape(32.dp), clip = false)
+                    .clip(RoundedCornerShape(32.dp))
+                    .liquidGlassBackdropSurface(darkTheme)
+                    .border(1.dp, appColors.outline.copy(alpha = if (darkTheme) .38f else .48f), RoundedCornerShape(32.dp))
+                    .padding(5.dp)
+                    .pointerInput(Unit) {
+                        detectDragGestures(
+                            onDragStart = { point ->
+                                val slot = size.width / 3f
+                                onMainTabChange(listOf(0, 2, 4)[(point.x / slot).toInt().coerceIn(0, 2)])
+                            },
+                            onDrag = { change, _ ->
+                                change.consume()
+                                val slot = size.width / 3f
+                                onMainTabChange(listOf(0, 2, 4)[(change.position.x / slot).toInt().coerceIn(0, 2)])
+                            }
+                        )
+                    }
+            ) {
+                val tabWidth = maxWidth / 3
+                val indicatorOffset by androidx.compose.animation.core.animateDpAsState(
+                    targetValue = tabWidth * selectedIndex,
+                    animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 520f),
+                    label = "liquid-tab-position"
+                )
+                val lensScale = remember { androidx.compose.animation.core.Animatable(1f) }
+                LaunchedEffect(selectedIndex) {
+                    lensScale.snapTo(1.13f)
+                    lensScale.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.42f, stiffness = 720f))
+                }
+                Box(
+                    Modifier.offset(x = indicatorOffset).width(tabWidth).fillMaxHeight()
+                        .padding(horizontal = 2.dp, vertical = 1.dp)
+                        .shadow(8.dp, RoundedCornerShape(28.dp), clip = false)
+                        .graphicsLayer { scaleX = lensScale.value; scaleY = 1f + (lensScale.value - 1f) * 0.62f }
+                        .clip(RoundedCornerShape(28.dp))
+                        .background(Brush.verticalGradient(listOf(
+                            appColors.surfaceVariant.copy(alpha = if (darkTheme) .76f else .82f),
+                            appColors.primary.copy(alpha = if (darkTheme) .20f else .10f),
+                            appColors.surface.copy(alpha = if (darkTheme) .64f else .88f)
+                        )))
+                        .border(1.dp, appColors.outline.copy(alpha = if (darkTheme) .34f else .40f), RoundedCornerShape(28.dp))
+                )
+                Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                    tabItems.forEach { item ->
+                        val selected = mainTab == item.third
+                        Column(
+                            Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(26.dp))
+                                .clickable { onMainTabChange(item.third) }.padding(vertical = 5.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Icon(item.second, contentDescription = item.first,
+                                tint = if (selected) appColors.primary else appColors.onSurfaceVariant,
+                                modifier = Modifier.size(21.dp))
+                            Text(item.first,
+                                color = if (selected) appColors.primary else appColors.onSurfaceVariant,
+                                fontSize = 10.sp,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (String, String, Bitmap?, Long, Long, Boolean) -> Unit, openHomeRequest: Int, onPlay: (Track, List<Track>) -> Unit, onControl: (String) -> Unit, isPlaying: () -> Boolean, player: () -> Player?, onRequestVisualizerPermission: () -> Unit, startupSafeMode: Boolean = false) {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -2290,75 +2375,12 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                 }
             }
                 } // full-height page scene; the floating capsule overlays it.
-            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding(), contentAlignment = Alignment.Center) {
-                Box(Modifier.fillMaxWidth().padding(horizontal = 34.dp, vertical = 7.dp), contentAlignment = Alignment.Center) {
-                val tabItems = listOf(
-                    Triple("播放", Icons.Default.GraphicEq, 0),
-                    Triple("曲库", Icons.Default.LibraryMusic, 2),
-                    Triple("设置", Icons.Default.Settings, 4)
-                )
-                val selectedIndex = tabItems.indexOfFirst { it.third == mainTab }.coerceAtLeast(0)
-                BoxWithConstraints(
-                    Modifier.fillMaxWidth().height(62.dp)
-                        .shadow(18.dp, RoundedCornerShape(32.dp), clip = false)
-                        .clip(RoundedCornerShape(32.dp))
-                        .liquidGlassBackdropSurface(darkTheme)
-                        .border(1.dp, appColors.outline.copy(alpha = if (darkTheme) .38f else .48f), RoundedCornerShape(32.dp))
-                        .padding(5.dp)
-                        .pointerInput(Unit) {
-                            detectDragGestures(
-                                onDragStart = { point ->
-                                    val slot = size.width / 3f
-                                    mainTab = listOf(0, 2, 4)[(point.x / slot).toInt().coerceIn(0, 2)]
-                                },
-                                onDrag = { change, _ ->
-                                    change.consume()
-                                    val slot = size.width / 3f
-                                    mainTab = listOf(0, 2, 4)[(change.position.x / slot).toInt().coerceIn(0, 2)]
-                                }
-                            )
-                        }
-                ) {
-                    val tabWidth = maxWidth / 3
-                    val indicatorOffset by androidx.compose.animation.core.animateDpAsState(
-                        targetValue = tabWidth * selectedIndex,
-                        animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 520f),
-                        label = "liquid-tab-position"
-                    )
-                    val lensScale = remember { androidx.compose.animation.core.Animatable(1f) }
-                    LaunchedEffect(selectedIndex) {
-                        lensScale.snapTo(1.13f)
-                        lensScale.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.42f, stiffness = 720f))
-                    }
-                    Box(
-                        Modifier.offset(x = indicatorOffset).width(tabWidth).fillMaxHeight()
-                            .padding(horizontal = 2.dp, vertical = 1.dp)
-                            .shadow(8.dp, RoundedCornerShape(28.dp), clip = false)
-                            .graphicsLayer { scaleX = lensScale.value; scaleY = 1f + (lensScale.value - 1f) * 0.62f }
-                            .clip(RoundedCornerShape(28.dp))
-                            .background(Brush.verticalGradient(listOf(
-                                appColors.surfaceVariant.copy(alpha = if (darkTheme) .76f else .82f),
-                                appColors.primary.copy(alpha = if (darkTheme) .20f else .10f),
-                                appColors.surface.copy(alpha = if (darkTheme) .64f else .88f)
-                            )))
-                            .border(1.dp, appColors.outline.copy(alpha = if (darkTheme) .34f else .40f), RoundedCornerShape(28.dp))
-                    )
-                    Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                        tabItems.forEach { item ->
-                            val selected = mainTab == item.third
-                            Column(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(26.dp))
-                                .clickable { mainTab = item.third }.padding(vertical = 5.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                                Icon(item.second, contentDescription = item.first,
-                                    tint = if (selected) appColors.primary else appColors.onSurfaceVariant, modifier = Modifier.size(21.dp))
-                                Text(item.first, color = if (selected) appColors.primary else appColors.onSurfaceVariant,
-                                    fontSize = 10.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
-                            }
-                        }
-                    }
-                }
-                }
-            }
+            PlayerBottomNavigation(
+                mainTab = mainTab,
+                darkTheme = darkTheme,
+                appColors = appColors,
+                onMainTabChange = { mainTab = it }
+            )
             } // LocalLiquidGlassBackdrop provider
             if (lyricsOpen) {
                 val activeLyric = lyrics.indexOfLast { it.timeMs + lyricsOffsetMs <= position }
