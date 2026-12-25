@@ -570,6 +570,10 @@ internal fun ClassicHomeScreen(
                     onLyrics = onLyrics,
                     onQueue = onQueue,
                     onEqualizer = onEqualizer,
+                    onShuffle = onShuffle,
+                    onRepeat = onRepeat,
+                    onSettings = onSettings,
+                    onDownload = onDownload,
                     textValues = mapOf("title" to currentTitle, "artist" to currentArtist, "time" to formatClassic(position), "duration" to formatClassic(duration))
                 )
             },
