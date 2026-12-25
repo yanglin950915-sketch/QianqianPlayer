@@ -624,10 +624,11 @@ internal fun ClassicHomeScreen(
         }
     }
     if (lyricSkinWindowOpen && activeSkin?.windowNames?.any { it.equals("lyric_window", true) } == true) {
-        AlertDialog(
+        androidx.compose.ui.window.Dialog(
             onDismissRequest = { lyricSkinWindowOpen = false },
-            title = { Text("千千静听 V7 歌词窗口") },
-            text = {
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Box(Modifier.width(360.dp).background(Color.Transparent)) {
                 V7SkinWindowPreview(
                     skin = activeSkin, windowName = "lyric_window", modifier = Modifier.fillMaxWidth(),
                     onControl = { action -> if (action == "close" || action == "mini") lyricSkinWindowOpen = false else onControl(action) },
@@ -655,15 +656,15 @@ internal fun ClassicHomeScreen(
                         "current_lyric" to lyricLines.getOrNull(activeLyricIndex).orEmpty()
                     )
                 )
-            },
-            confirmButton = { TextButton(onClick = { lyricSkinWindowOpen = false }) { Text("关闭") } }
-        )
+            }
+        }
     }
     if (playlistSkinWindowOpen && activeSkin?.windowNames?.any { it.equals("playlist_window", true) } == true) {
-        AlertDialog(
+        androidx.compose.ui.window.Dialog(
             onDismissRequest = { playlistSkinWindowOpen = false },
-            title = { Text("千千静听 V7 播放列表") },
-            text = {
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Box(Modifier.width(360.dp).background(Color.Transparent)) {
                 V7SkinWindowPreview(
                     skin = activeSkin, windowName = "playlist_window", modifier = Modifier.fillMaxWidth(),
                     onControl = { action -> if (action == "close" || action == "mini") playlistSkinWindowOpen = false else onControl(action) },
@@ -697,9 +698,8 @@ internal fun ClassicHomeScreen(
                     },
                     textValues = mapOf("title" to "播放列表", "track_count" to tracks.size.toString())
                 )
-            },
-            confirmButton = { TextButton(onClick = { playlistSkinWindowOpen = false }) { Text("关闭") } }
-        )
+            }
+        }
     }
     if (equalizerSkinWindowOpen && activeSkin?.windowNames?.any { it.equals("equalizer_window", true) } == true) {
         val eqControls = activeSkin.windowLayouts.firstOrNull { it.name.equals("equalizer_window", true) }?.controls.orEmpty()
