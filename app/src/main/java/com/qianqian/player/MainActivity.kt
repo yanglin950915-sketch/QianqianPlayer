@@ -2355,7 +2355,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                         }
                     }
                     Row(Modifier.fillMaxWidth().softLightGlass(RoundedCornerShape(14.dp), elevation = 4.dp).clickable { lyricsOpen = true }.padding(horizontal = 8.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Subtitles, null, tint = appColors.primary); Spacer(Modifier.width(14.dp)); Text("歌词设置", Modifier.weight(1f), color = appColors.onSurface, fontWeight = FontWeight.SemiBold); Icon(Icons.Default.ChevronRight, null, tint = appColors.onSurfaceVariant)
+                        Icon(Icons.Default.Subtitles, null, tint = appColors.primary); Spacer(Modifier.width(14.dp)); Text("歌词设置", Modifier.weight(1f), color = Color(0xFF202832), fontWeight = FontWeight.SemiBold); Icon(Icons.Default.ChevronRight, null, tint = Color(0xFF65717D))
                     }
                 }
             
@@ -2847,10 +2847,10 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
             if (settingsInfoOpen) {
                 Column(Modifier.fillMaxSize().background(pageBackground).statusBarsPadding()) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).softLightGlass(RoundedCornerShape(16.dp), elevation = 4.dp).padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = { settingsInfoOpen = false }) { Icon(Icons.Default.ArrowBack, "返回", tint = appColors.onSurface) }
+                        IconButton(onClick = { settingsInfoOpen = false }) { Icon(Icons.Default.ArrowBack, "返回", tint = Color(0xFF435466)) }
                         Column(Modifier.weight(1f)) {
-                            Text(settingsInfoAction, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = appColors.onSurface)
-                            Text("设置详情", fontSize = 11.sp, color = appColors.onSurfaceVariant)
+                            Text(settingsInfoAction, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFF202832))
+                            Text("设置详情", fontSize = 11.sp, color = Color(0xFF5D6874))
                         }
                     }
                     HorizontalDivider(color = appColors.outlineVariant)
