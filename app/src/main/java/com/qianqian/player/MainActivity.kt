@@ -45,6 +45,7 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
@@ -1092,6 +1093,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
     var backgroundBitmap by remember { mutableStateOf<Bitmap?>(null) }
     
     var backgroundScale by remember { mutableFloatStateOf(playerPrefs.getFloat("background_scale", 1f).coerceIn(1f, 1.8f)) }
+    var backgroundBlurEnabled by remember { mutableStateOf(playerPrefs.getBoolean("background_blur_enabled", false)) }
     val backgroundPickerLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             runCatching {
@@ -2381,9 +2383,10 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                     bitmap = backgroundBitmap!!.asImageBitmap(),
                     contentDescription = "自定义应用背景",
                     modifier = Modifier.fillMaxSize().graphicsLayer {
-                        scaleX = backgroundScale
-                        scaleY = backgroundScale
-                    },
+                        val blurScale = if (backgroundBlurEnabled) 1.045f else 1f
+                        scaleX = backgroundScale * blurScale
+                        scaleY = backgroundScale * blurScale
+                    }.then(if (backgroundBlurEnabled) Modifier.blur(18.dp) else Modifier),
                     contentScale = ContentScale.Crop,
                     alpha = 1f
                 )
@@ -3064,6 +3067,11 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                     playerPrefs.edit().remove("custom_background_uri").apply()
                 },
                 backgroundScale = backgroundScale,
+                backgroundBlurEnabled = backgroundBlurEnabled,
+                onBackgroundBlurEnabledChange = { enabled ->
+                    backgroundBlurEnabled = enabled
+                    playerPrefs.edit().putBoolean("background_blur_enabled", enabled).apply()
+                },
                 onBackgroundScaleChange = {
                     backgroundScale = it
                     playerPrefs.edit().putFloat("background_scale", it).apply()
@@ -3729,6 +3737,8 @@ private fun PlayerThemeDialog(
     backgroundUri: android.net.Uri?,
     onClearBackground: () -> Unit,
     backgroundScale: Float,
+    backgroundBlurEnabled: Boolean,
+    onBackgroundBlurEnabledChange: (Boolean) -> Unit,
     onBackgroundScaleChange: (Float) -> Unit,
     themeMode: String,
     onThemeModeChange: (String) -> Unit
@@ -3803,6 +3813,13 @@ private fun PlayerThemeDialog(
                     }
                 }
                 if (backgroundBitmap != null) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("高斯模糊", color = colors.onSurface, fontWeight = FontWeight.Medium)
+                            Text("柔化背景细节，突出前景内容", color = colors.onSurfaceVariant, fontSize = AppTypography.caption)
+                        }
+                        Switch(checked = backgroundBlurEnabled, onCheckedChange = onBackgroundBlurEnabledChange)
+                    }
                     Text("背景缩放 · %.1f×".format(backgroundScale), color = colors.onSurface, fontSize = AppTypography.body)
                     Slider(value = backgroundScale, onValueChange = onBackgroundScaleChange, valueRange = 1f..1.8f)
                 }
