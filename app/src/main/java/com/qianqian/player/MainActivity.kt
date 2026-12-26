@@ -892,6 +892,54 @@ private fun PersistentTabLayer(
 }
 
 @Composable
+private fun PlayerTabScene(
+    visitedTabs: Set<Int>,
+    mainTab: Int,
+    darkTheme: Boolean,
+    appColors: androidx.compose.material3.ColorScheme,
+    settingsVisible: Boolean,
+    classicTabContent: @Composable (Modifier) -> Unit,
+    discoverTabContent: @Composable (Modifier) -> Unit,
+    localSearchTabContent: @Composable (Modifier) -> Unit,
+    settingsTabContent: @Composable (Modifier) -> Unit,
+    settingsHubTabContent: @Composable (Modifier) -> Unit,
+    onMainTabChange: (Int) -> Unit
+) {
+    val liquidBackdrop = rememberGraphicsLayer()
+    val liquidBackdropState = remember { LiquidGlassBackdropState(liquidBackdrop) }
+    CompositionLocalProvider(LocalLiquidGlassBackdrop provides liquidBackdropState) {
+        Box(Modifier.fillMaxSize()) {
+            Column(
+                Modifier.fillMaxSize()
+                    .statusBarsPadding()
+                    .onGloballyPositioned { liquidBackdropState.originInRoot = it.positionInRoot() }
+                    .drawWithContent {
+                        liquidBackdrop.record { this@drawWithContent.drawContent() }
+                        drawLayer(liquidBackdrop)
+                    }
+            ) {
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    if (0 in visitedTabs) PersistentTabLayer(route = 0, selectedTab = mainTab, content = classicTabContent)
+                    if (2 in visitedTabs) PersistentTabLayer(route = 2, selectedTab = mainTab, content = discoverTabContent)
+                    if (1 in visitedTabs) PersistentTabLayer(route = 1, selectedTab = mainTab, content = localSearchTabContent)
+                    if (4 in visitedTabs) PersistentTabLayer(route = 4, selectedTab = mainTab) { page ->
+                        if (settingsVisible) settingsTabContent(page)
+                    }
+                    if (3 in visitedTabs) PersistentTabLayer(route = 3, selectedTab = mainTab, content = settingsHubTabContent)
+                }
+            }
+            PlayerBottomNavigation(
+                modifier = Modifier.align(Alignment.BottomCenter),
+                mainTab = mainTab,
+                darkTheme = darkTheme,
+                appColors = appColors,
+                onMainTabChange = onMainTabChange
+            )
+        }
+    }
+}
+
+@Composable
 private fun PlayerBottomNavigation(
     modifier: Modifier = Modifier,
     mainTab: Int,
@@ -2428,45 +2476,19 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                     alpha = 1f
                 )
             }
-            val liquidBackdrop = rememberGraphicsLayer()
-            val liquidBackdropState = remember { LiquidGlassBackdropState(liquidBackdrop) }
-            CompositionLocalProvider(LocalLiquidGlassBackdrop provides liquidBackdropState) {
-                Box(Modifier.fillMaxSize()) {
-                Column(
-                    Modifier.fillMaxSize()
-                        .statusBarsPadding()
-                        .onGloballyPositioned { liquidBackdropState.originInRoot = it.positionInRoot() }
-                        .drawWithContent {
-                            liquidBackdrop.record { this@drawWithContent.drawContent() }
-                            drawLayer(liquidBackdrop)
-                        }
-                ) {
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                if (0 in visitedTabs) PersistentTabLayer(route = 0, selectedTab = mainTab) { page ->
-                    classicTabContent(page)
-                }
-                if (2 in visitedTabs) PersistentTabLayer(route = 2, selectedTab = mainTab) { page ->
-                    discoverTabContent(page)
-                }
-                if (1 in visitedTabs) PersistentTabLayer(route = 1, selectedTab = mainTab) { page ->
-                    localSearchTabContent(page)
-                }
-                if (4 in visitedTabs) PersistentTabLayer(route = 4, selectedTab = mainTab) { page ->
-                    if (!settingsOpen && !settingsInfoOpen) settingsTabContent(page)
-                }
-                if (3 in visitedTabs) PersistentTabLayer(route = 3, selectedTab = mainTab) { page ->
-                    settingsHubTabContent(page)
-                }
-            }
-                } // full-height page scene; the floating capsule overlays it.
-            PlayerBottomNavigation(
-                modifier = Modifier.align(Alignment.BottomCenter),
+            PlayerTabScene(
+                visitedTabs = visitedTabs,
                 mainTab = mainTab,
                 darkTheme = darkTheme,
                 appColors = appColors,
+                settingsVisible = !settingsOpen && !settingsInfoOpen,
+                classicTabContent = classicTabContent,
+                discoverTabContent = discoverTabContent,
+                localSearchTabContent = localSearchTabContent,
+                settingsTabContent = settingsTabContent,
+                settingsHubTabContent = settingsHubTabContent,
                 onMainTabChange = { mainTab = it }
             )
-            } // LocalLiquidGlassBackdrop provider
             if (lyricsOpen) {
                 val activeLyric = lyrics.indexOfLast { it.timeMs + lyricsOffsetMs <= position }
                 GlassAlertDialog(
