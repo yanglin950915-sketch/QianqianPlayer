@@ -853,6 +853,7 @@ private fun PlayerTabScene(
 ) {
     val windowConfiguration = androidx.compose.ui.platform.LocalConfiguration.current
     val compactWindow = windowConfiguration.screenWidthDp < 360 || windowConfiguration.screenHeightDp < 520
+    val bottomNavigationSpace = (if (compactWindow) 54.dp else 76.dp) + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val liquidBackdrop = rememberGraphicsLayer()
     val liquidBackdropState = remember { LiquidGlassBackdropState(liquidBackdrop) }
     CompositionLocalProvider(LocalLiquidGlassBackdrop provides liquidBackdropState) {
@@ -866,7 +867,7 @@ private fun PlayerTabScene(
                         drawLayer(liquidBackdrop)
                     }
             ) {
-                Box(Modifier.weight(1f).fillMaxWidth().padding(bottom = if (compactWindow) 54.dp else 76.dp)) {
+                Box(Modifier.weight(1f).fillMaxWidth().padding(bottom = bottomNavigationSpace)) {
                     if (0 in visitedTabs) PersistentTabLayer(route = 0, selectedTab = mainTab, content = classicTabContent)
                     if (2 in visitedTabs) PersistentTabLayer(route = 2, selectedTab = mainTab, content = discoverTabContent)
                     if (1 in visitedTabs) PersistentTabLayer(route = 1, selectedTab = mainTab, content = localSearchTabContent)
