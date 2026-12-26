@@ -3599,7 +3599,6 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
         }
 }
 }
-}
 
 
 @Composable
