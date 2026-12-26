@@ -493,7 +493,7 @@ internal fun ClassicHomeScreen(
                                 softWrap = false
                             )
                             val seekProgress = if (duration > 0L) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
-                            // Reserve space for both time labels before measuring the seek track.
+                            // Reserve space for both time labels before measuring the seek track; keep them readable on phones.
                             // A minimum width prevents the slider from collapsing under controls
                             // on narrow devices or split-screen layouts.
                             Box(
