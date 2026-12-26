@@ -50,6 +50,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.drawscope.translate
@@ -862,6 +863,35 @@ private fun SongMetadataEditorDialog(
 
 
 @Composable
+private fun PersistentTabLayer(
+    route: Int,
+    selectedTab: Int,
+    content: @Composable (Modifier) -> Unit
+) {
+    val selected = selectedTab == route
+    val alpha by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (selected) 1f else 0f,
+        animationSpec = androidx.compose.animation.core.tween(durationMillis = 190),
+        label = "top-level-tab-alpha-$route"
+    )
+    val offset by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (selected) 0f else 1f,
+        animationSpec = androidx.compose.animation.core.tween(durationMillis = 220),
+        label = "top-level-tab-offset-$route"
+    )
+    Box(
+        Modifier.fillMaxSize()
+            .graphicsLayer {
+                this.alpha = alpha
+                translationX = size.width * offset * 1.04f
+            }
+            .zIndex(if (selected) 1f else 0f)
+    ) {
+        content(Modifier.fillMaxSize())
+    }
+}
+
+@Composable
 private fun PlayerBottomNavigation(
     modifier: Modifier = Modifier,
     mainTab: Int,
@@ -1033,6 +1063,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
     var queueTracks by remember { mutableStateOf(emptyList<Track>()) }
     var currentTrackId by remember { mutableLongStateOf(-1L) }
     var catalogLoaded by remember { mutableStateOf(false) }
+    var catalogAutoRefreshAttempted by remember { mutableStateOf(false) }
     var playbackRestoreAttempted by remember { mutableStateOf(false) }
     var lyricsCacheRevision by remember { mutableIntStateOf(0) }
     var lyrics by remember { mutableStateOf(emptyList<LrcLine>()) }
@@ -1270,7 +1301,8 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
     LaunchedEffect(mainTab, onlineProvider) {
         val cachePrefs = playerPrefs
         val cacheAge = System.currentTimeMillis() - cachePrefs.getLong("catalog_last_refresh", 0L)
-        if (mainTab == 2 && cacheAge >= 6L * 60L * 60L * 1000L) {
+        if (mainTab == 2 && !catalogAutoRefreshAttempted && cacheAge >= 6L * 60L * 60L * 1000L) {
+            catalogAutoRefreshAttempted = true
             onlineFeaturedLoading = true
             val cookies = PlatformAuthStore.cookies(context, "netease")
             val results = withContext(Dispatchers.IO) {
@@ -2404,22 +2436,22 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                             drawLayer(liquidBackdrop)
                         }
                 ) {
-            if (mainTab == 0) {
-                classicTabContent(Modifier.weight(1f))
-            }
-            
-
-            if (mainTab == 2) {
-                discoverTabContent(Modifier.weight(1f))
-            }
-            if (mainTab == 1) {
-                localSearchTabContent(Modifier.weight(1f))
-            }
-            if (mainTab == 4 && !settingsOpen && !settingsInfoOpen) {
-                settingsTabContent(Modifier.weight(1f))
-            }
-            if (mainTab == 3) {
-                settingsHubTabContent(Modifier.weight(1f))
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                PersistentTabLayer(route = 0, selectedTab = mainTab) { page ->
+                    classicTabContent(page)
+                }
+                PersistentTabLayer(route = 2, selectedTab = mainTab) { page ->
+                    discoverTabContent(page)
+                }
+                PersistentTabLayer(route = 1, selectedTab = mainTab) { page ->
+                    localSearchTabContent(page)
+                }
+                PersistentTabLayer(route = 4, selectedTab = mainTab) { page ->
+                    if (!settingsOpen && !settingsInfoOpen) settingsTabContent(page)
+                }
+                PersistentTabLayer(route = 3, selectedTab = mainTab) { page ->
+                    settingsHubTabContent(page)
+                }
             }
                 } // full-height page scene; the floating capsule overlays it.
             PlayerBottomNavigation(
