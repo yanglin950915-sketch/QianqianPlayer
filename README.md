@@ -7,11 +7,14 @@
 - Media3 ExoPlayer / MediaSession 后台播放
 - MediaStore 本地音乐扫描、歌曲/专辑/歌手/文件夹分类
 - 播放队列、上一首/下一首、随机播放、循环模式
-- LRC 解析、在线歌词搜索与自动匹配（LRCLIB）
+- LRC 解析、在线歌词搜索与自动匹配（LRCLIB）；新增手机全屏同步歌词视图
+- 全局液态玻璃弹窗与下拉菜单，Android 12+ 请求系统背景模糊，低版本使用半透明玻璃降级
+- M3U 导入支持相对路径、Windows 路径和 SAF URI 的安全匹配，重名歌曲不再随意选取
+- Android MediaStore 标签编辑扩展至专辑艺术家、作曲、年份、音轨号与碟号（可写字段受系统媒体库支持范围限制）
 - 在线歌词缓存、自动匹配、按曲目切换本地/LRCLIB 来源、逐句高亮、增强 LRC 逐字高亮
 - 翻译服务地址与目标语言设置持久化、逐曲保存翻译结果
 - 歌词手动时间校准、可配置 LibreTranslate 兼容翻译服务
-- Android Equalizer / BassBoost / Virtualizer 音效、预设、频谱可视化
+- Android Equalizer / BassBoost / Virtualizer 音效、预设、频谱可视化、ReplayGain（MP3 ID3 / FLAC Vorbis / APEv2）标签读取、Android 解码器 RMS/峰值扫描与削波保护
 - V7 风格扩展播放面板、千千静听橙色耳机波形启动图标
 - 睡眠定时（15/30/45/60/90 分钟，重启后恢复倒计时）、耳机/蓝牙音频设备断开自动暂停
 - 音频焦点管理，接收其他音频应用抢占时按 Android 系统策略处理

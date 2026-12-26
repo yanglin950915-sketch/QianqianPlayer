@@ -30,10 +30,21 @@ class PlaybackService : MediaSessionService() {
             val active = mediaSession?.player
             if (active != null) {
                 val metadata = active.mediaMetadata
+                val position = active.currentPosition.coerceAtLeast(0L)
                 getSharedPreferences("qianqian_lyrics", MODE_PRIVATE).edit()
-                    .putLong("display_position", active.currentPosition.coerceAtLeast(0L))
+                    .putLong("display_position", position)
                     .putString("display_title", metadata.title?.toString().orEmpty().ifBlank { "千千静听" })
                     .apply()
+                if (active.currentMediaItem != null) {
+                    getSharedPreferences("qianqian_player", MODE_PRIVATE).edit()
+                        .putLong("last_track_id", active.currentMediaItem?.mediaId?.toLongOrNull() ?: -1L)
+                        .putLong("last_position_ms", position)
+                        .putInt("last_queue_index", active.currentMediaItemIndex.coerceAtLeast(0))
+                        .putBoolean("last_was_playing", active.isPlaying || active.playWhenReady)
+                        .putBoolean("shuffle_enabled", active.shuffleModeEnabled)
+                        .putInt("repeat_mode", active.repeatMode)
+                        .putFloat("player_volume", active.volume).apply()
+                }
             }
             lyricSyncHandler.postDelayed(this, 500L)
         }
@@ -55,7 +66,7 @@ class PlaybackService : MediaSessionService() {
                     (android.os.Build.VERSION.SDK_INT >= 31 && device.type == AudioDeviceInfo.TYPE_BLE_HEADSET)
                 if (!isBluetooth) false else {
                     val name = device.productName?.toString()?.lowercase().orEmpty()
-                    val looksLikeCar = listOf("car", "auto", "车载", "汽车", "honda", "toyota", "bmw", "benz", "audi", "tesla", "byd", "xiaomi").any { it in name }
+                    val looksLikeCar = listOf("car", "auto", "车载", "车机", "汽车", "headunit", "carplay", "honda", "toyota", "bmw", "benz", "audi", "tesla", "byd").any { it in name }
                     if (looksLikeCar) carEnabled else headsetEnabled
                 }
             }
@@ -99,19 +110,29 @@ class PlaybackService : MediaSessionService() {
                     }
                 host.contains("qq.com") || host.contains("y.qq.com") ->
                     mapOf("Referer" to "https://y.qq.com/")
+                host.contains("kugou.com") ->
+                    mapOf("Referer" to "https://www.kugou.com/")
                 else -> emptyMap()
             }
             dataSpec.buildUpon()
                 .setHttpRequestHeaders(dataSpec.httpRequestHeaders + headers)
                 .build()
         }
-        val cacheFactory = CacheDataSource.Factory()
-            .setCache(PlayerMediaCache.get(this))
-            .setUpstreamDataSourceFactory(providerAwareFactory)
-            .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+        // A damaged/unavailable cache must never prevent the app from starting.
+        // Fall back to the same provider-aware network source without disk caching.
+        val mediaSourceFactory = runCatching {
+            androidx.media3.exoplayer.source.DefaultMediaSourceFactory(this).setDataSourceFactory(
+                CacheDataSource.Factory()
+                    .setCache(PlayerMediaCache.get(this))
+                    .setUpstreamDataSourceFactory(providerAwareFactory)
+                    .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+            )
+        }.getOrElse {
+            androidx.media3.exoplayer.source.DefaultMediaSourceFactory(this).setDataSourceFactory(providerAwareFactory)
+        }
         val mixWithOtherApps = getSharedPreferences("qianqian_player", MODE_PRIVATE).getBoolean("mix_with_other_apps", false)
         val player = ExoPlayer.Builder(this)
-            .setMediaSourceFactory(androidx.media3.exoplayer.source.DefaultMediaSourceFactory(this).setDataSourceFactory(cacheFactory))
+            .setMediaSourceFactory(mediaSourceFactory)
             .setHandleAudioBecomingNoisy(true)
             .setAudioAttributes(audioAttributes, !mixWithOtherApps)
             .build()
@@ -155,20 +176,43 @@ class PlaybackService : MediaSessionService() {
             .build()
         lyricSyncHandler.post(lyricSync)
         audioManager = getSystemService(AUDIO_SERVICE) as AudioManager
-        audioManager?.registerAudioDeviceCallback(bluetoothOutputCallback, Handler(mainLooper))
+        runCatching { audioManager?.registerAudioDeviceCallback(bluetoothOutputCallback, Handler(mainLooper)) }
     }
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_UPDATE_AUDIO_FOCUS) {
-            val mix = getSharedPreferences("qianqian_player", MODE_PRIVATE)
-                .getBoolean("mix_with_other_apps", false)
-            val attributes = AudioAttributes.Builder()
-                .setUsage(C.USAGE_MEDIA)
-                .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
-                .build()
-            exoPlayer?.setAudioAttributes(attributes, !mix)
+        when (intent?.action) {
+            ACTION_UPDATE_AUDIO_FOCUS -> {
+                val mix = getSharedPreferences("qianqian_player", MODE_PRIVATE)
+                    .getBoolean("mix_with_other_apps", false)
+                val attributes = AudioAttributes.Builder()
+                    .setUsage(C.USAGE_MEDIA)
+                    .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+                    .build()
+                exoPlayer?.setAudioAttributes(attributes, !mix)
+            }
+            ACTION_UPDATE_GAPLESS -> {
+                val enabled = getSharedPreferences("qianqian_player", MODE_PRIVATE)
+                    .getBoolean("gapless_playback", true)
+                exoPlayer?.setPauseAtEndOfMediaItems(!enabled)
+            }
         }
         return super.onStartCommand(intent, flags, startId)
+    }
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        val active = exoPlayer
+        val prefs = getSharedPreferences("qianqian_player", MODE_PRIVATE)
+        active?.let { player ->
+            val editor = prefs.edit()
+                .putLong("last_position_ms", player.currentPosition.coerceAtLeast(0L))
+                .putBoolean("last_was_playing", false)
+                .putInt("last_queue_index", player.currentMediaItemIndex.coerceAtLeast(0))
+            player.currentMediaItem?.mediaId?.toLongOrNull()?.let { editor.putLong("last_track_id", it) }
+            editor.apply()
+            player.playWhenReady = false
+            player.pause()
+        }
+        stopSelf()
+        super.onTaskRemoved(rootIntent)
     }
     override fun onDestroy() {
         lyricSyncHandler.removeCallbacks(lyricSync)
@@ -179,5 +223,8 @@ class PlaybackService : MediaSessionService() {
         exoPlayer = null
         super.onDestroy()
     }
-    companion object { const val ACTION_UPDATE_AUDIO_FOCUS = "com.qianqian.player.UPDATE_AUDIO_FOCUS" }
+    companion object {
+        const val ACTION_UPDATE_AUDIO_FOCUS = "com.qianqian.player.UPDATE_AUDIO_FOCUS"
+        const val ACTION_UPDATE_GAPLESS = "com.qianqian.player.UPDATE_GAPLESS"
+    }
 }

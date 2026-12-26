@@ -18,6 +18,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
@@ -30,9 +31,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 
 /**
- * Root-coordinate-aware scene source used by the floating navigation lens.
- * The recorded page scene and capsule are siblings, so their origins must be
- * reconciled before sampling the scene into the capsule's local render target.
+ * Records the content scene behind floating controls. The source is deliberately
+ * separate from the navigation capsule so the glass never samples itself.
  */
 class LiquidGlassBackdropState(val layer: GraphicsLayer) {
     var originInRoot by mutableStateOf(Offset.Zero)
@@ -41,25 +41,35 @@ class LiquidGlassBackdropState(val layer: GraphicsLayer) {
 val LocalLiquidGlassBackdrop = staticCompositionLocalOf<LiquidGlassBackdropState?> { null }
 
 @Composable
-fun Modifier.liquidGlassBackdropSurface(darkMode: Boolean): Modifier {
+fun Modifier.liquidGlassBackdropSurface(
+    darkMode: Boolean,
+    shape: Shape = RoundedCornerShape(32.dp)
+): Modifier {
     val backdrop = LocalLiquidGlassBackdrop.current
     val density = LocalDensity.current
-    val blurRadius = with(density) { 19.dp.toPx() }
-    val capsuleShape = remember { RoundedCornerShape(32.dp) }
+    // A moderate physical blur preserves recognizable artwork and text movement beneath the lens.
+    val blurRadius = with(density) { 18.dp.toPx() }
+    val glassShape = remember(shape) { shape }
     val position = remember { mutableStateOf(Offset.Zero) }
     val glassLayer = rememberGraphicsLayer()
+    val lensShader = remember {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) LiquidGlassLensShader() else null
+    }
 
     return this
         .onGloballyPositioned { coordinates -> position.value = coordinates.positionInRoot() }
-        .clip(capsuleShape)
+        .clip(glassShape)
         .drawWithContent {
             val source = backdrop
             if (source != null) {
                 val sceneOffset = position.value - source.originInRoot
-                val effect = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    RenderEffect.createBlurEffect(blurRadius, blurRadius, Shader.TileMode.CLAMP)
-                } else null
-
+                val effect = when {
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && lensShader != null ->
+                        lensShader.createEffect(size.width, size.height, blurRadius)
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
+                        RenderEffect.createBlurEffect(blurRadius, blurRadius, Shader.TileMode.CLAMP)
+                    else -> null
+                }
                 glassLayer.renderEffect = effect?.asComposeRenderEffect()
                 glassLayer.record {
                     translate(-sceneOffset.x, -sceneOffset.y) {
@@ -69,39 +79,78 @@ fun Modifier.liquidGlassBackdropSurface(darkMode: Boolean): Modifier {
                 drawLayer(glassLayer)
             }
 
-            val tintTop = if (darkMode) Color(0x664A2C19) else Color(0x99FFF6EC)
-            val tintBottom = if (darkMode) Color(0x443A281A) else Color(0x66E8C7A6)
-            drawRect(Brush.verticalGradient(listOf(tintTop, tintBottom)))
-            // No bright rim strokes: they produced a persistent horizontal white seam
-            // on some displays. The tinted live backdrop and host outline define the capsule.
+            // Fixed neutral tint; the edge treatment adapts, but the glass hue never changes.
+            drawRect(
+                Brush.verticalGradient(
+                    listOf(
+                    Color(0x59FFFFFF),
+                    Color(0x36F1F5F8),
+                    Color(0x42DCE5EC)
+                )
+                )
+            )
+            // Soft specular bloom and a directional glint make the capsule read as curved glass.
+            drawRect(
+                Brush.radialGradient(
+                    colors = listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.06f), Color.Transparent),
+                    center = Offset(size.width * 0.18f, size.height * 0.08f),
+                    radius = size.height * 1.35f
+                )
+            )
+            drawRect(
+                Brush.linearGradient(
+                    colors = listOf(Color.White.copy(alpha = 0.12f), Color.Transparent, Color.White.copy(alpha = 0.035f)),
+                    start = Offset(0f, 0f),
+                    end = Offset(size.width, size.height)
+                )
+            )
+            drawRoundRect(
+                brush = Brush.verticalGradient(
+                    listOf(Color.White.copy(alpha = 0.82f), Color.White.copy(alpha = 0.20f), if (darkMode) Color(0x8893A4B4) else Color(0x6693A4B4))
+                ),
+                cornerRadius = CornerRadius(size.height * 0.5f),
+                style = Stroke(width = 1.15.dp.toPx())
+            )
             drawContent()
         }
 }
 
 /**
- * API 33+ runtime shader: the blurred live scene is displaced along the rounded
- * capsule's edge normal to create a restrained lens/refraction rim.
+ * API 33+ lens pass. It samples the blurred scene, subtly offsets pixels near
+ * the edge and adds a restrained specular rim. The effect is only used on the
+ * small floating navigation surface, not on large scrolling content.
  */
 private class LiquidGlassLensShader {
     private val shader = RuntimeShader(SOURCE)
     private var cachedBlurRadius = Float.NaN
+    private var cachedWidth = Float.NaN
+    private var cachedHeight = Float.NaN
     private var cachedBlur: RenderEffect? = null
+    private var cachedEffect: RenderEffect? = null
 
     fun createEffect(width: Float, height: Float, blurRadius: Float): RenderEffect {
+        val geometryChanged = cachedWidth != width || cachedHeight != height
+        val blurChanged = cachedBlurRadius != blurRadius
+        if (cachedEffect != null && !geometryChanged && !blurChanged) return cachedEffect!!
+
         shader.setFloatUniform("surfaceSize", width, height)
         shader.setFloatUniform("cornerRadius", height * 0.5f)
-        shader.setFloatUniform("refractionPx", 3.2f)
-        shader.setFloatUniform("edgeWidthPx", 18f)
-        shader.setFloatUniform("rimStrength", 0.12f)
+        shader.setFloatUniform("refractionPx", 4.8f)
+        shader.setFloatUniform("edgeWidthPx", 24f)
+        shader.setFloatUniform("rimStrength", 0.19f)
 
-        val blur = if (cachedBlur == null || cachedBlurRadius != blurRadius) {
+        val blur = if (cachedBlur == null || blurChanged) {
             RenderEffect.createBlurEffect(blurRadius, blurRadius, Shader.TileMode.CLAMP).also {
                 cachedBlur = it
                 cachedBlurRadius = blurRadius
             }
         } else cachedBlur!!
         val lens = RenderEffect.createRuntimeShaderEffect(shader, "child")
-        return RenderEffect.createChainEffect(lens, blur)
+        return RenderEffect.createChainEffect(lens, blur).also {
+            cachedWidth = width
+            cachedHeight = height
+            cachedEffect = it
+        }
     }
 
     private companion object {
@@ -138,8 +187,8 @@ private class LiquidGlassLensShader {
                     surfaceSize
                 );
                 half4 color = child.eval(samplePosition);
-                float rim = exp(-abs(distance) / max(edgeWidthPx * 0.28, 1.0));
-                float highlight = 0.4 + 0.6 * clamp(
+                float rim = exp(-abs(distance) / max(edgeWidthPx * 0.30, 1.0));
+                float highlight = 0.35 + 0.65 * clamp(
                     dot(normal, float2(-0.45, -0.9)) * 0.5 + 0.5,
                     0.0, 1.0
                 );

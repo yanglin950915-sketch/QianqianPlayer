@@ -21,6 +21,8 @@ import android.webkit.WebViewClient
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.content.res.ColorStateList
+import android.content.res.Configuration
 import androidx.activity.ComponentActivity
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -75,21 +77,29 @@ class PlatformLoginActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         window.statusBarColor = Color.TRANSPARENT
-        window.navigationBarColor = Color.WHITE
+        val savedTheme = getSharedPreferences("qianqian_player", MODE_PRIVATE).getString("theme_mode", "system") ?: "system"
+        val systemDark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        val dark = when (savedTheme) { "light" -> false; "dark" -> true; else -> systemDark }
+        val pageColor = if (dark) Color.rgb(16, 19, 24) else Color.WHITE
+        val panelColor = if (dark) Color.rgb(27, 32, 40) else Color.rgb(247, 249, 252)
+        val primaryText = if (dark) Color.rgb(243, 246, 250) else Color.rgb(32, 40, 50)
+        val secondaryText = if (dark) Color.rgb(205, 214, 224) else Color.rgb(70, 85, 101)
+        val accentColor = if (dark) Color.rgb(198, 163, 116) else Color.rgb(139, 96, 48)
+        window.navigationBarColor = pageColor
         WindowInsetsControllerCompat(window, window.decorView).apply {
-            isAppearanceLightStatusBars = true
-            isAppearanceLightNavigationBars = true
+            isAppearanceLightStatusBars = !dark
+            isAppearanceLightNavigationBars = !dark
         }
         provider = intent.getStringExtra(EXTRA_PROVIDER) ?: "netease"
         mode = intent.getStringExtra(EXTRA_MODE) ?: MODE_QR
-        if (provider !in setOf("netease", "bilibili")) {
+        if (provider !in setOf("netease", "bilibili", "qq", "kugou")) {
             finish()
             return
         }
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.WHITE)
+            setBackgroundColor(pageColor)
         }
         ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
@@ -100,16 +110,19 @@ class PlatformLoginActivity : ComponentActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(16, 12, 16, 12)
+            setBackgroundColor(panelColor)
         }
         val back = Button(this).apply {
             text = "返回"
+            setTextColor(primaryText)
+            backgroundTintList = ColorStateList.valueOf(panelColor)
             setOnClickListener { finish() }
         }
         val heading = TextView(this).apply {
-            text = (if (provider == "netease") "网易云音乐" else "哔哩哔哩") +
+            text = (when (provider) { "netease" -> "网易云音乐"; "bilibili" -> "哔哩哔哩"; "qq" -> "QQ音乐"; else -> "酷狗音乐" }) +
                 if (mode == MODE_QR) " · 扫码登录" else " · 网页登录"
             textSize = 18f
-            setTextColor(Color.BLACK)
+            setTextColor(primaryText)
             setPadding(12, 0, 0, 0)
         }
         toolbar.addView(back)
@@ -119,7 +132,7 @@ class PlatformLoginActivity : ComponentActivity() {
         status = TextView(this).apply {
             text = if (mode == MODE_QR) "请使用平台官方客户端扫描页面中的二维码" else "请在下方网页完成登录，成功后自动读取 Cookie"
             textSize = 13f
-            setTextColor(Color.DKGRAY)
+            setTextColor(secondaryText)
             setPadding(16, 8, 16, 8)
         }
         if (mode == MODE_QR) {
@@ -197,6 +210,8 @@ class PlatformLoginActivity : ComponentActivity() {
 
         val finishButton = Button(this).apply {
             text = "我已登录，读取 Cookie"
+            backgroundTintList = ColorStateList.valueOf(accentColor)
+            setTextColor(if (dark) Color.BLACK else Color.WHITE)
             setOnClickListener {
                 CookieManager.getInstance().flush()
                 val cookies = readCookies()
@@ -336,26 +351,29 @@ class PlatformLoginActivity : ComponentActivity() {
         return bitmap
     }
 
-    private fun loginUrl(): String = if (provider == "bilibili") {
-        "https://passport.bilibili.com/login"
-    } else {
-        "https://music.163.com/#/login"
+    private fun loginUrl(): String = when (provider) {
+        "bilibili" -> "https://passport.bilibili.com/login"
+        "qq" -> "https://y.qq.com/"
+        "kugou" -> "https://www.kugou.com/"
+        else -> "https://music.163.com/#/login"
     }
 
     private fun isAllowedHost(host: String): Boolean {
-        val allowed = if (provider == "bilibili") {
-            listOf("bilibili.com", "biliapi.net", "hdslb.com", "biliimg.com")
-        } else {
-            listOf("163.com", "126.net", "163yun.com")
+        val allowed = when (provider) {
+            "bilibili" -> listOf("bilibili.com", "biliapi.net", "hdslb.com", "biliimg.com")
+            "qq" -> listOf("qq.com", "gtimg.cn", "qpic.cn", "qlogo.cn", "tenpay.com")
+            "kugou" -> listOf("kugou.com", "kugou.net", "kgimg.com", "kugoucdn.com")
+            else -> listOf("163.com", "126.net", "163yun.com")
         }
         return allowed.any { host == it || host.endsWith(".$it") }
     }
 
     private fun readCookies(): Map<String, String> {
-        val urls = if (provider == "bilibili") {
-            listOf("https://www.bilibili.com", "https://passport.bilibili.com", "https://api.bilibili.com")
-        } else {
-            listOf("https://music.163.com", "https://st.music.163.com", "https://interface.music.163.com")
+        val urls = when (provider) {
+            "bilibili" -> listOf("https://www.bilibili.com", "https://passport.bilibili.com", "https://api.bilibili.com")
+            "qq" -> listOf("https://y.qq.com", "https://u.y.qq.com", "https://graph.qq.com", "https://ssl.ptlogin2.qq.com")
+            "kugou" -> listOf("https://www.kugou.com", "https://login-user.kugou.com", "https://gateway.kugou.com", "https://m.kugou.com")
+            else -> listOf("https://music.163.com", "https://st.music.163.com", "https://interface.music.163.com")
         }
         val result = linkedMapOf<String, String>()
         urls.forEach { url ->
@@ -371,10 +389,12 @@ class PlatformLoginActivity : ComponentActivity() {
         return result
     }
 
-    private fun hasLoginCookies(cookies: Map<String, String>): Boolean = if (provider == "bilibili") {
-        !cookies["SESSDATA"].isNullOrBlank() && !cookies["DedeUserID"].isNullOrBlank()
-    } else {
-        !cookies["MUSIC_U"].isNullOrBlank() || !cookies["MUSIC_A"].isNullOrBlank()
+    private fun hasLoginCookies(cookies: Map<String, String>): Boolean = when (provider) {
+        "bilibili" -> !cookies["SESSDATA"].isNullOrBlank() && !cookies["DedeUserID"].isNullOrBlank()
+        "qq" -> (!cookies["uin"].isNullOrBlank() || !cookies["wxuin"].isNullOrBlank()) &&
+            (!cookies["qm_keyst"].isNullOrBlank() || !cookies["qqmusic_key"].isNullOrBlank() || !cookies["music_key"].isNullOrBlank())
+        "kugou" -> !cookies["token"].isNullOrBlank() && !cookies["userid"].isNullOrBlank()
+        else -> !cookies["MUSIC_U"].isNullOrBlank() || !cookies["MUSIC_A"].isNullOrBlank()
     }
 
     private fun returnCookies(cookies: Map<String, String>) {

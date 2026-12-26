@@ -20,16 +20,27 @@ object ArtworkRepository {
         title: String,
         artist: String,
         preferredUrl: String? = null,
-        localUri: android.net.Uri? = null
+        localUri: android.net.Uri? = null,
+        allowExternalLookup: Boolean = true
     ): Bitmap? = withContext(Dispatchers.IO) {
         if (title.isBlank()) return@withContext null
         val folder = File(context.cacheDir, "album_art").apply { mkdirs() }
-        val cacheKey = "${trackId}_${(title + "|" + artist).hashCode().toUInt().toString(16)}"
+        val cacheKey = "${trackId}_${if (allowExternalLookup) "local" else "provider"}_${(title + "|" + artist + "|" + preferredUrl.orEmpty()).hashCode().toUInt().toString(16)}"
         val cacheFile = File(folder, "$cacheKey.jpg")
         if (cacheFile.isFile && cacheFile.length() > 1024L) {
             BitmapFactory.decodeFile(cacheFile.absolutePath)?.let { return@withContext it }
         }
         if (cacheFile.exists()) cacheFile.delete()
+        if (preferredUrl?.startsWith("content://", true) == true) {
+            val custom = runCatching {
+                context.contentResolver.openInputStream(android.net.Uri.parse(preferredUrl))?.use { input ->
+                    BitmapFactory.decodeStream(input)?.also { bitmap ->
+                        cacheFile.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 92, it) }
+                    }
+                }
+            }.getOrNull()
+            if (custom != null) return@withContext custom
+        }
         if (localUri != null) {
             val embedded = runCatching {
                 MediaMetadataRetriever().let { retriever ->
@@ -46,8 +57,8 @@ object ArtworkRepository {
             if (embedded != null) return@withContext embedded
         }
         val candidateUrls = listOfNotNull(
-            preferredUrl?.takeIf { it.startsWith("https://", true) },
-            runCatching { findArtworkUrl(title, artist) }.getOrNull()
+            preferredUrl?.takeIf { it.startsWith("https://", true) || it.startsWith("http://", true) },
+            if (allowExternalLookup) runCatching { findArtworkUrl(title, artist) }.getOrNull() else null
         ).distinct()
         for (imageUrl in candidateUrls) {
             val bitmap = runCatching {
@@ -74,6 +85,26 @@ object ArtworkRepository {
         return runCatching { findDeezerArtwork(title, artist) }.getOrNull()
             ?: runCatching { findQQArtwork(title, artist) }.getOrNull()
             ?: runCatching { NeteaseApi.search("$title $artist").firstOrNull()?.artworkUrl }.getOrNull()
+            ?: runCatching { findItunesArtwork(title, artist) }.getOrNull()
+    }
+
+    private fun findItunesArtwork(title: String, artist: String): String? {
+        val query = URLEncoder.encode("$title $artist", "UTF-8")
+        val connection = (URL("https://itunes.apple.com/search?term=$query&entity=song&limit=20").openConnection() as HttpURLConnection).apply {
+            connectTimeout = 6000; readTimeout = 8000; setRequestProperty("User-Agent", "QianqianPlayer/1.0 Android")
+        }
+        return try {
+            if (connection.responseCode !in 200..299) return null
+            val results = JSONObject(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }).optJSONArray("results") ?: return null
+            val wantedTitle = normalize(title); val wantedArtist = normalize(artist)
+            (0 until results.length()).mapNotNull { index ->
+                val item = results.optJSONObject(index) ?: return@mapNotNull null
+                if (normalize(item.optString("trackName")) != wantedTitle) return@mapNotNull null
+                val image = item.optString("artworkUrl100").takeIf { it.startsWith("https://", true) } ?: return@mapNotNull null
+                val candidateArtist = normalize(item.optString("artistName"))
+                (if (wantedArtist.isBlank() || candidateArtist == wantedArtist || candidateArtist.contains(wantedArtist) || wantedArtist.contains(candidateArtist)) 3 else 1) to image.replace("100x100bb", "600x600bb")
+            }.maxByOrNull { it.first }?.second
+        } finally { connection.disconnect() }
     }
 
     private fun findDeezerArtwork(title: String, artist: String): String? {
