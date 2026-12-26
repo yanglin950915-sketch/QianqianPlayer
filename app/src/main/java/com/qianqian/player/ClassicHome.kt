@@ -267,7 +267,7 @@ internal fun ClassicHomeScreen(
                 Icon(Icons.Default.Headphones, contentDescription = "千千静听经典耳机图标",
                     tint = glassPalette().icon, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("千千静听", color = glassPalette().textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text("千千静听", color = glassPalette().textPrimary, fontSize = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
             }
         }
         if (activeSkin != null) {
@@ -352,7 +352,7 @@ internal fun ClassicHomeScreen(
                         }
                         Text(
                             listOf(currentTitle.ifBlank { "千千静听" }, currentArtist.ifBlank { "未知艺术家" }).joinToString(" · "),
-                            color = panelText, fontSize = 9.sp, fontWeight = FontWeight.SemiBold,
+                            color = panelText, fontSize = AppTypography.micro, fontWeight = FontWeight.SemiBold,
                             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
                         )
                         @Composable
@@ -405,7 +405,7 @@ internal fun ClassicHomeScreen(
                                 Text(if (currentTitle.isBlank()) "千千静听" else currentTitle, color = panelText, fontSize = AppTypography.cardTitle * contentScale, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(currentArtist.ifBlank { "未知艺术家" }, color = panelMuted, fontSize = AppTypography.caption * contentScale, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
-                            Text(if (isPlaying) "播放中" else "已停止", color = panelMuted, fontSize = 8.sp * contentScale)
+                            Text(if (isPlaying) "播放中" else "已停止", color = panelMuted, fontSize = AppTypography.micro * contentScale)
                         }
                         // Restore the built-in live visualizer without increasing the
                         // player header budget. Its height is included in contentScale above.
@@ -455,7 +455,7 @@ internal fun ClassicHomeScreen(
                                 when (visualizerMode) { "scope" -> "SCOPE"; "dream" -> "DREAM"; else -> "SPECTRUM" },
                                 modifier = Modifier.align(Alignment.TopEnd).padding(end = 2.dp),
                                 color = panelMuted.copy(alpha = .72f),
-                                fontSize = 6.sp
+                                fontSize = AppTypography.micro
                             )
                         }
                         Row(Modifier.fillMaxWidth().height(12.dp * contentScale), verticalAlignment = Alignment.CenterVertically) {
@@ -533,7 +533,7 @@ internal fun ClassicHomeScreen(
             ) {
                 PanelCaption(if (activePlaylist == "本地音乐") "音乐列表" else activePlaylist.substringAfter(" · ", activePlaylist), if (remotePlaylistLoading) "正在加载" else "共 ${tracks.size} 首")
                 if (query.isNotEmpty()) {
-                    OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth().height(47.dp), singleLine = true, placeholder = { Text("查找歌曲、歌手或专辑", fontSize = 11.sp) })
+                    OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth().height(47.dp), singleLine = true, placeholder = { Text("查找歌曲、歌手或专辑", fontSize = AppTypography.secondary) })
                 }
                 Row(Modifier.weight(1f).fillMaxWidth()) {
                     LazyColumn(Modifier.width(88.dp).fillMaxHeight()) {
@@ -560,7 +560,7 @@ internal fun ClassicHomeScreen(
                                 ) {
                                     Icon(if (expanded) Icons.Default.ExpandMore else Icons.Default.ChevronRight, null,
                                         tint = panelMuted, modifier = Modifier.size(13.dp))
-                                    Text(groupName, color = panelMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold,
+                                    Text(groupName, color = panelMuted, fontSize = AppTypography.micro, fontWeight = FontWeight.Bold,
                                         maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                                 }
                             } else {
@@ -589,8 +589,8 @@ internal fun ClassicHomeScreen(
                                             if (selected) Box(Modifier.width(3.dp).height(25.dp).background(MaterialTheme.colorScheme.primary, RoundedCornerShape(3.dp)))
                                             Spacer(Modifier.width(if (selected) 4.dp else 7.dp))
                                             Column(Modifier.weight(1f)) {
-                                                Text(if (isRemote) name.substringAfter(" · ", name) else name, color = if (selected) playlistHighlight else panelText, fontSize = 9.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                                Text("$count 首", color = panelMuted, fontSize = 8.sp)
+                                                Text(if (isRemote) name.substringAfter(" · ", name) else name, color = if (selected) playlistHighlight else panelText, fontSize = AppTypography.micro, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                                Text("$count 首", color = panelMuted, fontSize = AppTypography.micro)
                                             }
                                         }
                                         if (!isRemote) {
@@ -613,7 +613,7 @@ internal fun ClassicHomeScreen(
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             Spacer(Modifier.width(7.dp))
-                                            Text("新建歌单", color = panelText, fontSize = 10.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+                                            Text("新建歌单", color = panelText, fontSize = AppTypography.caption, fontWeight = FontWeight.Medium, maxLines = 1)
                                         }
                                     }
                                 }
@@ -624,8 +624,8 @@ internal fun ClassicHomeScreen(
                     Spacer(Modifier.width(5.dp))
                     Column(Modifier.weight(1f).fillMaxHeight()) {
                         Row(Modifier.fillMaxWidth().height(30.dp).padding(horizontal = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text("#", Modifier.width(25.dp), color = panelMuted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
-                            Text("歌曲信息", Modifier.weight(1f), color = panelMuted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                            Text("#", Modifier.width(25.dp), color = panelMuted, fontSize = AppTypography.caption, fontWeight = FontWeight.SemiBold)
+                            Text("歌曲信息", Modifier.weight(1f), color = panelMuted, fontSize = AppTypography.caption, fontWeight = FontWeight.SemiBold)
                             IconButton(onClick = { query = if (query.isBlank()) " " else "" }, modifier = Modifier.size(25.dp)) { Icon(Icons.Default.Search, "搜索歌曲", tint = panelMuted, modifier = Modifier.size(15.dp)) }
                         }
                         LazyColumn(
@@ -686,7 +686,7 @@ internal fun ClassicHomeScreen(
                                         Text(
                                             track.title,
                                             color = if (selected) MaterialTheme.colorScheme.primary else panelText,
-                                            fontSize = 11.sp,
+                                            fontSize = AppTypography.secondary,
                                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
@@ -695,7 +695,7 @@ internal fun ClassicHomeScreen(
                                             listOf(track.artist.ifBlank { "未知艺术家" }, track.album.takeIf { it.isNotBlank() && it != "未知专辑" })
                                                 .filterNotNull().joinToString("  ·  "),
                                             color = panelMuted,
-                                            fontSize = 9.sp,
+                                            fontSize = AppTypography.micro,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
@@ -714,7 +714,7 @@ internal fun ClassicHomeScreen(
                                         }
 
                                     }
-                                    Text(formatClassic(track.duration), color = panelMuted, fontSize = 9.sp)
+                                    Text(formatClassic(track.duration), color = panelMuted, fontSize = AppTypography.micro)
                                 }
                             }
                         }
@@ -722,12 +722,12 @@ internal fun ClassicHomeScreen(
                 }
                 if (manageMode && selectedIds.isNotEmpty()) {
                     Row(Modifier.fillMaxWidth().border(1.dp, borderTone, RoundedCornerShape(12.dp)).padding(horizontal = 8.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("已选 ${selectedIds.size} 首", color = panelText, fontSize = 10.sp, modifier = Modifier.weight(1f))
+                        Text("已选 ${selectedIds.size} 首", color = panelText, fontSize = AppTypography.caption, modifier = Modifier.weight(1f))
                         TextButton(onClick = {
                             if (activePlaylist == "本地音乐") onRemoveFromLibrary(selectedIds.toList())
                             else onRemoveManyFromPlaylist(selectedIds.toList(), activePlaylist)
                             selectedIds = emptySet()
-                        }) { Text(if (activePlaylist == "本地音乐") "从曲库移除" else "从歌单移除", color = panelText, fontSize = 10.sp) }
+                        }) { Text(if (activePlaylist == "本地音乐") "从曲库移除" else "从歌单移除", color = panelText, fontSize = AppTypography.caption) }
                     }
                 }
             }
@@ -744,7 +744,7 @@ internal fun ClassicHomeScreen(
                         Modifier.fillMaxWidth().heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
-                        Text(selectedTrack.title, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(selectedTrack.title, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = AppTypography.body, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         if (selectedTrack.source == "本地音乐") {
                             TextButton(onClick = { onEditMetadata(selectedTrack); actionTrack = null }, modifier = Modifier.fillMaxWidth()) {
                                 Text("编辑歌曲标签", modifier = Modifier.fillMaxWidth())
@@ -782,7 +782,7 @@ internal fun ClassicHomeScreen(
                 title = { Text("收藏到歌单") },
                 text = {
                     Column(Modifier.fillMaxWidth().heightIn(max = 340.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(target.title, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(target.title, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = AppTypography.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         TextButton(onClick = {
                             if (target.id !in favoriteIds) onToggleFavorite(target.id)
                             favoritePlaylistTrack = null
@@ -799,11 +799,11 @@ internal fun ClassicHomeScreen(
                             }
                         }
                         if (localPlaylistNames.isEmpty()) {
-                            Text("还没有自建歌单，请先在播放列表中新建歌单。", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                            Text("还没有自建歌单，请先在播放列表中新建歌单。", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = AppTypography.secondary)
                         }
                         if (onlinePlaylists.isNotEmpty()) {
                             Spacer(Modifier.height(6.dp))
-                            Text("在线歌单", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            Text("在线歌单", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = AppTypography.body, fontWeight = FontWeight.SemiBold)
                             onlinePlaylists.forEach { playlist ->
                                 val canAdd = playlist.source == OnlineMusicRepository.PROVIDER_NETEASE && target.source == OnlineMusicRepository.PROVIDER_NETEASE && !target.sourceId.isNullOrBlank()
                                 TextButton(enabled = canAdd, onClick = { onAddToOnlinePlaylist(target, playlist); favoritePlaylistTrack = null }, modifier = Modifier.fillMaxWidth()) {
@@ -811,13 +811,13 @@ internal fun ClassicHomeScreen(
                                     Spacer(Modifier.width(8.dp))
                                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
                                         Text(playlist.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        Text(if (canAdd) "网易云音乐 · " + playlist.trackCount + " 首" else "仅支持同平台网易云歌曲添加", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(if (canAdd) "网易云音乐 · " + playlist.trackCount + " 首" else "仅支持同平台网易云歌曲添加", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = AppTypography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     }
                                 }
                             }
                         } else {
                             Spacer(Modifier.height(6.dp))
-                            Text("登录网易云音乐后，这里会显示你的在线歌单。", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                            Text("登录网易云音乐后，这里会显示你的在线歌单。", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = AppTypography.secondary)
                         }
                     }
                 },
@@ -863,7 +863,7 @@ internal fun ClassicHomeScreen(
                         .clickable { onLyrics() }.padding(horizontal = 8.dp, vertical = 2.dp)
                 ) {
                     if (lyricLines.isEmpty()) {
-                        Text("正在自动匹配歌词…", modifier = Modifier.align(Alignment.Center), color = glassPalette().accentText(MaterialTheme.colorScheme.primary), fontSize = 12.sp)
+                        Text("正在自动匹配歌词…", modifier = Modifier.align(Alignment.Center), color = glassPalette().accentText(MaterialTheme.colorScheme.primary), fontSize = AppTypography.body)
                     } else {
                         LazyColumn(
                             state = lyricListState,
@@ -913,13 +913,13 @@ internal fun ClassicHomeScreen(
                                 .padding(vertical = 3.dp, horizontal = 5.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            if (selected) Text("▶", color = MaterialTheme.colorScheme.primary, fontSize = 8.sp, modifier = Modifier.width(12.dp))
+                            if (selected) Text("▶", color = MaterialTheme.colorScheme.primary, fontSize = AppTypography.micro, modifier = Modifier.width(12.dp))
                             else Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(track.title, color = if (selected) MaterialTheme.colorScheme.primary else panelText, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(track.artist.ifBlank { "未知艺术家" }, color = panelMuted, fontSize = 8.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(track.title, color = if (selected) MaterialTheme.colorScheme.primary else panelText, fontSize = AppTypography.micro, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(track.artist.ifBlank { "未知艺术家" }, color = panelMuted, fontSize = AppTypography.micro, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
-                            Text(formatClassic(track.duration), color = panelMuted, fontSize = 8.sp)
+                            Text(formatClassic(track.duration), color = panelMuted, fontSize = AppTypography.micro)
                         }
                     }
                 }
@@ -1069,15 +1069,15 @@ internal fun ClassicHomeScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     if (selected) {
-                                        Text("▶", color = MaterialTheme.colorScheme.primary, fontSize = 8.sp, modifier = Modifier.width(12.dp))
+                                        Text("▶", color = MaterialTheme.colorScheme.primary, fontSize = AppTypography.micro, modifier = Modifier.width(12.dp))
                                     } else {
                                         Spacer(Modifier.width(12.dp))
                                     }
                                     Column(Modifier.weight(1f)) {
-                                        Text(track.title, color = if (selected) MaterialTheme.colorScheme.primary else panelText, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        Text(track.artist.ifBlank { "未知艺术家" }, color = panelMuted, fontSize = 8.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(track.title, color = if (selected) MaterialTheme.colorScheme.primary else panelText, fontSize = AppTypography.micro, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(track.artist.ifBlank { "未知艺术家" }, color = panelMuted, fontSize = AppTypography.micro, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     }
-                                    Text(formatClassic(track.duration), color = panelMuted, fontSize = 8.sp)
+                                    Text(formatClassic(track.duration), color = panelMuted, fontSize = AppTypography.micro)
                                 }
                             }
                         }
@@ -1139,7 +1139,7 @@ private fun WindowToggle(label: String, selected: Boolean = false, onClick: () -
             .clickable { onClick() }
             .padding(horizontal = 10.dp, vertical = 6.dp),
         color = MaterialTheme.colorScheme.onSurface,
-        fontSize = 8.sp,
+        fontSize = AppTypography.micro,
         textAlign = androidx.compose.ui.text.style.TextAlign.Center
     )
 }
@@ -1149,9 +1149,9 @@ private fun PanelCaption(title: String, detail: String) {
     Row(Modifier.fillMaxWidth().height(28.dp)
         .padding(horizontal = 9.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        Text(title, color = glassPalette().textPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Text(title, color = glassPalette().textPrimary, fontSize = AppTypography.body, fontWeight = FontWeight.Bold)
         Spacer(Modifier.weight(1f))
-        Text(detail, color = glassPalette().textSecondary, fontSize = 9.sp)
+        Text(detail, color = glassPalette().textSecondary, fontSize = AppTypography.micro)
     }
 }
 
