@@ -1991,10 +1991,9 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
         val pageBackground = if (backgroundBitmap != null) { if (darkTheme) Color(0xC4101318) else Color(0xC4F7F9FC) } else if (darkTheme) Color(0xFF111318) else Color.White
 
         val classicTabContent: @Composable (Modifier) -> Unit = { pageModifier ->
-                val activeIndex = lyrics.indexOfLast { it.timeMs + lyricsOffsetMs <= position }
-                ClassicHomeScreen(
-                    modifier = pageModifier,
-                    showPlayerPanel = false,
+            ClassicHomeContent(
+                pageModifier = pageModifier,
+                state = ClassicHomeRenderState(
                     playlistListState = playerPlaylistListState,
                     lyricListState = playerLyricListState,
                     darkMode = darkTheme,
@@ -2017,8 +2016,31 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     },
                     lyricFontSizeSp = lyricFontSizeSp,
                     lyricLineSpacingDp = lyricLineSpacingDp,
-                    activeLyricIndex = activeIndex,
+                    activeLyricIndex = lyrics.indexOfLast { it.timeMs + lyricsOffsetMs <= position },
                     localTrackCount = tracks.size,
+                    activePlaylist = activePlaylist,
+                    remotePlaylistLoading = remotePlaylistLoading,
+                    playlistNames = buildList {
+                        add("##本地歌单")
+                        add("本地音乐")
+                        add("我喜欢的音乐")
+                        addAll(playlistSnapshot.playlists.keys.toList())
+                        val neteaseLists = remotePlaylists.filter { it.source == OnlineMusicRepository.PROVIDER_NETEASE }
+                        if (neteaseLists.isNotEmpty()) {
+                            add("##网易云音乐")
+                            addAll(neteaseLists.map { remotePlaylistLabel(it) })
+                        }
+                        val biliLists = remotePlaylists.filter { it.source == OnlineMusicRepository.PROVIDER_BILIBILI }
+                        if (biliLists.isNotEmpty()) {
+                            add("##哔哩哔哩")
+                            addAll(biliLists.map { remotePlaylistLabel(it) })
+                        }
+                    },
+                    localPlaylistNames = playlistSnapshot.playlists.keys,
+                    favoriteIds = playlistSnapshot.favorites,
+                    playlistCounts = playlistSnapshot.playlists.mapValues { it.value.size } +
+                        remotePlaylists.associate { remotePlaylistLabel(it) to it.trackCount },
+                    onlinePlaylists = remotePlaylists,
                     onPlay = { track, list ->
                         currentTitle = track.title
                         currentArtist = track.artist
@@ -2048,28 +2070,6 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     onEqualizer = { equalizerDialogOpen = true },
                     onSettings = { mainTab = 4 },
                     onLyricsAdjust = { lyricsOpen = true },
-                    activePlaylist = activePlaylist,
-                    remotePlaylistLoading = remotePlaylistLoading,
-                    playlistNames = buildList {
-                        add("##本地歌单")
-                        add("本地音乐")
-                        add("我喜欢的音乐")
-                        addAll(playlistSnapshot.playlists.keys.toList())
-                        val neteaseLists = remotePlaylists.filter { it.source == OnlineMusicRepository.PROVIDER_NETEASE }
-                        if (neteaseLists.isNotEmpty()) {
-                            add("##网易云音乐")
-                            addAll(neteaseLists.map { remotePlaylistLabel(it) })
-                        }
-                        val biliLists = remotePlaylists.filter { it.source == OnlineMusicRepository.PROVIDER_BILIBILI }
-                        if (biliLists.isNotEmpty()) {
-                            add("##哔哩哔哩")
-                            addAll(biliLists.map { remotePlaylistLabel(it) })
-                        }
-                    },
-                    localPlaylistNames = playlistSnapshot.playlists.keys,
-                    favoriteIds = playlistSnapshot.favorites,
-                    playlistCounts = playlistSnapshot.playlists.mapValues { it.value.size } +
-                        remotePlaylists.associate { remotePlaylistLabel(it) to it.trackCount },
                     onSelectPlaylist = { name ->
                         val remote = remotePlaylists.firstOrNull { remotePlaylistLabel(it) == name }
                         if (remote != null) {
@@ -2161,7 +2161,6 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         artworkTargetTrack = track
                         artworkPickerLauncher.launch(arrayOf("image/*"))
                     },
-                    onlinePlaylists = remotePlaylists,
                     onAddToOnlinePlaylist = { track, playlist ->
                         scope.launch {
                             val result = runCatching {
@@ -2174,9 +2173,9 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                 android.widget.Toast.makeText(context, "在线歌单添加失败：" + (it.message ?: "未知错误"), android.widget.Toast.LENGTH_LONG).show()
                             }
                         }
-                    },
+                    }
                 )
-            
+            )
         }
 
         val discoverTabContent: @Composable (Modifier) -> Unit = { pageModifier ->
@@ -4428,6 +4427,121 @@ private fun formatDuration(ms: Long): String { val s = ms / 1000; return "%d:%02
 
 
 
+
+private data class ClassicHomeRenderState(
+    val playlistListState: LazyListState,
+    val lyricListState: LazyListState,
+    val darkMode: Boolean,
+    val hasCustomBackground: Boolean,
+    val tracks: List<Track>,
+    val currentTitle: String,
+    val currentArtist: String,
+    val currentTrackId: Long,
+    val currentArtwork: Bitmap?,
+    val position: Long,
+    val duration: Long,
+    val isPlaying: Boolean,
+    val shuffleEnabled: Boolean,
+    val repeatMode: Int,
+    val spectrum: List<Float>,
+    val waveform: List<Float>,
+    val lyricLines: List<String>,
+    val lyricFontSizeSp: Int,
+    val lyricLineSpacingDp: Int,
+    val activeLyricIndex: Int,
+    val localTrackCount: Int,
+    val activePlaylist: String,
+    val remotePlaylistLoading: Boolean,
+    val playlistNames: List<String>,
+    val localPlaylistNames: Set<String>,
+    val favoriteIds: Set<Long>,
+    val playlistCounts: Map<String, Int>,
+    val onlinePlaylists: List<OnlinePlaylist>,
+    val onPlay: (Track, List<Track>) -> Unit,
+    val onControl: (String) -> Unit,
+    val onSeek: (Long) -> Unit,
+    val onShuffle: () -> Unit,
+    val onRepeat: () -> Unit,
+    val onLyrics: () -> Unit,
+    val onFullScreenLyrics: () -> Unit,
+    val onQueue: () -> Unit,
+    val onEqualizer: () -> Unit,
+    val onSettings: () -> Unit,
+    val onLyricsAdjust: () -> Unit,
+    val onSelectPlaylist: (String) -> Unit,
+    val onToggleFavorite: (Long) -> Unit,
+    val onCreatePlaylist: (String) -> Unit,
+    val onRenamePlaylist: (String, String) -> Unit,
+    val onDeletePlaylist: (String) -> Unit,
+    val onAddToPlaylist: (Long, String) -> Unit,
+    val onRemoveFromPlaylist: (Long, String) -> Unit,
+    val onRemoveManyFromPlaylist: (List<Long>, String) -> Unit,
+    val onRemoveFromLibrary: (List<Long>) -> Unit,
+    val onDownload: () -> Unit,
+    val onEditMetadata: (Track) -> Unit,
+    val onEditArtwork: (Track) -> Unit,
+    val onAddToOnlinePlaylist: (Track, OnlinePlaylist) -> Unit
+)
+
+@Composable
+private fun ClassicHomeContent(pageModifier: Modifier, state: ClassicHomeRenderState) {
+    ClassicHomeScreen(
+        modifier = pageModifier,
+        showPlayerPanel = false,
+        playlistListState = state.playlistListState,
+        lyricListState = state.lyricListState,
+        darkMode = state.darkMode,
+        hasCustomBackground = state.hasCustomBackground,
+        tracks = state.tracks,
+        currentTitle = state.currentTitle,
+        currentArtist = state.currentArtist,
+        currentTrackId = state.currentTrackId,
+        currentArtwork = state.currentArtwork,
+        position = state.position,
+        duration = state.duration,
+        isPlaying = state.isPlaying,
+        shuffleEnabled = state.shuffleEnabled,
+        repeatMode = state.repeatMode,
+        spectrum = state.spectrum,
+        waveform = state.waveform,
+        lyricLines = state.lyricLines,
+        lyricFontSizeSp = state.lyricFontSizeSp,
+        lyricLineSpacingDp = state.lyricLineSpacingDp,
+        activeLyricIndex = state.activeLyricIndex,
+        localTrackCount = state.localTrackCount,
+        onPlay = state.onPlay,
+        onControl = state.onControl,
+        onSeek = state.onSeek,
+        onShuffle = state.onShuffle,
+        onRepeat = state.onRepeat,
+        onLyrics = state.onLyrics,
+        onFullScreenLyrics = state.onFullScreenLyrics,
+        onQueue = state.onQueue,
+        onEqualizer = state.onEqualizer,
+        onSettings = state.onSettings,
+        onLyricsAdjust = state.onLyricsAdjust,
+        activePlaylist = state.activePlaylist,
+        remotePlaylistLoading = state.remotePlaylistLoading,
+        playlistNames = state.playlistNames,
+        localPlaylistNames = state.localPlaylistNames,
+        favoriteIds = state.favoriteIds,
+        playlistCounts = state.playlistCounts,
+        onSelectPlaylist = state.onSelectPlaylist,
+        onToggleFavorite = state.onToggleFavorite,
+        onCreatePlaylist = state.onCreatePlaylist,
+        onRenamePlaylist = state.onRenamePlaylist,
+        onDeletePlaylist = state.onDeletePlaylist,
+        onAddToPlaylist = state.onAddToPlaylist,
+        onRemoveFromPlaylist = state.onRemoveFromPlaylist,
+        onRemoveManyFromPlaylist = state.onRemoveManyFromPlaylist,
+        onRemoveFromLibrary = state.onRemoveFromLibrary,
+        onDownload = state.onDownload,
+        onEditMetadata = state.onEditMetadata,
+        onEditArtwork = state.onEditArtwork,
+        onlinePlaylists = state.onlinePlaylists,
+        onAddToOnlinePlaylist = state.onAddToOnlinePlaylist
+    )
+}
 
 @Composable
 private fun ExpandedPlayerLayer(
