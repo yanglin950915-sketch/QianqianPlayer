@@ -409,7 +409,7 @@ internal fun ClassicHomeScreen(
                         Modifier.fillMaxSize().padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 2.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)
                     ) {
-                        val artworkSize = when { maxHeight < 380.dp -> 48.dp; maxWidth < 360.dp -> 64.dp; else -> 78.dp }
+                        val artworkSize = when { maxHeight < 380.dp -> 48.dp; maxHeight < 480.dp -> 60.dp; maxWidth < 360.dp -> 64.dp; else -> 78.dp }
                         val visualizerWidth = if (maxWidth < 360.dp) 92.dp else 116.dp
                         val visualizerHeight = if (maxHeight < 480.dp) 48.dp else 60.dp
                         Row(
