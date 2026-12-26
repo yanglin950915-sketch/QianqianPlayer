@@ -342,6 +342,12 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         applyEdgeToEdgeSystemBars()
+        val lyricPrefs = getSharedPreferences("qianqian_lyrics", MODE_PRIVATE)
+        if (lyricPrefs.getBoolean("notification_lyrics_enabled", false) ||
+            (lyricPrefs.getBoolean("floating_lyrics_enabled", false) && android.provider.Settings.canDrawOverlays(this))
+        ) {
+            runCatching { startService(Intent(this, LyricsDisplayService::class.java)) }
+        }
     }
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
