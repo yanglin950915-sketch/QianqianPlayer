@@ -2270,7 +2270,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 spectrum = spectrumBars, waveform = waveformBars, lyricLines = lyrics.map { it.text },
                 activeLyricIndex = lyrics.indexOfLast { it.timeMs + lyricsOffsetMs <= position },
                 shuffleEnabled = shuffleEnabled, repeatMode = repeatMode,
-                isFavorite = activeTrackForActions?.id in playlistSnapshot.favorites,
+                isFavorite = activeTrackForActions?.let { it.id in playlistSnapshot.favorites } == true,
                 activePlaylist = activePlaylist,
                 onClose = { expandedPlayerOpen = false }, onControl = onControl,
                 onSeek = { position = it; player()?.seekTo(it) },
