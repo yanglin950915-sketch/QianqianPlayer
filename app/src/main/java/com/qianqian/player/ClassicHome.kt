@@ -268,10 +268,11 @@ internal fun ClassicHomeScreen(
             .background(Brush.verticalGradient(if (hasCustomBackground) listOf(Color.Transparent, Color.Transparent, Color.Transparent) else shellBrush))
     ) {
         val headerGap = if (activeSkin != null) 4.dp else 9.dp
-        // The default brand strip is part of the same 22% player budget,
-        // not extra height stacked above it. Imported V7 skins keep their own title.
+        // Give the player card a little more visual weight while keeping the
+        // playlist/lyrics panels in the remaining weighted space below it.
+        // The brand strip remains included in the overall player-area budget.
         val brandHeaderHeight = if (activeSkin == null) 34.dp else 0.dp
-        val playerHeaderHeight = (maxHeight * 0.22f - 6.dp - headerGap - brandHeaderHeight).coerceAtLeast(36.dp)
+        val playerHeaderHeight = (maxHeight * 0.26f - 6.dp - headerGap - brandHeaderHeight).coerceAtLeast(36.dp)
         Column(
             Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(headerGap)
