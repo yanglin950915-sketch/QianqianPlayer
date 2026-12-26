@@ -114,6 +114,8 @@ class PlatformLoginActivity : ComponentActivity() {
         }
         val back = Button(this).apply {
             text = "返回"
+            setTextColor(primaryText)
+            backgroundTintList = ColorStateList.valueOf(panelColor)
             setOnClickListener { finish() }
         }
         val heading = TextView(this).apply {
