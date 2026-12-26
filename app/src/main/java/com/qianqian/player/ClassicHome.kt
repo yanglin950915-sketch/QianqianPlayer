@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.sp
 @Composable
 internal fun ClassicHomeScreen(
     modifier: Modifier = Modifier,
+    showPlayerPanel: Boolean = true,
     playlistListState: LazyListState,
     lyricListState: LazyListState,
     darkMode: Boolean = false,
@@ -224,6 +225,7 @@ internal fun ClassicHomeScreen(
         
 
 
+            if (showPlayerPanel) {
             // Modern mobile player: artwork and metadata first, a full-width visualizer,
             // a dedicated seek row, then clear primary and secondary transport actions.
             Box(
@@ -353,6 +355,8 @@ internal fun ClassicHomeScreen(
                     .background(glassMuted.copy(alpha = .14f), RoundedCornerShape(8.dp)).padding(horizontal = 7.dp, vertical = 3.dp),
                     color = glassMuted, fontSize = 9.sp, maxLines = 1)
             }
+
+        }
 
         Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (playlistVisible) {

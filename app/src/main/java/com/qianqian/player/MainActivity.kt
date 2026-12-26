@@ -12,6 +12,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import java.io.File
 import androidx.activity.ComponentActivity
+import androidx.compose.animation.core.animateFloat
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -764,6 +765,15 @@ private fun PlayerTabScene(
     localSearchTabContent: @Composable (Modifier) -> Unit,
     settingsTabContent: @Composable (Modifier) -> Unit,
     settingsHubTabContent: @Composable (Modifier) -> Unit,
+    miniPlayerVisible: Boolean,
+    miniTitle: String,
+    miniArtist: String,
+    miniArtwork: Bitmap?,
+    miniIsPlaying: Boolean,
+    miniPosition: Long,
+    miniDuration: Long,
+    onMiniOpen: () -> Unit,
+    onMiniControl: (String) -> Unit,
     onMainTabChange: (Int) -> Unit
 ) {
     val liquidBackdrop = rememberGraphicsLayer()
@@ -773,7 +783,8 @@ private fun PlayerTabScene(
         // the physical display size. Measure the constraints actually granted to Compose.
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val compactWindow = maxWidth < 360.dp || maxHeight < 520.dp
-            val bottomNavigationSpace = (if (compactWindow) 54.dp else 76.dp) + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+            val navigationSpace = (if (compactWindow) 54.dp else 76.dp) + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+            val bottomNavigationSpace = navigationSpace + if (miniPlayerVisible) 66.dp else 0.dp
             Column(
                 Modifier.fillMaxSize()
                     .statusBarsPadding()
@@ -792,6 +803,14 @@ private fun PlayerTabScene(
                     }
                     if (3 in visitedTabs) PersistentTabLayer(route = 3, selectedTab = mainTab, content = settingsHubTabContent)
                 }
+            }
+            if (miniPlayerVisible) {
+                MiniPlayerSurface(
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = navigationSpace + 5.dp),
+                    title = miniTitle, artist = miniArtist, artwork = miniArtwork,
+                    isPlaying = miniIsPlaying, position = miniPosition, duration = miniDuration,
+                    onOpen = onMiniOpen, onControl = onMiniControl
+                )
             }
             PlayerBottomNavigation(
                 modifier = Modifier.align(Alignment.BottomCenter),
@@ -817,7 +836,7 @@ private fun PlayerBottomNavigation(
     Box(modifier.fillMaxWidth().navigationBarsPadding(), contentAlignment = Alignment.Center) {
         Box(Modifier.fillMaxWidth().padding(horizontal = if (compact) 12.dp else 34.dp, vertical = if (compact) 3.dp else 7.dp), contentAlignment = Alignment.Center) {
             val tabItems = listOf(
-                Triple("播放", Icons.Default.GraphicEq, 0),
+                Triple("我的歌单", Icons.Default.QueueMusic, 0),
                 Triple("曲库", Icons.Default.LibraryMusic, 2),
                 Triple("设置", Icons.Default.Settings, 4)
             )
@@ -926,9 +945,11 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     var currentArtist by remember { mutableStateOf("扫描本地音乐，开始播放") }
     var currentArtwork by remember { mutableStateOf<Bitmap?>(null) }
     var selectedTab by remember { mutableStateOf(0) }
-    var mainTab by remember { mutableStateOf(0) }
+    var mainTab by remember { mutableStateOf(2) }
+    var expandedPlayerOpen by remember { mutableStateOf(false) }
+    BackHandler(enabled = expandedPlayerOpen) { expandedPlayerOpen = false }
     // Compose a destination the first time it is visited, then keep it alive off-screen.
-    var visitedTabs by remember { mutableStateOf(setOf(0)) }
+    var visitedTabs by remember { mutableStateOf(setOf(2)) }
     LaunchedEffect(mainTab) { visitedTabs = visitedTabs + mainTab }
     var settingsSection by remember { mutableStateOf(0) }
     var exploreQuery by remember { mutableStateOf("") }
@@ -979,6 +1000,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     var floatingLyricsEnabled by remember { mutableStateOf(floatingLyricsPrefs.getBoolean("floating_lyrics_enabled", playerPrefs.getBoolean("floating_lyrics_enabled", false))) }
     var queueOpen by remember { mutableStateOf(false) }
     var queueTracks by remember { mutableStateOf(emptyList<Track>()) }
+    var addToPlaylistTrack by remember { mutableStateOf<Track?>(null) }
     var currentTrackId by remember { mutableLongStateOf(-1L) }
     var catalogLoaded by remember { mutableStateOf(false) }
     var catalogAutoRefreshAttempted by remember { mutableStateOf(false) }
@@ -1971,191 +1993,87 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
         val pageBackground = if (backgroundBitmap != null) { if (darkTheme) Color(0xC4101318) else Color(0xC4F7F9FC) } else if (darkTheme) Color(0xFF111318) else Color.White
 
         val classicTabContent: @Composable (Modifier) -> Unit = { pageModifier ->
-                val activeIndex = lyrics.indexOfLast { it.timeMs + lyricsOffsetMs <= position }
-                ClassicHomeScreen(
-                    modifier = pageModifier,
-                    playlistListState = playerPlaylistListState,
-                    lyricListState = playerLyricListState,
-                    darkMode = darkTheme,
-                    hasCustomBackground = backgroundBitmap != null,
-                    tracks = visiblePlaylistTracks,
-                    currentTitle = currentTitle,
-                    currentArtist = currentArtist,
-                    currentTrackId = currentTrackId,
-                    currentArtwork = currentArtwork,
-                    position = position,
-                    duration = duration,
-                    isPlaying = isPlaying(),
-                    shuffleEnabled = shuffleEnabled,
-                    repeatMode = repeatMode,
-                    spectrum = spectrumBars,
-                    waveform = waveformBars,
-                    lyricLines = lyrics.mapIndexed { index, line ->
-                        val translation = translatedLines.getOrNull(index)?.takeIf { showLyricTranslation && it.isNotBlank() }
-                        if (translation == null) line.text else line.text + "\n" + translation
-                    },
-                    lyricFontSizeSp = lyricFontSizeSp,
-                    lyricLineSpacingDp = lyricLineSpacingDp,
-                    activeLyricIndex = activeIndex,
-                    localTrackCount = tracks.size,
-                    onPlay = { track, list ->
-                        currentTitle = track.title
-                        currentArtist = track.artist
-                        currentTrackId = track.id
-                        queueTracks = list
-                        onPlay(track, list)
-                    },
-                    onControl = onControl,
-                    onSeek = { position = it; player()?.seekTo(it) },
-                    onShuffle = {
-                        val next = !shuffleEnabled
-                        player()?.shuffleModeEnabled = next
-                        playerPrefs.edit().putBoolean("shuffle_enabled", next).apply()
-                    },
-                    onRepeat = {
-                        val next = when (repeatMode) {
-                            Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
-                            Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
-                            else -> Player.REPEAT_MODE_OFF
-                        }
-                        player()?.repeatMode = next
-                        playerPrefs.edit().putInt("repeat_mode", next).apply()
-                    },
-                    onLyrics = { lyricsOpen = true },
-                    onFullScreenLyrics = { fullScreenLyricsOpen = true },
-                    onQueue = { queueOpen = true },
-                    onEqualizer = { equalizerDialogOpen = true },
-                    onSettings = { mainTab = 4 },
-                    onLyricsAdjust = { lyricsOpen = true },
-                    activePlaylist = activePlaylist,
-                    remotePlaylistLoading = remotePlaylistLoading,
-                    playlistNames = buildList {
-                        add("##本地歌单")
-                        add("本地音乐")
-                        add("我喜欢的音乐")
-                        addAll(playlistSnapshot.playlists.keys.toList())
-                        val neteaseLists = remotePlaylists.filter { it.source == OnlineMusicRepository.PROVIDER_NETEASE }
-                        if (neteaseLists.isNotEmpty()) {
-                            add("##网易云音乐")
-                            addAll(neteaseLists.map { remotePlaylistLabel(it) })
-                        }
-                        val biliLists = remotePlaylists.filter { it.source == OnlineMusicRepository.PROVIDER_BILIBILI }
-                        if (biliLists.isNotEmpty()) {
-                            add("##哔哩哔哩")
-                            addAll(biliLists.map { remotePlaylistLabel(it) })
-                        }
-                    },
-                    localPlaylistNames = playlistSnapshot.playlists.keys,
-                    favoriteIds = playlistSnapshot.favorites,
-                    playlistCounts = playlistSnapshot.playlists.mapValues { it.value.size } +
-                        remotePlaylists.associate { remotePlaylistLabel(it) to it.trackCount },
-                    onSelectPlaylist = { name ->
-                        val remote = remotePlaylists.firstOrNull { remotePlaylistLabel(it) == name }
-                        if (remote != null) {
-                            activePlaylist = name
-                            remotePlaylistTracks = emptyList()
-                            remotePlaylistLoading = true
-                            scope.launch {
-                                val providerId = if (remote.source == OnlineMusicRepository.PROVIDER_BILIBILI) "bilibili" else "netease"
-                                val result = runCatching {
-                                    withContext(Dispatchers.IO) {
-                                        OnlineMusicRepository.playlistTracks(remote, PlatformAuthStore.cookies(context, providerId))
-                                    }
-                                }
-                                remotePlaylistTracks = result.getOrDefault(emptyList())
-                                remotePlaylistLoading = false
-                                result.exceptionOrNull()?.let {
-                                    android.widget.Toast.makeText(context, "歌单加载失败：${it.message}", android.widget.Toast.LENGTH_LONG).show()
-                                }
-                            }
-                        } else {
-                            activePlaylist = name
-                            remotePlaylistTracks = emptyList()
-                        }
-                    },
-                    onToggleFavorite = { id ->
-                        val next = playlistSnapshot.copy(favorites = if (id in playlistSnapshot.favorites) playlistSnapshot.favorites - id else playlistSnapshot.favorites + id)
-                        savePlaylistSnapshot(next)
-                    },
-                    onCreatePlaylist = { name ->
-                        val clean = name.trim()
-                        if (clean.isNotEmpty() && clean !in listOf("本地音乐", "我喜欢的音乐") && clean !in playlistSnapshot.playlists.keys)
-                            savePlaylistSnapshot(playlistSnapshot.copy(playlists = playlistSnapshot.playlists + (clean to emptyList())))
-                    },
-                    onRenamePlaylist = { oldName, newName ->
-                        val clean = newName.trim()
-                        if (clean.isNotEmpty() && clean !in listOf("本地音乐", "我喜欢的音乐") && (clean == oldName || clean !in playlistSnapshot.playlists.keys)) {
-                            val updated = (playlistSnapshot.playlists - oldName) + (clean to playlistSnapshot.playlists[oldName].orEmpty())
-                            savePlaylistSnapshot(playlistSnapshot.copy(playlists = updated))
-                            activePlaylist = clean
-                        }
-                    },
-                    onDeletePlaylist = { name ->
-                        savePlaylistSnapshot(playlistSnapshot.copy(playlists = playlistSnapshot.playlists - name))
-                        if (activePlaylist == name) activePlaylist = "本地音乐"
-                    },
-                    onAddToPlaylist = { id, name ->
-                        val old = playlistSnapshot.playlists[name].orEmpty()
-                        savePlaylistSnapshot(playlistSnapshot.copy(playlists = playlistSnapshot.playlists + (name to (old + id).distinct())))
-                    },
-                    onRemoveFromPlaylist = { id, name ->
-                        when (name) {
-                            "我喜欢的音乐" -> savePlaylistSnapshot(playlistSnapshot.copy(favorites = playlistSnapshot.favorites - id))
-                            "本地音乐" -> {
-                                savePlaylistSnapshot(playlistSnapshot.copy(hiddenLocalIds = playlistSnapshot.hiddenLocalIds + id, favorites = playlistSnapshot.favorites - id, playlists = playlistSnapshot.playlists.mapValues { it.value - id }))
-                                tracks = tracks.filterNot { it.id == id }
-                            }
-                            else -> savePlaylistSnapshot(playlistSnapshot.copy(playlists = playlistSnapshot.playlists + (name to playlistSnapshot.playlists[name].orEmpty().filterNot { it == id })))
-                        }
-                    },
-                    onRemoveManyFromPlaylist = { ids, name ->
-                        when (name) {
-                            "我喜欢的音乐" -> savePlaylistSnapshot(playlistSnapshot.copy(favorites = playlistSnapshot.favorites - ids.toSet()))
-                            "本地音乐" -> {
-                                savePlaylistSnapshot(playlistSnapshot.copy(hiddenLocalIds = playlistSnapshot.hiddenLocalIds + ids, favorites = playlistSnapshot.favorites - ids.toSet(), playlists = playlistSnapshot.playlists.mapValues { it.value - ids.toSet() }))
-                                tracks = tracks.filterNot { it.id in ids }
-                            }
-                            else -> savePlaylistSnapshot(playlistSnapshot.copy(playlists = playlistSnapshot.playlists + (name to playlistSnapshot.playlists[name].orEmpty().filterNot { it in ids })))
-                        }
-                    },
-                    onRemoveFromLibrary = { ids ->
-                        savePlaylistSnapshot(playlistSnapshot.copy(hiddenLocalIds = playlistSnapshot.hiddenLocalIds + ids, favorites = playlistSnapshot.favorites - ids, playlists = playlistSnapshot.playlists.mapValues { (_, values) -> values - ids }))
-                        tracks = tracks.filterNot { it.id in ids }
-                    },
-                    onDownload = { downloadCurrentTrack() },
-                    onEditMetadata = { track ->
-                        metadataEditTrack = track
-                        metadataAutoFillLoading = false
-                        metadataMessage = ""
-                        metadataTitle = track.title
-                        metadataArtist = track.artist
-                        metadataAlbum = track.album
-                        metadataAlbumArtist = readMetadataColumn(track, "album_artist")
-                        metadataComposer = readMetadataColumn(track, "composer")
-                        metadataYear = readMetadataColumn(track, "year")
-                        metadataTrackNumber = readMetadataColumn(track, "track")
-                        metadataDiscNumber = readMetadataColumn(track, "disc_number")
-                    },
-                    onEditArtwork = { track ->
-                        artworkTargetTrack = track
-                        artworkPickerLauncher.launch(arrayOf("image/*"))
-                    },
-                    onlinePlaylists = remotePlaylists,
-                    onAddToOnlinePlaylist = { track, playlist ->
+            PlaylistHomeScreen(
+                modifier = pageModifier,
+                pageBackground = if (backgroundBitmap != null) Color.Transparent else pageBackground,
+                appColors = appColors,
+                darkTheme = darkTheme,
+                allTracks = tracks,
+                selectedTracks = visiblePlaylistTracks,
+                currentTrackId = currentTrackId,
+                currentTitle = currentTitle,
+                currentArtist = currentArtist,
+                currentArtwork = currentArtwork,
+                activePlaylist = activePlaylist,
+                playlistNames = buildList {
+                    add("##本地歌单")
+                    add("本地音乐")
+                    add("我喜欢的音乐")
+                    addAll(playlistSnapshot.playlists.keys.toList())
+                    remotePlaylists.filter { it.source == OnlineMusicRepository.PROVIDER_NETEASE }.takeIf { it.isNotEmpty() }?.let { add("##网易云音乐") }
+                    addAll(remotePlaylists.filter { it.source == OnlineMusicRepository.PROVIDER_NETEASE }.map { remotePlaylistLabel(it) })
+                    remotePlaylists.filter { it.source == OnlineMusicRepository.PROVIDER_BILIBILI }.takeIf { it.isNotEmpty() }?.let { add("##哔哩哔哩") }
+                    addAll(remotePlaylists.filter { it.source == OnlineMusicRepository.PROVIDER_BILIBILI }.map { remotePlaylistLabel(it) })
+                },
+                localPlaylistNames = playlistSnapshot.playlists.keys,
+                favoriteIds = playlistSnapshot.favorites,
+                playlistCounts = playlistSnapshot.playlists.mapValues { it.value.size } +
+                    remotePlaylists.associate { remotePlaylistLabel(it) to it.trackCount },
+                onlinePlaylists = remotePlaylists,
+                remotePlaylistLoading = remotePlaylistLoading,
+                onSelectPlaylist = { name ->
+                    val remote = remotePlaylists.firstOrNull { remotePlaylistLabel(it) == name }
+                    if (remote != null) {
+                        activePlaylist = name
+                        remotePlaylistTracks = emptyList()
+                        remotePlaylistLoading = true
                         scope.launch {
+                            val providerId = if (remote.source == OnlineMusicRepository.PROVIDER_BILIBILI) "bilibili" else "netease"
                             val result = runCatching {
-                                withContext(Dispatchers.IO) { OnlineMusicRepository.addTrackToPlaylist(playlist, track, PlatformAuthStore.cookies(context, "netease")) }
+                                withContext(Dispatchers.IO) {
+                                    OnlineMusicRepository.playlistTracks(remote, PlatformAuthStore.cookies(context, providerId))
+                                }
                             }
-                            result.onSuccess {
-                                android.widget.Toast.makeText(context, "已添加到在线歌单「" + playlist.title + "」", android.widget.Toast.LENGTH_SHORT).show()
-                                remotePlaylists = remotePlaylists.map { if (it.id == playlist.id && it.source == playlist.source) it.copy(trackCount = it.trackCount + 1) else it }
-                            }.onFailure {
-                                android.widget.Toast.makeText(context, "在线歌单添加失败：" + (it.message ?: "未知错误"), android.widget.Toast.LENGTH_LONG).show()
+                            remotePlaylistTracks = result.getOrDefault(emptyList())
+                            remotePlaylistLoading = false
+                            result.exceptionOrNull()?.let {
+                                android.widget.Toast.makeText(context, "歌单加载失败：${it.message}", android.widget.Toast.LENGTH_LONG).show()
                             }
                         }
-                    },
-                )
-            
+                    } else {
+                        activePlaylist = name
+                        remotePlaylistTracks = emptyList()
+                    }
+                },
+                onPlay = { track, list ->
+                    currentTitle = track.title
+                    currentArtist = track.artist
+                    currentTrackId = track.id
+                    queueTracks = list
+                    onPlay(track, list)
+                },
+                onCreatePlaylist = { name ->
+                    val clean = name.trim()
+                    if (clean.isNotEmpty() && clean !in listOf("本地音乐", "我喜欢的音乐") && clean !in playlistSnapshot.playlists.keys)
+                        savePlaylistSnapshot(playlistSnapshot.copy(playlists = playlistSnapshot.playlists + (clean to emptyList())))
+                },
+                onRenamePlaylist = { oldName, newName ->
+                    val clean = newName.trim()
+                    if (clean.isNotEmpty() && clean !in listOf("本地音乐", "我喜欢的音乐") && (clean == oldName || clean !in playlistSnapshot.playlists.keys)) {
+                        val updated = (playlistSnapshot.playlists - oldName) + (clean to playlistSnapshot.playlists[oldName].orEmpty())
+                        savePlaylistSnapshot(playlistSnapshot.copy(playlists = updated))
+                        activePlaylist = clean
+                    }
+                },
+                onDeletePlaylist = { name ->
+                    savePlaylistSnapshot(playlistSnapshot.copy(playlists = playlistSnapshot.playlists - name))
+                    if (activePlaylist == name) activePlaylist = "本地音乐"
+                },
+                onToggleFavorite = { id ->
+                    savePlaylistSnapshot(playlistSnapshot.copy(favorites =
+                        if (id in playlistSnapshot.favorites) playlistSnapshot.favorites - id else playlistSnapshot.favorites + id))
+                }
+            )
         }
 
         val discoverTabContent: @Composable (Modifier) -> Unit = { pageModifier ->
@@ -2296,27 +2214,13 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
         }
 
         val settingsHubTabContent: @Composable (Modifier) -> Unit = { pageModifier ->
-                Column(pageModifier.fillMaxWidth().background(pageBackground).verticalScroll(rememberScrollState()).padding(start = 14.dp, top = 14.dp, end = 14.dp, bottom = 96.dp)) {
-                    Row(Modifier.fillMaxWidth().softLightGlass(RoundedCornerShape(18.dp), elevation = 5.dp).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Settings, null, tint = glassPalette().icon)
-                        Spacer(Modifier.width(10.dp))
-                        Column {
-                            Text("设置中心", color = glassPalette().textPrimary, fontSize = AppTypography.pageTitle, fontWeight = FontWeight.Bold)
-                            Text("分类管理 · 独立设置页面", color = glassPalette().textSecondary, fontSize = AppTypography.caption)
-                        }
-                    }
-                    Spacer(Modifier.height(16.dp))
-                    listOf("播放与定时", "音效与均衡器", "曲库与音乐来源", "播放体验", "设备与播放", "歌词与字幕").forEachIndexed { index, label ->
-                        Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).softLightGlass(RoundedCornerShape(14.dp), elevation = 4.dp).clickable { settingsSection = when (label) { "播放与定时" -> 0; "音效与均衡器" -> 1; "曲库与音乐来源" -> 2; "播放体验" -> 3; "歌词与字幕" -> 4; else -> 5 }; settingsOpen = true }.padding(horizontal = 8.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(when(index) { 0 -> Icons.Default.Timer; 1 -> Icons.Default.Equalizer; else -> Icons.Default.AccountCircle }, null, tint = appColors.primary, modifier = Modifier.size(26.dp))
-                            Spacer(Modifier.width(14.dp)); Text(label, Modifier.weight(1f), color = glassPalette().textPrimary, fontWeight = FontWeight.SemiBold); Icon(Icons.Default.ChevronRight, null, tint = glassPalette().subtle)
-                        }
-                    }
-                    Row(Modifier.fillMaxWidth().softLightGlass(RoundedCornerShape(14.dp), elevation = 4.dp).clickable { lyricsOpen = true }.padding(horizontal = 8.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Subtitles, null, tint = appColors.primary); Spacer(Modifier.width(14.dp)); Text("歌词设置", Modifier.weight(1f), color = glassPalette().textPrimary, fontWeight = FontWeight.SemiBold); Icon(Icons.Default.ChevronRight, null, tint = glassPalette().subtle)
-                    }
-                }
-            
+            SettingsHubTabContent(
+                modifier = pageModifier,
+                pageBackground = pageBackground,
+                appColors = appColors,
+                onOpenSection = { settingsSection = it; settingsOpen = true },
+                onOpenLyrics = { lyricsOpen = true }
+            )
         }
         androidx.compose.runtime.SideEffect {
             (context as? android.app.Activity)?.window?.let { activeWindow ->
@@ -2352,8 +2256,109 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 localSearchTabContent = localSearchTabContent,
                 settingsTabContent = settingsTabContent,
                 settingsHubTabContent = settingsHubTabContent,
+                miniPlayerVisible = currentTrackId != -1L,
+                miniTitle = currentTitle, miniArtist = currentArtist, miniArtwork = currentArtwork,
+                miniIsPlaying = isPlaying(), miniPosition = position, miniDuration = duration,
+                onMiniOpen = { expandedPlayerOpen = true }, onMiniControl = onControl,
                 onMainTabChange = { mainTab = it }
             )
+            val activeTrackForActions = queueTracks.firstOrNull { it.id == currentTrackId }
+                ?: tracks.firstOrNull { it.id == currentTrackId }
+            ExpandedPlayerLayer(
+                visible = expandedPlayerOpen,
+                title = currentTitle, artist = currentArtist, artwork = currentArtwork,
+                isPlaying = isPlaying(), position = position, duration = duration,
+                spectrum = spectrumBars, waveform = waveformBars, lyricLines = lyrics.map { it.text },
+                activeLyricIndex = lyrics.indexOfLast { it.timeMs + lyricsOffsetMs <= position },
+                shuffleEnabled = shuffleEnabled, repeatMode = repeatMode,
+                isFavorite = activeTrackForActions?.let { it.id in playlistSnapshot.favorites } == true,
+                activePlaylist = activePlaylist,
+                onClose = { expandedPlayerOpen = false }, onControl = onControl,
+                onSeek = { position = it; player()?.seekTo(it) },
+                onShuffle = { val next = !shuffleEnabled; player()?.shuffleModeEnabled = next; playerPrefs.edit().putBoolean("shuffle_enabled", next).apply() },
+                onRepeat = { val next = when (repeatMode) { Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL; Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE; else -> Player.REPEAT_MODE_OFF }; player()?.repeatMode = next; playerPrefs.edit().putInt("repeat_mode", next).apply() },
+                onQueue = { queueOpen = true },
+                onLyrics = { fullScreenLyricsOpen = true },
+                onLyricsSync = { lyricsOpen = true },
+                onEqualizer = { equalizerDialogOpen = true },
+                onDownload = { downloadCurrentTrack() },
+                onToggleFavorite = {
+                    activeTrackForActions?.let { track ->
+                        savePlaylistSnapshot(playlistSnapshot.copy(favorites =
+                            if (track.id in playlistSnapshot.favorites) playlistSnapshot.favorites - track.id
+                            else playlistSnapshot.favorites + track.id))
+                    }
+                },
+                onAddToPlaylist = { addToPlaylistTrack = activeTrackForActions },
+                onEditMetadata = {
+                    activeTrackForActions?.takeIf { it.source == "本地音乐" }?.let { track ->
+                        metadataEditTrack = track
+                        metadataAutoFillLoading = false
+                        metadataMessage = ""
+                        metadataTitle = track.title
+                        metadataArtist = track.artist
+                        metadataAlbum = track.album
+                        metadataAlbumArtist = readMetadataColumn(track, "album_artist")
+                        metadataComposer = readMetadataColumn(track, "composer")
+                        metadataYear = readMetadataColumn(track, "year")
+                        metadataTrackNumber = readMetadataColumn(track, "track")
+                        metadataDiscNumber = readMetadataColumn(track, "disc_number")
+                    }
+                },
+                onEditArtwork = {
+                    activeTrackForActions?.takeIf { it.source == "本地音乐" }?.let { track ->
+                        artworkTargetTrack = track
+                        artworkPickerLauncher.launch(arrayOf("image/*"))
+                    }
+                },
+                onRemoveFromPlaylist = {
+                    activeTrackForActions?.let { track ->
+                        when (activePlaylist) {
+                            "我喜欢的音乐" -> savePlaylistSnapshot(playlistSnapshot.copy(favorites = playlistSnapshot.favorites - track.id))
+                            "本地音乐" -> {
+                                savePlaylistSnapshot(playlistSnapshot.copy(hiddenLocalIds = playlistSnapshot.hiddenLocalIds + track.id,
+                                    favorites = playlistSnapshot.favorites - track.id,
+                                    playlists = playlistSnapshot.playlists.mapValues { it.value - track.id }))
+                                tracks = tracks.filterNot { it.id == track.id }
+                            }
+                            else -> savePlaylistSnapshot(playlistSnapshot.copy(playlists = playlistSnapshot.playlists +
+                                (activePlaylist to playlistSnapshot.playlists[activePlaylist].orEmpty().filterNot { it == track.id })))
+                        }
+                    }
+                }
+            )
+            PlayerOverlaySlot {
+            addToPlaylistTrack?.let { target ->
+                GlassAlertDialog(
+                    onDismissRequest = { addToPlaylistTrack = null },
+                    title = { Text("收藏到歌单") },
+                    text = {
+                        Column(Modifier.fillMaxWidth().heightIn(max = 340.dp).verticalScroll(rememberScrollState())) {
+                            Text(target.title, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = AppTypography.caption)
+                            TextButton(onClick = {
+                                savePlaylistSnapshot(playlistSnapshot.copy(favorites = playlistSnapshot.favorites + target.id))
+                                addToPlaylistTrack = null
+                            }, modifier = Modifier.fillMaxWidth()) {
+                                Icon(Icons.Default.Favorite, null); Spacer(Modifier.width(8.dp)); Text("我喜欢的音乐", modifier = Modifier.weight(1f))
+                            }
+                            playlistSnapshot.playlists.keys.forEach { name ->
+                                TextButton(onClick = {
+                                    val old = playlistSnapshot.playlists[name].orEmpty()
+                                    savePlaylistSnapshot(playlistSnapshot.copy(playlists = playlistSnapshot.playlists +
+                                        (name to (old + target.id).distinct())))
+                                    addToPlaylistTrack = null
+                                }, modifier = Modifier.fillMaxWidth()) {
+                                    Icon(Icons.Default.QueueMusic, null); Spacer(Modifier.width(8.dp)); Text(name, modifier = Modifier.weight(1f))
+                                }
+                            }
+                            if (playlistSnapshot.playlists.isEmpty()) Text("还没有自建歌单，请先在「我的歌单」页面创建。", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    },
+                    confirmButton = { TextButton(onClick = { addToPlaylistTrack = null }) { Text("关闭") } }
+                )
+            }
+            }
+            PlayerOverlaySlot {
             if (lyricsOpen) {
                 val activeLyric = lyrics.indexOfLast { it.timeMs + lyricsOffsetMs <= position }
                 GlassAlertDialog(
@@ -2590,15 +2595,21 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     dismissButton = { TextButton(onClick = { lyricsOpen = false }) { Text("关闭") } }
                 )
             }
+            }
+            PlayerOverlaySlot {
             if (fullScreenLyricsOpen) {
                 FullScreenLyricsDialog(
                     title = currentTitle,
                     artist = currentArtist,
+                    artwork = currentArtwork,
                     lines = lyrics.map { it.text }.ifEmpty { plainLyricsText.lines().filter { it.isNotBlank() } },
                     activeIndex = lyrics.indexOfLast { it.timeMs + lyricsOffsetMs <= position },
+                    onLyricsSync = { lyricsOpen = true },
                     onDismiss = { fullScreenLyricsOpen = false }
                 )
             }
+            }
+            PlayerOverlaySlot {
             if (lyricEditorOpen) {
                 LyricsEditorDialog(
                     text = lyricEditorText,
@@ -2628,6 +2639,8 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     }
                 )
             }
+            }
+            PlayerOverlaySlot {
             metadataEditTrack?.let { track ->
                 SongMetadataEditorDialog(
                     track = track, colors = glassDialogColorScheme(),
@@ -2693,6 +2706,8 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     onSave = { metadataPendingTrack = track; metadataEditTrack = null; requestMetadataWrite(track) }
                 )
             }
+            }
+            PlayerOverlaySlot {
             if (equalizerDialogOpen) {
                 PlayerEqualizerDialog(
                     context = context,
@@ -2723,6 +2738,8 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     }
                 )
             }
+            }
+            PlayerOverlaySlot {
             if (historyOpen) {
                 val stats = context.getSharedPreferences("qianqian_stats", android.content.Context.MODE_PRIVATE)
                 val historyIds = runCatching {
@@ -2773,6 +2790,8 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     dismissButton = { TextButton(onClick = { historyOpen = false }) { Text("关闭") } }
                 )
             }
+            }
+            PlayerOverlaySlot {
             if (settingsInfoOpen) {
                 Column(Modifier.fillMaxSize().background(if (darkTheme) Color(0xFF111318) else Color(0xFFF7F9FC)).statusBarsPadding()) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).softLightGlass(RoundedCornerShape(16.dp), elevation = 4.dp).padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -2783,20 +2802,28 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         }
                     }
                     HorizontalDivider(color = appColors.outlineVariant)
-                    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(
+                        Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
+                            .softLightGlass(RoundedCornerShape(20.dp), elevation = 3.dp)
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        CompositionLocalProvider(
+                            androidx.compose.material3.LocalContentColor provides glassPalette().textPrimary
+                        ) {
                         if (settingsInfoAction == "下载与存储") {
-                            Text(settingsMessage, color = appColors.onSurface)
-                            Text("已缓存大小：" + "%.2f".format(cacheBytes / 1024.0 / 1024.0) + " MB", fontWeight = FontWeight.SemiBold, color = appColors.onSurface)
-                            Text("缓存仅包含应用临时文件，不包含你下载保存的歌曲。", color = appColors.onSurfaceVariant, fontSize = AppTypography.body)
-                            Text("在线播放缓存上限 · ${streamCacheLimitMb} MB", fontWeight = FontWeight.SemiBold, color = appColors.onSurface)
+                            Text(settingsMessage, color = glassPalette().textPrimary)
+                            Text("已缓存大小：" + "%.2f".format(cacheBytes / 1024.0 / 1024.0) + " MB", fontWeight = FontWeight.SemiBold, color = glassPalette().textPrimary)
+                            Text("缓存仅包含应用临时文件，不包含你下载保存的歌曲。", color = glassPalette().textSecondary, fontSize = AppTypography.body)
+                            Text("在线播放缓存上限 · ${streamCacheLimitMb} MB", fontWeight = FontWeight.SemiBold, color = glassPalette().textPrimary)
                             Slider(value = streamCacheLimitMb.toFloat(), onValueChange = {
                                 streamCacheLimitMb = it.toInt()
                                 playerPrefs.edit().putInt("stream_cache_limit_mb", streamCacheLimitMb).apply()
                             }, valueRange = 128f..2048f, steps = 14)
-                            Text("新上限在播放器服务下次启动时生效。", color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary)
+                            Text("新上限在播放器服务下次启动时生效。", color = glassPalette().textSecondary, fontSize = AppTypography.secondary)
                             HorizontalDivider()
-                            Text("下载音质", fontWeight = FontWeight.SemiBold, color = appColors.onSurface)
-                            Text("网易云音乐", color = appColors.onSurfaceVariant, fontSize = AppTypography.body)
+                            Text("下载音质", fontWeight = FontWeight.SemiBold, color = glassPalette().textPrimary)
+                            Text("网易云音乐", color = glassPalette().textSecondary, fontSize = AppTypography.body)
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 listOf("exhigh" to "超高", "higher" to "较高", "standard" to "标准", "lower" to "流畅").forEach { (value, label) ->
                                     FilterChip(selected = downloadAudioQuality == value, onClick = {
@@ -2805,7 +2832,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                     }, label = { Text(label, fontSize = AppTypography.caption) })
                                 }
                             }
-                            Text("哔哩哔哩", color = appColors.onSurfaceVariant, fontSize = AppTypography.body)
+                            Text("哔哩哔哩", color = glassPalette().textSecondary, fontSize = AppTypography.body)
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 listOf("80" to "高音质", "64" to "较高", "32" to "标准", "16" to "流畅").forEach { (value, label) ->
                                     FilterChip(selected = downloadBiliQuality == value, onClick = {
@@ -2814,11 +2841,11 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                     }, label = { Text(label, fontSize = AppTypography.caption) })
                                 }
                             }
-                            Text("下载音质与在线播放音质独立；平台权限不支持时会自动降档。QQ 音乐下载音质受其音源接口限制。", color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary)
+                            Text("下载音质与在线播放音质独立；平台权限不支持时会自动降档。QQ 音乐下载音质受其音源接口限制。", color = glassPalette().textSecondary, fontSize = AppTypography.secondary)
                             HorizontalDivider()
-                            Text("下载目录", fontWeight = FontWeight.SemiBold, color = appColors.onSurface)
-                            Text("选择在线歌曲的保存位置。", color = appColors.onSurfaceVariant, fontSize = AppTypography.body)
-                            Text("并发下载数：$downloadConcurrency", color = appColors.onSurfaceVariant, fontSize = AppTypography.body)
+                            Text("下载目录", fontWeight = FontWeight.SemiBold, color = glassPalette().textPrimary)
+                            Text("选择在线歌曲的保存位置。", color = glassPalette().textSecondary, fontSize = AppTypography.body)
+                            Text("并发下载数：$downloadConcurrency", color = glassPalette().textSecondary, fontSize = AppTypography.body)
                             Slider(value = downloadConcurrency.toFloat(), onValueChange = {
                                 downloadConcurrency = it.toInt().coerceIn(1, 4)
                                 playerPrefs.edit().putInt("download_concurrency", downloadConcurrency).apply()
@@ -2837,7 +2864,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                     android.widget.Toast.makeText(context, "已加入 ${onlineTracks.size} 首歌曲", android.widget.Toast.LENGTH_SHORT).show()
                                 }
                             }, modifier = Modifier.fillMaxWidth()) { Text("批量加入当前播放队列") }
-                            Text("下载任务", fontWeight = FontWeight.SemiBold, color = appColors.onSurface)
+                            Text("下载任务", fontWeight = FontWeight.SemiBold, color = glassPalette().textPrimary)
                             val downloadTasks = remember(downloadQueueRefresh) { DownloadQueueManager.tasks(context) }
                             if (downloadTasks.any { it.status in setOf("completed", "cancelled", "failed") }) {
                                 TextButton(onClick = {
@@ -2847,19 +2874,19 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                 }) { Text("清理已结束任务") }
                             }
                             if (downloadTasks.isEmpty()) {
-                                Text("暂无下载任务", color = appColors.onSurfaceVariant, fontSize = AppTypography.body)
+                                Text("暂无下载任务", color = glassPalette().textSecondary, fontSize = AppTypography.body)
                             } else {
                                 downloadTasks.forEach { task ->
                                     Column(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             Column(Modifier.weight(1f)) {
-                                                Text(task.title, color = appColors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                Text(task.title, color = glassPalette().textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                                 Text(when(task.status) {
                                                     "queued" -> "等待中"; "resolving" -> "获取音源"; "downloading" -> "下载中 · ${task.progress}%"
                                                     "paused" -> "已暂停"; "completed" -> "已完成"; "cancelled" -> "已取消"
                                                     else -> "失败：${task.error}"
                                                 } + if (task.downloadedBytes > 0L) " · ${task.downloadedBytes / (1024 * 1024)} MB" else "",
-                                                    color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary, maxLines = 2)
+                                                    color = glassPalette().textSecondary, fontSize = AppTypography.secondary, maxLines = 2)
                                             }
                                             if (task.status == "downloading" || task.status == "queued" || task.status == "resolving") {
                                                 TextButton(onClick = { DownloadQueueManager.pause(context, task.id); downloadQueueRefresh++ }) { Text("暂停") }
@@ -2880,13 +2907,52 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                             }
                         } else if (settingsInfoAction == "关于千千静听") {
                             val packageInfo = remember(context) { context.packageManager.getPackageInfo(context.packageName, 0) }
-                            Text("千千静听 · Android", fontSize = AppTypography.pageTitle, fontWeight = FontWeight.Bold, color = appColors.onSurface)
-                            Text("版本：" + (packageInfo.versionName ?: "未知") + "（" + packageInfo.versionCode + "）", color = appColors.onSurface)
-                            Text("经典音乐播放器的 Android 复刻版本。", color = appColors.onSurfaceVariant, fontSize = AppTypography.body)
-                            HorizontalDivider()
-                            Text(updateStatus, color = appColors.onSurfaceVariant, fontSize = AppTypography.body)
-                        } else {
-                            Text(settingsMessage, color = appColors.onSurface)
+                            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                                Box(Modifier.size(84.dp).background(
+                                    Brush.linearGradient(listOf(Color(0xFFFFB45C), Color(0xFFE87528))), CircleShape
+                                ), contentAlignment = Alignment.Center) {
+                                    Icon(Icons.Default.MusicNote, null, tint = Color.White, modifier = Modifier.size(46.dp))
+                                }
+                                Text("千千静听", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = glassPalette().textPrimary)
+                                Text("ANDROID EDITION", fontSize = AppTypography.caption, fontWeight = FontWeight.SemiBold,
+                                    letterSpacing = 2.sp, color = glassPalette().textSecondary)
+                                Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.primary.copy(alpha = .12f)) {
+                                    Text("版本 " + (packageInfo.versionName ?: "未知") + "  ·  " + packageInfo.versionCode,
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                                        color = MaterialTheme.colorScheme.primary, fontSize = AppTypography.secondary,
+                                        fontWeight = FontWeight.SemiBold)
+                                }
+                                Text("让经典声音，在移动时代继续回响。", color = glassPalette().textSecondary,
+                                    fontSize = AppTypography.body, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                            }
+                            Spacer(Modifier.height(8.dp))
+                            Column(Modifier.fillMaxWidth().softLightGlass(RoundedCornerShape(18.dp), elevation = 2.dp)
+                                .padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text("应用信息", fontWeight = FontWeight.Bold, color = glassPalette().textPrimary,
+                                    fontSize = AppTypography.cardTitle)
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text("应用名称", color = glassPalette().textSecondary)
+                                    Text("千千静听·复刻版", color = glassPalette().textPrimary, fontWeight = FontWeight.Medium)
+                                }
+                                HorizontalDivider(color = glassPalette().divider.copy(alpha = .6f))
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text("运行平台", color = glassPalette().textSecondary)
+                                    Text("Android", color = glassPalette().textPrimary, fontWeight = FontWeight.Medium)
+                                }
+                            }
+                            Column(Modifier.fillMaxWidth().softLightGlass(RoundedCornerShape(18.dp), elevation = 2.dp)
+                                .padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Default.SystemUpdate, null, tint = MaterialTheme.colorScheme.primary)
+                                    Spacer(Modifier.width(8.dp))
+                                    Text("版本更新", fontWeight = FontWeight.Bold, color = glassPalette().textPrimary,
+                                        fontSize = AppTypography.cardTitle)
+                                }
+                                Text(updateStatus, color = glassPalette().textSecondary, fontSize = AppTypography.body)
+                            }                        } else {
+                            Text(settingsMessage, color = glassPalette().textPrimary)
+                        }
                         }
                     }
                     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
@@ -2950,6 +3016,8 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     }
                 }
             }
+            }
+            PlayerOverlaySlot {
             if (openSourceLicensesOpen) {
                 GlassAlertDialog(
                     onDismissRequest = { openSourceLicensesOpen = false },
@@ -2966,6 +3034,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     },
                     confirmButton = { TextButton(onClick = { openSourceLicensesOpen = false }) { Text("关闭") } }
                 )
+            }
             }
             PlayerThemeDialog(
                 visible = themeDialogOpen,
@@ -3006,6 +3075,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     playerPrefs.edit().putString("theme_mode", mode).apply()
                 }
             )
+            PlayerOverlaySlot {
             if (settingsOpen) {
                 Column(Modifier.fillMaxSize().background(pageBackground).statusBarsPadding()) {
                     Row(
@@ -3426,6 +3496,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         TextButton(onClick = { settingsOpen = false }) { Text("完成") }
                     }
                 }
+            }
             }
             PlatformCredentialDialogs(
                 colors = glassDialogColorScheme(),
@@ -3933,11 +4004,7 @@ private fun DiscoverMusicPage(
     onTrackClick: (Track, List<Track>) -> Unit
 ) {
     Column(modifier.fillMaxWidth().background(pageBackground)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("发现音乐", color = appColors.onSurface, fontSize = AppTypography.pageTitle, fontWeight = FontWeight.Bold)
-                Text("为你推荐 · 歌单 · 榜单 · 本地收藏", color = appColors.onSurfaceVariant, fontSize = AppTypography.body)
-            }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp), horizontalArrangement = Arrangement.End) {
             IconButton(onClick = onRefresh) { Icon(Icons.Default.Refresh, "刷新", tint = appColors.onSurfaceVariant) }
         }
         OutlinedTextField(
@@ -4040,33 +4107,25 @@ private fun SettingsHomePage(
     onSelectItem: (String) -> Unit
 ) {
     val settingsItems = listOf(
-        Triple("播放与定时", "播放模式、睡眠定时、播放行为", Icons.Default.PlayCircle),
-        Triple("播放体验", "淡入淡出、重播增益、在线音质与下载策略", Icons.Default.Tune),
-        Triple("设备与播放", "音频焦点、蓝牙与车载控制", Icons.Default.Smartphone),
-        Triple("音效与均衡器", "十段均衡器、预设、低音增强、环绕声", Icons.Default.Equalizer),
-        Triple("歌词与字幕", "歌词来源、同步偏移、翻译、歌词显示", Icons.Default.Subtitles),
-        Triple("曲库与音乐来源", "在线曲库、音乐平台、搜索与来源管理", Icons.Default.LibraryMusic),
-        Triple("下载与存储", "下载目录、缓存管理、离线音乐", Icons.Default.Download),
-        Triple("播放统计", "收听记录、歌曲/歌手统计与报告", Icons.Default.BarChart),
-        Triple("主题与背景", "默认主题色、自定义背景与显示模式", Icons.Default.Brush),
+        Triple("播放与定时", "播放控制、定时停止与淡入淡出", Icons.Default.PlayCircle),
+        Triple("播放体验", "音质、播放优先级与音频行为", Icons.Default.Tune),
+        Triple("设备与播放", "蓝牙、耳机与后台播放", Icons.Default.Headphones),
+        Triple("音效与均衡器", "均衡器、音效与音频增强", Icons.Default.Equalizer),
+        Triple("歌词与字幕", "歌词来源、同步偏移与显示", Icons.Default.Subtitles),
+        Triple("曲库与音乐来源", "在线曲库、平台账号与搜索", Icons.Default.LibraryMusic),
+        Triple("下载与存储", "下载目录、缓存与离线音乐", Icons.Default.Download),
+        Triple("播放统计", "收听记录与歌曲统计", Icons.Default.BarChart),
+        Triple("主题与背景", "主题色、界面模式与自定义背景", Icons.Default.Brush),
         Triple("关于千千静听", "版本信息、开源许可与更新", Icons.Default.Info)
     )
     var settingsSearch by remember { mutableStateOf("") }
     Column(modifier.fillMaxWidth().background(appColors.surface.copy(alpha = 0.01f))) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 9.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column {
-                Text("设置", fontSize = AppTypography.pageTitle, fontWeight = FontWeight.Bold, color = appColors.onSurface)
-                Text("千千静听播放器设置", fontSize = AppTypography.secondary, color = appColors.onSurfaceVariant)
-            }
-        }
         OutlinedTextField(
             value = settingsSearch,
             onValueChange = { settingsSearch = it },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
             singleLine = true,
+            shape = RoundedCornerShape(20.dp),
             colors = adaptiveSearchFieldColors(),
             placeholder = { Text("搜索设置") },
             leadingIcon = { Icon(Icons.Default.Search, null) },
@@ -4083,27 +4142,39 @@ private fun SettingsHomePage(
             val visibleItems = settingsItems.filter {
                 settingsSearch.isBlank() || it.first.contains(settingsSearch, true) || it.second.contains(settingsSearch, true)
             }
-            items(visibleItems) { item ->
-                val settingShape = RoundedCornerShape(16.dp)
-                Row(
-                    Modifier.fillMaxWidth().padding(vertical = 4.dp)
-                        .softLightGlass(settingShape, elevation = 6.dp)
-                        .clickable { onSelectItem(item.first) }
-                        .padding(horizontal = 13.dp, vertical = 13.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        Modifier.size(38.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(item.third, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(21.dp))
+            val groups = listOf(
+                "播放与音效" to listOf("播放与定时", "播放体验", "设备与播放", "音效与均衡器"),
+                "音乐管理" to listOf("歌词与字幕", "曲库与音乐来源", "下载与存储", "播放统计"),
+                "界面与其他" to listOf("主题与背景", "关于千千静听")
+            )
+            groups.forEach { (groupTitle, names) ->
+                val groupItems = visibleItems.filter { it.first in names }
+                if (groupItems.isNotEmpty()) {
+                    item {
+                        Text(groupTitle, color = glassPalette().textSecondary, fontSize = AppTypography.secondary,
+                            fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 5.dp, top = 10.dp, bottom = 4.dp))
+                        Column(
+                            Modifier.fillMaxWidth().softLightGlass(RoundedCornerShape(18.dp), elevation = 4.dp)
+                                .padding(horizontal = 13.dp, vertical = 2.dp)
+                        ) {
+                            groupItems.forEachIndexed { index, entry ->
+                                Row(
+                                    Modifier.fillMaxWidth().clickable { onSelectItem(entry.first) }
+                                        .padding(vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(entry.third, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(21.dp))
+                                    Spacer(Modifier.width(13.dp))
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(entry.first, color = glassPalette().textPrimary, fontWeight = FontWeight.SemiBold, fontSize = AppTypography.cardTitle)
+                                        Text(entry.second, color = glassPalette().textSecondary, fontSize = AppTypography.secondary)
+                                    }
+                                    Icon(Icons.Default.ChevronRight, null, tint = glassPalette().subtle, modifier = Modifier.size(19.dp))
+                                }
+                                if (index != groupItems.lastIndex) HorizontalDivider(color = glassPalette().divider.copy(alpha = .55f))
+                            }
+                        }
                     }
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(item.first, color = glassPalette().textPrimary, fontWeight = FontWeight.SemiBold, fontSize = AppTypography.cardTitle)
-                        Text(item.second, color = glassPalette().textSecondary, fontSize = AppTypography.secondary)
-                    }
-                    Icon(Icons.Default.ChevronRight, null, tint = glassPalette().subtle)
                 }
             }
         }
@@ -4285,6 +4356,486 @@ private fun readCatalogPlaylists(prefs: android.content.SharedPreferences, key: 
         }
     }.getOrDefault(emptyList())
 
+
+private fun formatExpandedPlayerTime(ms: Long): String {
+    val seconds = ms.coerceAtLeast(0L) / 1000L
+    return "%02d:%02d".format(seconds / 60L, seconds % 60L)
+}
+
+@Composable
+private fun MiniPlayerSurface(
+    modifier: Modifier, title: String, artist: String, artwork: Bitmap?,
+    isPlaying: Boolean, position: Long, duration: Long,
+    onOpen: () -> Unit, onControl: (String) -> Unit
+) {
+    Column(modifier.fillMaxWidth().padding(horizontal = 18.dp)
+        .softLightGlass(RoundedCornerShape(18.dp), elevation = 12.dp)
+        .clickable(onClick = onOpen).padding(horizontal = 9.dp, vertical = 6.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(42.dp).clip(RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
+                if (artwork != null) Image(artwork.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                else Icon(Icons.Default.Album, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(25.dp))
+            }
+            Spacer(Modifier.width(9.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title.ifBlank { "千千静听" }, color = glassPalette().textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(artist.ifBlank { "未知艺术家" }, color = glassPalette().textSecondary, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            IconButton(onClick = { onControl("prev") }, modifier = Modifier.size(34.dp)) { Icon(Icons.Default.SkipPrevious, "上一首", tint = glassPalette().icon, modifier = Modifier.size(20.dp)) }
+            IconButton(onClick = { onControl("play") }, modifier = Modifier.size(38.dp)) { Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, "播放/暂停", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(25.dp)) }
+            IconButton(onClick = { onControl("next") }, modifier = Modifier.size(34.dp)) { Icon(Icons.Default.SkipNext, "下一首", tint = glassPalette().icon, modifier = Modifier.size(20.dp)) }
+        }
+    }
+}
+
+
+internal fun artworkDominantColor(bitmap: Bitmap?): Color {
+    if (bitmap == null || bitmap.isRecycled) return Color(0xFF34445A)
+    return runCatching {
+        val buckets = HashMap<Int, Int>()
+        val stepX = (bitmap.width / 28).coerceAtLeast(1)
+        val stepY = (bitmap.height / 28).coerceAtLeast(1)
+        for (y in 0 until bitmap.height step stepY) for (x in 0 until bitmap.width step stepX) {
+            val pixel = bitmap.getPixel(x, y)
+            if (android.graphics.Color.alpha(pixel) < 180) continue
+            val r = android.graphics.Color.red(pixel)
+            val g = android.graphics.Color.green(pixel)
+            val b = android.graphics.Color.blue(pixel)
+            val hi = maxOf(r, g, b)
+            val lo = minOf(r, g, b)
+            if (hi - lo < 18 && hi > 220) continue
+            val key = ((r shr 4) shl 8) or ((g shr 4) shl 4) or (b shr 4)
+            buckets[key] = (buckets[key] ?: 0) + 1
+        }
+        val key = buckets.maxByOrNull { it.value }?.key ?: return@runCatching Color(0xFF34445A)
+        val r = (((key shr 8) and 15) * 16 + 8) / 255f
+        val g = (((key shr 4) and 15) * 16 + 8) / 255f
+        val b = ((key and 15) * 16 + 8) / 255f
+        Color((r * .72f + .05f).coerceIn(0f, 1f), (g * .72f + .05f).coerceIn(0f, 1f), (b * .72f + .05f).coerceIn(0f, 1f))
+    }.getOrDefault(Color(0xFF34445A))
+}
+
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun PlayerExpandedScreen(
+    title: String, artist: String, artwork: Bitmap?, isPlaying: Boolean,
+    position: Long, duration: Long, spectrum: List<Float>, waveform: List<Float>,
+    lyricLines: List<String>, activeLyricIndex: Int, shuffleEnabled: Boolean, repeatMode: Int,
+    isFavorite: Boolean, activePlaylist: String,
+    onClose: () -> Unit, onControl: (String) -> Unit, onSeek: (Long) -> Unit,
+    onShuffle: () -> Unit, onRepeat: () -> Unit, onQueue: () -> Unit,
+    onLyrics: () -> Unit, onLyricsSync: () -> Unit, onEqualizer: () -> Unit,
+    onDownload: () -> Unit, onToggleFavorite: () -> Unit, onAddToPlaylist: () -> Unit,
+    onEditMetadata: () -> Unit, onEditArtwork: () -> Unit, onRemoveFromPlaylist: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val total = duration.coerceAtLeast(1L)
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val visualizerPrefs = remember(context) { context.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE) }
+    var visualizerMode by remember(context) {
+        mutableStateOf(visualizerPrefs.getString("visualizer_mode", "spectrum") ?: "spectrum")
+    }
+    val spectrumAnimation = androidx.compose.animation.core.rememberInfiniteTransition(label = "expanded-tt-spectrum")
+    val pulse by spectrumAnimation.animateFloat(
+        initialValue = .7f, targetValue = 1f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            animation = androidx.compose.animation.core.tween(520),
+            repeatMode = androidx.compose.animation.core.RepeatMode.Reverse
+        ), label = "expanded-tt-pulse"
+    )
+    var overflowOpen by remember { mutableStateOf(false) }
+    val coverTint = remember(artwork) { artworkDominantColor(artwork) }
+    // Consume taps on unused player space so they cannot fall through to the mini-player underneath.
+    BoxWithConstraints(Modifier.fillMaxSize().clickable { }) {
+        // Compact mode preserves room for the spectrum and playback controls on short screens.
+        val compactLayout = maxHeight < 520.dp
+        val coverSize = minOf(
+            maxWidth * if (compactLayout) 0.42f else 0.58f,
+            maxHeight * if (compactLayout) 0.20f else 0.27f,
+            if (compactLayout) 150.dp else 210.dp
+        )
+        // Always paint an opaque base first. Tracks without artwork must never reveal
+        // the screen behind the expanded player through the tinted gradient.
+        Box(Modifier.fillMaxSize().background(Color(0xFF101722)))
+        if (artwork != null) {
+            Image(
+                bitmap = artwork.asImageBitmap(),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = 1.18f; scaleY = 1.18f }.blur(42.dp)
+            )
+        }
+        Box(Modifier.fillMaxSize().background(
+            Brush.verticalGradient(listOf(coverTint.copy(alpha = .82f), coverTint.copy(alpha = .90f), Color(0xE610141B)))
+        ))
+        Column(
+            Modifier.fillMaxSize().statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 2.dp, bottom = 30.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+        Row(Modifier.fillMaxWidth().height(if (compactLayout) 36.dp else 42.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onClose) { Icon(Icons.Default.KeyboardArrowDown, "收起播放页", tint = Color.White, modifier = Modifier.size(30.dp)) }
+            Spacer(Modifier.weight(1f))
+            Text("正在播放", color = Color.White, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.weight(1f))
+            Box {
+                IconButton(onClick = { overflowOpen = true }) { Icon(Icons.Default.MoreVert, "歌曲操作", tint = Color.White) }
+                DropdownMenu(expanded = overflowOpen, onDismissRequest = { overflowOpen = false }) {
+                    Text("歌曲操作", color = Color.White.copy(alpha = .78f), fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp))
+                    DropdownMenuItem(
+                        leadingIcon = { Icon(Icons.Default.Download, null) },
+                        text = { Text("下载当前歌曲") },
+                        onClick = { overflowOpen = false; onDownload() }
+                    )
+                    DropdownMenuItem(
+                        leadingIcon = { Icon(if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder, null) },
+                        text = { Text(if (isFavorite) "取消喜欢" else "添加到我喜欢的音乐") },
+                        onClick = { overflowOpen = false; onToggleFavorite() }
+                    )
+                    DropdownMenuItem(
+                        leadingIcon = { Icon(Icons.Default.PlaylistAdd, null) },
+                        text = { Text("收藏到其他歌单") },
+                        onClick = { overflowOpen = false; onAddToPlaylist() }
+                    )
+                    HorizontalDivider()
+                    DropdownMenuItem(
+                        leadingIcon = { Icon(Icons.Default.Edit, null) },
+                        text = { Text("编辑歌曲标签") },
+                        onClick = { overflowOpen = false; onEditMetadata() }
+                    )
+                    DropdownMenuItem(
+                        leadingIcon = { Icon(Icons.Default.Image, null) },
+                        text = { Text("更换专辑封面") },
+                        onClick = { overflowOpen = false; onEditArtwork() }
+                    )
+                    if (activePlaylist != "本地音乐") {
+                        DropdownMenuItem(
+                            leadingIcon = { Icon(Icons.Default.RemoveCircleOutline, null) },
+                            text = { Text("从当前歌单移除") },
+                            onClick = { overflowOpen = false; onRemoveFromPlaylist() }
+                        )
+                    }
+                    HorizontalDivider()
+                    DropdownMenuItem(
+                        leadingIcon = { Icon(Icons.Default.Tune, null) },
+                        text = { Text("歌词同步设置") },
+                        onClick = { overflowOpen = false; onLyricsSync() }
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(if (compactLayout) 3.dp else 6.dp))
+        Box(
+            Modifier.size(coverSize),
+            contentAlignment = Alignment.Center
+        ) {
+            if (artwork != null) {
+                Image(artwork.asImageBitmap(), "专辑封面",
+                    Modifier.fillMaxSize().clip(RoundedCornerShape(22.dp)).shadow(18.dp, RoundedCornerShape(22.dp)),
+                    contentScale = ContentScale.Crop)
+            } else {
+                Box(Modifier.fillMaxSize().clip(RoundedCornerShape(22.dp)).background(colors.surfaceVariant), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Default.Album, null, tint = colors.primary, modifier = Modifier.size(100.dp))
+                }
+            }
+        }
+        Spacer(Modifier.height(if (compactLayout) 4.dp else 9.dp))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(title.ifBlank { "千千静听" }, color = Color.White, fontSize = if (compactLayout) 19.sp else 22.sp,
+                    fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(artist.ifBlank { "未知艺术家" }, color = Color.White.copy(alpha = .76f), fontSize = if (compactLayout) 12.sp else 14.sp,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(formatExpandedPlayerTime(position), color = Color.White.copy(alpha = .82f), fontSize = 11.sp)
+            Slider(value = position.coerceIn(0L, total).toFloat(), onValueChange = { onSeek(it.toLong()) },
+                valueRange = 0f..total.toFloat(), modifier = Modifier.weight(1f),
+                colors = SliderDefaults.colors(
+                    thumbColor = Color.White,
+                    activeTrackColor = Color.White,
+                    inactiveTrackColor = Color.White.copy(alpha = .32f)
+                ),
+                track = { sliderState ->
+                    SliderDefaults.Track(sliderState = sliderState, modifier = Modifier.height(4.dp))
+                },
+                thumb = {})
+            Text(formatExpandedPlayerTime(duration), color = Color.White.copy(alpha = .82f), fontSize = 11.sp)
+        }
+        Spacer(Modifier.height(if (compactLayout) 4.dp else 10.dp))
+        Box(
+            Modifier.fillMaxWidth().height(if (compactLayout) 42.dp else 54.dp).clip(RoundedCornerShape(9.dp))
+                .clickable {
+                    val modes = listOf("spectrum", "scope", "dream")
+                    val nextMode = modes[(modes.indexOf(visualizerMode).coerceAtLeast(0) + 1) % modes.size]
+                    visualizerMode = nextMode
+                    visualizerPrefs.edit().putString("visualizer_mode", nextMode).apply()
+                }
+                .padding(horizontal = 5.dp, vertical = 2.dp)
+        ) {
+            val isScope = visualizerMode == "scope"
+            val values = when (visualizerMode) {
+                "scope" -> if (waveform.isEmpty()) List(64) { .08f } else List(64) { i ->
+                    kotlin.math.abs(waveform[(i * waveform.size / 64).coerceIn(0, waveform.lastIndex)])
+                }
+                "dream" -> if (spectrum.isEmpty()) List(64) { i -> .12f + ((i * 17 + 9) % 50) / 100f }
+                    else List(64) { i -> (spectrum[i % spectrum.size] * (0.72f + (i % 5) * .07f)).coerceIn(0f, 1f) }
+                else -> if (spectrum.isEmpty()) List(64) { i -> .10f + ((i * 29 + 13) % 48) / 100f }
+                    else List(64) { i -> spectrum.getOrElse(i % spectrum.size) { .15f } }
+            }
+            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(1.dp),
+                verticalAlignment = if (isScope) Alignment.CenterVertically else Alignment.Bottom) {
+                values.forEach { raw ->
+                    val height = (raw * if (isPlaying) pulse else .48f).coerceIn(.06f, .96f)
+                    val barColors = when (visualizerMode) {
+                        "scope" -> listOf(Color(0xAA6FD6D1), Color(0xAA3E9FAE))
+                        "dream" -> listOf(Color(0xBCEB9C45), Color(0xBCEB5E73), Color(0xBC8666D8))
+                        else -> listOf(colors.primary.copy(alpha = .92f), colors.secondary.copy(alpha = .72f))
+                    }
+                    Box(Modifier.weight(1f).fillMaxHeight(height).background(Brush.verticalGradient(barColors), RoundedCornerShape(2.dp)))
+                }
+            }
+            if (visualizerMode != "dream") {
+                Text(if (visualizerMode == "scope") "SCOPE" else "SPECTRUM",
+                    Modifier.align(Alignment.TopEnd).padding(end = 3.dp), color = Color.White.copy(alpha = .68f), fontSize = 8.sp)
+            }
+        }
+        Spacer(Modifier.height(if (compactLayout) 2.dp else 4.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onShuffle) { Icon(Icons.Default.Shuffle, "随机播放", tint = if (shuffleEnabled) Color(0xFFFFC36A) else Color.White.copy(alpha = .82f)) }
+            IconButton(onClick = { onControl("prev") }, modifier = Modifier.size(if (compactLayout) 44.dp else 50.dp)) { Icon(Icons.Default.SkipPrevious, "上一首", tint = Color.White, modifier = Modifier.size(32.dp)) }
+            Box(Modifier.size(if (compactLayout) 56.dp else 64.dp).clip(CircleShape).background(colors.primary).clickable { onControl("play") }, contentAlignment = Alignment.Center) {
+                Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, "播放/暂停", tint = Color.White, modifier = Modifier.size(37.dp))
+            }
+            IconButton(onClick = { onControl("next") }, modifier = Modifier.size(if (compactLayout) 44.dp else 50.dp)) { Icon(Icons.Default.SkipNext, "下一首", tint = Color.White, modifier = Modifier.size(32.dp)) }
+            IconButton(onClick = onRepeat) {
+                Icon(if (repeatMode == Player.REPEAT_MODE_ONE) Icons.Default.RepeatOne else Icons.Default.Repeat,
+                    "循环模式", tint = if (repeatMode != Player.REPEAT_MODE_OFF) Color(0xFFFFC36A) else Color.White.copy(alpha = .82f))
+            }
+        }
+        Row(Modifier.fillMaxWidth().height(if (compactLayout) 38.dp else 48.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onLyrics, colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Color.White)) { Icon(Icons.Default.Lyrics, null, tint = Color.White); Spacer(Modifier.width(4.dp)); Text("歌词秀", color = Color.White) }
+            TextButton(onClick = onQueue, colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Color.White)) { Icon(Icons.Default.QueueMusic, null, tint = Color.White); Spacer(Modifier.width(4.dp)); Text("播放列表", color = Color.White) }
+            TextButton(onClick = onEqualizer, colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Color.White)) { Icon(Icons.Default.Equalizer, null, tint = Color.White); Spacer(Modifier.width(4.dp)); Text("均衡器", color = Color.White) }
+        }
+        }
+    }
+}
+
 private fun formatDuration(ms: Long): String { val s = ms / 1000; return "%d:%02d".format(s / 60, s % 60) }
 
 
+
+
+private data class ClassicHomeRenderState(
+    val playlistListState: LazyListState,
+    val lyricListState: LazyListState,
+    val darkMode: Boolean,
+    val hasCustomBackground: Boolean,
+    val tracks: List<Track>,
+    val currentTitle: String,
+    val currentArtist: String,
+    val currentTrackId: Long,
+    val currentArtwork: Bitmap?,
+    val position: Long,
+    val duration: Long,
+    val isPlaying: Boolean,
+    val shuffleEnabled: Boolean,
+    val repeatMode: Int,
+    val spectrum: List<Float>,
+    val waveform: List<Float>,
+    val lyricLines: List<String>,
+    val lyricFontSizeSp: Int,
+    val lyricLineSpacingDp: Int,
+    val activeLyricIndex: Int,
+    val localTrackCount: Int,
+    val activePlaylist: String,
+    val remotePlaylistLoading: Boolean,
+    val playlistNames: List<String>,
+    val localPlaylistNames: Set<String>,
+    val favoriteIds: Set<Long>,
+    val playlistCounts: Map<String, Int>,
+    val onlinePlaylists: List<OnlinePlaylist>,
+    val onPlay: (Track, List<Track>) -> Unit,
+    val onControl: (String) -> Unit,
+    val onSeek: (Long) -> Unit,
+    val onShuffle: () -> Unit,
+    val onRepeat: () -> Unit,
+    val onLyrics: () -> Unit,
+    val onFullScreenLyrics: () -> Unit,
+    val onQueue: () -> Unit,
+    val onEqualizer: () -> Unit,
+    val onSettings: () -> Unit,
+    val onLyricsAdjust: () -> Unit,
+    val onSelectPlaylist: (String) -> Unit,
+    val onToggleFavorite: (Long) -> Unit,
+    val onCreatePlaylist: (String) -> Unit,
+    val onRenamePlaylist: (String, String) -> Unit,
+    val onDeletePlaylist: (String) -> Unit,
+    val onAddToPlaylist: (Long, String) -> Unit,
+    val onRemoveFromPlaylist: (Long, String) -> Unit,
+    val onRemoveManyFromPlaylist: (List<Long>, String) -> Unit,
+    val onRemoveFromLibrary: (List<Long>) -> Unit,
+    val onDownload: () -> Unit,
+    val onEditMetadata: (Track) -> Unit,
+    val onEditArtwork: (Track) -> Unit,
+    val onAddToOnlinePlaylist: (Track, OnlinePlaylist) -> Unit
+)
+
+@Composable
+private fun ClassicHomeContent(pageModifier: Modifier, state: ClassicHomeRenderState) {
+    ClassicHomeScreen(
+        modifier = pageModifier,
+        showPlayerPanel = false,
+        playlistListState = state.playlistListState,
+        lyricListState = state.lyricListState,
+        darkMode = state.darkMode,
+        hasCustomBackground = state.hasCustomBackground,
+        tracks = state.tracks,
+        currentTitle = state.currentTitle,
+        currentArtist = state.currentArtist,
+        currentTrackId = state.currentTrackId,
+        currentArtwork = state.currentArtwork,
+        position = state.position,
+        duration = state.duration,
+        isPlaying = state.isPlaying,
+        shuffleEnabled = state.shuffleEnabled,
+        repeatMode = state.repeatMode,
+        spectrum = state.spectrum,
+        waveform = state.waveform,
+        lyricLines = state.lyricLines,
+        lyricFontSizeSp = state.lyricFontSizeSp,
+        lyricLineSpacingDp = state.lyricLineSpacingDp,
+        activeLyricIndex = state.activeLyricIndex,
+        localTrackCount = state.localTrackCount,
+        onPlay = state.onPlay,
+        onControl = state.onControl,
+        onSeek = state.onSeek,
+        onShuffle = state.onShuffle,
+        onRepeat = state.onRepeat,
+        onLyrics = state.onLyrics,
+        onFullScreenLyrics = state.onFullScreenLyrics,
+        onQueue = state.onQueue,
+        onEqualizer = state.onEqualizer,
+        onSettings = state.onSettings,
+        onLyricsAdjust = state.onLyricsAdjust,
+        activePlaylist = state.activePlaylist,
+        remotePlaylistLoading = state.remotePlaylistLoading,
+        playlistNames = state.playlistNames,
+        localPlaylistNames = state.localPlaylistNames,
+        favoriteIds = state.favoriteIds,
+        playlistCounts = state.playlistCounts,
+        onSelectPlaylist = state.onSelectPlaylist,
+        onToggleFavorite = state.onToggleFavorite,
+        onCreatePlaylist = state.onCreatePlaylist,
+        onRenamePlaylist = state.onRenamePlaylist,
+        onDeletePlaylist = state.onDeletePlaylist,
+        onAddToPlaylist = state.onAddToPlaylist,
+        onRemoveFromPlaylist = state.onRemoveFromPlaylist,
+        onRemoveManyFromPlaylist = state.onRemoveManyFromPlaylist,
+        onRemoveFromLibrary = state.onRemoveFromLibrary,
+        onDownload = state.onDownload,
+        onEditMetadata = state.onEditMetadata,
+        onEditArtwork = state.onEditArtwork,
+        onlinePlaylists = state.onlinePlaylists,
+        onAddToOnlinePlaylist = state.onAddToOnlinePlaylist
+    )
+}
+
+@Composable
+private fun ExpandedPlayerLayer(
+    visible: Boolean,
+    title: String,
+    artist: String,
+    artwork: Bitmap?,
+    isPlaying: Boolean,
+    position: Long,
+    duration: Long,
+    spectrum: List<Float>,
+    waveform: List<Float>,
+    lyricLines: List<String>,
+    activeLyricIndex: Int,
+    shuffleEnabled: Boolean,
+    repeatMode: Int,
+    isFavorite: Boolean,
+    activePlaylist: String,
+    onClose: () -> Unit,
+    onControl: (String) -> Unit,
+    onSeek: (Long) -> Unit,
+    onShuffle: () -> Unit,
+    onRepeat: () -> Unit,
+    onQueue: () -> Unit,
+    onLyrics: () -> Unit,
+    onLyricsSync: () -> Unit,
+    onEqualizer: () -> Unit,
+    onDownload: () -> Unit,
+    onToggleFavorite: () -> Unit,
+    onAddToPlaylist: () -> Unit,
+    onEditMetadata: () -> Unit,
+    onEditArtwork: () -> Unit,
+    onRemoveFromPlaylist: () -> Unit
+) {
+    if (!visible) return
+    PlayerExpandedScreen(
+        title = title, artist = artist, artwork = artwork,
+        isPlaying = isPlaying, position = position, duration = duration,
+        spectrum = spectrum, waveform = waveform, lyricLines = lyricLines,
+        activeLyricIndex = activeLyricIndex,
+        shuffleEnabled = shuffleEnabled, repeatMode = repeatMode,
+        isFavorite = isFavorite, activePlaylist = activePlaylist,
+        onClose = onClose, onControl = onControl, onSeek = onSeek,
+        onShuffle = onShuffle, onRepeat = onRepeat, onQueue = onQueue,
+        onLyrics = onLyrics, onLyricsSync = onLyricsSync, onEqualizer = onEqualizer,
+        onDownload = onDownload, onToggleFavorite = onToggleFavorite,
+        onAddToPlaylist = onAddToPlaylist, onEditMetadata = onEditMetadata,
+        onEditArtwork = onEditArtwork, onRemoveFromPlaylist = onRemoveFromPlaylist
+    )
+}
+
+
+@Composable
+private fun SettingsHubTabContent(
+    modifier: Modifier,
+    pageBackground: Color,
+    appColors: androidx.compose.material3.ColorScheme,
+    onOpenSection: (Int) -> Unit,
+    onOpenLyrics: () -> Unit
+) {
+    Column(modifier.fillMaxWidth().background(pageBackground).verticalScroll(rememberScrollState())
+        .padding(start = 14.dp, top = 14.dp, end = 14.dp, bottom = 96.dp)) {
+        Row(Modifier.fillMaxWidth().softLightGlass(RoundedCornerShape(18.dp), elevation = 5.dp).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Default.Settings, null, tint = glassPalette().icon)
+            Spacer(Modifier.width(10.dp))
+            Column {
+                Text("设置中心", color = glassPalette().textPrimary, fontSize = AppTypography.pageTitle, fontWeight = FontWeight.Bold)
+                Text("分类管理 · 独立设置页面", color = glassPalette().textSecondary, fontSize = AppTypography.caption)
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+        listOf("播放与定时", "音效与均衡器", "曲库与音乐来源", "播放体验", "设备与播放", "歌词与字幕").forEachIndexed { index, label ->
+            Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).softLightGlass(RoundedCornerShape(14.dp), elevation = 4.dp)
+                .clickable { onOpenSection(when (label) { "播放与定时" -> 0; "音效与均衡器" -> 1; "曲库与音乐来源" -> 2; "播放体验" -> 3; "歌词与字幕" -> 4; else -> 5 }) }
+                .padding(horizontal = 8.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(when (index) { 0 -> Icons.Default.Timer; 1 -> Icons.Default.Equalizer; else -> Icons.Default.AccountCircle }, null, tint = appColors.primary, modifier = Modifier.size(26.dp))
+                Spacer(Modifier.width(14.dp))
+                Text(label, Modifier.weight(1f), color = glassPalette().textPrimary, fontWeight = FontWeight.SemiBold)
+                Icon(Icons.Default.ChevronRight, null, tint = glassPalette().subtle)
+            }
+        }
+        Row(Modifier.fillMaxWidth().softLightGlass(RoundedCornerShape(14.dp), elevation = 4.dp)
+            .clickable(onClick = onOpenLyrics).padding(horizontal = 8.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Default.Subtitles, null, tint = appColors.primary)
+            Spacer(Modifier.width(14.dp))
+            Text("歌词设置", Modifier.weight(1f), color = glassPalette().textPrimary, fontWeight = FontWeight.SemiBold)
+            Icon(Icons.Default.ChevronRight, null, tint = glassPalette().subtle)
+        }
+    }
+}
+
+
+@Composable
+private fun PlayerOverlaySlot(content: @Composable () -> Unit) {
+    content()
+}

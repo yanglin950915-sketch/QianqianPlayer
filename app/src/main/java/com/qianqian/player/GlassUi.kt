@@ -177,18 +177,18 @@ internal fun glassPalette(): GlassPalette {
     return GlassPalette(
         // Surface hue and frost remain fixed; only the rim/shadow and
         // surrounding app foregrounds respond to the active theme.
-        textPrimary = Color(0xFF202832),
-        textSecondary = Color(0xFF465565),
-        icon = Color(0xFF435466),
-        subtle = Color(0xFF596B7C),
-        divider = if (dark) Color(0x8893A4B4) else Color(0x6693A4B4),
-        contentSurface = Color(0xDDF1F5F8),
-        dialogSurface = Color(0xF4F3F7FA),
-        glassTop = Color(0xDDFBFDFF),
-        glassMid = Color(0xC9E7EEF4),
-        glassBottom = Color(0xD4F4F8FA),
-        rimTop = Color(0xF7FFFFFF),
-        rimBottom = if (dark) Color(0x8893A4B4) else Color(0x6693A4B4),
+        textPrimary = if (dark) Color(0xFFF3F6FA) else Color(0xFF202832),
+        textSecondary = if (dark) Color(0xFFD0D9E2) else Color(0xFF465565),
+        icon = if (dark) Color(0xFFE0E8F0) else Color(0xFF435466),
+        subtle = if (dark) Color(0xFFB2C0CD) else Color(0xFF596B7C),
+        divider = if (dark) Color(0x667E91A5) else Color(0x6693A4B4),
+        contentSurface = if (dark) Color(0xE52A323D) else Color(0xDDF1F5F8),
+        dialogSurface = if (dark) Color(0xF4252D37) else Color(0xF4F3F7FA),
+        glassTop = if (dark) Color(0xD9434F5D) else Color(0xDDFBFDFF),
+        glassMid = if (dark) Color(0xC936414F) else Color(0xC9E7EEF4),
+        glassBottom = if (dark) Color(0xD42B3541) else Color(0xD4F4F8FA),
+        rimTop = if (dark) Color(0xA8DDE8F2) else Color(0xF7FFFFFF),
+        rimBottom = if (dark) Color(0x887E91A5) else Color(0x6693A4B4),
         shadow = if (dark) Color(0x55000000) else Color(0x300D1B2A),
         isDark = dark
     )

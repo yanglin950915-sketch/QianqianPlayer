@@ -17,6 +17,10 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material3.Icon
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -30,6 +34,9 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -44,8 +51,10 @@ import androidx.compose.ui.window.DialogProperties
 internal fun FullScreenLyricsDialog(
     title: String,
     artist: String,
+    artwork: android.graphics.Bitmap?,
     lines: List<String>,
     activeIndex: Int,
+    onLyricsSync: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val listState = rememberLazyListState()
@@ -66,23 +75,25 @@ internal fun FullScreenLyricsDialog(
     LaunchedEffect(activeIndex, lines.size) {
         if (activeIndex in lines.indices) listState.animateScrollToItem(activeIndex)
     }
-    val dark = MaterialTheme.colorScheme.surface.red < 0.35f
-    val background = if (dark) {
-        listOf(Color(0xF5161B22), Color(0xF51D242D), Color(0xF510141A))
-    } else {
-        listOf(Color(0xF8F7F9FC), Color(0xF1EDF2F6), Color(0xF8FAFBFD))
-    }
+    val coverTint = remember(artwork) { artworkDominantColor(artwork) }
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     ) {
         GlassDialogWindowEffect()
-        Box(
-            Modifier.fillMaxSize()
-                .background(Brush.verticalGradient(background))
-                .clickable(onClick = onDismiss)
-                .padding(horizontal = 20.dp, vertical = 16.dp)
-        ) {
+        Box(Modifier.fillMaxSize()) {
+            if (artwork != null) {
+                androidx.compose.foundation.Image(
+                    bitmap = artwork.asImageBitmap(),
+                    contentDescription = null,
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = 1.18f; scaleY = 1.18f }.blur(42.dp)
+                )
+            }
+            Box(Modifier.fillMaxSize().background(
+                Brush.verticalGradient(listOf(coverTint.copy(alpha = .84f), coverTint.copy(alpha = .92f), Color(0xE610141B)))
+            ))
+            Box(Modifier.fillMaxSize().clickable(onClick = onDismiss).padding(horizontal = 20.dp, vertical = 16.dp)) {
             Column(Modifier.fillMaxSize()) {
                 Row(
                     Modifier.fillMaxWidth(),
@@ -91,7 +102,7 @@ internal fun FullScreenLyricsDialog(
                     Column(Modifier.weight(1f).clickable { }) {
                         Text(
                             title.ifBlank { "千千静听" },
-                            color = MaterialTheme.colorScheme.onSurface,
+                            color = Color.White,
                             fontSize = AppTypography.sectionTitle,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
@@ -99,11 +110,14 @@ internal fun FullScreenLyricsDialog(
                         )
                         Text(
                             artist.ifBlank { "全屏歌词" },
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = Color.White.copy(alpha = .78f),
                             fontSize = AppTypography.secondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
+                    }
+                    IconButton(onClick = onLyricsSync) {
+                        Icon(Icons.Default.Tune, contentDescription = "歌词同步设置", tint = Color.White)
                     }
                 }
                 if (lines.isEmpty()) {
@@ -126,7 +140,7 @@ internal fun FullScreenLyricsDialog(
                                 line,
                                 modifier = Modifier.fillMaxWidth().clickable { },
                                 color = if (index == activeIndex) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    else Color.White.copy(alpha = .76f),
                                 fontSize = if (index == activeIndex) AppTypography.lyricActive else AppTypography.lyricSecondary,
                                 lineHeight = if (index == activeIndex) 34.sp else 27.sp,
                                 fontWeight = if (index == activeIndex) FontWeight.Bold else FontWeight.Medium,
@@ -135,6 +149,7 @@ internal fun FullScreenLyricsDialog(
                         }
                     }
                 }
+            }
             }
         }
     }
