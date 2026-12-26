@@ -1994,7 +1994,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
         background = Color(0xFF101114), onBackground = Color(0xFFF2F2F2),
         surface = Color(0xFF191B1F), onSurface = Color(0xFFF2F2F2),
         surfaceVariant = Color(0xFF282B30), onSurfaceVariant = Color(0xFFBFC3CA),
-        outline = Color(0xFF8793A0), outlineVariant = Color(0xFF454D57)
+        outline = Color(0xFFB0BBC7), outlineVariant = Color(0xFF84919F)
     ) else lightColorScheme(
         primary = accentColor, onPrimary = readableOn(accentColor),
         primaryContainer = themeAccentColor.copy(alpha = .13f), onPrimaryContainer = Color(0xFF202832),
@@ -2005,7 +2005,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
         background = Color.White, onBackground = Color(0xFF202124),
         surface = Color.White, onSurface = Color(0xFF202124),
         surfaceVariant = Color(0xFFF3F4F6), onSurfaceVariant = Color(0xFF5F6368),
-        outline = Color(0xFF7A8794), outlineVariant = Color(0xFFD4DCE4)
+        outline = Color(0xFF65717D), outlineVariant = Color(0xFF8996A4)
     ), typography = AppTypography.material) {
         val appColors = MaterialTheme.colorScheme
         val pageBackground = if (backgroundBitmap != null) { if (darkTheme) Color(0xC4101318) else Color(0xC4F7F9FC) } else if (darkTheme) Color(0xFF111318) else Color.White
