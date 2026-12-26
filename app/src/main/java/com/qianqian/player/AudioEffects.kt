@@ -64,7 +64,7 @@ class AudioEffects(sessionId: Int) : AutoCloseable {
     }
     fun setBassStrength(value: Int) { bass?.setStrength(value.coerceIn(0, 1000).toShort()) }
     fun setVirtualizerStrength(value: Int) { virtualizer?.setStrength(value.coerceIn(0, 1000).toShort()) }
-    /** V7 preamp control, expressed in millibels (0 dB .. +12 dB). */
+    /** Preamp control, expressed in millibels (0 dB .. +12 dB). */
     fun setPreampGain(millibels: Int) {
         preampGain = millibels.coerceIn(0, 1200)
         updateLoudnessGain()
@@ -77,7 +77,7 @@ class AudioEffects(sessionId: Int) : AutoCloseable {
         runCatching { loudness?.setTargetGain((preampGain + replayGainMillibels).coerceIn(-1200, 1200)) }
     }
     fun setEnabled(enabled: Boolean) {
-        // The V7 EQ master switch must not disable ReplayGain normalization.
+        // The equalizer master switch must not disable ReplayGain normalization.
         equalizer?.enabled = enabled
         bass?.enabled = enabled
         virtualizer?.enabled = enabled
@@ -104,6 +104,3 @@ internal fun persistEqualizerSettings(context: Context, effects: AudioEffects) {
         .putInt("virtualizer_strength", effects.virtualizerStrength)
         .apply()
 }
-
-/** Snapshot passed into the V7 skin renderer; refresh invalidates cached band indicators. */
-data class EqualizerSkinState(val effects: AudioEffects?, val refresh: Int = 0)
