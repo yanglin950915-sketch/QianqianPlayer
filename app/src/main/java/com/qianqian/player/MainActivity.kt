@@ -4415,6 +4415,9 @@ private fun PlayerExpandedScreen(
             maxHeight * if (compactLayout) 0.20f else 0.27f,
             if (compactLayout) 150.dp else 210.dp
         )
+        // Always paint an opaque base first. Tracks without artwork must never reveal
+        // the screen behind the expanded player through the tinted gradient.
+        Box(Modifier.fillMaxSize().background(Color(0xFF101722)))
         if (artwork != null) {
             Image(
                 bitmap = artwork.asImageBitmap(),
@@ -4427,17 +4430,17 @@ private fun PlayerExpandedScreen(
             Brush.verticalGradient(listOf(coverTint.copy(alpha = .82f), coverTint.copy(alpha = .90f), Color(0xE610141B)))
         ))
         Column(
-            Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 20.dp, vertical = 2.dp),
+            Modifier.fillMaxSize().statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 2.dp, bottom = 30.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween
         ) {
         Row(Modifier.fillMaxWidth().height(if (compactLayout) 36.dp else 42.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onClose) { Icon(Icons.Default.KeyboardArrowDown, "收起播放页", tint = Color.White, modifier = Modifier.size(30.dp)) }
             Spacer(Modifier.weight(1f))
-            Text("正在播放", color = colors.onBackground, fontWeight = FontWeight.SemiBold)
+            Text("正在播放", color = Color.White, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.weight(1f))
             Box {
-                IconButton(onClick = { overflowOpen = true }) { Icon(Icons.Default.MoreVert, "歌曲操作", tint = colors.onBackground) }
+                IconButton(onClick = { overflowOpen = true }) { Icon(Icons.Default.MoreVert, "歌曲操作", tint = Color.White) }
                 DropdownMenu(expanded = overflowOpen, onDismissRequest = { overflowOpen = false }) {
                     Text("歌曲操作", color = Color.White.copy(alpha = .78f), fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp))
@@ -4501,21 +4504,26 @@ private fun PlayerExpandedScreen(
         Spacer(Modifier.height(if (compactLayout) 4.dp else 9.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(title.ifBlank { "千千静听" }, color = colors.onBackground, fontSize = if (compactLayout) 19.sp else 22.sp,
+                Text(title.ifBlank { "千千静听" }, color = Color.White, fontSize = if (compactLayout) 19.sp else 22.sp,
                     fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(artist.ifBlank { "未知艺术家" }, color = colors.onSurfaceVariant, fontSize = if (compactLayout) 12.sp else 14.sp,
+                Text(artist.ifBlank { "未知艺术家" }, color = Color.White.copy(alpha = .76f), fontSize = if (compactLayout) 12.sp else 14.sp,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(formatExpandedPlayerTime(position), color = colors.onSurfaceVariant, fontSize = 11.sp)
+            Text(formatExpandedPlayerTime(position), color = Color.White.copy(alpha = .82f), fontSize = 11.sp)
             Slider(value = position.coerceIn(0L, total).toFloat(), onValueChange = { onSeek(it.toLong()) },
                 valueRange = 0f..total.toFloat(), modifier = Modifier.weight(1f),
+                colors = SliderDefaults.colors(
+                    thumbColor = Color.White,
+                    activeTrackColor = Color.White,
+                    inactiveTrackColor = Color.White.copy(alpha = .32f)
+                ),
                 track = { sliderState ->
                     SliderDefaults.Track(sliderState = sliderState, modifier = Modifier.height(4.dp))
                 },
                 thumb = {})
-            Text(formatExpandedPlayerTime(duration), color = colors.onSurfaceVariant, fontSize = 11.sp)
+            Text(formatExpandedPlayerTime(duration), color = Color.White.copy(alpha = .82f), fontSize = 11.sp)
         }
         Spacer(Modifier.height(if (compactLayout) 4.dp else 10.dp))
         Box(
@@ -4545,25 +4553,25 @@ private fun PlayerExpandedScreen(
                 }
             }
             Text(when (visualizerMode) { "scope" -> "SCOPE"; "dream" -> "DREAM"; else -> "SPECTRUM" },
-                Modifier.align(Alignment.TopEnd).padding(end = 3.dp), color = colors.onSurfaceVariant.copy(alpha = .72f), fontSize = 8.sp)
+                Modifier.align(Alignment.TopEnd).padding(end = 3.dp), color = Color.White.copy(alpha = .68f), fontSize = 8.sp)
         }
         Spacer(Modifier.height(if (compactLayout) 2.dp else 4.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onShuffle) { Icon(Icons.Default.Shuffle, "随机播放", tint = if (shuffleEnabled) colors.primary else colors.onSurfaceVariant) }
-            IconButton(onClick = { onControl("prev") }, modifier = Modifier.size(if (compactLayout) 44.dp else 50.dp)) { Icon(Icons.Default.SkipPrevious, "上一首", tint = colors.onBackground, modifier = Modifier.size(32.dp)) }
+            IconButton(onClick = onShuffle) { Icon(Icons.Default.Shuffle, "随机播放", tint = if (shuffleEnabled) Color(0xFFFFC36A) else Color.White.copy(alpha = .82f)) }
+            IconButton(onClick = { onControl("prev") }, modifier = Modifier.size(if (compactLayout) 44.dp else 50.dp)) { Icon(Icons.Default.SkipPrevious, "上一首", tint = Color.White, modifier = Modifier.size(32.dp)) }
             Box(Modifier.size(if (compactLayout) 56.dp else 64.dp).clip(CircleShape).background(colors.primary).clickable { onControl("play") }, contentAlignment = Alignment.Center) {
                 Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, "播放/暂停", tint = Color.White, modifier = Modifier.size(37.dp))
             }
-            IconButton(onClick = { onControl("next") }, modifier = Modifier.size(if (compactLayout) 44.dp else 50.dp)) { Icon(Icons.Default.SkipNext, "下一首", tint = colors.onBackground, modifier = Modifier.size(32.dp)) }
+            IconButton(onClick = { onControl("next") }, modifier = Modifier.size(if (compactLayout) 44.dp else 50.dp)) { Icon(Icons.Default.SkipNext, "下一首", tint = Color.White, modifier = Modifier.size(32.dp)) }
             IconButton(onClick = onRepeat) {
                 Icon(if (repeatMode == Player.REPEAT_MODE_ONE) Icons.Default.RepeatOne else Icons.Default.Repeat,
-                    "循环模式", tint = if (repeatMode != Player.REPEAT_MODE_OFF) colors.primary else colors.onSurfaceVariant)
+                    "循环模式", tint = if (repeatMode != Player.REPEAT_MODE_OFF) Color(0xFFFFC36A) else Color.White.copy(alpha = .82f))
             }
         }
         Row(Modifier.fillMaxWidth().height(if (compactLayout) 38.dp else 48.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onLyrics) { Icon(Icons.Default.Lyrics, null); Spacer(Modifier.width(4.dp)); Text("歌词秀") }
-            TextButton(onClick = onQueue) { Icon(Icons.Default.QueueMusic, null); Spacer(Modifier.width(4.dp)); Text("播放列表") }
-            TextButton(onClick = onEqualizer) { Icon(Icons.Default.Equalizer, null); Spacer(Modifier.width(4.dp)); Text("均衡器") }
+            TextButton(onClick = onLyrics, colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Color.White)) { Icon(Icons.Default.Lyrics, null, tint = Color.White); Spacer(Modifier.width(4.dp)); Text("歌词秀", color = Color.White) }
+            TextButton(onClick = onQueue, colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Color.White)) { Icon(Icons.Default.QueueMusic, null, tint = Color.White); Spacer(Modifier.width(4.dp)); Text("播放列表", color = Color.White) }
+            TextButton(onClick = onEqualizer, colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Color.White)) { Icon(Icons.Default.Equalizer, null, tint = Color.White); Spacer(Modifier.width(4.dp)); Text("均衡器", color = Color.White) }
         }
         }
     }
