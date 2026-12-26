@@ -1,5 +1,6 @@
 package com.qianqian.player
 
+import android.app.AlertDialog
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -30,6 +31,7 @@ class LyricsDisplayService : Service() {
     private var dragStartY = 0
     private var dragDownRawX = 0f
     private var dragDownRawY = 0f
+    private var dragMoved = false
 
     private val tick = object : Runnable {
         override fun run() {
@@ -102,6 +104,7 @@ class LyricsDisplayService : Service() {
                 setPadding(dp(16), dp(10), dp(16), dp(10))
                 elevation = dp(8).toFloat()
                 val overlayTextView = this
+                setOnClickListener { showFloatingLyricsControls() }
                 setOnTouchListener { _, event ->
                     val params = overlayParams ?: return@setOnTouchListener false
                     when (event.actionMasked) {
@@ -110,21 +113,34 @@ class LyricsDisplayService : Service() {
                             dragStartY = params.y
                             dragDownRawX = event.rawX
                             dragDownRawY = event.rawY
+                            dragMoved = false
                             true
                         }
                         MotionEvent.ACTION_MOVE -> {
-                            params.x = (dragStartX + event.rawX - dragDownRawX).toInt().coerceAtLeast(0)
-                            params.y = (dragStartY + event.rawY - dragDownRawY).toInt().coerceAtLeast(0)
-                            runCatching { windowManager?.updateViewLayout(overlayTextView, params) }
+                            val dx = event.rawX - dragDownRawX
+                            val dy = event.rawY - dragDownRawY
+                            if (!dragMoved && (kotlin.math.abs(dx) > dp(6) || kotlin.math.abs(dy) > dp(6))) {
+                                dragMoved = true
+                            }
+                            if (dragMoved) {
+                                params.x = (dragStartX + dx).toInt().coerceAtLeast(0)
+                                params.y = (dragStartY + dy).toInt().coerceAtLeast(0)
+                                runCatching { windowManager?.updateViewLayout(overlayTextView, params) }
+                            }
                             true
                         }
-                        MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                            getSharedPreferences("qianqian_lyrics", MODE_PRIVATE).edit()
-                                .putInt("floating_lyrics_x", params.x)
-                                .putInt("floating_lyrics_y", params.y)
-                                .apply()
+                        MotionEvent.ACTION_UP -> {
+                            if (dragMoved) {
+                                getSharedPreferences("qianqian_lyrics", MODE_PRIVATE).edit()
+                                    .putInt("floating_lyrics_x", params.x)
+                                    .putInt("floating_lyrics_y", params.y)
+                                    .apply()
+                            } else {
+                                overlayTextView.performClick()
+                            }
                             true
                         }
+                        MotionEvent.ACTION_CANCEL -> true
                         else -> true
                     }
                 }
@@ -166,6 +182,43 @@ class LyricsDisplayService : Service() {
             removeOverlay()
         }
         if (!enabledNotification && !enabledFloating) stopSelf()
+    }
+
+    private fun showFloatingLyricsControls() {
+        val prefs = getSharedPreferences("qianqian_lyrics", MODE_PRIVATE)
+        val options = arrayOf(
+            "文字颜色：白色", "文字颜色：黄色", "文字颜色：青色", "文字颜色：粉色",
+            "背景颜色：深灰", "背景颜色：纯黑", "背景颜色：蓝色",
+            "字号放大", "字号缩小", "背景更透明", "背景更不透明"
+        )
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("悬浮歌词外观")
+            .setItems(options) { _, index ->
+                val edit = prefs.edit()
+                when (index) {
+                    0 -> edit.putInt("floating_lyrics_text_color", Color.WHITE)
+                    1 -> edit.putInt("floating_lyrics_text_color", 0xFFFFD54F.toInt())
+                    2 -> edit.putInt("floating_lyrics_text_color", 0xFF80DEEA.toInt())
+                    3 -> edit.putInt("floating_lyrics_text_color", 0xFFFF80AB.toInt())
+                    4 -> edit.putInt("floating_lyrics_background_color", 0xFF111318.toInt())
+                    5 -> edit.putInt("floating_lyrics_background_color", Color.BLACK)
+                    6 -> edit.putInt("floating_lyrics_background_color", 0xFF17324D.toInt())
+                    7 -> edit.putInt("floating_lyrics_font_size", (prefs.getInt("floating_lyrics_font_size", 18) + 2).coerceAtMost(32))
+                    8 -> edit.putInt("floating_lyrics_font_size", (prefs.getInt("floating_lyrics_font_size", 18) - 2).coerceAtLeast(12))
+                    9 -> edit.putInt("floating_lyrics_background_alpha", (prefs.getInt("floating_lyrics_background_alpha", 82) - 10).coerceAtLeast(10))
+                    10 -> edit.putInt("floating_lyrics_background_alpha", (prefs.getInt("floating_lyrics_background_alpha", 82) + 10).coerceAtMost(100))
+                }
+                edit.apply()
+                refreshDisplays()
+            }
+            .setNegativeButton("关闭", null)
+            .create()
+        @Suppress("DEPRECATION")
+        dialog.window?.setType(
+            if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+            else WindowManager.LayoutParams.TYPE_PHONE
+        )
+        runCatching { dialog.show() }
     }
 
     private fun removeOverlay() {
