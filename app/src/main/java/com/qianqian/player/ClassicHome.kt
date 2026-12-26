@@ -277,14 +277,16 @@ internal fun ClassicHomeScreen(
                     // of scaling every control up with the container.
                     val contentScale = playerContentScale
                     Column(
-                        Modifier.fillMaxSize().padding(start = 8.dp * playerContentScale, end = 8.dp * playerContentScale, top = 10.dp * playerContentScale, bottom = 6.dp * playerContentScale),
-                        verticalArrangement = Arrangement.spacedBy(8.dp * playerContentScale, Alignment.CenterVertically)
+                        Modifier.fillMaxSize().padding(start = 8.dp * playerContentScale, end = 8.dp * playerContentScale, top = 12.dp * playerContentScale, bottom = 8.dp * playerContentScale),
+                        verticalArrangement = Arrangement.spacedBy(6.dp * playerContentScale, Alignment.Top)
                     ) {
-                        val artworkSize = (when { availableWindowHeight < 380.dp -> 56.dp; availableWindowHeight < 480.dp -> 76.dp; availableWindowWidth < 360.dp -> 84.dp; else -> 96.dp }) * contentScale
-                        val visualizerWidth = (when { availableWindowWidth < 360.dp -> 150.dp; availableWindowWidth < 420.dp -> 180.dp; else -> 210.dp }) * contentScale
+                        val artworkSize = (when { availableWindowHeight < 380.dp -> 64.dp; availableWindowHeight < 480.dp -> 88.dp; availableWindowWidth < 360.dp -> 92.dp; else -> 108.dp }) * contentScale
+                        // Keep the spectrum compact on phone widths so the artwork and
+                        // song metadata retain enough horizontal room to breathe.
+                        val visualizerWidth = (when { availableWindowWidth < 360.dp -> 104.dp; availableWindowWidth < 420.dp -> 126.dp; else -> 176.dp }) * contentScale
                         Row(
                             Modifier.fillMaxWidth().height(artworkSize),
-                            horizontalArrangement = Arrangement.spacedBy((if (compactWindow) 6.dp else 10.dp) * contentScale),
+                            horizontalArrangement = Arrangement.spacedBy((if (compactWindow) 8.dp else 12.dp) * contentScale),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Box(Modifier.size(artworkSize).clip(RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
@@ -350,8 +352,11 @@ internal fun ClassicHomeScreen(
                                 )
                             }
                         }
+                        // Anchor the seek bar and transport controls toward the lower
+                        // edge of the card instead of vertically centering all three rows.
+                        Spacer(Modifier.weight(1f))
                         Row(
-                            Modifier.fillMaxWidth().height(20.dp * contentScale),
+                            Modifier.fillMaxWidth().height(22.dp * contentScale),
                             horizontalArrangement = Arrangement.spacedBy(5.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -400,8 +405,9 @@ internal fun ClassicHomeScreen(
                                 softWrap = false
                             )
                         }
+                        Spacer(Modifier.height(5.dp * contentScale))
                         Row(
-                            Modifier.fillMaxWidth().height(34.dp * contentScale),
+                            Modifier.fillMaxWidth().height(38.dp * contentScale),
                             horizontalArrangement = Arrangement.spacedBy(2.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
