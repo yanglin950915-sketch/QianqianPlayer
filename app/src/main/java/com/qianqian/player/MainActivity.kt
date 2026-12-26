@@ -1011,6 +1011,9 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
     var currentArtwork by remember { mutableStateOf<Bitmap?>(null) }
     var selectedTab by remember { mutableIntStateOf(0) }
     var mainTab by remember { mutableIntStateOf(0) }
+    // Compose a destination the first time it is visited, then keep it alive off-screen.
+    var visitedTabs by remember { mutableStateOf(setOf(0)) }
+    LaunchedEffect(mainTab) { visitedTabs = visitedTabs + mainTab }
     var settingsSection by remember { mutableIntStateOf(0) }
     var exploreQuery by remember { mutableStateOf("") }
     var onlineQuery by remember { mutableStateOf("") }
@@ -2439,19 +2442,19 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                         }
                 ) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
-                PersistentTabLayer(route = 0, selectedTab = mainTab) { page ->
+                if (0 in visitedTabs) PersistentTabLayer(route = 0, selectedTab = mainTab) { page ->
                     classicTabContent(page)
                 }
-                PersistentTabLayer(route = 2, selectedTab = mainTab) { page ->
+                if (2 in visitedTabs) PersistentTabLayer(route = 2, selectedTab = mainTab) { page ->
                     discoverTabContent(page)
                 }
-                PersistentTabLayer(route = 1, selectedTab = mainTab) { page ->
+                if (1 in visitedTabs) PersistentTabLayer(route = 1, selectedTab = mainTab) { page ->
                     localSearchTabContent(page)
                 }
-                PersistentTabLayer(route = 4, selectedTab = mainTab) { page ->
+                if (4 in visitedTabs) PersistentTabLayer(route = 4, selectedTab = mainTab) { page ->
                     if (!settingsOpen && !settingsInfoOpen) settingsTabContent(page)
                 }
-                PersistentTabLayer(route = 3, selectedTab = mainTab) { page ->
+                if (3 in visitedTabs) PersistentTabLayer(route = 3, selectedTab = mainTab) { page ->
                     settingsHubTabContent(page)
                 }
             }
