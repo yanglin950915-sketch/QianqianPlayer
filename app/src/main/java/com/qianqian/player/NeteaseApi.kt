@@ -179,7 +179,42 @@ object NeteaseApi {
 
     fun playlistTracks(playlistId: String, cookieMap: Map<String, String> = emptyMap()): List<Track> {
         val response = postWeApi("/weapi/v6/playlist/detail", JSONObject().put("id", playlistId).put("n", 100).put("s", 8), cookieMap).body
-        val songs = response.optJSONObject("playlist")?.optJSONArray("tracks") ?: return emptyList()
+        val playlist = response.optJSONObject("playlist") ?: return emptyList()
+        val initialSongs = playlist.optJSONArray("tracks") ?: JSONArray()
+        val trackIds = playlist.optJSONArray("trackIds")
+        // Playlist detail deliberately returns only a short preview in "tracks";
+        // trackIds contains the complete ordered playlist. Fetch song metadata in
+        // bounded batches, then restore the playlist's original order.
+        val songs = if (trackIds != null && trackIds.length() > initialSongs.length()) {
+            val ids = (0 until trackIds.length()).mapNotNull { index ->
+                trackIds.optJSONObject(index)?.optLong("id")?.takeIf { it > 0L }
+            }
+            val detailsById = mutableMapOf<Long, JSONObject>()
+            for (batch in ids.chunked(100)) {
+                val idArray = JSONArray().apply { batch.forEach { put(it) } }
+                val songObjects = JSONArray().apply {
+                    batch.forEach { put(JSONObject().put("id", it)) }
+                }
+                val payload = JSONObject().put("c", songObjects.toString()).put("ids", idArray.toString())
+                val details = runCatching {
+                    postWeApi("/weapi/v3/song/detail", payload, cookieMap).body.optJSONArray("songs")
+                }.getOrNull() ?: continue
+                for (i in 0 until details.length()) {
+                    val song = details.optJSONObject(i) ?: continue
+                    val id = song.optLong("id", 0L)
+                    if (id > 0L) detailsById[id] = song
+                }
+            }
+            JSONArray().apply {
+                ids.forEach { id -> detailsById[id]?.let { put(it) } }
+                // Preserve any preview-only records if an upstream detail batch failed.
+                for (i in 0 until initialSongs.length()) {
+                    val song = initialSongs.optJSONObject(i) ?: continue
+                    val id = song.optLong("id", 0L)
+                    if (id > 0L && !detailsById.containsKey(id)) put(song)
+                }
+            }
+        } else initialSongs
         return buildList {
             for (i in 0 until songs.length()) {
                 val song = songs.optJSONObject(i) ?: continue
