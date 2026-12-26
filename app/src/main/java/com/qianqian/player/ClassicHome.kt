@@ -248,17 +248,6 @@ internal fun ClassicHomeScreen(
     val displaySurface = skinPaletteColor(lyricTheme["bkgnd_color"], appColors.surfaceVariant)
     val hasSkinPlaylistWindow = activeSkin?.windowNames?.any { it.equals("playlist_window", true) } == true
     val hasSkinLyricsWindow = activeSkin?.windowNames?.any { it.equals("lyric_window", true) } == true
-    val screenConfiguration = androidx.compose.ui.platform.LocalConfiguration.current
-    val screenWidthDp = screenConfiguration.screenWidthDp
-    val playerArtworkSize = (screenWidthDp * 0.27f).coerceIn(84f, 108f).dp
-    val miniWindowWidthDp = run {
-        val miniWidth = activeSkin?.windowLayouts?.firstOrNull { it.name.equals("mini_window", true) }?.position?.width
-        val mainWidth = activeSkin?.windowLayouts?.firstOrNull { it.name.equals("player_window", true) }?.position?.width
-            ?: activeSkin?.playerWindowWidth
-        if (miniWidth != null && mainWidth != null && mainWidth > 0) {
-            (screenWidthDp * 0.92f * miniWidth / mainWidth).coerceIn(180f, screenWidthDp * 0.95f)
-        } else 320f.coerceAtMost(screenWidthDp * 0.95f)
-    }
     // Measure against the real space granted by the parent, not screenConfiguration:
     // the latter can include space unavailable to this page (system bars, split-screen,
     // navigation mode). The player card + top inset + panel gap together use 20%.
@@ -270,6 +259,15 @@ internal fun ClassicHomeScreen(
         val compactWindow = maxWidth < 360.dp || maxHeight < 480.dp
         val availableWindowWidth = maxWidth
         val availableWindowHeight = maxHeight
+        val screenWidthDp = availableWindowWidth.value
+        val miniWindowWidthDp = run {
+            val miniWidth = activeSkin?.windowLayouts?.firstOrNull { it.name.equals("mini_window", true) }?.position?.width
+            val mainWidth = activeSkin?.windowLayouts?.firstOrNull { it.name.equals("player_window", true) }?.position?.width
+                ?: activeSkin?.playerWindowWidth
+            if (miniWidth != null && mainWidth != null && mainWidth > 0) {
+                (screenWidthDp * 0.92f * miniWidth / mainWidth).coerceIn(180f, screenWidthDp * 0.95f)
+            } else 320f.coerceAtMost(screenWidthDp * 0.95f)
+        }
         val headerGap = if (activeSkin != null) 4.dp else if (compactWindow) 5.dp else 9.dp
         // Give the player card a little more visual weight while keeping the
         // playlist/lyrics panels in the remaining weighted space below it.
