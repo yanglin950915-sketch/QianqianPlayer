@@ -48,7 +48,7 @@ fun Modifier.liquidGlassBackdropSurface(
     val backdrop = LocalLiquidGlassBackdrop.current
     val density = LocalDensity.current
     // A moderate physical blur preserves recognizable artwork and text movement beneath the lens.
-    val blurRadius = with(density) { 15.dp.toPx() }
+    val blurRadius = with(density) { 18.dp.toPx() }
     val glassShape = remember(shape) { shape }
     val position = remember { mutableStateOf(Offset.Zero) }
     val glassLayer = rememberGraphicsLayer()
@@ -82,7 +82,11 @@ fun Modifier.liquidGlassBackdropSurface(
             // Fixed neutral tint: light/dark mode changes glyph contrast, never the glass hue.
             drawRect(
                 Brush.verticalGradient(
-                    listOf(
+                    if (darkMode) listOf(
+                        Color(0x66313A45),
+                        Color(0x55252D37),
+                        Color(0x66202933)
+                    ) else listOf(
                         Color(0x59FFFFFF),
                         Color(0x36F1F5F8),
                         Color(0x42DCE5EC)
@@ -92,7 +96,7 @@ fun Modifier.liquidGlassBackdropSurface(
             // A fine, directional highlight gives the capsule a curved glass edge without a hard seam.
             drawRoundRect(
                 brush = Brush.verticalGradient(
-                    listOf(Color.White.copy(alpha = 0.72f), Color.White.copy(alpha = 0.16f), Color(0x5596A7B6))
+                    if (darkMode) listOf(Color.White.copy(alpha = 0.58f), Color.White.copy(alpha = 0.12f), Color(0x667E91A4)) else listOf(Color.White.copy(alpha = 0.82f), Color.White.copy(alpha = 0.20f), Color(0x6693A4B4))
                 ),
                 cornerRadius = CornerRadius(size.height * 0.5f),
                 style = Stroke(width = 1.15.dp.toPx())
@@ -121,9 +125,9 @@ private class LiquidGlassLensShader {
 
         shader.setFloatUniform("surfaceSize", width, height)
         shader.setFloatUniform("cornerRadius", height * 0.5f)
-        shader.setFloatUniform("refractionPx", 2.2f)
-        shader.setFloatUniform("edgeWidthPx", 22f)
-        shader.setFloatUniform("rimStrength", 0.085f)
+        shader.setFloatUniform("refractionPx", 3.6f)
+        shader.setFloatUniform("edgeWidthPx", 28f)
+        shader.setFloatUniform("rimStrength", 0.12f)
 
         val blur = if (cachedBlur == null || blurChanged) {
             RenderEffect.createBlurEffect(blurRadius, blurRadius, Shader.TileMode.CLAMP).also {
