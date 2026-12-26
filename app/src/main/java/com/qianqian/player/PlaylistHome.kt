@@ -168,7 +168,7 @@ internal fun PlaylistHomeScreen(
                     Text(detail!!.substringAfter(" · ", detail!!), color = text, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(if (remotePlaylistLoading) "正在加载歌单…" else "${selectedTracks.size} 首歌曲", color = muted, fontSize = 11.sp)
                 }
-                if (detail != null && detail in localPlaylistNames) {
+                if (detail?.let { it in localPlaylistNames } == true) {
                     Box {
                         IconButton(onClick = { menuTarget = detail }) { Icon(Icons.Default.MoreVert, "歌单操作", tint = muted) }
                     }
@@ -217,7 +217,7 @@ internal fun PlaylistHomeScreen(
         onDismissRequest = { renameTarget = null },
         title = { Text("重命名歌单") },
         text = { OutlinedTextField(value = renameValue, onValueChange = { renameValue = it }, singleLine = true) },
-        confirmButton = { TextButton(onClick = { val old = renameTarget!!; val next = renameValue.trim(); if (next.isNotEmpty()) onRenamePlaylist(old, next); renameTarget = null }) { Text("保存") } },
+        confirmButton = { TextButton(onClick = { val old = renameTarget!!; val next = renameValue.trim(); if (next.isNotEmpty()) { onRenamePlaylist(old, next); detail = next }; renameTarget = null }) { Text("保存") } },
         dismissButton = { TextButton(onClick = { renameTarget = null }) { Text("取消") } }
     )
     if (menuTarget != null) AlertDialog(
@@ -303,7 +303,6 @@ private fun PlaylistTrackArtwork(track: Track, modifier: Modifier, accent: Color
 
 @Composable
 private fun PlaylistRemoteCover(url: String, modifier: Modifier, accent: Color) {
-    val context = LocalContext.current
     var bitmap by remember(url) { mutableStateOf<Bitmap?>(null) }
     LaunchedEffect(url) {
         bitmap = if (url.isBlank()) null else withContext(Dispatchers.IO) {
