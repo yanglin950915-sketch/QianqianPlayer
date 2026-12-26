@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -182,6 +183,26 @@ internal fun Modifier.softLightGlass(
 
 /** Dialogs use a thicker regular-glass surface with mode-matched text, fields and actions. */
 @Composable
+internal fun glassDialogColorScheme(): ColorScheme {
+    val palette = glassPalette()
+    val accent = MaterialTheme.colorScheme.primary
+    return lightColorScheme(
+        primary = palette.accentText(accent),
+        onPrimary = Color.White,
+        secondary = palette.accentText(accent),
+        onSecondary = Color.White,
+        background = palette.dialogSurface,
+        onBackground = palette.textPrimary,
+        surface = palette.dialogSurface,
+        onSurface = palette.textPrimary,
+        surfaceVariant = palette.contentSurface,
+        onSurfaceVariant = palette.textSecondary,
+        outline = Color(0xFF65717D),
+        outlineVariant = Color(0xFF8996A4)
+    )
+}
+
+@Composable
 internal fun GlassAlertDialog(
     onDismissRequest: () -> Unit,
     confirmButton: @Composable () -> Unit,
@@ -207,34 +228,7 @@ internal fun GlassAlertDialog(
         if (title == null) GlassDialogWindowEffect()
         text?.invoke()
     }
-    val accent = MaterialTheme.colorScheme.primary
-    val scheme = if (palette.isDark) darkColorScheme(
-        primary = palette.accentText(accent),
-        onPrimary = Color(0xFF17130F),
-        secondary = palette.accentText(accent),
-        onSecondary = Color(0xFF17130F),
-        background = palette.dialogSurface,
-        onBackground = palette.textPrimary,
-        surface = palette.dialogSurface,
-        onSurface = palette.textPrimary,
-        surfaceVariant = palette.contentSurface,
-        onSurfaceVariant = palette.textSecondary,
-        outline = if (palette.isDark) Color(0xFFB0BBC7) else Color(0xFF65717D),
-        outlineVariant = if (palette.isDark) Color(0xFF84919F) else Color(0xFF8996A4)
-    ) else lightColorScheme(
-        primary = palette.accentText(accent),
-        onPrimary = Color.White,
-        secondary = palette.accentText(accent),
-        onSecondary = Color.White,
-        background = palette.dialogSurface,
-        onBackground = palette.textPrimary,
-        surface = palette.dialogSurface,
-        onSurface = palette.textPrimary,
-        surfaceVariant = palette.contentSurface,
-        onSurfaceVariant = palette.textSecondary,
-        outline = Color(0xFF65717D),
-        outlineVariant = Color(0xFF8996A4)
-    )
+    val scheme = glassDialogColorScheme()
     MaterialTheme(colorScheme = scheme, typography = MaterialTheme.typography) {
         AlertDialog(
             onDismissRequest = onDismissRequest,
