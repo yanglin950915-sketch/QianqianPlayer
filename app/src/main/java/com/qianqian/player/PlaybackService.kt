@@ -66,7 +66,7 @@ class PlaybackService : MediaSessionService() {
                     (android.os.Build.VERSION.SDK_INT >= 31 && device.type == AudioDeviceInfo.TYPE_BLE_HEADSET)
                 if (!isBluetooth) false else {
                     val name = device.productName?.toString()?.lowercase().orEmpty()
-                    val looksLikeCar = listOf("car", "auto", "车载", "汽车", "honda", "toyota", "bmw", "benz", "audi", "tesla", "byd", "xiaomi").any { it in name }
+                    val looksLikeCar = listOf("car", "auto", "车载", "车机", "汽车", "headunit", "carplay", "honda", "toyota", "bmw", "benz", "audi", "tesla", "byd").any { it in name }
                     if (looksLikeCar) carEnabled else headsetEnabled
                 }
             }
