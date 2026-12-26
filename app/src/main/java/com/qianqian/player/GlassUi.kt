@@ -47,6 +47,8 @@ internal object AppTypography {
     val cardTitle = 15.sp
     val sectionTitle = 18.sp
     val pageTitle = 22.sp
+    val lyricActive = 25.sp
+    val lyricSecondary = 18.sp
     val material = Typography(
         displayLarge = TextStyle(fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold),
         headlineLarge = TextStyle(fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold),
