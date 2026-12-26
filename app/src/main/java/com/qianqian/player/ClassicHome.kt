@@ -405,8 +405,8 @@ internal fun ClassicHomeScreen(
                     // of scaling every control up with the container.
                     val contentScale = 1f
                     Column(
-                        Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 3.dp),
-                        verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically)
+                        Modifier.fillMaxSize().padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 2.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)
                     ) {
                         Row(
                             Modifier.fillMaxWidth().height(36.dp * contentScale),
