@@ -866,7 +866,7 @@ private fun PlayerTabScene(
                         drawLayer(liquidBackdrop)
                     }
             ) {
-                Box(Modifier.weight(1f).fillMaxWidth()) {
+                Box(Modifier.weight(1f).fillMaxWidth().padding(bottom = if (compactWindow) 54.dp else 76.dp)) {
                     if (0 in visitedTabs) PersistentTabLayer(route = 0, selectedTab = mainTab, content = classicTabContent)
                     if (2 in visitedTabs) PersistentTabLayer(route = 2, selectedTab = mainTab, content = discoverTabContent)
                     if (1 in visitedTabs) PersistentTabLayer(route = 1, selectedTab = mainTab, content = localSearchTabContent)
