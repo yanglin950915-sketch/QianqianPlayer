@@ -1985,24 +1985,25 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
         Triple("black_gold", "黑金", Color(0xFFB08A48))
     )
     val accentColor = accentOptions.firstOrNull { it.first == themeAccentId }?.third ?: Color(0xFFA77A43)
+    val themeAccentColor = adaptiveAccent(accentColor, darkTheme)
     MaterialTheme(colorScheme = if (darkTheme) darkColorScheme(
-        primary = accentColor, onPrimary = readableOn(accentColor),
-        primaryContainer = accentColor.copy(alpha = .24f), onPrimaryContainer = Color(0xFFF7EEE4),
-        secondary = accentColor, onSecondary = readableOn(accentColor),
-        secondaryContainer = accentColor.copy(alpha = .20f), onSecondaryContainer = Color(0xFFF7EEE4),
-        tertiary = accentColor, onTertiary = readableOn(accentColor),
-        tertiaryContainer = accentColor.copy(alpha = .18f), onTertiaryContainer = Color(0xFFF7EEE4),
+        primary = themeAccentColor, onPrimary = readableOn(themeAccentColor),
+        primaryContainer = themeAccentColor.copy(alpha = .24f), onPrimaryContainer = Color(0xFFF7EEE4),
+        secondary = themeAccentColor, onSecondary = readableOn(themeAccentColor),
+        secondaryContainer = themeAccentColor.copy(alpha = .20f), onSecondaryContainer = Color(0xFFF7EEE4),
+        tertiary = themeAccentColor, onTertiary = readableOn(themeAccentColor),
+        tertiaryContainer = themeAccentColor.copy(alpha = .18f), onTertiaryContainer = Color(0xFFF7EEE4),
         background = Color(0xFF101114), onBackground = Color(0xFFF2F2F2),
         surface = Color(0xFF191B1F), onSurface = Color(0xFFF2F2F2),
         surfaceVariant = Color(0xFF282B30), onSurfaceVariant = Color(0xFFBFC3CA),
         outline = Color(0xFF8793A0), outlineVariant = Color(0xFF454D57)
     ) else lightColorScheme(
         primary = accentColor, onPrimary = readableOn(accentColor),
-        primaryContainer = accentColor.copy(alpha = .13f), onPrimaryContainer = readableOn(accentColor),
+        primaryContainer = accentColor.copy(alpha = .13f), onPrimaryContainer = readableOn(themeAccentColor),
         secondary = accentColor, onSecondary = readableOn(accentColor),
-        secondaryContainer = accentColor.copy(alpha = .11f), onSecondaryContainer = readableOn(accentColor),
+        secondaryContainer = accentColor.copy(alpha = .11f), onSecondaryContainer = readableOn(themeAccentColor),
         tertiary = accentColor, onTertiary = readableOn(accentColor),
-        tertiaryContainer = accentColor.copy(alpha = .10f), onTertiaryContainer = readableOn(accentColor),
+        tertiaryContainer = accentColor.copy(alpha = .10f), onTertiaryContainer = readableOn(themeAccentColor),
         background = Color.White, onBackground = Color(0xFF202124),
         surface = Color.White, onSurface = Color(0xFF202124),
         surfaceVariant = Color(0xFFF3F4F6), onSurfaceVariant = Color(0xFF5F6368),
@@ -3773,7 +3774,7 @@ private fun PlayerThemeDialog(
                                     Modifier.fillMaxWidth().height(34.dp).clip(RoundedCornerShape(8.dp)).background(color),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    if (themeAccentId == id) Icon(Icons.Default.Check, null, tint = Color.White)
+                                    if (themeAccentId == id) Icon(Icons.Default.Check, null, tint = readableOn(color))
                                 }
                                 Spacer(Modifier.height(5.dp))
                                 Text(label, color = colors.onSurface, fontSize = AppTypography.caption, maxLines = 1)
