@@ -2306,7 +2306,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         }
                     }
                     Spacer(Modifier.height(16.dp))
-                    listOf("播放与定时", "音效与均衡器", "曲库与音乐来源", "播放体验", "设备与小窗", "歌词与字幕").forEachIndexed { index, label ->
+                    listOf("播放与定时", "音效与均衡器", "曲库与音乐来源", "播放体验", "设备与播放", "歌词与字幕").forEachIndexed { index, label ->
                         Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).softLightGlass(RoundedCornerShape(14.dp), elevation = 4.dp).clickable { settingsSection = when (label) { "播放与定时" -> 0; "音效与均衡器" -> 1; "曲库与音乐来源" -> 2; "播放体验" -> 3; "歌词与字幕" -> 4; else -> 5 }; settingsOpen = true }.padding(horizontal = 8.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                             Icon(when(index) { 0 -> Icons.Default.Timer; 1 -> Icons.Default.Equalizer; else -> Icons.Default.AccountCircle }, null, tint = appColors.primary, modifier = Modifier.size(26.dp))
                             Spacer(Modifier.width(14.dp)); Text(label, Modifier.weight(1f), color = glassPalette().textPrimary, fontWeight = FontWeight.SemiBold); Icon(Icons.Default.ChevronRight, null, tint = glassPalette().subtle)
@@ -3014,7 +3014,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     ) {
                         IconButton(onClick = { settingsOpen = false }) { Icon(Icons.Default.ArrowBack, "返回", tint = appColors.onSurface) }
                         Column(Modifier.weight(1f)) {
-                            Text(mapOf(0 to "播放与定时", 1 to "音效与均衡器", 2 to "曲库与音乐来源", 3 to "播放体验", 4 to "歌词与字幕", 5 to "设备与小窗")[settingsSection] ?: "设置", fontSize = AppTypography.sectionTitle, fontWeight = FontWeight.Bold, color = appColors.onSurface)
+                            Text(mapOf(0 to "播放与定时", 1 to "音效与均衡器", 2 to "曲库与音乐来源", 3 to "播放体验", 4 to "歌词与字幕", 5 to "设备与播放")[settingsSection] ?: "设置", fontSize = AppTypography.sectionTitle, fontWeight = FontWeight.Bold, color = appColors.onSurface)
                             Text("设置详情", fontSize = AppTypography.secondary, color = appColors.onSurfaceVariant)
                         }
                     }
