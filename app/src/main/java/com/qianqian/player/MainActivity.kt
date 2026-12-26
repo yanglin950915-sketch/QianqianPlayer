@@ -2495,8 +2495,8 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                                 shape = RoundedCornerShape(8.dp)
                             ) {
                                 Column(Modifier.fillMaxWidth().padding(8.dp)) {
-                                    Text("歌词时间微调 · 实时预览", color = appColors.onSurface, fontWeight = FontWeight.Bold, fontSize = AppTypography.body)
-                                    Text("当前偏移：${if (lyricsOffsetMs >= 0) "+" else ""}${lyricsOffsetMs} ms", color = appColors.onSurface, fontSize = AppTypography.body)
+                                    Text("歌词时间微调 · 实时预览", color = glassPalette().textPrimary, fontWeight = FontWeight.Bold, fontSize = AppTypography.body)
+                                    Text("当前偏移：${if (lyricsOffsetMs >= 0) "+" else ""}${lyricsOffsetMs} ms", color = glassPalette().textPrimary, fontSize = AppTypography.body)
                                     Slider(
                                         value = (lyricsOffsetMs / 1000f).coerceIn(-10f, 10f),
                                         onValueChange = { value ->
@@ -2510,7 +2510,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                                             lyricsOffsetMs -= 500L
                                             context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putLong("offset_$currentTrackId", lyricsOffsetMs).apply()
                                         }) { Text("提前 0.5 秒") }
-                                        Text(" ${if (lyricsOffsetMs >= 0) "+" else ""}${lyricsOffsetMs} ms ", color = appColors.onSurface, fontSize = AppTypography.secondary, fontWeight = FontWeight.Bold)
+                                        Text(" ${if (lyricsOffsetMs >= 0) "+" else ""}${lyricsOffsetMs} ms ", color = glassPalette().textPrimary, fontSize = AppTypography.secondary, fontWeight = FontWeight.Bold)
                                         TextButton(onClick = {
                                             lyricsOffsetMs += 500L
                                             context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putLong("offset_$currentTrackId", lyricsOffsetMs).apply()
@@ -2827,7 +2827,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                                                 val updated = org.json.JSONArray().apply { historyIds.filterNot { it == track.id }.forEach(::put) }
                                                 stats.edit().putString("history_ids", updated.toString()).apply()
                                                 statsRefresh++
-                                            }) { Icon(Icons.Default.Close, "从历史记录移除", tint = appColors.onSurfaceVariant) }
+                                            }) { Icon(Icons.Default.Close, "从历史记录移除", tint = glassPalette().subtle) }
                                         }
                                         HorizontalDivider()
                                     }
@@ -3027,7 +3027,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                             Text("Kotlin / kotlinx.coroutines — Apache License 2.0")
                             Text("AndroidX Media3 — Apache License 2.0")
                             Text("ZXing — Apache License 2.0")
-                            Text("各组件版权归其原作者所有，完整许可文本请以对应项目仓库及发行包附带的许可文件为准。", color = appColors.onSurfaceVariant, fontSize = AppTypography.body)
+                            Text("各组件版权归其原作者所有，完整许可文本请以对应项目仓库及发行包附带的许可文件为准。", color = glassPalette().textSecondary, fontSize = AppTypography.body)
                         }
                     },
                     confirmButton = { TextButton(onClick = { openSourceLicensesOpen = false }) { Text("关闭") } }
