@@ -68,9 +68,9 @@ internal fun FullScreenLyricsDialog(
     }
     val dark = MaterialTheme.colorScheme.surface.red < 0.35f
     val background = if (dark) {
-        listOf(Color(0xF51A120D), Color(0xF51F1711), Color(0xF5100D0A))
+        listOf(Color(0xF5161B22), Color(0xF51D242D), Color(0xF510141A))
     } else {
-        listOf(Color(0xF8FFF8F0), Color(0xF7F2E4D7), Color(0xF8FFF9F2))
+        listOf(Color(0xF8F7F9FC), Color(0xF1EDF2F6), Color(0xF8FAFBFD))
     }
     Dialog(
         onDismissRequest = onDismiss,
@@ -92,7 +92,7 @@ internal fun FullScreenLyricsDialog(
                         Text(
                             title.ifBlank { "千千静听" },
                             color = MaterialTheme.colorScheme.onSurface,
-                            fontSize = 17.sp,
+                            fontSize = AppTypography.sectionTitle,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -100,7 +100,7 @@ internal fun FullScreenLyricsDialog(
                         Text(
                             artist.ifBlank { "全屏歌词" },
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = 12.sp,
+                            fontSize = AppTypography.secondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -125,9 +125,9 @@ internal fun FullScreenLyricsDialog(
                             Text(
                                 line,
                                 modifier = Modifier.fillMaxWidth().clickable { },
-                                color = if (index == activeIndex) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
-                                fontSize = if (index == activeIndex) 25.sp else 18.sp,
+                                color = if (index == activeIndex) glassPalette().accentText(MaterialTheme.colorScheme.primary)
+                                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontSize = if (index == activeIndex) AppTypography.lyricActive else AppTypography.lyricSecondary,
                                 lineHeight = if (index == activeIndex) 34.sp else 27.sp,
                                 fontWeight = if (index == activeIndex) FontWeight.Bold else FontWeight.Medium,
                                 textAlign = TextAlign.Center
