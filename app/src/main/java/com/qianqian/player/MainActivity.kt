@@ -3900,6 +3900,7 @@ private fun LocalTrackSearchPage(
             onValueChange = onQueryChange,
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
+            colors = adaptiveSearchFieldColors(),
             placeholder = { Text("搜索歌曲、歌手、专辑或歌词") },
             leadingIcon = { Icon(Icons.Default.Search, null) }
         )
@@ -3994,6 +3995,7 @@ private fun DiscoverMusicPage(
             value = query, onValueChange = onQueryChange,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             singleLine = true, shape = RoundedCornerShape(18.dp),
+            colors = adaptiveSearchFieldColors(),
             placeholder = { Text("搜索歌曲、歌手或专辑") }, leadingIcon = { Icon(Icons.Default.Search, null) },
             trailingIcon = {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(0.dp)) {
@@ -4116,6 +4118,7 @@ private fun SettingsHomePage(
             onValueChange = { settingsSearch = it },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
             singleLine = true,
+            colors = adaptiveSearchFieldColors(),
             placeholder = { Text("搜索设置") },
             leadingIcon = { Icon(Icons.Default.Search, null) },
             trailingIcon = {
