@@ -1061,10 +1061,6 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     var showLyricTranslation by remember { mutableStateOf(playerPrefs.getBoolean("show_lyric_translation", true)) }
     var notificationLyricsEnabled by remember { mutableStateOf(floatingLyricsPrefs.getBoolean("notification_lyrics_enabled", playerPrefs.getBoolean("notification_lyrics_enabled", false))) }
     var floatingLyricsEnabled by remember { mutableStateOf(floatingLyricsPrefs.getBoolean("floating_lyrics_enabled", playerPrefs.getBoolean("floating_lyrics_enabled", false))) }
-    var floatingLyricsFontSize by remember { mutableIntStateOf(floatingLyricsPrefs.getInt("floating_lyrics_font_size", 18).coerceIn(12, 32)) }
-    var floatingLyricsTextColor by remember { mutableIntStateOf(floatingLyricsPrefs.getInt("floating_lyrics_text_color", 0xFFFFFFFF.toInt())) }
-    var floatingLyricsBackgroundColor by remember { mutableIntStateOf(floatingLyricsPrefs.getInt("floating_lyrics_background_color", 0xFF111318.toInt())) }
-    var floatingLyricsBackgroundAlpha by remember { mutableIntStateOf(floatingLyricsPrefs.getInt("floating_lyrics_background_alpha", 82).coerceIn(10, 100)) }
     var queueOpen by remember { mutableStateOf(false) }
     var queueTracks by remember { mutableStateOf(emptyList<Track>()) }
     var currentTrackId by remember { mutableLongStateOf(-1L) }
@@ -1262,22 +1258,14 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             runCatching { context.startService(Intent(context, LyricsDisplayService::class.java)) }
         }
     }
-    LaunchedEffect(notificationLyricsEnabled, floatingLyricsEnabled, floatingLyricsFontSize, floatingLyricsTextColor, floatingLyricsBackgroundColor, floatingLyricsBackgroundAlpha) {
+    LaunchedEffect(notificationLyricsEnabled, floatingLyricsEnabled) {
         val displayPrefs = context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE)
         displayPrefs.edit()
             .putBoolean("notification_lyrics_enabled", notificationLyricsEnabled)
-            .putBoolean("floating_lyrics_enabled", floatingLyricsEnabled)
-            .putInt("floating_lyrics_font_size", floatingLyricsFontSize)
-            .putInt("floating_lyrics_text_color", floatingLyricsTextColor)
-            .putInt("floating_lyrics_background_color", floatingLyricsBackgroundColor)
-            .putInt("floating_lyrics_background_alpha", floatingLyricsBackgroundAlpha).apply()
+            .putBoolean("floating_lyrics_enabled", floatingLyricsEnabled).apply()
         playerPrefs.edit()
             .putBoolean("notification_lyrics_enabled", notificationLyricsEnabled)
-            .putBoolean("floating_lyrics_enabled", floatingLyricsEnabled)
-            .putInt("floating_lyrics_font_size", floatingLyricsFontSize)
-            .putInt("floating_lyrics_text_color", floatingLyricsTextColor)
-            .putInt("floating_lyrics_background_color", floatingLyricsBackgroundColor)
-            .putInt("floating_lyrics_background_alpha", floatingLyricsBackgroundAlpha).apply()
+            .putBoolean("floating_lyrics_enabled", floatingLyricsEnabled).apply()
         if (notificationLyricsEnabled || floatingLyricsEnabled) {
             runCatching { context.startService(Intent(context, LyricsDisplayService::class.java)) }
         } else {
@@ -3410,16 +3398,10 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                     })
                                 }
                                 if (floatingLyricsEnabled) {
-                                    FloatingLyricsStyleSettings(
-                                        fontSize = floatingLyricsFontSize,
-                                        onFontSizeChange = { floatingLyricsFontSize = it },
-                                        textColor = floatingLyricsTextColor,
-                                        onTextColorChange = { floatingLyricsTextColor = it },
-                                        backgroundColor = floatingLyricsBackgroundColor,
-                                        onBackgroundColorChange = { floatingLyricsBackgroundColor = it },
-                                        backgroundAlpha = floatingLyricsBackgroundAlpha,
-                                        onBackgroundAlphaChange = { floatingLyricsBackgroundAlpha = it },
-                                        colors = appColors
+                                    Text(
+                                        "在桌面点击悬浮歌词可打开外观控制；按住歌词拖动即可移动位置。",
+                                        color = appColors.onSurfaceVariant,
+                                        fontSize = AppTypography.secondary
                                     )
                                 }
                                 HorizontalDivider()
@@ -4150,7 +4132,7 @@ private fun SettingsHomePage(
     val settingsItems = listOf(
         Triple("播放与定时", "播放模式、睡眠定时、播放行为", Icons.Default.PlayCircle),
         Triple("播放体验", "淡入淡出、重播增益、在线音质与下载策略", Icons.Default.Tune),
-        Triple("设备与小窗", "竖屏画中画、音频焦点、蓝牙与车载控制", Icons.Default.Smartphone),
+        Triple("设备与播放", "音频焦点、蓝牙与车载控制", Icons.Default.Smartphone),
         Triple("音效与均衡器", "十段均衡器、预设、低音增强、环绕声", Icons.Default.Equalizer),
         Triple("歌词与字幕", "歌词来源、同步偏移、翻译、歌词显示", Icons.Default.Subtitles),
         Triple("曲库与音乐来源", "在线曲库、音乐平台、搜索与来源管理", Icons.Default.LibraryMusic),
@@ -4382,43 +4364,6 @@ private fun writeCatalogPlaylists(playlists: List<OnlinePlaylist>): String = org
             .put("cover", item.coverUrl).put("count", item.trackCount).put("source", item.source))
     }
 }.toString()
-
-@Composable
-private fun FloatingLyricsStyleSettings(
-    fontSize: Int,
-    onFontSizeChange: (Int) -> Unit,
-    textColor: Int,
-    onTextColorChange: (Int) -> Unit,
-    backgroundColor: Int,
-    onBackgroundColorChange: (Int) -> Unit,
-    backgroundAlpha: Int,
-    onBackgroundAlphaChange: (Int) -> Unit,
-    colors: androidx.compose.material3.ColorScheme
-) {
-    Column(
-        Modifier.fillMaxWidth().padding(start = 8.dp, top = 6.dp, bottom = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        Text("悬浮歌词样式", fontWeight = FontWeight.SemiBold, color = colors.onSurface)
-        Text("字号 · ${fontSize} sp", color = colors.onSurfaceVariant, fontSize = AppTypography.secondary)
-        Slider(value = fontSize.toFloat(), onValueChange = { onFontSizeChange(it.toInt()) }, valueRange = 12f..32f, steps = 19)
-        Text("文字颜色", color = colors.onSurfaceVariant, fontSize = AppTypography.secondary)
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf("白" to 0xFFFFFFFF.toInt(), "黄" to 0xFFFFD54F.toInt(), "青" to 0xFF80DEEA.toInt(), "粉" to 0xFFFF80AB.toInt(), "黑" to 0xFF111111.toInt()).forEach { (label, value) ->
-                FilterChip(selected = textColor == value, onClick = { onTextColorChange(value) }, label = { Text(label) })
-            }
-        }
-        Text("背景颜色", color = colors.onSurfaceVariant, fontSize = AppTypography.secondary)
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf("深灰" to 0xFF111318.toInt(), "黑" to 0xFF000000.toInt(), "蓝" to 0xFF17324D.toInt(), "紫" to 0xFF38244F.toInt(), "白" to 0xFFF4F6F8.toInt()).forEach { (label, value) ->
-                FilterChip(selected = backgroundColor == value, onClick = { onBackgroundColorChange(value) }, label = { Text(label) })
-            }
-        }
-        Text("背景透明度 · ${backgroundAlpha}%", color = colors.onSurfaceVariant, fontSize = AppTypography.secondary)
-        Slider(value = backgroundAlpha.toFloat(), onValueChange = { onBackgroundAlphaChange(it.toInt()) }, valueRange = 10f..100f, steps = 17)
-        Text("悬浮歌词可直接按住拖动，松手后会记住位置。", color = colors.onSurfaceVariant, fontSize = AppTypography.caption)
-    }
-}
 
 private fun readCatalogPlaylists(prefs: android.content.SharedPreferences, key: String): List<OnlinePlaylist> =
     runCatching {
