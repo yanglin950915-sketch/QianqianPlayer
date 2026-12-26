@@ -255,8 +255,8 @@ object LyricsRepository {
                     val lrc = root?.optJSONObject("lrc")?.optString("lyric").orEmpty()
                     val translated = root?.optJSONObject("tlyric")?.optString("lyric")
                         ?.takeIf { it.isNotBlank() && it != "null" }
-                    if (lrc.isNotBlank() || !translated.isNullOrBlank()) {
-                        OnlineLyric(track.title, track.artist, lrc.takeIf { it.isNotBlank() }, translated,
+                    if (lrc.isNotBlank()) {
+                        OnlineLyric(track.title, track.artist, lrc, translated,
                             track.duration.takeIf { it > 0L }?.div(1000.0), "网易云音乐")
                     } else searchNetease(track.title, track.artist).firstOrNull()
                 } else searchNetease(track.title, track.artist).firstOrNull()
