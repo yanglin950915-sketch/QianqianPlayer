@@ -107,7 +107,7 @@ internal fun adaptiveAccent(color: Color, dark: Boolean): Color = if (!dark) col
     alpha = color.alpha
 )
 
-/** Ensures foreground text remains readable over imported skin surfaces. */
+/** Ensures foreground text remains readable over translucent surfaces. */
 internal fun contrastSafeForeground(
     foreground: Color,
     background: Color,
