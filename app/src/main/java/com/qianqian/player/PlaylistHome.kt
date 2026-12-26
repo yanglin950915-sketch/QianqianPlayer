@@ -70,15 +70,6 @@ internal fun PlaylistHomeScreen(
     val accent = appColors.primary
     Column(modifier.fillMaxSize().background(pageBackground)) {
         if (detail == null) {
-            Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 15.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("我的歌单", color = text, fontSize = 27.sp, fontWeight = FontWeight.Bold)
-                    Text("收藏与整理你的音乐", color = muted, fontSize = 12.sp)
-                }
-                IconButton(onClick = { createOpen = true }) {
-                    Icon(Icons.Default.Add, "新建歌单", tint = accent)
-                }
-            }
             OutlinedTextField(
                 value = search, onValueChange = { search = it },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
@@ -86,7 +77,12 @@ internal fun PlaylistHomeScreen(
                 colors = adaptiveSearchFieldColors(),
                 placeholder = { Text("搜索我的歌单") },
                 leadingIcon = { Icon(Icons.Default.Search, null) },
-                trailingIcon = { if (search.isNotBlank()) IconButton(onClick = { search = "" }) { Icon(Icons.Default.Close, "清空") } }
+                trailingIcon = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (search.isNotBlank()) IconButton(onClick = { search = "" }) { Icon(Icons.Default.Close, "清空") }
+                        IconButton(onClick = { createOpen = true }) { Icon(Icons.Default.Add, "新建歌单", tint = accent) }
+                    }
+                }
             )
             LazyColumn(
                 Modifier.fillMaxSize(),
