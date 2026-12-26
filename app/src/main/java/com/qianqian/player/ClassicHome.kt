@@ -194,7 +194,7 @@ internal fun ClassicHomeScreen(
         modifier = modifier.fillMaxSize()
             .background(Brush.verticalGradient(if (hasCustomBackground) listOf(Color.Transparent, Color.Transparent, Color.Transparent) else shellBrush))
     ) {
-        val compactWindow = maxWidth < 360.dp || maxHeight < 480.dp
+        val compactWindow = maxWidth < 420.dp || maxHeight < 560.dp
         val availableWindowWidth = maxWidth
         val availableWindowHeight = maxHeight
         val headerGap = if (compactWindow) 5.dp else 9.dp
