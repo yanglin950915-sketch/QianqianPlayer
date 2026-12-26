@@ -273,7 +273,7 @@ internal fun ClassicHomeScreen(
         // playlist/lyrics panels in the remaining weighted space below it.
         // The brand strip remains included in the overall player-area budget.
         val brandHeaderHeight = if (activeSkin == null && !compactWindow) 34.dp else 0.dp
-        val playerHeaderHeight = (maxHeight * (if (compactWindow) 0.24f else 0.26f) - 6.dp - headerGap - brandHeaderHeight).coerceAtLeast(36.dp)
+        val playerHeaderHeight = (maxHeight * (if (compactWindow) 0.32f else 0.28f) - 6.dp - headerGap - brandHeaderHeight).coerceAtLeast(36.dp)
         Column(
             Modifier.fillMaxSize().padding(horizontal = if (compactWindow) 6.dp else 10.dp, vertical = if (compactWindow) 3.dp else 6.dp),
             verticalArrangement = Arrangement.spacedBy(headerGap)
@@ -358,7 +358,7 @@ internal fun ClassicHomeScreen(
                 Modifier.fillMaxWidth().height(playerHeaderHeight).clipToBounds()
                     .softLightGlass(RoundedCornerShape(14.dp), elevation = 7.dp)
             ) {
-                if (playerHeaderHeight <= 54.dp) {
+                if (playerHeaderHeight <= 130.dp) {
                     Row(
                         Modifier.fillMaxSize().padding(start = 5.dp, end = 5.dp, top = 1.dp, bottom = 3.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -409,7 +409,7 @@ internal fun ClassicHomeScreen(
                         Modifier.fillMaxSize().padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 2.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)
                     ) {
-                        val artworkSize = if (maxWidth < 360.dp) 64.dp else 78.dp
+                        val artworkSize = when { maxHeight < 380.dp -> 48.dp; maxWidth < 360.dp -> 64.dp; else -> 78.dp }
                         val visualizerWidth = if (maxWidth < 360.dp) 92.dp else 116.dp
                         val visualizerHeight = if (maxHeight < 480.dp) 48.dp else 60.dp
                         Row(
