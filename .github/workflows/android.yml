@@ -1,7 +1,7 @@
 name: Android CI
 on:
   push:
-    branches: [ main, develop, v7-full-port-overlay-fixed ]
+    branches: [ main, develop, v7-full-port-overlay-fixed, feature/standalone-modern-player ]
   pull_request:
     branches: [ main ]
   workflow_dispatch:
