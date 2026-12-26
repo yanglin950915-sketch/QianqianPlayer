@@ -409,75 +409,74 @@ internal fun ClassicHomeScreen(
                         verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)
                     ) {
                         Row(
-                            Modifier.fillMaxWidth().height(36.dp * contentScale),
-                            horizontalArrangement = Arrangement.spacedBy(9.dp),
+                            Modifier.fillMaxWidth().height(64.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Box(Modifier.size(36.dp * contentScale).clip(RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
+                            Box(Modifier.size(64.dp).clip(RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
                                 if (currentArtwork != null) {
                                     Image(bitmap = currentArtwork.asImageBitmap(), contentDescription = "当前歌曲专辑封面", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                                 } else {
                                     Box(Modifier.fillMaxSize().background(displaySurface), contentAlignment = Alignment.Center) {
-                                        Icon(Icons.Default.Album, null, tint = glassAccent, modifier = Modifier.size(24.dp * contentScale))
+                                        Icon(Icons.Default.Album, null, tint = glassAccent, modifier = Modifier.size(40.dp))
                                     }
                                 }
                             }
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-                                Text(if (currentTitle.isBlank()) "千千静听" else currentTitle, color = glassText, fontSize = AppTypography.cardTitle * contentScale, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(currentArtist.ifBlank { "未知艺术家" }, color = glassMuted, fontSize = AppTypography.caption * contentScale, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(if (currentTitle.isBlank()) "千千静听" else currentTitle, color = glassText, fontSize = AppTypography.cardTitle, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Text(currentArtist.ifBlank { "未知艺术家" }, color = glassMuted, fontSize = AppTypography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(if (isPlaying) "播放中" else "已停止", color = glassMuted, fontSize = AppTypography.micro, maxLines = 1)
                             }
-                            Text(if (isPlaying) "播放中" else "已停止", color = glassMuted, fontSize = AppTypography.micro * contentScale)
-                        }
-                        // Restore the built-in live visualizer without increasing the
-                        // player header budget. Its height is included in contentScale above.
-                        Box(
-                            Modifier.fillMaxWidth().height(22.dp * contentScale)
-                                .clip(RoundedCornerShape(7.dp))
-                                .background(displaySurface.copy(alpha = .18f))
-                                .clickable {
-                                    visualizerMode = when (visualizerMode) {
-                                        "spectrum" -> "scope"
-                                        "scope" -> "dream"
-                                        else -> "spectrum"
+                            Box(
+                                Modifier.width(88.dp).height(52.dp)
+                                    .clip(RoundedCornerShape(7.dp))
+                                    .background(displaySurface.copy(alpha = .18f))
+                                    .clickable {
+                                        visualizerMode = when (visualizerMode) {
+                                            "spectrum" -> "scope"
+                                            "scope" -> "dream"
+                                            else -> "spectrum"
+                                        }
+                                        playerPreferences.edit().putString("visualizer_mode", visualizerMode).apply()
                                     }
-                                    playerPreferences.edit().putString("visualizer_mode", visualizerMode).apply()
-                                }
-                                .padding(horizontal = 4.dp, vertical = 2.dp)
-                        ) {
-                            val isScope = visualizerMode == "scope"
-                            val values = when (visualizerMode) {
-                                "scope" -> if (waveform.isEmpty()) List(28) { .08f } else
-                                    List(28) { index -> kotlin.math.abs(waveform[(index * waveform.size / 28).coerceIn(0, waveform.lastIndex)]) }
-                                "dream" -> if (spectrum.isEmpty()) List(28) { i -> .12f + ((i * 17 + 9) % 50) / 100f } else
-                                    List(28) { i -> (spectrum[i % spectrum.size] * (0.72f + (i % 5) * 0.07f)).coerceIn(0f, 1f) }
-                                else -> if (spectrum.isEmpty()) List(28) { i -> .10f + ((i * 29 + 13) % 48) / 100f } else
-                                    List(28) { i -> spectrum.getOrElse(i % spectrum.size) { .15f } }
-                            }
-                            Row(
-                                Modifier.fillMaxSize(),
-                                horizontalArrangement = Arrangement.spacedBy(2.dp),
-                                verticalAlignment = if (isScope) Alignment.CenterVertically else Alignment.Bottom
+                                    .padding(horizontal = 3.dp, vertical = 3.dp)
                             ) {
-                                values.forEachIndexed { index, raw ->
-                                    val height = if (isScope) (raw * if (isPlaying) pulse else .45f).coerceIn(.04f, .92f)
-                                        else (raw * if (isPlaying) pulse else .38f).coerceIn(.04f, .78f)
-                                    val colors = when (visualizerMode) {
-                                        "scope" -> listOf(Color(0xAA6FD6D1), Color(0xAA3E9FAE))
-                                        "dream" -> listOf(Color(0xBCEB9C45), Color(0xBCEB5E73), Color(0xBC8666D8))
-                                        else -> listOf(appColors.primary.copy(alpha = .92f), appColors.secondary.copy(alpha = .72f))
-                                    }
-                                    Box(
-                                        Modifier.weight(1f).fillMaxHeight(height)
-                                            .background(Brush.verticalGradient(colors), RoundedCornerShape(2.dp))
-                                    )
+                                val isScope = visualizerMode == "scope"
+                                val values = when (visualizerMode) {
+                                    "scope" -> if (waveform.isEmpty()) List(28) { .08f } else
+                                        List(28) { index -> kotlin.math.abs(waveform[(index * waveform.size / 28).coerceIn(0, waveform.lastIndex)]) }
+                                    "dream" -> if (spectrum.isEmpty()) List(28) { i -> .12f + ((i * 17 + 9) % 50) / 100f } else
+                                        List(28) { i -> (spectrum[i % spectrum.size] * (0.72f + (i % 5) * 0.07f)).coerceIn(0f, 1f) }
+                                    else -> if (spectrum.isEmpty()) List(28) { i -> .10f + ((i * 29 + 13) % 48) / 100f } else
+                                        List(28) { i -> spectrum.getOrElse(i % spectrum.size) { .15f } }
                                 }
+                                Row(
+                                    Modifier.fillMaxSize(),
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                    verticalAlignment = if (isScope) Alignment.CenterVertically else Alignment.Bottom
+                                ) {
+                                    values.forEachIndexed { index, raw ->
+                                        val height = if (isScope) (raw * if (isPlaying) pulse else .45f).coerceIn(.04f, .92f)
+                                            else (raw * if (isPlaying) pulse else .38f).coerceIn(.04f, .78f)
+                                        val colors = when (visualizerMode) {
+                                            "scope" -> listOf(Color(0xAA6FD6D1), Color(0xAA3E9FAE))
+                                            "dream" -> listOf(Color(0xBCEB9C45), Color(0xBCEB5E73), Color(0xBC8666D8))
+                                            else -> listOf(appColors.primary.copy(alpha = .92f), appColors.secondary.copy(alpha = .72f))
+                                        }
+                                        Box(
+                                            Modifier.weight(1f).fillMaxHeight(height)
+                                                .background(Brush.verticalGradient(colors), RoundedCornerShape(2.dp))
+                                        )
+                                    }
+                                }
+                                Text(
+                                    when (visualizerMode) { "scope" -> "SCOPE"; "dream" -> "DREAM"; else -> "SPECTRUM" },
+                                    modifier = Modifier.align(Alignment.TopEnd).padding(end = 2.dp),
+                                    color = glassMuted.copy(alpha = .72f),
+                                    fontSize = AppTypography.micro
+                                )
                             }
-                            Text(
-                                when (visualizerMode) { "scope" -> "SCOPE"; "dream" -> "DREAM"; else -> "SPECTRUM" },
-                                modifier = Modifier.align(Alignment.TopEnd).padding(end = 2.dp),
-                                color = glassMuted.copy(alpha = .72f),
-                                fontSize = AppTypography.micro
-                            )
+    
                         }
                         Row(
                             Modifier.fillMaxWidth().height(18.dp * contentScale),
