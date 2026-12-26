@@ -248,7 +248,7 @@ class LyricsDisplayService : Service() {
             prefs.edit().putBoolean("floating_lyrics_outline_enabled", !prefs.getBoolean("floating_lyrics_outline_enabled", true)).apply()
             refreshDisplays()
         }
-        toolsScroll.addView(tools, HorizontalScrollView.LayoutParams(
+        toolsScroll.addView(tools, android.widget.FrameLayout.LayoutParams(
             LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ))
         root.addView(card, LinearLayout.LayoutParams(
