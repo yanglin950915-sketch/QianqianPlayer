@@ -1,6 +1,7 @@
 package com.qianqian.player
 
 import android.graphics.Bitmap
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -55,6 +56,7 @@ internal fun PlaylistHomeScreen(
     onToggleFavorite: (Long) -> Unit
 ) {
     var detail by remember { mutableStateOf<String?>(null) }
+    BackHandler(enabled = detail != null) { detail = null }
     var createOpen by remember { mutableStateOf(false) }
     var createName by remember { mutableStateOf("") }
     var renameTarget by remember { mutableStateOf<String?>(null) }
