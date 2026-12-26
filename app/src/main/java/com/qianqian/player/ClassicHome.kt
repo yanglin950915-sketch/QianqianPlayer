@@ -281,7 +281,7 @@ internal fun ClassicHomeScreen(
                         verticalArrangement = Arrangement.spacedBy(6.dp * playerContentScale, Alignment.CenterVertically)
                     ) {
                         val artworkSize = (when { availableWindowHeight < 380.dp -> 48.dp; availableWindowHeight < 480.dp -> 60.dp; availableWindowWidth < 360.dp -> 64.dp; else -> 78.dp }) * contentScale
-                        val visualizerWidth = (when { availableWindowWidth < 360.dp -> 118.dp; availableWindowWidth < 420.dp -> 148.dp; else -> 176.dp }) * contentScale
+                        val visualizerWidth = (when { availableWindowWidth < 360.dp -> 150.dp; availableWindowWidth < 420.dp -> 180.dp; else -> 210.dp }) * contentScale
                         Row(
                             Modifier.fillMaxWidth().height(artworkSize),
                             horizontalArrangement = Arrangement.spacedBy((if (compactWindow) 6.dp else 10.dp) * contentScale),
