@@ -2924,7 +2924,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                         fontWeight = FontWeight.SemiBold)
                                 }
                                 Text("让经典声音，在移动时代继续回响。", color = glassPalette().textSecondary,
-                                    fontSize = AppTypography.body, textAlign = TextAlign.Center)
+                                    fontSize = AppTypography.body, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                             }
                             Spacer(Modifier.height(8.dp))
                             Column(Modifier.fillMaxWidth().softLightGlass(RoundedCornerShape(18.dp), elevation = 2.dp)
