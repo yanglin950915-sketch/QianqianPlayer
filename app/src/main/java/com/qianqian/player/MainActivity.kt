@@ -2803,6 +2803,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     HorizontalDivider(color = appColors.outlineVariant)
                     Column(
                         Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
+                            .softLightGlass(RoundedCornerShape(20.dp), elevation = 3.dp)
                             .padding(horizontal = 14.dp, vertical = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
@@ -2810,18 +2811,18 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                             androidx.compose.material3.LocalContentColor provides glassPalette().textPrimary
                         ) {
                         if (settingsInfoAction == "下载与存储") {
-                            Text(settingsMessage, color = appColors.onSurface)
-                            Text("已缓存大小：" + "%.2f".format(cacheBytes / 1024.0 / 1024.0) + " MB", fontWeight = FontWeight.SemiBold, color = appColors.onSurface)
-                            Text("缓存仅包含应用临时文件，不包含你下载保存的歌曲。", color = appColors.onSurfaceVariant, fontSize = AppTypography.body)
-                            Text("在线播放缓存上限 · ${streamCacheLimitMb} MB", fontWeight = FontWeight.SemiBold, color = appColors.onSurface)
+                            Text(settingsMessage, color = glassPalette().textPrimary)
+                            Text("已缓存大小：" + "%.2f".format(cacheBytes / 1024.0 / 1024.0) + " MB", fontWeight = FontWeight.SemiBold, color = glassPalette().textPrimary)
+                            Text("缓存仅包含应用临时文件，不包含你下载保存的歌曲。", color = glassPalette().textSecondary, fontSize = AppTypography.body)
+                            Text("在线播放缓存上限 · ${streamCacheLimitMb} MB", fontWeight = FontWeight.SemiBold, color = glassPalette().textPrimary)
                             Slider(value = streamCacheLimitMb.toFloat(), onValueChange = {
                                 streamCacheLimitMb = it.toInt()
                                 playerPrefs.edit().putInt("stream_cache_limit_mb", streamCacheLimitMb).apply()
                             }, valueRange = 128f..2048f, steps = 14)
-                            Text("新上限在播放器服务下次启动时生效。", color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary)
+                            Text("新上限在播放器服务下次启动时生效。", color = glassPalette().textSecondary, fontSize = AppTypography.secondary)
                             HorizontalDivider()
-                            Text("下载音质", fontWeight = FontWeight.SemiBold, color = appColors.onSurface)
-                            Text("网易云音乐", color = appColors.onSurfaceVariant, fontSize = AppTypography.body)
+                            Text("下载音质", fontWeight = FontWeight.SemiBold, color = glassPalette().textPrimary)
+                            Text("网易云音乐", color = glassPalette().textSecondary, fontSize = AppTypography.body)
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 listOf("exhigh" to "超高", "higher" to "较高", "standard" to "标准", "lower" to "流畅").forEach { (value, label) ->
                                     FilterChip(selected = downloadAudioQuality == value, onClick = {
@@ -2830,7 +2831,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                     }, label = { Text(label, fontSize = AppTypography.caption) })
                                 }
                             }
-                            Text("哔哩哔哩", color = appColors.onSurfaceVariant, fontSize = AppTypography.body)
+                            Text("哔哩哔哩", color = glassPalette().textSecondary, fontSize = AppTypography.body)
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 listOf("80" to "高音质", "64" to "较高", "32" to "标准", "16" to "流畅").forEach { (value, label) ->
                                     FilterChip(selected = downloadBiliQuality == value, onClick = {
@@ -2839,11 +2840,11 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                     }, label = { Text(label, fontSize = AppTypography.caption) })
                                 }
                             }
-                            Text("下载音质与在线播放音质独立；平台权限不支持时会自动降档。QQ 音乐下载音质受其音源接口限制。", color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary)
+                            Text("下载音质与在线播放音质独立；平台权限不支持时会自动降档。QQ 音乐下载音质受其音源接口限制。", color = glassPalette().textSecondary, fontSize = AppTypography.secondary)
                             HorizontalDivider()
-                            Text("下载目录", fontWeight = FontWeight.SemiBold, color = appColors.onSurface)
-                            Text("选择在线歌曲的保存位置。", color = appColors.onSurfaceVariant, fontSize = AppTypography.body)
-                            Text("并发下载数：$downloadConcurrency", color = appColors.onSurfaceVariant, fontSize = AppTypography.body)
+                            Text("下载目录", fontWeight = FontWeight.SemiBold, color = glassPalette().textPrimary)
+                            Text("选择在线歌曲的保存位置。", color = glassPalette().textSecondary, fontSize = AppTypography.body)
+                            Text("并发下载数：$downloadConcurrency", color = glassPalette().textSecondary, fontSize = AppTypography.body)
                             Slider(value = downloadConcurrency.toFloat(), onValueChange = {
                                 downloadConcurrency = it.toInt().coerceIn(1, 4)
                                 playerPrefs.edit().putInt("download_concurrency", downloadConcurrency).apply()
@@ -2862,7 +2863,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                     android.widget.Toast.makeText(context, "已加入 ${onlineTracks.size} 首歌曲", android.widget.Toast.LENGTH_SHORT).show()
                                 }
                             }, modifier = Modifier.fillMaxWidth()) { Text("批量加入当前播放队列") }
-                            Text("下载任务", fontWeight = FontWeight.SemiBold, color = appColors.onSurface)
+                            Text("下载任务", fontWeight = FontWeight.SemiBold, color = glassPalette().textPrimary)
                             val downloadTasks = remember(downloadQueueRefresh) { DownloadQueueManager.tasks(context) }
                             if (downloadTasks.any { it.status in setOf("completed", "cancelled", "failed") }) {
                                 TextButton(onClick = {
@@ -2872,19 +2873,19 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                 }) { Text("清理已结束任务") }
                             }
                             if (downloadTasks.isEmpty()) {
-                                Text("暂无下载任务", color = appColors.onSurfaceVariant, fontSize = AppTypography.body)
+                                Text("暂无下载任务", color = glassPalette().textSecondary, fontSize = AppTypography.body)
                             } else {
                                 downloadTasks.forEach { task ->
                                     Column(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             Column(Modifier.weight(1f)) {
-                                                Text(task.title, color = appColors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                Text(task.title, color = glassPalette().textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                                 Text(when(task.status) {
                                                     "queued" -> "等待中"; "resolving" -> "获取音源"; "downloading" -> "下载中 · ${task.progress}%"
                                                     "paused" -> "已暂停"; "completed" -> "已完成"; "cancelled" -> "已取消"
                                                     else -> "失败：${task.error}"
                                                 } + if (task.downloadedBytes > 0L) " · ${task.downloadedBytes / (1024 * 1024)} MB" else "",
-                                                    color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary, maxLines = 2)
+                                                    color = glassPalette().textSecondary, fontSize = AppTypography.secondary, maxLines = 2)
                                             }
                                             if (task.status == "downloading" || task.status == "queued" || task.status == "resolving") {
                                                 TextButton(onClick = { DownloadQueueManager.pause(context, task.id); downloadQueueRefresh++ }) { Text("暂停") }
@@ -2905,11 +2906,11 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                             }
                         } else if (settingsInfoAction == "关于千千静听") {
                             val packageInfo = remember(context) { context.packageManager.getPackageInfo(context.packageName, 0) }
-                            Text("千千静听 · Android", fontSize = AppTypography.pageTitle, fontWeight = FontWeight.Bold, color = appColors.onSurface)
-                            Text("版本：" + (packageInfo.versionName ?: "未知") + "（" + packageInfo.versionCode + "）", color = appColors.onSurface)
-                            Text("经典音乐播放器的 Android 复刻版本。", color = appColors.onSurfaceVariant, fontSize = AppTypography.body)
+                            Text("千千静听 · Android", fontSize = AppTypography.pageTitle, fontWeight = FontWeight.Bold, color = glassPalette().textPrimary)
+                            Text("版本：" + (packageInfo.versionName ?: "未知") + "（" + packageInfo.versionCode + "）", color = glassPalette().textPrimary)
+                            Text("经典音乐播放器的 Android 复刻版本。", color = glassPalette().textSecondary, fontSize = AppTypography.body)
                             HorizontalDivider()
-                            Text(updateStatus, color = appColors.onSurfaceVariant, fontSize = AppTypography.body)
+                            Text(updateStatus, color = glassPalette().textSecondary, fontSize = AppTypography.body)
                         } else {
                             Text(settingsMessage, color = glassPalette().textPrimary)
                         }
