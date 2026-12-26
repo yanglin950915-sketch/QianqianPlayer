@@ -100,10 +100,6 @@ internal fun ClassicHomeScreen(
     onAddToOnlinePlaylist: (Track, OnlinePlaylist) -> Unit = { _, _ -> }
 ) {
     val appContext = androidx.compose.ui.platform.LocalContext.current
-    var volumeLevel by remember(appContext) {
-        mutableFloatStateOf(appContext.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE)
-            .getFloat("player_volume", 1f).coerceIn(0f, 1f))
-    }
     val panelPrefs = remember(appContext) { appContext.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE) }
     var playlistVisible by remember(appContext) {
         mutableStateOf(panelPrefs.getBoolean("playlist_panel_visible", true))
