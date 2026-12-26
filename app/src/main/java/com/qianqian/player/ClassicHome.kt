@@ -185,6 +185,7 @@ internal fun ClassicHomeScreen(
     val glassText = glassPalette().textPrimary
     val glassMuted = glassPalette().textSecondary
     val glassAccent = glassPalette().accentText(appColors.primary)
+    val playlistHighlight = appColors.primary
     val borderTone = appColors.outlineVariant
     val lyricGlassInactive = glassPalette().textSecondary
     val lyricGlassActive = glassPalette().accentText(MaterialTheme.colorScheme.primary)
