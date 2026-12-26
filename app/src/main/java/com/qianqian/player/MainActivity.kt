@@ -4407,7 +4407,8 @@ private fun PlayerExpandedScreen(
     )
     var overflowOpen by remember { mutableStateOf(false) }
     val coverTint = remember(artwork) { artworkDominantColor(artwork) }
-    Box(Modifier.fillMaxSize()) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val coverSize = minOf(maxWidth * 0.58f, maxHeight * 0.27f, 210.dp)
         if (artwork != null) {
             Image(
                 bitmap = artwork.asImageBitmap(),
@@ -4475,9 +4476,9 @@ private fun PlayerExpandedScreen(
                 }
             }
         }
-        Spacer(Modifier.weight(.015f))
+        Spacer(Modifier.height(6.dp))
         Box(
-            Modifier.fillMaxWidth().weight(1.78f).padding(horizontal = 26.dp),
+            Modifier.size(coverSize),
             contentAlignment = Alignment.Center
         ) {
             if (artwork != null) {
