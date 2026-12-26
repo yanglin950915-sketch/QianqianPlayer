@@ -567,7 +567,7 @@ private fun LyricsLinesList(
                                 pop()
                             }
                         },
-                        fontSize = if (index == activeIndex) 18.sp else 14.sp,
+                        fontSize = if (index == activeIndex) AppTypography.sectionTitle else AppTypography.cardTitle,
                         fontWeight = if (index == activeIndex) FontWeight.Bold else FontWeight.Normal,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center
                     )
@@ -575,7 +575,7 @@ private fun LyricsLinesList(
                     Text(
                         lyrics[index].text,
                         color = if (index == activeIndex) colors.primary else colors.onSurfaceVariant,
-                        fontSize = if (index == activeIndex) 18.sp else 14.sp,
+                        fontSize = if (index == activeIndex) AppTypography.sectionTitle else AppTypography.cardTitle,
                         fontWeight = if (index == activeIndex) FontWeight.Bold else FontWeight.Normal,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center
                     )
@@ -935,10 +935,10 @@ private fun PlayerBottomNavigation(
                             verticalArrangement = Arrangement.Center
                         ) {
                             Icon(item.second, contentDescription = item.first,
-                                tint = if (selected) appColors.primary else GlassPalette.subtle,
+                                tint = if (selected) appColors.primary else glassPalette().subtle,
                                 modifier = Modifier.size(21.dp))
                             Text(item.first,
-                                color = if (selected) GlassPalette.textPrimary else GlassPalette.textSecondary,
+                                color = if (selected) glassPalette().textPrimary else glassPalette().textSecondary,
                                 fontSize = 10.sp,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
                         }
@@ -2340,22 +2340,22 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
         val settingsHubTabContent: @Composable (Modifier) -> Unit = { pageModifier ->
                 Column(pageModifier.fillMaxWidth().background(pageBackground).verticalScroll(rememberScrollState()).padding(start = 14.dp, top = 14.dp, end = 14.dp, bottom = 96.dp)) {
                     Row(Modifier.fillMaxWidth().softLightGlass(RoundedCornerShape(18.dp), elevation = 5.dp).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Settings, null, tint = GlassPalette.icon)
+                        Icon(Icons.Default.Settings, null, tint = glassPalette().icon)
                         Spacer(Modifier.width(10.dp))
                         Column {
-                            Text("设置中心", color = GlassPalette.textPrimary, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                            Text("分类管理 · 独立设置页面", color = GlassPalette.textSecondary, fontSize = 10.sp)
+                            Text("设置中心", color = glassPalette().textPrimary, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                            Text("分类管理 · 独立设置页面", color = glassPalette().textSecondary, fontSize = 10.sp)
                         }
                     }
                     Spacer(Modifier.height(16.dp))
                     listOf("播放与定时", "音效与均衡器", "曲库与音乐来源", "播放体验", "设备与小窗", "歌词与字幕").forEachIndexed { index, label ->
                         Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).softLightGlass(RoundedCornerShape(14.dp), elevation = 4.dp).clickable { settingsSection = when (label) { "播放与定时" -> 0; "音效与均衡器" -> 1; "曲库与音乐来源" -> 2; "播放体验" -> 3; "歌词与字幕" -> 4; else -> 5 }; settingsOpen = true }.padding(horizontal = 8.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                             Icon(when(index) { 0 -> Icons.Default.Timer; 1 -> Icons.Default.Equalizer; else -> Icons.Default.AccountCircle }, null, tint = appColors.primary, modifier = Modifier.size(26.dp))
-                            Spacer(Modifier.width(14.dp)); Text(label, Modifier.weight(1f), color = GlassPalette.textPrimary, fontWeight = FontWeight.SemiBold); Icon(Icons.Default.ChevronRight, null, tint = GlassPalette.subtle)
+                            Spacer(Modifier.width(14.dp)); Text(label, Modifier.weight(1f), color = glassPalette().textPrimary, fontWeight = FontWeight.SemiBold); Icon(Icons.Default.ChevronRight, null, tint = glassPalette().subtle)
                         }
                     }
                     Row(Modifier.fillMaxWidth().softLightGlass(RoundedCornerShape(14.dp), elevation = 4.dp).clickable { lyricsOpen = true }.padding(horizontal = 8.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Subtitles, null, tint = appColors.primary); Spacer(Modifier.width(14.dp)); Text("歌词设置", Modifier.weight(1f), color = GlassPalette.textPrimary, fontWeight = FontWeight.SemiBold); Icon(Icons.Default.ChevronRight, null, tint = GlassPalette.subtle)
+                        Icon(Icons.Default.Subtitles, null, tint = appColors.primary); Spacer(Modifier.width(14.dp)); Text("歌词设置", Modifier.weight(1f), color = glassPalette().textPrimary, fontWeight = FontWeight.SemiBold); Icon(Icons.Default.ChevronRight, null, tint = glassPalette().subtle)
                     }
                 }
             
@@ -2436,7 +2436,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                     text = {
                         Column(Modifier.fillMaxWidth().heightIn(max = 430.dp).verticalScroll(rememberScrollState())) {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Text("歌词来源", color = GlassPalette.accentText(MaterialTheme.colorScheme.primary), fontWeight = FontWeight.Medium)
+                                Text("歌词来源", color = glassPalette().accentText(MaterialTheme.colorScheme.primary), fontWeight = FontWeight.Medium)
                                 Spacer(Modifier.width(8.dp))
                                 val selectedTrackForLyrics = queueTracks.firstOrNull { it.id == currentTrackId }
                                     ?: tracks.firstOrNull { it.id == currentTrackId }
@@ -2573,7 +2573,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                             }
                             if (onlineLyrics.isNotEmpty()) {
                                 Spacer(Modifier.height(8.dp))
-                                Text("在线搜索结果", fontWeight = FontWeight.Bold, color = GlassPalette.accentText(MaterialTheme.colorScheme.primary))
+                                Text("在线搜索结果", fontWeight = FontWeight.Bold, color = glassPalette().accentText(MaterialTheme.colorScheme.primary))
                                 LazyColumn(Modifier.heightIn(max = 180.dp)) {
                                     items(onlineLyrics) { item ->
                                         Text(item.title + " · " + item.artist,
@@ -2847,10 +2847,10 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
             if (settingsInfoOpen) {
                 Column(Modifier.fillMaxSize().background(pageBackground).statusBarsPadding()) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).softLightGlass(RoundedCornerShape(16.dp), elevation = 4.dp).padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = { settingsInfoOpen = false }) { Icon(Icons.Default.ArrowBack, "返回", tint = GlassPalette.icon) }
+                        IconButton(onClick = { settingsInfoOpen = false }) { Icon(Icons.Default.ArrowBack, "返回", tint = glassPalette().icon) }
                         Column(Modifier.weight(1f)) {
-                            Text(settingsInfoAction, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = GlassPalette.textPrimary)
-                            Text("设置详情", fontSize = 11.sp, color = GlassPalette.textSecondary)
+                            Text(settingsInfoAction, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = glassPalette().textPrimary)
+                            Text("设置详情", fontSize = 11.sp, color = glassPalette().textSecondary)
                         }
                     }
                     HorizontalDivider(color = appColors.outlineVariant)
@@ -3956,13 +3956,13 @@ private fun LocalTrackSearchPage(
                     TrackArtwork(track, Modifier.size(46.dp), appColors.primary)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(track.title, color = GlassPalette.textPrimary, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(track.artist + " · " + track.album, color = GlassPalette.textSecondary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(track.title, color = glassPalette().textPrimary, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(track.artist + " · " + track.album, color = glassPalette().textSecondary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         if (track.folder.isNotBlank()) {
-                            Text(track.folder, color = GlassPalette.textSecondary, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(track.folder, color = glassPalette().textSecondary, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
-                    Text(formatDuration(track.duration), color = GlassPalette.textSecondary, fontSize = 11.sp)
+                    Text(formatDuration(track.duration), color = glassPalette().textSecondary, fontSize = 11.sp)
                 }
                 HorizontalDivider()
             }
@@ -4048,20 +4048,20 @@ private fun DiscoverMusicPage(
                             Spacer(Modifier.weight(1f)); Text("本机播放记录", color = appColors.onSurfaceVariant, fontSize = 11.sp)
                         }
                         if (hotTracks.isEmpty()) {
-                            Text("播放记录累积后，这里会自动整理常听歌曲。", color = GlassPalette.textSecondary, fontSize = 12.sp,
+                            Text("播放记录累积后，这里会自动整理常听歌曲。", color = glassPalette().textSecondary, fontSize = 12.sp,
                                 modifier = Modifier.fillMaxWidth().softLightGlass(RoundedCornerShape(14.dp), elevation = 3.dp).padding(16.dp))
                         } else hotTracks.forEachIndexed { index, track ->
                             Row(Modifier.fillMaxWidth().softLightGlass(RoundedCornerShape(14.dp), elevation = 3.dp)
                                 .clickable { onTrackClick(track, hotTracks) }.padding(horizontal = 10.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically) {
-                                Text((index + 1).toString(), color = GlassPalette.accentText(appColors.primary), fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(25.dp))
+                                Text((index + 1).toString(), color = glassPalette().accentText(appColors.primary), fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(25.dp))
                                 TrackArtwork(track, Modifier.size(42.dp), appColors.primary)
                                 Spacer(Modifier.width(10.dp))
                                 Column(Modifier.weight(1f)) {
-                                    Text(track.title, color = GlassPalette.textPrimary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text(track.artist, color = GlassPalette.textSecondary, fontSize = 10.sp)
+                                    Text(track.title, color = glassPalette().textPrimary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(track.artist, color = glassPalette().textSecondary, fontSize = 10.sp)
                                 }
-                                Icon(Icons.Default.PlayArrow, null, tint = GlassPalette.icon)
+                                Icon(Icons.Default.PlayArrow, null, tint = glassPalette().icon)
                             }
                         }
                     }
@@ -4080,9 +4080,9 @@ private fun DiscoverMusicPage(
                         TrackArtwork(track, Modifier.size(46.dp), appColors.primary)
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(track.title, color = GlassPalette.textPrimary, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(track.artist + " · " + track.album, color = GlassPalette.textSecondary, fontSize = 11.sp, maxLines = 1)
-                            Text(track.source, color = GlassPalette.accentText(appColors.primary), fontSize = 9.sp)
+                            Text(track.title, color = glassPalette().textPrimary, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(track.artist + " · " + track.album, color = glassPalette().textSecondary, fontSize = 11.sp, maxLines = 1)
+                            Text(track.source, color = glassPalette().accentText(appColors.primary), fontSize = 9.sp)
                         }
                         Icon(Icons.Default.PlayCircle, "播放", tint = appColors.primary)
                     }
@@ -4160,10 +4160,10 @@ private fun SettingsHomePage(
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(item.first, color = GlassPalette.textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                        Text(item.second, color = GlassPalette.textSecondary, fontSize = 11.sp)
+                        Text(item.first, color = glassPalette().textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                        Text(item.second, color = glassPalette().textSecondary, fontSize = 11.sp)
                     }
-                    Icon(Icons.Default.ChevronRight, null, tint = GlassPalette.subtle)
+                    Icon(Icons.Default.ChevronRight, null, tint = glassPalette().subtle)
                 }
             }
         }
@@ -4189,7 +4189,7 @@ private fun CatalogPlaylistSection(
             ) {
                 Icon(Icons.Default.QueueMusic, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(25.dp))
                 Spacer(Modifier.width(10.dp))
-                Text(if (loading) "正在整理推荐歌单…" else "暂时没有推荐歌单，稍后刷新试试。", color = GlassPalette.textSecondary, fontSize = 12.sp)
+                Text(if (loading) "正在整理推荐歌单…" else "暂时没有推荐歌单，稍后刷新试试。", color = glassPalette().textSecondary, fontSize = 12.sp)
             }
         } else {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(end = 4.dp)) {
@@ -4206,10 +4206,10 @@ private fun CatalogPlaylistSection(
                                 Icon(Icons.Default.PlayArrow, null, tint = Color.White, modifier = Modifier.size(17.dp))
                             }
                         }
-                        Text(playlist.title, color = GlassPalette.textPrimary, fontSize = 12.sp,
+                        Text(playlist.title, color = glassPalette().textPrimary, fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, minLines = 2)
                         Text("${playlist.trackCount} 首 · ${playlist.creator.ifBlank { playlist.source }}",
-                            color = GlassPalette.textSecondary, fontSize = 10.sp,
+                            color = glassPalette().textSecondary, fontSize = 10.sp,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
@@ -4293,9 +4293,9 @@ private fun CatalogTrackSection(
                         verticalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
                         OnlinePlaylistCover(track.artworkUrl.orEmpty(), Modifier.fillMaxWidth().aspectRatio(1f), MaterialTheme.colorScheme.primary)
-                        Text(track.title, color = GlassPalette.textPrimary, fontSize = 11.sp,
+                        Text(track.title, color = glassPalette().textPrimary, fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold, maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis)
-                        Text(track.artist, color = GlassPalette.textSecondary, fontSize = 10.sp,
+                        Text(track.artist, color = glassPalette().textSecondary, fontSize = 10.sp,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
