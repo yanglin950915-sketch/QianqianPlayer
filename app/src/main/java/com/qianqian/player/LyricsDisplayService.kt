@@ -30,7 +30,7 @@ class LyricsDisplayService : Service() {
     private var lyricCard: LinearLayout? = null
     private var currentLineView: TextView? = null
     private var nextLineView: TextView? = null
-    private var toolbar: LinearLayout? = null
+    private var toolbar: View? = null
     private var overlayParams: WindowManager.LayoutParams? = null
     private var lastStyleSignature: String? = null
     private var windowManager: WindowManager? = null
