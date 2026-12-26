@@ -265,7 +265,7 @@ internal fun ClassicHomeScreen(
             val mainWidth = activeSkin?.windowLayouts?.firstOrNull { it.name.equals("player_window", true) }?.position?.width
                 ?: activeSkin?.playerWindowWidth
             if (miniWidth != null && mainWidth != null && mainWidth > 0) {
-                (screenWidthDp * 0.92f * miniWidth / mainWidth).coerceIn(180f, screenWidthDp * 0.95f)
+                (screenWidthDp * 0.92f * miniWidth / mainWidth).coerceIn(minOf(180f, screenWidthDp * 0.95f), screenWidthDp * 0.95f)
             } else 320f.coerceAtMost(screenWidthDp * 0.95f)
         }
         val headerGap = if (activeSkin != null) 4.dp else if (compactWindow) 5.dp else 9.dp
@@ -1143,7 +1143,7 @@ internal fun ClassicHomeScreen(
                 val mainWidth = activeSkin.windowLayouts.firstOrNull { it.name.equals("player_window", true) }?.position?.width
                     ?: activeSkin.playerWindowWidth
                 if (skinWidth != null && mainWidth != null && mainWidth > 0) {
-                    (screenWidthDp * 0.92f * skinWidth / mainWidth).coerceIn(200f, screenWidthDp * 0.95f)
+                    (screenWidthDp * 0.92f * skinWidth / mainWidth).coerceIn(minOf(200f, screenWidthDp * 0.95f), screenWidthDp * 0.95f)
                 } else (screenWidthDp * 0.92f).coerceAtMost(460f)
             }
             GlassDialogWindowEffect()
