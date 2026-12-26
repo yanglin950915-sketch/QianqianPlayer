@@ -999,6 +999,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     var floatingLyricsEnabled by remember { mutableStateOf(floatingLyricsPrefs.getBoolean("floating_lyrics_enabled", playerPrefs.getBoolean("floating_lyrics_enabled", false))) }
     var queueOpen by remember { mutableStateOf(false) }
     var queueTracks by remember { mutableStateOf(emptyList<Track>()) }
+    var addToPlaylistTrack by remember { mutableStateOf<Track?>(null) }
     var currentTrackId by remember { mutableLongStateOf(-1L) }
     var catalogLoaded by remember { mutableStateOf(false) }
     var catalogAutoRefreshAttempted by remember { mutableStateOf(false) }
@@ -2260,20 +2261,102 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 onMiniOpen = { expandedPlayerOpen = true }, onMiniControl = onControl,
                 onMainTabChange = { mainTab = it }
             )
+            val activeTrackForActions = queueTracks.firstOrNull { it.id == currentTrackId }
+                ?: tracks.firstOrNull { it.id == currentTrackId }
             ExpandedPlayerLayer(
                 visible = expandedPlayerOpen,
                 title = currentTitle, artist = currentArtist, artwork = currentArtwork,
                 isPlaying = isPlaying(), position = position, duration = duration,
-                spectrum = spectrumBars, lyricLines = lyrics.map { it.text },
+                spectrum = spectrumBars, waveform = waveformBars, lyricLines = lyrics.map { it.text },
                 activeLyricIndex = lyrics.indexOfLast { it.timeMs + lyricsOffsetMs <= position },
                 shuffleEnabled = shuffleEnabled, repeatMode = repeatMode,
+                isFavorite = activeTrackForActions?.id in playlistSnapshot.favorites,
+                activePlaylist = activePlaylist,
                 onClose = { expandedPlayerOpen = false }, onControl = onControl,
                 onSeek = { position = it; player()?.seekTo(it) },
                 onShuffle = { val next = !shuffleEnabled; player()?.shuffleModeEnabled = next; playerPrefs.edit().putBoolean("shuffle_enabled", next).apply() },
                 onRepeat = { val next = when (repeatMode) { Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL; Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE; else -> Player.REPEAT_MODE_OFF }; player()?.repeatMode = next; playerPrefs.edit().putInt("repeat_mode", next).apply() },
-                onQueue = { queueOpen = true }, onLyrics = { fullScreenLyricsOpen = true },
-                onEqualizer = { equalizerDialogOpen = true }, onDownload = { downloadCurrentTrack() }
+                onQueue = { queueOpen = true },
+                onLyrics = { fullScreenLyricsOpen = true },
+                onLyricsSync = { lyricsOpen = true },
+                onEqualizer = { equalizerDialogOpen = true },
+                onDownload = { downloadCurrentTrack() },
+                onToggleFavorite = {
+                    activeTrackForActions?.let { track ->
+                        savePlaylistSnapshot(playlistSnapshot.copy(favorites =
+                            if (track.id in playlistSnapshot.favorites) playlistSnapshot.favorites - track.id
+                            else playlistSnapshot.favorites + track.id))
+                    }
+                },
+                onAddToPlaylist = { addToPlaylistTrack = activeTrackForActions },
+                onEditMetadata = {
+                    activeTrackForActions?.takeIf { it.source == "本地音乐" }?.let { track ->
+                        metadataEditTrack = track
+                        metadataAutoFillLoading = false
+                        metadataMessage = ""
+                        metadataTitle = track.title
+                        metadataArtist = track.artist
+                        metadataAlbum = track.album
+                        metadataAlbumArtist = readMetadataColumn(track, "album_artist")
+                        metadataComposer = readMetadataColumn(track, "composer")
+                        metadataYear = readMetadataColumn(track, "year")
+                        metadataTrackNumber = readMetadataColumn(track, "track")
+                        metadataDiscNumber = readMetadataColumn(track, "disc_number")
+                    }
+                },
+                onEditArtwork = {
+                    activeTrackForActions?.takeIf { it.source == "本地音乐" }?.let { track ->
+                        artworkTargetTrack = track
+                        artworkPickerLauncher.launch(arrayOf("image/*"))
+                    }
+                },
+                onRemoveFromPlaylist = {
+                    activeTrackForActions?.let { track ->
+                        when (activePlaylist) {
+                            "我喜欢的音乐" -> savePlaylistSnapshot(playlistSnapshot.copy(favorites = playlistSnapshot.favorites - track.id))
+                            "本地音乐" -> {
+                                savePlaylistSnapshot(playlistSnapshot.copy(hiddenLocalIds = playlistSnapshot.hiddenLocalIds + track.id,
+                                    favorites = playlistSnapshot.favorites - track.id,
+                                    playlists = playlistSnapshot.playlists.mapValues { it.value - track.id }))
+                                tracks = tracks.filterNot { it.id == track.id }
+                            }
+                            else -> savePlaylistSnapshot(playlistSnapshot.copy(playlists = playlistSnapshot.playlists +
+                                (activePlaylist to playlistSnapshot.playlists[activePlaylist].orEmpty().filterNot { it == track.id })))
+                        }
+                    }
+                }
             )
+            PlayerOverlaySlot {
+            addToPlaylistTrack?.let { target ->
+                GlassAlertDialog(
+                    onDismissRequest = { addToPlaylistTrack = null },
+                    title = { Text("收藏到歌单") },
+                    text = {
+                        Column(Modifier.fillMaxWidth().heightIn(max = 340.dp).verticalScroll(rememberScrollState())) {
+                            Text(target.title, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = AppTypography.caption)
+                            TextButton(onClick = {
+                                savePlaylistSnapshot(playlistSnapshot.copy(favorites = playlistSnapshot.favorites + target.id))
+                                addToPlaylistTrack = null
+                            }, modifier = Modifier.fillMaxWidth()) {
+                                Icon(Icons.Default.Favorite, null); Spacer(Modifier.width(8.dp)); Text("我喜欢的音乐", modifier = Modifier.weight(1f))
+                            }
+                            playlistSnapshot.playlists.keys.forEach { name ->
+                                TextButton(onClick = {
+                                    val old = playlistSnapshot.playlists[name].orEmpty()
+                                    savePlaylistSnapshot(playlistSnapshot.copy(playlists = playlistSnapshot.playlists +
+                                        (name to (old + target.id).distinct())))
+                                    addToPlaylistTrack = null
+                                }, modifier = Modifier.fillMaxWidth()) {
+                                    Icon(Icons.Default.QueueMusic, null); Spacer(Modifier.width(8.dp)); Text(name, modifier = Modifier.weight(1f))
+                                }
+                            }
+                            if (playlistSnapshot.playlists.isEmpty()) Text("还没有自建歌单，请先在「我的歌单」页面创建。", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    },
+                    confirmButton = { TextButton(onClick = { addToPlaylistTrack = null }) { Text("关闭") } }
+                )
+            }
+            }
             PlayerOverlaySlot {
             if (lyricsOpen) {
                 val activeLyric = lyrics.indexOfLast { it.timeMs + lyricsOffsetMs <= position }
