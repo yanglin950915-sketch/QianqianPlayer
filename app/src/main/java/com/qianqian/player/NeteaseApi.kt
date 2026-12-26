@@ -198,7 +198,9 @@ object NeteaseApi {
                 val payload = JSONObject().put("c", songObjects.toString()).put("ids", idArray.toString())
                 val details = runCatching {
                     postWeApi("/weapi/v3/song/detail", payload, cookieMap).body.optJSONArray("songs")
-                }.getOrNull() ?: continue
+                }.getOrNull()?.takeIf { it.length() > 0 }
+                    ?: requestSongDetails(ids = batch, cookieMap = cookieMap)
+                    ?: continue
                 for (i in 0 until details.length()) {
                     val song = details.optJSONObject(i) ?: continue
                     val id = song.optLong("id", 0L)
@@ -236,6 +238,28 @@ object NeteaseApi {
                     source = OnlineMusicRepository.PROVIDER_NETEASE, sourceId = id.toString()
                 ))
             }
+        }
+    }
+
+    private fun requestSongDetails(ids: List<Long>, cookieMap: Map<String, String>): JSONArray? {
+        if (ids.isEmpty()) return JSONArray()
+        val encodedIds = URLEncoder.encode(JSONArray().apply { ids.forEach { put(it) } }.toString(), "UTF-8")
+        val connection = (URL("$ORIGIN/api/song/detail?ids=$encodedIds").openConnection() as HttpURLConnection).apply {
+            connectTimeout = 10000
+            readTimeout = 15000
+            setRequestProperty("User-Agent", UA)
+            setRequestProperty("Referer", "$ORIGIN/")
+            if (cookieMap.isNotEmpty()) {
+                setRequestProperty("Cookie", cookieMap.entries.joinToString("; ") { "${it.key}=${it.value}" })
+            }
+        }
+        return try {
+            if (connection.responseCode !in 200..299) null
+            else JSONObject(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }).optJSONArray("songs")
+        } catch (_: Exception) {
+            null
+        } finally {
+            connection.disconnect()
         }
     }
 
