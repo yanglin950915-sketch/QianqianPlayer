@@ -412,8 +412,7 @@ internal fun ClassicHomeScreen(
                         verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)
                     ) {
                         val artworkSize = when { availableWindowHeight < 380.dp -> 48.dp; availableWindowHeight < 480.dp -> 60.dp; availableWindowWidth < 360.dp -> 64.dp; else -> 78.dp }
-                        val visualizerWidth = if (availableWindowWidth < 360.dp) 92.dp else 116.dp
-                        val visualizerHeight = if (availableWindowHeight < 480.dp) 48.dp else 60.dp
+                        val visualizerWidth = when { availableWindowWidth < 360.dp -> 118.dp; availableWindowWidth < 420.dp -> 148.dp; else -> 176.dp }
                         Row(
                             Modifier.fillMaxWidth().height(artworkSize),
                             horizontalArrangement = Arrangement.spacedBy(if (compactWindow) 6.dp else 10.dp),
@@ -434,7 +433,7 @@ internal fun ClassicHomeScreen(
                                 Text(if (isPlaying) "播放中" else "已停止", color = glassMuted, fontSize = AppTypography.micro, maxLines = 1)
                             }
                             Box(
-                                Modifier.width(visualizerWidth).height(minOf(visualizerHeight, artworkSize))
+                                Modifier.width(visualizerWidth).height(artworkSize)
                                     .clip(RoundedCornerShape(7.dp))
                                     .background(displaySurface.copy(alpha = .18f))
                                     .clickable {
@@ -445,25 +444,25 @@ internal fun ClassicHomeScreen(
                                         }
                                         playerPreferences.edit().putString("visualizer_mode", visualizerMode).apply()
                                     }
-                                    .padding(horizontal = 3.dp, vertical = 3.dp)
+                                    .padding(horizontal = 2.dp, vertical = 1.dp)
                             ) {
                                 val isScope = visualizerMode == "scope"
                                 val values = when (visualizerMode) {
-                                    "scope" -> if (waveform.isEmpty()) List(28) { .08f } else
-                                        List(28) { index -> kotlin.math.abs(waveform[(index * waveform.size / 28).coerceIn(0, waveform.lastIndex)]) }
-                                    "dream" -> if (spectrum.isEmpty()) List(28) { i -> .12f + ((i * 17 + 9) % 50) / 100f } else
-                                        List(28) { i -> (spectrum[i % spectrum.size] * (0.72f + (i % 5) * 0.07f)).coerceIn(0f, 1f) }
-                                    else -> if (spectrum.isEmpty()) List(28) { i -> .10f + ((i * 29 + 13) % 48) / 100f } else
-                                        List(28) { i -> spectrum.getOrElse(i % spectrum.size) { .15f } }
+                                    "scope" -> if (waveform.isEmpty()) List(48) { .08f } else
+                                        List(48) { index -> kotlin.math.abs(waveform[(index * waveform.size / 48).coerceIn(0, waveform.lastIndex)]) }
+                                    "dream" -> if (spectrum.isEmpty()) List(48) { i -> .12f + ((i * 17 + 9) % 50) / 100f } else
+                                        List(48) { i -> (spectrum[i % spectrum.size] * (0.72f + (i % 5) * 0.07f)).coerceIn(0f, 1f) }
+                                    else -> if (spectrum.isEmpty()) List(48) { i -> .10f + ((i * 29 + 13) % 48) / 100f } else
+                                        List(48) { i -> spectrum.getOrElse(i % spectrum.size) { .15f } }
                                 }
                                 Row(
                                     Modifier.fillMaxSize(),
-                                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(1.dp),
                                     verticalAlignment = if (isScope) Alignment.CenterVertically else Alignment.Bottom
                                 ) {
                                     values.forEachIndexed { index, raw ->
                                         val height = if (isScope) (raw * if (isPlaying) pulse else .45f).coerceIn(.04f, .92f)
-                                            else (raw * if (isPlaying) pulse else .38f).coerceIn(.04f, .78f)
+                                            else (raw * if (isPlaying) pulse else .48f).coerceIn(.04f, .96f)
                                         val colors = when (visualizerMode) {
                                             "scope" -> listOf(Color(0xAA6FD6D1), Color(0xAA3E9FAE))
                                             "dream" -> listOf(Color(0xBCEB9C45), Color(0xBCEB5E73), Color(0xBC8666D8))
