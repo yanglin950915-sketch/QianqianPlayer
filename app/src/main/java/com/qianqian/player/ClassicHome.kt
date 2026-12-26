@@ -215,9 +215,9 @@ internal fun ClassicHomeScreen(
     val playlistTheme = activeSkin?.theme?.playlist.orEmpty()
     val lyricTheme = activeSkin?.theme?.lyric.orEmpty()
     val panelSurface = skinPaletteColor(playlistTheme["color_bkgnd"], Color(0xFFF7F9FB))
-    val panelText = skinPaletteColor(playlistTheme["color_text"], GlassPalette.textPrimary)
-    val panelMuted = skinPaletteColor(playlistTheme["color_duration"], GlassPalette.textSecondary)
-    val playlistHighlight = skinPaletteColor(playlistTheme["color_hilight"], GlassPalette.accentText(MaterialTheme.colorScheme.primary))
+    val panelText = skinPaletteColor(playlistTheme["color_text"], glassPalette().textPrimary)
+    val panelMuted = skinPaletteColor(playlistTheme["color_duration"], glassPalette().textSecondary)
+    val playlistHighlight = skinPaletteColor(playlistTheme["color_hilight"], glassPalette().accentText(MaterialTheme.colorScheme.primary))
     val sidebarSurface = skinPaletteColor(playlistTheme["color_bkgnd2"], Color(0xFFEAF0F5))
     val rowHeaderSurface = skinPaletteColor(playlistTheme["color_bkgnd2"], Color(0xFFEAF0F5))
     val rowSurfaceA = skinPaletteColor(playlistTheme["color_bkgnd"], Color(0xFFF9FBFC))
@@ -225,7 +225,7 @@ internal fun ClassicHomeScreen(
     val selectedSurface = skinPaletteColor(playlistTheme["color_select"], appColors.primary.copy(alpha = .14f))
     val borderTone = Color(0xFFD5DDE5)
     val lyricInactive = skinPaletteColor(lyricTheme["text_color"], Color(0xFF596574))
-    val lyricActive = skinPaletteColor(lyricTheme["hilight_color"], GlassPalette.accentText(MaterialTheme.colorScheme.primary))
+    val lyricActive = skinPaletteColor(lyricTheme["hilight_color"], glassPalette().accentText(MaterialTheme.colorScheme.primary))
     val displaySurface = skinPaletteColor(lyricTheme["bkgnd_color"], Color(0xFFE8EDF2))
     val hasSkinPlaylistWindow = activeSkin?.windowNames?.any { it.equals("playlist_window", true) } == true
     val hasSkinLyricsWindow = activeSkin?.windowNames?.any { it.equals("lyric_window", true) } == true
@@ -265,9 +265,9 @@ internal fun ClassicHomeScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(Icons.Default.Headphones, contentDescription = "千千静听经典耳机图标",
-                    tint = GlassPalette.icon, modifier = Modifier.size(18.dp))
+                    tint = glassPalette().icon, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("千千静听", color = GlassPalette.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text("千千静听", color = glassPalette().textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
             }
         }
         if (activeSkin != null) {
@@ -402,8 +402,8 @@ internal fun ClassicHomeScreen(
                                 }
                             }
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-                                Text(if (currentTitle.isBlank()) "千千静听" else currentTitle, color = panelText, fontSize = 14.sp * contentScale, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(currentArtist.ifBlank { "未知艺术家" }, color = panelMuted, fontSize = 10.sp * contentScale, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(if (currentTitle.isBlank()) "千千静听" else currentTitle, color = panelText, fontSize = AppTypography.cardTitle * contentScale, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(currentArtist.ifBlank { "未知艺术家" }, color = panelMuted, fontSize = AppTypography.caption * contentScale, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                             Text(if (isPlaying) "播放中" else "已停止", color = panelMuted, fontSize = 8.sp * contentScale)
                         }
@@ -459,7 +459,7 @@ internal fun ClassicHomeScreen(
                             )
                         }
                         Row(Modifier.fillMaxWidth().height(12.dp * contentScale), verticalAlignment = Alignment.CenterVertically) {
-                            Text(formatClassic(position), color = panelMuted, fontSize = 7.sp * contentScale, modifier = Modifier.width(30.dp * contentScale))
+                            Text(formatClassic(position), color = panelMuted, fontSize = AppTypography.micro * contentScale, modifier = Modifier.width(30.dp * contentScale))
                             val seekProgress = if (duration > 0L) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
                             // Material3 Slider enforces a 48dp minimum interactive height.
                             // This row is intentionally compact, so that minimum forced the
@@ -489,7 +489,7 @@ internal fun ClassicHomeScreen(
                                 Box(Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(3.dp)).background(borderTone.copy(alpha = .45f)))
                                 Box(Modifier.fillMaxWidth(seekProgress).height(3.dp).clip(RoundedCornerShape(3.dp)).background(MaterialTheme.colorScheme.primary))
                             }
-                            Text(formatClassic(duration), color = panelMuted, fontSize = 7.sp * contentScale, modifier = Modifier.width(30.dp * contentScale), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                            Text(formatClassic(duration), color = panelMuted, fontSize = AppTypography.micro * contentScale, modifier = Modifier.width(30.dp * contentScale), textAlign = androidx.compose.ui.text.style.TextAlign.End)
                         }
                         Row(Modifier.fillMaxWidth().height(28.dp * contentScale), verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.weight(1f).fillMaxHeight().clickable {
@@ -859,11 +859,11 @@ internal fun ClassicHomeScreen(
                 }
                 Box(
                     Modifier.fillMaxSize().clip(RoundedCornerShape(14.dp))
-                        .background(GlassPalette.contentSurface, RoundedCornerShape(14.dp))
+                        .background(glassPalette().contentSurface, RoundedCornerShape(14.dp))
                         .clickable { onLyrics() }.padding(horizontal = 8.dp, vertical = 2.dp)
                 ) {
                     if (lyricLines.isEmpty()) {
-                        Text("正在自动匹配歌词…", modifier = Modifier.align(Alignment.Center), color = GlassPalette.accentText(MaterialTheme.colorScheme.primary), fontSize = 12.sp)
+                        Text("正在自动匹配歌词…", modifier = Modifier.align(Alignment.Center), color = glassPalette().accentText(MaterialTheme.colorScheme.primary), fontSize = 12.sp)
                     } else {
                         LazyColumn(
                             state = lyricListState,
@@ -944,7 +944,7 @@ internal fun ClassicHomeScreen(
                             line,
                             Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp),
                             color = if (index == activeLyricIndex) lyricActive else panelText,
-                            fontSize = if (index == activeLyricIndex) 11.sp else 9.sp,
+                            fontSize = if (index == activeLyricIndex) AppTypography.secondary else AppTypography.micro,
                             fontWeight = if (index == activeLyricIndex) FontWeight.Bold else FontWeight.Normal,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                             maxLines = 1,
@@ -1027,7 +1027,7 @@ internal fun ClassicHomeScreen(
                                     line,
                                     Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp),
                                     color = if (index == activeLyricIndex) lyricActive else panelText,
-                                    fontSize = if (index == activeLyricIndex) 11.sp else 9.sp,
+                                    fontSize = if (index == activeLyricIndex) AppTypography.secondary else AppTypography.micro,
                                     fontWeight = if (index == activeLyricIndex) FontWeight.Bold else FontWeight.Normal,
                                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                                     maxLines = 1,
@@ -1149,9 +1149,9 @@ private fun PanelCaption(title: String, detail: String) {
     Row(Modifier.fillMaxWidth().height(28.dp)
         .padding(horizontal = 9.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        Text(title, color = GlassPalette.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Text(title, color = glassPalette().textPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.weight(1f))
-        Text(detail, color = GlassPalette.textSecondary, fontSize = 9.sp)
+        Text(detail, color = glassPalette().textSecondary, fontSize = 9.sp)
     }
 }
 
