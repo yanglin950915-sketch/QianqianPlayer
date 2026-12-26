@@ -512,7 +512,7 @@ private fun ReplayGainSettingsPanel(
                 Text(
                     "支持 FLAC Vorbis Comment、MP3 ID3 TXXX 与 APEv2；未写入标签的歌曲保持原音量。",
                     color = colors.onSurfaceVariant,
-                    fontSize = 11.sp
+                    fontSize = AppTypography.secondary
                 )
             }
             Switch(checked = enabled, onCheckedChange = onEnabledChange)
@@ -529,12 +529,12 @@ private fun ReplayGainSettingsPanel(
             Text(if (scanBusy) "正在扫描当前歌曲…" else "扫描当前歌曲增益")
         }
         if (scanMessage.isNotBlank()) {
-            Text(scanMessage, color = colors.onSurfaceVariant, fontSize = 11.sp)
+            Text(scanMessage, color = colors.onSurfaceVariant, fontSize = AppTypography.secondary)
         }
         Text(
             "扫描结果保存在本机并用于无内嵌增益标签的歌曲；这是 Android 解码器的 RMS/峰值估算，不会改写原音频文件。",
             color = colors.onSurfaceVariant,
-            fontSize = 10.sp
+            fontSize = AppTypography.caption
         )
     }
 }
@@ -581,7 +581,7 @@ private fun LyricsLinesList(
                     )
                 }
                 translatedLines.getOrNull(index)?.takeIf { it.isNotBlank() }?.let {
-                    Text(it, color = colors.onSurfaceVariant, fontSize = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    Text(it, color = colors.onSurfaceVariant, fontSize = AppTypography.body, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 }
             }
         }
@@ -627,9 +627,9 @@ private fun QueueReorderRow(
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(track.artist, color = artistColor, fontSize = 12.sp)
+            Text(track.artist, color = artistColor, fontSize = AppTypography.body)
         }
-        Text(formatDuration(track.duration), color = artistColor, fontSize = 11.sp)
+        Text(formatDuration(track.duration), color = artistColor, fontSize = AppTypography.secondary)
         IconButton(onClick = onRemove, modifier = Modifier.size(34.dp)) {
             Icon(Icons.Default.Close, contentDescription = "从队列移除", tint = artistColor, modifier = Modifier.size(17.dp))
         }
@@ -698,7 +698,7 @@ private fun EqualizerSettingsPanel(
     onVirtualizerStrengthChange: (Float) -> Unit
 ) {
     Text("千千静听 · 10 段图形均衡器", fontWeight = FontWeight.Bold, color = colors.onSurface)
-    Text(if (audioEffects == null) "等待播放器音频会话启动后启用均衡器" else "经典竖向推子 · 实时调节播放音效", color = colors.onSurfaceVariant, fontSize = 11.sp)
+    Text(if (audioEffects == null) "等待播放器音频会话启动后启用均衡器" else "经典竖向推子 · 实时调节播放音效", color = colors.onSurfaceVariant, fontSize = AppTypography.secondary)
     if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
         TextButton(onClick = onRequestVisualizerPermission) { Text("授权频谱可视化") }
     }
@@ -720,17 +720,17 @@ private fun EqualizerSettingsPanel(
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         presets.take(4).forEach { (name, values) ->
-            TextButton(onClick = { applyPreset(values) }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text(name, fontSize = 10.sp) }
+            TextButton(onClick = { applyPreset(values) }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text(name, fontSize = AppTypography.caption) }
         }
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         presets.drop(4).forEach { (name, values) ->
-            TextButton(onClick = { applyPreset(values) }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text(name, fontSize = 10.sp) }
+            TextButton(onClick = { applyPreset(values) }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text(name, fontSize = AppTypography.caption) }
         }
         TextButton(onClick = {
             audioEffects?.let { fx -> for (i in 0 until fx.bandCount) fx.setBandLevel(i, 0); onPersistBands(fx) }
             onRefresh()
-        }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text("重置", fontSize = 10.sp) }
+        }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text("重置", fontSize = AppTypography.caption) }
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text("均衡器开关", modifier = Modifier.weight(1f), color = colors.onSurface)
@@ -746,23 +746,23 @@ private fun EqualizerSettingsPanel(
                     val label = audioEffects.bandLabel(band).ifBlank { fallbackLabels[(i * 9 / maxOf(1, audioEffects.bandCount - 1)).coerceIn(0, 9)] }
                     var level by remember(effectsRefresh, band) { mutableFloatStateOf(audioEffects.bandLevel(band).toFloat()) }
                     Row(Modifier.fillMaxWidth().height(34.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(label, modifier = Modifier.width(54.dp), color = colors.onSurface, fontSize = 11.sp, maxLines = 1)
+                        Text(label, modifier = Modifier.width(54.dp), color = colors.onSurface, fontSize = AppTypography.secondary, maxLines = 1)
                         Slider(value = level, onValueChange = {
                             level = it
                             audioEffects.setBandLevel(band, it.toInt())
                             onPersistBands(audioEffects)
                         }, valueRange = range.first.toFloat()..range.last.toFloat(), modifier = Modifier.weight(1f).height(28.dp),
                             colors = SliderDefaults.colors(thumbColor = colors.primary, activeTrackColor = colors.primary, inactiveTrackColor = colors.outlineVariant))
-                        Text("%+.1f".format(level / 100f), modifier = Modifier.width(42.dp), color = colors.onSurfaceVariant, fontSize = 10.sp, textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                        Text("%+.1f".format(level / 100f), modifier = Modifier.width(42.dp), color = colors.onSurfaceVariant, fontSize = AppTypography.caption, textAlign = androidx.compose.ui.text.style.TextAlign.End)
                     }
                 }
             }
         }
-    } else Text("当前设备暂未提供可用的均衡器频段。", color = colors.onSurfaceVariant, fontSize = 11.sp)
+    } else Text("当前设备暂未提供可用的均衡器频段。", color = colors.onSurfaceVariant, fontSize = AppTypography.secondary)
     HorizontalDivider()
-    Text("低音增强", color = colors.onSurface, fontSize = 12.sp)
+    Text("低音增强", color = colors.onSurface, fontSize = AppTypography.body)
     Slider(value = bassStrength, onValueChange = onBassStrengthChange, valueRange = 0f..1000f)
-    Text("环绕声", color = colors.onSurface, fontSize = 12.sp)
+    Text("环绕声", color = colors.onSurface, fontSize = AppTypography.body)
     Slider(value = virtualizerStrength, onValueChange = onVirtualizerStrengthChange, valueRange = 0f..1000f)
     HorizontalDivider()
 }
@@ -826,7 +826,7 @@ private fun SongMetadataEditorDialog(
         title = { Text("编辑歌曲标签") },
         text = {
             Column(Modifier.fillMaxWidth().heightIn(max = 360.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(track.title, color = colors.onSurfaceVariant, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(track.title, color = colors.onSurfaceVariant, fontSize = AppTypography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 OutlinedButton(onClick = onAutoFill, enabled = !autoFillLoading, modifier = Modifier.fillMaxWidth()) {
                     if (autoFillLoading) {
                         CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
@@ -838,7 +838,7 @@ private fun SongMetadataEditorDialog(
                         Text("网易云匹配补全")
                     }
                 }
-                if (message.isNotBlank()) Text(message, color = colors.onSurfaceVariant, fontSize = 10.sp)
+                if (message.isNotBlank()) Text(message, color = colors.onSurfaceVariant, fontSize = AppTypography.caption)
                 OutlinedTextField(value = title, onValueChange = onTitleChange, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), label = { Text("歌曲名称") }, singleLine = true)
                 OutlinedTextField(value = artist, onValueChange = onArtistChange, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), label = { Text("歌手") }, singleLine = true)
                 OutlinedTextField(value = album, onValueChange = onAlbumChange, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), label = { Text("专辑") }, singleLine = true)
@@ -851,7 +851,7 @@ private fun SongMetadataEditorDialog(
                     OutlinedTextField(value = trackNumber, onValueChange = onTrackNumberChange, modifier = Modifier.weight(1f), label = { Text("音轨") }, singleLine = true)
                     OutlinedTextField(value = discNumber, onValueChange = onDiscNumberChange, modifier = Modifier.weight(1f), label = { Text("碟号") }, singleLine = true)
                 }
-                Text("保存时会请求系统媒体写入授权；实际可写字段由 Android 和音频格式决定。", color = colors.onSurfaceVariant, fontSize = 10.sp)
+                Text("保存时会请求系统媒体写入授权；实际可写字段由 Android 和音频格式决定。", color = colors.onSurfaceVariant, fontSize = AppTypography.caption)
             }
         },
         confirmButton = { TextButton(onClick = onSave) { Text("保存标签") } },
@@ -939,7 +939,7 @@ private fun PlayerBottomNavigation(
                                 modifier = Modifier.size(21.dp))
                             Text(item.first,
                                 color = if (selected) glassPalette().textPrimary else glassPalette().textSecondary,
-                                fontSize = 10.sp,
+                                fontSize = AppTypography.caption,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
                         }
                     }
@@ -2343,8 +2343,8 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                         Icon(Icons.Default.Settings, null, tint = glassPalette().icon)
                         Spacer(Modifier.width(10.dp))
                         Column {
-                            Text("设置中心", color = glassPalette().textPrimary, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                            Text("分类管理 · 独立设置页面", color = glassPalette().textSecondary, fontSize = 10.sp)
+                            Text("设置中心", color = glassPalette().textPrimary, fontSize = AppTypography.pageTitle, fontWeight = FontWeight.Bold)
+                            Text("分类管理 · 独立设置页面", color = glassPalette().textSecondary, fontSize = AppTypography.caption)
                         }
                     }
                     Spacer(Modifier.height(16.dp))
@@ -2499,8 +2499,8 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                                 shape = RoundedCornerShape(8.dp)
                             ) {
                                 Column(Modifier.fillMaxWidth().padding(8.dp)) {
-                                    Text("歌词时间微调 · 实时预览", color = appColors.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                                    Text("当前偏移：${if (lyricsOffsetMs >= 0) "+" else ""}${lyricsOffsetMs} ms", color = appColors.onSurface, fontSize = 12.sp)
+                                    Text("歌词时间微调 · 实时预览", color = appColors.onSurface, fontWeight = FontWeight.Bold, fontSize = AppTypography.body)
+                                    Text("当前偏移：${if (lyricsOffsetMs >= 0) "+" else ""}${lyricsOffsetMs} ms", color = appColors.onSurface, fontSize = AppTypography.body)
                                     Slider(
                                         value = (lyricsOffsetMs / 1000f).coerceIn(-10f, 10f),
                                         onValueChange = { value ->
@@ -2514,7 +2514,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                                             lyricsOffsetMs -= 500L
                                             context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putLong("offset_$currentTrackId", lyricsOffsetMs).apply()
                                         }) { Text("提前 0.5 秒") }
-                                        Text(" ${if (lyricsOffsetMs >= 0) "+" else ""}${lyricsOffsetMs} ms ", color = appColors.onSurface, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                        Text(" ${if (lyricsOffsetMs >= 0) "+" else ""}${lyricsOffsetMs} ms ", color = appColors.onSurface, fontSize = AppTypography.secondary, fontWeight = FontWeight.Bold)
                                         TextButton(onClick = {
                                             lyricsOffsetMs += 500L
                                             context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit().putLong("offset_$currentTrackId", lyricsOffsetMs).apply()
@@ -2565,7 +2565,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                             }
                             if (lyricsMessage.isNotBlank()) {
                                 Spacer(Modifier.height(8.dp))
-                                Text(lyricsMessage, color = appColors.onSurfaceVariant, fontSize = 12.sp)
+                                Text(lyricsMessage, color = appColors.onSurfaceVariant, fontSize = AppTypography.body)
                             }
                             if (lyricsLoading) {
                                 Spacer(Modifier.height(8.dp))
@@ -2806,7 +2806,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                     title = { Text("播放历史") },
                     text = {
                         Column(Modifier.fillMaxWidth().heightIn(max = 460.dp)) {
-                            Text("最近播放 · ${historyTracks.size} 首", color = appColors.onSurfaceVariant, fontSize = 12.sp)
+                            Text("最近播放 · ${historyTracks.size} 首", color = appColors.onSurfaceVariant, fontSize = AppTypography.body)
                             if (historyTracks.isEmpty()) {
                                 Text("暂无播放历史。播放本地歌曲后会自动记录。", modifier = Modifier.padding(vertical = 20.dp), color = appColors.onSurfaceVariant)
                             } else {
@@ -2825,9 +2825,9 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                                             Spacer(Modifier.width(10.dp))
                                             Column(Modifier.weight(1f)) {
                                                 Text(track.title, color = appColors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                                Text(track.artist, color = appColors.onSurfaceVariant, fontSize = 11.sp)
+                                                Text(track.artist, color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary)
                                             }
-                                            Text("${stats.getInt("plays_" + track.id, 0)} 次", color = appColors.onSurfaceVariant, fontSize = 10.sp)
+                                            Text("${stats.getInt("plays_" + track.id, 0)} 次", color = appColors.onSurfaceVariant, fontSize = AppTypography.caption)
                                             IconButton(onClick = {
                                                 val updated = org.json.JSONArray().apply { historyIds.filterNot { it == track.id }.forEach(::put) }
                                                 stats.edit().putString("history_ids", updated.toString()).apply()
@@ -2849,8 +2849,8 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).softLightGlass(RoundedCornerShape(16.dp), elevation = 4.dp).padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         IconButton(onClick = { settingsInfoOpen = false }) { Icon(Icons.Default.ArrowBack, "返回", tint = glassPalette().icon) }
                         Column(Modifier.weight(1f)) {
-                            Text(settingsInfoAction, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = glassPalette().textPrimary)
-                            Text("设置详情", fontSize = 11.sp, color = glassPalette().textSecondary)
+                            Text(settingsInfoAction, fontSize = AppTypography.sectionTitle, fontWeight = FontWeight.Bold, color = glassPalette().textPrimary)
+                            Text("设置详情", fontSize = AppTypography.secondary, color = glassPalette().textSecondary)
                         }
                     }
                     HorizontalDivider(color = appColors.outlineVariant)
@@ -2858,38 +2858,38 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                         if (settingsInfoAction == "下载与存储") {
                             Text(settingsMessage, color = appColors.onSurface)
                             Text("已缓存大小：" + "%.2f".format(cacheBytes / 1024.0 / 1024.0) + " MB", fontWeight = FontWeight.SemiBold, color = appColors.onSurface)
-                            Text("缓存仅包含应用临时文件，不包含你下载保存的歌曲。", color = appColors.onSurfaceVariant, fontSize = 12.sp)
+                            Text("缓存仅包含应用临时文件，不包含你下载保存的歌曲。", color = appColors.onSurfaceVariant, fontSize = AppTypography.body)
                             Text("在线播放缓存上限 · ${streamCacheLimitMb} MB", fontWeight = FontWeight.SemiBold, color = appColors.onSurface)
                             Slider(value = streamCacheLimitMb.toFloat(), onValueChange = {
                                 streamCacheLimitMb = it.toInt()
                                 playerPrefs.edit().putInt("stream_cache_limit_mb", streamCacheLimitMb).apply()
                             }, valueRange = 128f..2048f, steps = 14)
-                            Text("新上限在播放器服务下次启动时生效。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
+                            Text("新上限在播放器服务下次启动时生效。", color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary)
                             HorizontalDivider()
                             Text("下载音质", fontWeight = FontWeight.SemiBold, color = appColors.onSurface)
-                            Text("网易云音乐", color = appColors.onSurfaceVariant, fontSize = 12.sp)
+                            Text("网易云音乐", color = appColors.onSurfaceVariant, fontSize = AppTypography.body)
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 listOf("exhigh" to "超高", "higher" to "较高", "standard" to "标准", "lower" to "流畅").forEach { (value, label) ->
                                     FilterChip(selected = downloadAudioQuality == value, onClick = {
                                         downloadAudioQuality = value
                                         playerPrefs.edit().putString("download_audio_quality", value).apply()
-                                    }, label = { Text(label, fontSize = 10.sp) })
+                                    }, label = { Text(label, fontSize = AppTypography.caption) })
                                 }
                             }
-                            Text("哔哩哔哩", color = appColors.onSurfaceVariant, fontSize = 12.sp)
+                            Text("哔哩哔哩", color = appColors.onSurfaceVariant, fontSize = AppTypography.body)
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 listOf("80" to "高音质", "64" to "较高", "32" to "标准", "16" to "流畅").forEach { (value, label) ->
                                     FilterChip(selected = downloadBiliQuality == value, onClick = {
                                         downloadBiliQuality = value
                                         playerPrefs.edit().putString("download_bili_quality", value).apply()
-                                    }, label = { Text(label, fontSize = 10.sp) })
+                                    }, label = { Text(label, fontSize = AppTypography.caption) })
                                 }
                             }
-                            Text("下载音质与在线播放音质独立；平台权限不支持时会自动降档。QQ 音乐下载音质受其音源接口限制。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
+                            Text("下载音质与在线播放音质独立；平台权限不支持时会自动降档。QQ 音乐下载音质受其音源接口限制。", color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary)
                             HorizontalDivider()
                             Text("下载目录", fontWeight = FontWeight.SemiBold, color = appColors.onSurface)
-                            Text("选择在线歌曲的保存位置。", color = appColors.onSurfaceVariant, fontSize = 12.sp)
-                            Text("并发下载数：$downloadConcurrency", color = appColors.onSurfaceVariant, fontSize = 12.sp)
+                            Text("选择在线歌曲的保存位置。", color = appColors.onSurfaceVariant, fontSize = AppTypography.body)
+                            Text("并发下载数：$downloadConcurrency", color = appColors.onSurfaceVariant, fontSize = AppTypography.body)
                             Slider(value = downloadConcurrency.toFloat(), onValueChange = {
                                 downloadConcurrency = it.toInt().coerceIn(1, 4)
                                 playerPrefs.edit().putInt("download_concurrency", downloadConcurrency).apply()
@@ -2918,7 +2918,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                                 }) { Text("清理已结束任务") }
                             }
                             if (downloadTasks.isEmpty()) {
-                                Text("暂无下载任务", color = appColors.onSurfaceVariant, fontSize = 12.sp)
+                                Text("暂无下载任务", color = appColors.onSurfaceVariant, fontSize = AppTypography.body)
                             } else {
                                 downloadTasks.forEach { task ->
                                     Column(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
@@ -2930,7 +2930,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                                                     "paused" -> "已暂停"; "completed" -> "已完成"; "cancelled" -> "已取消"
                                                     else -> "失败：${task.error}"
                                                 } + if (task.downloadedBytes > 0L) " · ${task.downloadedBytes / (1024 * 1024)} MB" else "",
-                                                    color = appColors.onSurfaceVariant, fontSize = 11.sp, maxLines = 2)
+                                                    color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary, maxLines = 2)
                                             }
                                             if (task.status == "downloading" || task.status == "queued" || task.status == "resolving") {
                                                 TextButton(onClick = { DownloadQueueManager.pause(context, task.id); downloadQueueRefresh++ }) { Text("暂停") }
@@ -2951,11 +2951,11 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                             }
                         } else if (settingsInfoAction == "关于千千静听") {
                             val packageInfo = remember(context) { context.packageManager.getPackageInfo(context.packageName, 0) }
-                            Text("千千静听 · Android", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = appColors.onSurface)
+                            Text("千千静听 · Android", fontSize = AppTypography.pageTitle, fontWeight = FontWeight.Bold, color = appColors.onSurface)
                             Text("版本：" + (packageInfo.versionName ?: "未知") + "（" + packageInfo.versionCode + "）", color = appColors.onSurface)
-                            Text("经典音乐播放器的 Android 复刻版本。", color = appColors.onSurfaceVariant, fontSize = 12.sp)
+                            Text("经典音乐播放器的 Android 复刻版本。", color = appColors.onSurfaceVariant, fontSize = AppTypography.body)
                             HorizontalDivider()
-                            Text(updateStatus, color = appColors.onSurfaceVariant, fontSize = 12.sp)
+                            Text(updateStatus, color = appColors.onSurfaceVariant, fontSize = AppTypography.body)
                         } else {
                             Text(settingsMessage, color = appColors.onSurface)
                         }
@@ -3035,7 +3035,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                             Text("Kotlin / kotlinx.coroutines — Apache License 2.0")
                             Text("AndroidX Media3 — Apache License 2.0")
                             Text("ZXing — Apache License 2.0")
-                            Text("各组件版权归其原作者所有，完整许可文本请以对应项目仓库及发行包附带的许可文件为准。", color = appColors.onSurfaceVariant, fontSize = 12.sp)
+                            Text("各组件版权归其原作者所有，完整许可文本请以对应项目仓库及发行包附带的许可文件为准。", color = appColors.onSurfaceVariant, fontSize = AppTypography.body)
                         }
                     },
                     confirmButton = { TextButton(onClick = { openSourceLicensesOpen = false }) { Text("关闭") } }
@@ -3083,8 +3083,8 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                     ) {
                         IconButton(onClick = { settingsOpen = false }) { Icon(Icons.Default.ArrowBack, "返回", tint = appColors.onSurface) }
                         Column(Modifier.weight(1f)) {
-                            Text(mapOf(0 to "播放与定时", 1 to "音效与均衡器", 2 to "曲库与音乐来源", 3 to "播放体验", 4 to "歌词与字幕", 5 to "设备与小窗")[settingsSection] ?: "设置", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = appColors.onSurface)
-                            Text("设置详情", fontSize = 11.sp, color = appColors.onSurfaceVariant)
+                            Text(mapOf(0 to "播放与定时", 1 to "音效与均衡器", 2 to "曲库与音乐来源", 3 to "播放体验", 4 to "歌词与字幕", 5 to "设备与小窗")[settingsSection] ?: "设置", fontSize = AppTypography.sectionTitle, fontWeight = FontWeight.Bold, color = appColors.onSurface)
+                            Text("设置详情", fontSize = AppTypography.secondary, color = appColors.onSurfaceVariant)
                         }
                     }
                     HorizontalDivider(color = appColors.outlineVariant)
@@ -3092,7 +3092,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
                             if (settingsSection == 0) {
                             Text("播放辅助", fontWeight = FontWeight.Bold, color = appColors.onSurface)
-                            Text("播放速度 · ${"%.2f".format(playbackSpeed)}×", color = appColors.onSurfaceVariant, fontSize = 12.sp)
+                            Text("播放速度 · ${"%.2f".format(playbackSpeed)}×", color = appColors.onSurfaceVariant, fontSize = AppTypography.body)
                             Slider(
                                 value = playbackSpeed,
                                 onValueChange = { value ->
@@ -3109,22 +3109,22 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                                             playerPrefs.edit().putFloat("playback_speed", speed).apply()
                                         },
                                         contentPadding = PaddingValues(horizontal = 5.dp)
-                                    ) { Text("${speed}×", fontSize = 10.sp) }
+                                    ) { Text("${speed}×", fontSize = AppTypography.caption) }
                                 }
                             }
                             HorizontalDivider()
-                            Text(if (sleepDeadlineMs > 0L) "睡眠定时：剩余 ${sleepRemainingMinutes} 分钟" else "睡眠定时器：未启用", color = appColors.onSurfaceVariant, fontSize = 12.sp)
+                            Text(if (sleepDeadlineMs > 0L) "睡眠定时：剩余 ${sleepRemainingMinutes} 分钟" else "睡眠定时器：未启用", color = appColors.onSurfaceVariant, fontSize = AppTypography.body)
                             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                                 listOf(15, 30, 45, 60, 90).forEach { minutes ->
                                     TextButton(onClick = {
                                         sleepDeadlineMs = System.currentTimeMillis() + minutes * 60_000L
                                         context.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE).edit().putLong("sleep_deadline", sleepDeadlineMs).apply()
-                                    }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text("${minutes}分", fontSize = 11.sp) }
+                                    }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text("${minutes}分", fontSize = AppTypography.secondary) }
                                 }
                                 TextButton(onClick = {
                                     sleepDeadlineMs = 0L
                                     context.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE).edit().remove("sleep_deadline").apply()
-                                }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text("取消", fontSize = 11.sp) }
+                                }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text("取消", fontSize = AppTypography.secondary) }
                             }
                             HorizontalDivider()
                             }
@@ -3174,55 +3174,55 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Column(Modifier.weight(1f)) {
                                         Text("播放淡入淡出", color = appColors.onSurface)
-                                        Text("播放、暂停、切歌时柔和过渡，避免突然起停。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
+                                        Text("播放、暂停、切歌时柔和过渡，避免突然起停。", color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary)
                                     }
                                     Switch(checked = playbackFadeEnabled, onCheckedChange = {
                                         playbackFadeEnabled = it
                                         playerPrefs.edit().putBoolean("playback_fade_enabled", it).apply()
                                     })
                                 }
-                                Text("过渡时长 · ${playbackFadeDuration} ms", color = appColors.onSurfaceVariant, fontSize = 12.sp)
+                                Text("过渡时长 · ${playbackFadeDuration} ms", color = appColors.onSurfaceVariant, fontSize = AppTypography.body)
                                 Slider(value = playbackFadeDuration.toFloat(), onValueChange = {
                                     playbackFadeDuration = it.toInt()
                                     playerPrefs.edit().putInt("playback_fade_duration", playbackFadeDuration).apply()
                                 }, valueRange = 200f..3000f, enabled = playbackFadeEnabled)
                                 HorizontalDivider()
                                 Text("在线音质优先级", fontWeight = FontWeight.Bold, color = appColors.onSurface)
-                                Text("网易云音乐", color = appColors.onSurfaceVariant, fontSize = 12.sp)
+                                Text("网易云音乐", color = appColors.onSurfaceVariant, fontSize = AppTypography.body)
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                     listOf("exhigh" to "超高", "higher" to "较高", "standard" to "标准", "lower" to "流畅").forEach { (value, label) ->
                                         FilterChip(selected = preferredAudioQuality == value, onClick = {
                                             preferredAudioQuality = value
                                             playerPrefs.edit().putString("audio_quality", value).apply()
-                                        }, label = { Text(label, fontSize = 10.sp) })
+                                        }, label = { Text(label, fontSize = AppTypography.caption) })
                                     }
                                 }
-                                Text("B站音质", color = appColors.onSurfaceVariant, fontSize = 12.sp)
+                                Text("B站音质", color = appColors.onSurfaceVariant, fontSize = AppTypography.body)
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                     listOf("80" to "高音质", "64" to "较高", "32" to "标准", "16" to "流畅").forEach { (value, label) ->
                                         FilterChip(selected = preferredBiliQuality == value, onClick = {
                                             preferredBiliQuality = value
                                             playerPrefs.edit().putString("bili_audio_quality", value).apply()
-                                        }, label = { Text(label, fontSize = 10.sp) })
+                                        }, label = { Text(label, fontSize = AppTypography.caption) })
                                     }
                                 }
-                                Text("音质会按网络类型分别选择；若账号权限或曲目不支持，会自动向下回退。QQ 音乐目前由平台接口返回可用音源。", color = appColors.onSurfaceVariant, fontSize = 10.sp)
-                                Text("Wi-Fi 在线音质", color = appColors.onSurfaceVariant, fontSize = 12.sp)
+                                Text("音质会按网络类型分别选择；若账号权限或曲目不支持，会自动向下回退。QQ 音乐目前由平台接口返回可用音源。", color = appColors.onSurfaceVariant, fontSize = AppTypography.caption)
+                                Text("Wi-Fi 在线音质", color = appColors.onSurfaceVariant, fontSize = AppTypography.body)
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                     listOf("exhigh" to "超高", "higher" to "较高", "standard" to "标准", "lower" to "流畅").forEach { (value, label) ->
                                         FilterChip(selected = wifiAudioQuality == value, onClick = {
                                             wifiAudioQuality = value
                                             playerPrefs.edit().putString("wifi_audio_quality", value).apply()
-                                        }, label = { Text(label, fontSize = 10.sp) })
+                                        }, label = { Text(label, fontSize = AppTypography.caption) })
                                     }
                                 }
-                                Text("移动网络在线音质", color = appColors.onSurfaceVariant, fontSize = 12.sp)
+                                Text("移动网络在线音质", color = appColors.onSurfaceVariant, fontSize = AppTypography.body)
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                     listOf("exhigh" to "超高", "higher" to "较高", "standard" to "标准", "lower" to "流畅").forEach { (value, label) ->
                                         FilterChip(selected = mobileAudioQuality == value, onClick = {
                                             mobileAudioQuality = value
                                             playerPrefs.edit().putString("mobile_audio_quality", value).apply()
-                                        }, label = { Text(label, fontSize = 10.sp) })
+                                        }, label = { Text(label, fontSize = AppTypography.caption) })
                                     }
                                 }
                                 HorizontalDivider()
@@ -3230,7 +3230,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Column(Modifier.weight(1f)) {
                                         Text("仅在 Wi-Fi 下下载", color = appColors.onSurface)
-                                        Text("开启后，移动网络下会阻止当前歌曲下载。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
+                                        Text("开启后，移动网络下会阻止当前歌曲下载。", color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary)
                                     }
                                     Switch(checked = downloadOnlyWifi, onCheckedChange = {
                                         downloadOnlyWifi = it
@@ -3241,7 +3241,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                             }
                             if (settingsSection == 5) {
                                 Text("小窗与后台播放", fontWeight = FontWeight.Bold, color = appColors.onSurface)
-                                Text("竖屏画中画窗口显示封面、歌曲信息、进度和播放控制。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
+                                Text("竖屏画中画窗口显示封面、歌曲信息、进度和播放控制。", color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary)
                                 PipSettingRow(enabled = pictureInPictureEnabled, onEnabledChange = { enabled ->
                                     pictureInPictureEnabled = enabled
                                     playerPrefs.edit().putBoolean("pip_enabled", enabled).apply()
@@ -3252,7 +3252,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Column(Modifier.weight(1f)) {
                                         Text("允许与其他应用同时播放", color = appColors.onSurface)
-                                        Text("开启后不主动抢占系统音频焦点，可与其他播放器、游戏或应用同时出声；部分应用仍可能自行暂停。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
+                                        Text("开启后不主动抢占系统音频焦点，可与其他播放器、游戏或应用同时出声；部分应用仍可能自行暂停。", color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary)
                                     }
                                     Switch(checked = mixWithOtherApps, onCheckedChange = { enabled ->
                                         mixWithOtherApps = enabled
@@ -3270,7 +3270,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Column(Modifier.weight(1f)) {
                                         Text("无缝播放", color = appColors.onSurface)
-                                        Text("连续播放队列时尽量减少曲目之间的空隙；具体效果受音源编码和解码器影响。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
+                                        Text("连续播放队列时尽量减少曲目之间的空隙；具体效果受音源编码和解码器影响。", color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary)
                                     }
                                     Switch(checked = gaplessPlayback, onCheckedChange = { enabled ->
                                         gaplessPlayback = enabled
@@ -3286,7 +3286,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Column(Modifier.weight(1f)) {
                                         Text("播放失败自动跳过", color = appColors.onSurface)
-                                        Text("当前曲目解码或网络播放失败时，尝试继续播放队列下一首。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
+                                        Text("当前曲目解码或网络播放失败时，尝试继续播放队列下一首。", color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary)
                                     }
                                     Switch(checked = autoSkipFailedTrack, onCheckedChange = {
                                         autoSkipFailedTrack = it
@@ -3298,7 +3298,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Column(Modifier.weight(1f)) {
                                         Text("蓝牙耳机连接自动播放", color = appColors.onSurface)
-                                        Text("检测到蓝牙耳机音频输出后，若队列中有歌曲则自动播放。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
+                                        Text("检测到蓝牙耳机音频输出后，若队列中有歌曲则自动播放。", color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary)
                                     }
                                     Switch(checked = headsetAutoPlay, onCheckedChange = {
                                         headsetAutoPlay = it
@@ -3310,7 +3310,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Column(Modifier.weight(1f)) {
                                         Text("车载蓝牙连接自动播放", color = appColors.onSurface)
-                                        Text("按蓝牙设备名称进行车载设备识别，部分车机可能需要手动调整。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
+                                        Text("按蓝牙设备名称进行车载设备识别，部分车机可能需要手动调整。", color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary)
                                     }
                                     Switch(checked = carAutoPlay, onCheckedChange = {
                                         carAutoPlay = it
@@ -3322,23 +3322,23 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Column(Modifier.weight(1f)) {
                                         Text("耳机/蓝牙断开自动暂停", color = appColors.onSurface)
-                                        Text("由 Android 音频设备状态处理，避免拔出耳机后继续外放。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
+                                        Text("由 Android 音频设备状态处理，避免拔出耳机后继续外放。", color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary)
                                     }
                                     Icon(Icons.Default.CheckCircle, null, tint = Color(0xFF27834A))
                                 }
                                 HorizontalDivider()
                                 Text("蓝牙外接歌词", fontWeight = FontWeight.Bold, color = appColors.onSurface)
-                                Text("播放器会向系统媒体会话提供歌曲标题、歌手和专辑信息。标准蓝牙车机通常不支持歌词字段；歌词显示需要车机厂商协议支持，无法由播放器单方面保证。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
+                                Text("播放器会向系统媒体会话提供歌曲标题、歌手和专辑信息。标准蓝牙车机通常不支持歌词字段；歌词显示需要车机厂商协议支持，无法由播放器单方面保证。", color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary)
 
                             }
                             if (settingsSection == 4) {
                                 Text("歌词显示", fontWeight = FontWeight.Bold, color = appColors.onSurface)
-                                Text("当前歌词字号 · ${lyricFontSizeSp} sp", color = appColors.onSurfaceVariant, fontSize = 12.sp)
+                                Text("当前歌词字号 · ${lyricFontSizeSp} sp", color = appColors.onSurfaceVariant, fontSize = AppTypography.body)
                                 Slider(value = lyricFontSizeSp.toFloat(), onValueChange = {
                                     lyricFontSizeSp = it.toInt()
                                     playerPrefs.edit().putInt("lyric_font_size", lyricFontSizeSp).apply()
                                 }, valueRange = 13f..28f, steps = 14)
-                                Text("歌词行距 · ${lyricLineSpacingDp} dp", color = appColors.onSurfaceVariant, fontSize = 12.sp)
+                                Text("歌词行距 · ${lyricLineSpacingDp} dp", color = appColors.onSurfaceVariant, fontSize = AppTypography.body)
                                 Slider(value = lyricLineSpacingDp.toFloat(), onValueChange = {
                                     lyricLineSpacingDp = it.toInt()
                                     playerPrefs.edit().putInt("lyric_line_spacing", lyricLineSpacingDp).apply()
@@ -3347,7 +3347,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Column(Modifier.weight(1f)) {
                                         Text("显示已匹配的翻译歌词", color = appColors.onSurface)
-                                        Text("仅在当前歌曲存在对应翻译时显示，不会自动生成翻译。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
+                                        Text("仅在当前歌曲存在对应翻译时显示，不会自动生成翻译。", color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary)
                                     }
                                     Switch(checked = showLyricTranslation, onCheckedChange = {
                                         showLyricTranslation = it
@@ -3358,7 +3358,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Column(Modifier.weight(1f)) {
                                         Text("在通知栏显示当前歌词", color = appColors.onSurface)
-                                        Text("与当前播放进度同步；Android 13 及以上需要通知权限。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
+                                        Text("与当前播放进度同步；Android 13 及以上需要通知权限。", color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary)
                                     }
                                     Switch(checked = notificationLyricsEnabled, onCheckedChange = { enabled ->
                                         if (enabled && Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
@@ -3371,7 +3371,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Column(Modifier.weight(1f)) {
                                         Text("显示桌面悬浮歌词", color = appColors.onSurface)
-                                        Text("需要允许千千静听显示在其他应用上层；关闭开关即可移除悬浮窗。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
+                                        Text("需要允许千千静听显示在其他应用上层；关闭开关即可移除悬浮窗。", color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary)
                                     }
                                     Switch(checked = floatingLyricsEnabled, onCheckedChange = { enabled ->
                                         if (enabled && !android.provider.Settings.canDrawOverlays(context)) {
@@ -3383,8 +3383,8 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                                 }
                                 HorizontalDivider()
                                 Text("歌词来源与同步", fontWeight = FontWeight.Bold, color = appColors.onSurface)
-                                Text("歌词来源选择、单曲时间偏移和歌词重新匹配可在播放页的歌词面板中操作；每首歌曲的偏移会单独保存。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
-                                Text("悬浮歌词与车机歌词取决于系统悬浮窗授权和车机协议，本版本不会显示无法保证生效的开关。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
+                                Text("歌词来源选择、单曲时间偏移和歌词重新匹配可在播放页的歌词面板中操作；每首歌曲的偏移会单独保存。", color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary)
+                                Text("悬浮歌词与车机歌词取决于系统悬浮窗授权和车机协议，本版本不会显示无法保证生效的开关。", color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary)
                             }
                             if (settingsSection == 1) {
                                 EqualizerSettingsPanel(
@@ -3413,13 +3413,13 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                             }
                             if (settingsSection == 2) {
                             Text("本地歌单与分轨", fontWeight = FontWeight.Bold, color = appColors.onSurface)
-                            Text("兼容常见 M3U/M3U8 歌单；CUE 可将整张无损专辑按 INDEX 时间拆分为独立曲目。", color = appColors.onSurfaceVariant, fontSize = 11.sp)
+                            Text("兼容常见 M3U/M3U8 歌单；CUE 可将整张无损专辑按 INDEX 时间拆分为独立曲目。", color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary)
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedButton(onClick = { m3uImportLauncher.launch(arrayOf("audio/x-mpegurl", "audio/mpegurl", "application/x-mpegURL", "text/plain", "*/*")) }, modifier = Modifier.weight(1f)) { Text("导入 M3U") }
                                 OutlinedButton(onClick = { m3uExportLauncher.launch((activePlaylist.takeIf { it !in listOf("本地音乐", "我喜欢的音乐") } ?: "千千静听歌单") + ".m3u") }, modifier = Modifier.weight(1f)) { Text("导出当前歌单") }
                             }
                             Button(onClick = { cueImportLauncher.launch(arrayOf("application/x-cue", "text/plain", "*/*")) }, modifier = Modifier.fillMaxWidth()) { Text("导入 CUE 并生成分轨") }
-                            if (settingsMessage.isNotBlank()) Text(settingsMessage, color = appColors.onSurfaceVariant, fontSize = 11.sp)
+                            if (settingsMessage.isNotBlank()) Text(settingsMessage, color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary)
                             HorizontalDivider()
                             Text("第三方平台账号", fontWeight = FontWeight.Bold, color = appColors.onSurface)
                             listOf("netease" to "网易云音乐", "qq" to "QQ音乐", "kugou" to "酷狗音乐", "bilibili" to "哔哩哔哩").forEach { (provider, label) ->
@@ -3437,7 +3437,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                                                     else "已登录 · ${account.accountName}"
                                                 } else "未登录",
                                                 color = if (account.loggedIn) Color(0xFF27834A) else appColors.onSurfaceVariant,
-                                                fontSize = 11.sp
+                                                fontSize = AppTypography.secondary
                                             )
                                         }
                                         if (account.loggedIn) {
@@ -3450,39 +3450,39 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                                     }
                                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                         if (provider == "netease") {
-                                            OutlinedButton(onClick = { neteasePasswordDialogOpen = true }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) { Text("手机号/密码", fontSize = 10.sp) }
+                                            OutlinedButton(onClick = { neteasePasswordDialogOpen = true }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) { Text("手机号/密码", fontSize = AppTypography.caption) }
                                         }
                                         if (provider == "netease" || provider == "bilibili") {
                                             Button(
                                                 onClick = { launchPlatformLogin(provider, "qr") },
                                                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
-                                            ) { Text("扫码登录", fontSize = 11.sp) }
+                                            ) { Text("扫码登录", fontSize = AppTypography.secondary) }
                                         }
                                         OutlinedButton(
                                             onClick = { launchPlatformLogin(provider, "web") },
                                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
-                                        ) { Text("网页登录", fontSize = 11.sp) }
+                                        ) { Text("网页登录", fontSize = AppTypography.secondary) }
                                         TextButton(onClick = {
                                             cookieImportProvider = provider
                                             cookieImportText = ""
                                             cookieDialogOpen = true
                                         }, contentPadding = PaddingValues(horizontal = 6.dp)) {
-                                            Text("导入 Cookie", fontSize = 11.sp)
+                                            Text("导入 Cookie", fontSize = AppTypography.secondary)
                                         }
                                     }
                                 }
                             }
                             if (authBusy) LinearProgressIndicator(Modifier.fillMaxWidth())
                             if (authMessage.isNotBlank()) {
-                                Text(authMessage, color = appColors.onSurface, fontSize = 11.sp, modifier = Modifier.padding(vertical = 4.dp))
+                                Text(authMessage, color = appColors.onSurface, fontSize = AppTypography.secondary, modifier = Modifier.padding(vertical = 4.dp))
                             }
                             Text(
                                 "网易云和哔哩哔哩支持扫码登录；QQ 音乐与酷狗音乐使用官方网页登录并读取完整 Cookie 字段。凭据使用 Android Keystore 加密保存在本机；QQ/酷狗当前仅校验必要凭据字段，不代表 VIP 音频播放权限。",
-                                color = appColors.onSurfaceVariant, fontSize = 11.sp
+                                color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary
                             )
                             Text(
                                 "当前完成账号登录与凭据保存；平台曲库搜索、歌单和完整音频播放仍需分别接通对应适配器，不会把登录成功误报为播放已接通。",
-                                color = appColors.onSurfaceVariant, fontSize = 11.sp
+                                color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary
                             )
                             }
 
@@ -3627,7 +3627,7 @@ private fun PlatformCredentialDialogs(
                     Text(
                         "登录请求通过网易云 WebAPI 加密传输；密码只用于本次请求，不会保存在本机。若账号触发风控，请改用扫码登录。",
                         color = colors.onSurfaceVariant,
-                        fontSize = 11.sp
+                        fontSize = AppTypography.secondary
                     )
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(
@@ -3686,7 +3686,7 @@ private fun PlatformCredentialDialogs(
                 Column {
                     Text(
                         "粘贴从你本人已登录的浏览器复制的 Cookie 请求头。应用会先校验账号，再加密保存。",
-                        fontSize = 12.sp,
+                        fontSize = AppTypography.body,
                         color = colors.onSurfaceVariant
                     )
                     Spacer(Modifier.height(8.dp))
@@ -3752,7 +3752,7 @@ private fun PlayerThemeDialog(
                     Text(
                         "检测到上次启动异常，已临时使用默认主题并停用自定义背景。崩溃记录保存在 Android/data/com.qianqian.player/files/startup-crash.txt。",
                         color = colors.onSurfaceVariant,
-                        fontSize = 11.sp
+                        fontSize = AppTypography.secondary
                     )
                     OutlinedButton(onClick = onResetSafeMode, modifier = Modifier.fillMaxWidth()) {
                         Text("重新启用主题与背景功能")
@@ -3776,7 +3776,7 @@ private fun PlayerThemeDialog(
                                     if (themeAccentId == id) Icon(Icons.Default.Check, null, tint = Color.White)
                                 }
                                 Spacer(Modifier.height(5.dp))
-                                Text(label, color = colors.onSurface, fontSize = 10.sp, maxLines = 1)
+                                Text(label, color = colors.onSurface, fontSize = AppTypography.caption, maxLines = 1)
                             }
                         }
                         repeat(3 - rowOptions.size) { Spacer(Modifier.weight(1f)) }
@@ -3787,7 +3787,7 @@ private fun PlayerThemeDialog(
                 Text(
                     "选择手机相册中的图片作为应用背景。图片会自动裁剪适配屏幕，不会改变播放器布局。",
                     color = colors.onSurfaceVariant,
-                    fontSize = 11.sp
+                    fontSize = AppTypography.secondary
                 )
                 if (backgroundBitmap != null) {
                     Image(
@@ -3808,7 +3808,7 @@ private fun PlayerThemeDialog(
                     }
                 }
                 if (backgroundBitmap != null) {
-                    Text("背景缩放 · %.1f×".format(backgroundScale), color = colors.onSurface, fontSize = 12.sp)
+                    Text("背景缩放 · %.1f×".format(backgroundScale), color = colors.onSurface, fontSize = AppTypography.body)
                     Slider(value = backgroundScale, onValueChange = onBackgroundScaleChange, valueRange = 1f..1.8f)
                 }
                 HorizontalDivider(color = colors.outlineVariant)
@@ -3902,8 +3902,8 @@ private fun LocalTrackSearchPage(
             Icon(Icons.Default.Search, null, tint = appColors.onPrimary)
             Spacer(Modifier.width(10.dp))
             Column {
-                Text("音乐搜索", color = appColors.onPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                Text("歌曲 · 歌手 · 专辑 · 歌词 · 文件夹", color = appColors.onPrimary.copy(alpha = .78f), fontSize = 10.sp)
+                Text("音乐搜索", color = appColors.onPrimary, fontSize = AppTypography.sectionTitle, fontWeight = FontWeight.Bold)
+                Text("歌曲 · 歌手 · 专辑 · 歌词 · 文件夹", color = appColors.onPrimary.copy(alpha = .78f), fontSize = AppTypography.caption)
             }
         }
         Spacer(Modifier.height(12.dp))
@@ -3917,12 +3917,12 @@ private fun LocalTrackSearchPage(
         )
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("搜索结果：${matches.size} 首", color = appColors.onSurfaceVariant,
-                fontSize = 12.sp, modifier = Modifier.weight(1f).padding(vertical = 10.dp))
+                fontSize = AppTypography.body, modifier = Modifier.weight(1f).padding(vertical = 10.dp))
             Box {
                 TextButton(onClick = { sortMenuOpen = true }) {
                     Icon(Icons.Default.Sort, null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text(sortMode, fontSize = 11.sp)
+                    Text(sortMode, fontSize = AppTypography.secondary)
                 }
                 DropdownMenu(expanded = sortMenuOpen, onDismissRequest = { sortMenuOpen = false }) {
                     sortModes.forEach { mode ->
@@ -3940,7 +3940,7 @@ private fun LocalTrackSearchPage(
                 FilterChip(
                     selected = searchScope == scope,
                     onClick = { searchScope = scope },
-                    label = { Text(scope, fontSize = 11.sp) }
+                    label = { Text(scope, fontSize = AppTypography.secondary) }
                 )
             }
         }
@@ -3957,12 +3957,12 @@ private fun LocalTrackSearchPage(
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(track.title, color = glassPalette().textPrimary, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(track.artist + " · " + track.album, color = glassPalette().textSecondary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(track.artist + " · " + track.album, color = glassPalette().textSecondary, fontSize = AppTypography.body, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         if (track.folder.isNotBlank()) {
-                            Text(track.folder, color = glassPalette().textSecondary, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(track.folder, color = glassPalette().textSecondary, fontSize = AppTypography.micro, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
-                    Text(formatDuration(track.duration), color = glassPalette().textSecondary, fontSize = 11.sp)
+                    Text(formatDuration(track.duration), color = glassPalette().textSecondary, fontSize = AppTypography.secondary)
                 }
                 HorizontalDivider()
             }
@@ -3997,8 +3997,8 @@ private fun DiscoverMusicPage(
     Column(modifier.fillMaxWidth().background(pageBackground)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("发现音乐", color = appColors.onSurface, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-                Text("为你推荐 · 歌单 · 榜单 · 本地收藏", color = appColors.onSurfaceVariant, fontSize = 12.sp)
+                Text("发现音乐", color = appColors.onSurface, fontSize = AppTypography.pageTitle, fontWeight = FontWeight.Bold)
+                Text("为你推荐 · 歌单 · 榜单 · 本地收藏", color = appColors.onSurfaceVariant, fontSize = AppTypography.body)
             }
             IconButton(onClick = onRefresh) { Icon(Icons.Default.Refresh, "刷新", tint = appColors.onSurfaceVariant) }
         }
@@ -4029,7 +4029,7 @@ private fun DiscoverMusicPage(
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(listOf(OnlineMusicRepository.PROVIDER_ALL, OnlineMusicRepository.PROVIDER_NETEASE, OnlineMusicRepository.PROVIDER_QQ, OnlineMusicRepository.PROVIDER_KUGOU, OnlineMusicRepository.PROVIDER_BILIBILI)) { itemProvider ->
                         FilterChip(selected = provider == itemProvider, onClick = { onProviderChange(itemProvider) },
-                            label = { Text(itemProvider, fontSize = 12.sp) },
+                            label = { Text(itemProvider, fontSize = AppTypography.body) },
                             leadingIcon = if (provider == itemProvider) ({ Icon(Icons.Default.Check, null, Modifier.size(16.dp)) }) else null)
                     }
                 }
@@ -4044,22 +4044,22 @@ private fun DiscoverMusicPage(
                     val hotTracks = localTracks.sortedByDescending { stats.getInt("plays_" + it.id, 0) }.take(8)
                     Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("最近常听", color = appColors.onSurface, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                            Spacer(Modifier.weight(1f)); Text("本机播放记录", color = appColors.onSurfaceVariant, fontSize = 11.sp)
+                            Text("最近常听", color = appColors.onSurface, fontSize = AppTypography.pageTitle, fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.weight(1f)); Text("本机播放记录", color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary)
                         }
                         if (hotTracks.isEmpty()) {
-                            Text("播放记录累积后，这里会自动整理常听歌曲。", color = glassPalette().textSecondary, fontSize = 12.sp,
+                            Text("播放记录累积后，这里会自动整理常听歌曲。", color = glassPalette().textSecondary, fontSize = AppTypography.body,
                                 modifier = Modifier.fillMaxWidth().softLightGlass(RoundedCornerShape(14.dp), elevation = 3.dp).padding(16.dp))
                         } else hotTracks.forEachIndexed { index, track ->
                             Row(Modifier.fillMaxWidth().softLightGlass(RoundedCornerShape(14.dp), elevation = 3.dp)
                                 .clickable { onTrackClick(track, hotTracks) }.padding(horizontal = 10.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically) {
-                                Text((index + 1).toString(), color = glassPalette().accentText(appColors.primary), fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(25.dp))
+                                Text((index + 1).toString(), color = glassPalette().accentText(appColors.primary), fontSize = AppTypography.body, fontWeight = FontWeight.Bold, modifier = Modifier.width(25.dp))
                                 TrackArtwork(track, Modifier.size(42.dp), appColors.primary)
                                 Spacer(Modifier.width(10.dp))
                                 Column(Modifier.weight(1f)) {
-                                    Text(track.title, color = glassPalette().textPrimary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text(track.artist, color = glassPalette().textSecondary, fontSize = 10.sp)
+                                    Text(track.title, color = glassPalette().textPrimary, fontSize = AppTypography.body, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(track.artist, color = glassPalette().textSecondary, fontSize = AppTypography.caption)
                                 }
                                 Icon(Icons.Default.PlayArrow, null, tint = glassPalette().icon)
                             }
@@ -4069,8 +4069,8 @@ private fun DiscoverMusicPage(
             } else {
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("搜索结果", color = appColors.onSurface, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                        Spacer(Modifier.weight(1f)); Text(message, color = appColors.onSurfaceVariant, fontSize = 10.sp)
+                        Text("搜索结果", color = appColors.onSurface, fontSize = AppTypography.sectionTitle, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.weight(1f)); Text(message, color = appColors.onSurfaceVariant, fontSize = AppTypography.caption)
                     }
                 }
                 items(results, key = { it.id }) { track ->
@@ -4081,8 +4081,8 @@ private fun DiscoverMusicPage(
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
                             Text(track.title, color = glassPalette().textPrimary, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(track.artist + " · " + track.album, color = glassPalette().textSecondary, fontSize = 11.sp, maxLines = 1)
-                            Text(track.source, color = glassPalette().accentText(appColors.primary), fontSize = 9.sp)
+                            Text(track.artist + " · " + track.album, color = glassPalette().textSecondary, fontSize = AppTypography.secondary, maxLines = 1)
+                            Text(track.source, color = glassPalette().accentText(appColors.primary), fontSize = AppTypography.micro)
                         }
                         Icon(Icons.Default.PlayCircle, "播放", tint = appColors.primary)
                     }
@@ -4119,8 +4119,8 @@ private fun SettingsHomePage(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column {
-                Text("设置", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = appColors.onSurface)
-                Text("千千静听播放器设置", fontSize = 11.sp, color = appColors.onSurfaceVariant)
+                Text("设置", fontSize = AppTypography.pageTitle, fontWeight = FontWeight.Bold, color = appColors.onSurface)
+                Text("千千静听播放器设置", fontSize = AppTypography.secondary, color = appColors.onSurfaceVariant)
             }
         }
         OutlinedTextField(
@@ -4160,8 +4160,8 @@ private fun SettingsHomePage(
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(item.first, color = glassPalette().textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                        Text(item.second, color = glassPalette().textSecondary, fontSize = 11.sp)
+                        Text(item.first, color = glassPalette().textPrimary, fontWeight = FontWeight.SemiBold, fontSize = AppTypography.cardTitle)
+                        Text(item.second, color = glassPalette().textSecondary, fontSize = AppTypography.secondary)
                     }
                     Icon(Icons.Default.ChevronRight, null, tint = glassPalette().subtle)
                 }
@@ -4178,9 +4178,9 @@ private fun CatalogPlaylistSection(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("推荐歌单", color = MaterialTheme.colorScheme.onSurface, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            Text("推荐歌单", color = MaterialTheme.colorScheme.onSurface, fontSize = AppTypography.pageTitle, fontWeight = FontWeight.Bold)
             Spacer(Modifier.weight(1f))
-            Text(if (loading) "正在更新" else "为你精选", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+            Text(if (loading) "正在更新" else "为你精选", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = AppTypography.secondary)
         }
         if (playlists.isEmpty()) {
             Row(
@@ -4189,7 +4189,7 @@ private fun CatalogPlaylistSection(
             ) {
                 Icon(Icons.Default.QueueMusic, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(25.dp))
                 Spacer(Modifier.width(10.dp))
-                Text(if (loading) "正在整理推荐歌单…" else "暂时没有推荐歌单，稍后刷新试试。", color = glassPalette().textSecondary, fontSize = 12.sp)
+                Text(if (loading) "正在整理推荐歌单…" else "暂时没有推荐歌单，稍后刷新试试。", color = glassPalette().textSecondary, fontSize = AppTypography.body)
             }
         } else {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(end = 4.dp)) {
@@ -4206,10 +4206,10 @@ private fun CatalogPlaylistSection(
                                 Icon(Icons.Default.PlayArrow, null, tint = Color.White, modifier = Modifier.size(17.dp))
                             }
                         }
-                        Text(playlist.title, color = glassPalette().textPrimary, fontSize = 12.sp,
+                        Text(playlist.title, color = glassPalette().textPrimary, fontSize = AppTypography.body,
                             fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, minLines = 2)
                         Text("${playlist.trackCount} 首 · ${playlist.creator.ifBlank { playlist.source }}",
-                            color = glassPalette().textSecondary, fontSize = 10.sp,
+                            color = glassPalette().textSecondary, fontSize = AppTypography.caption,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
@@ -4274,13 +4274,13 @@ private fun CatalogTrackSection(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(title, color = MaterialTheme.colorScheme.onSurface, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            Text(title, color = MaterialTheme.colorScheme.onSurface, fontSize = AppTypography.pageTitle, fontWeight = FontWeight.Bold)
             Spacer(Modifier.weight(1f))
-            Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
+            Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = AppTypography.caption)
         }
         if (tracks.isEmpty()) {
             Text("榜单暂时不可用，请检查网络或网易云账号状态。",
-                color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = AppTypography.body,
                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
                     .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp))
                     .padding(14.dp))
@@ -4293,9 +4293,9 @@ private fun CatalogTrackSection(
                         verticalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
                         OnlinePlaylistCover(track.artworkUrl.orEmpty(), Modifier.fillMaxWidth().aspectRatio(1f), MaterialTheme.colorScheme.primary)
-                        Text(track.title, color = glassPalette().textPrimary, fontSize = 11.sp,
+                        Text(track.title, color = glassPalette().textPrimary, fontSize = AppTypography.secondary,
                             fontWeight = FontWeight.SemiBold, maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis)
-                        Text(track.artist, color = glassPalette().textSecondary, fontSize = 10.sp,
+                        Text(track.artist, color = glassPalette().textSecondary, fontSize = AppTypography.caption,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
@@ -4371,10 +4371,10 @@ private fun PipMiniPlayer(
                         contentAlignment = Alignment.Center) { Icon(Icons.Default.MusicNote, null, tint = Color.White, modifier = Modifier.size(38.dp)) }
                 }
             }
-            Text(title.ifBlank { "千千静听" }, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+            Text(title.ifBlank { "千千静听" }, color = Color.White, fontSize = AppTypography.body, fontWeight = FontWeight.SemiBold,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth(),
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-            Text(artist.ifBlank { "未知歌手" }, color = Color(0xFFCCBBAA), fontSize = 11.sp,
+            Text(artist.ifBlank { "未知歌手" }, color = Color(0xFFCCBBAA), fontSize = AppTypography.secondary,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth(),
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -4382,8 +4382,8 @@ private fun PipMiniPlayer(
                     Box(Modifier.fillMaxWidth(progress).fillMaxHeight().background(Color(0xFFFFB36B)))
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(formatPipTime(position), color = Color(0xFFBCA996), fontSize = 9.sp)
-                    Text(formatPipTime(duration), color = Color(0xFFBCA996), fontSize = 9.sp)
+                    Text(formatPipTime(position), color = Color(0xFFBCA996), fontSize = AppTypography.micro)
+                    Text(formatPipTime(duration), color = Color(0xFFBCA996), fontSize = AppTypography.micro)
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
@@ -4415,7 +4415,7 @@ private fun PipSettingRow(enabled: Boolean, onEnabledChange: (Boolean) -> Unit) 
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("后台时以小窗显示播放器", color = MaterialTheme.colorScheme.onSurface)
-                Text("播放中按 Home 或手势返回桌面时进入系统画中画；点击系统画中画窗口的展开按钮即可返回应用。", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                Text("播放中按 Home 或手势返回桌面时进入系统画中画；点击系统画中画窗口的展开按钮即可返回应用。", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = AppTypography.secondary)
             }
             Switch(checked = enabled, onCheckedChange = onEnabledChange)
         }
