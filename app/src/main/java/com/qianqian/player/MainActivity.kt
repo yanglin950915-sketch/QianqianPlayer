@@ -4262,53 +4262,125 @@ private fun MiniPlayerSurface(
 @Composable
 private fun PlayerExpandedScreen(
     title: String, artist: String, artwork: Bitmap?, isPlaying: Boolean,
-    position: Long, duration: Long, spectrum: List<Float>, lyricLines: List<String>,
-    activeLyricIndex: Int, shuffleEnabled: Boolean, repeatMode: Int,
+    position: Long, duration: Long, spectrum: List<Float>, waveform: List<Float>,
+    lyricLines: List<String>, activeLyricIndex: Int, shuffleEnabled: Boolean, repeatMode: Int,
+    isFavorite: Boolean, activePlaylist: String,
     onClose: () -> Unit, onControl: (String) -> Unit, onSeek: (Long) -> Unit,
     onShuffle: () -> Unit, onRepeat: () -> Unit, onQueue: () -> Unit,
-    onLyrics: () -> Unit, onEqualizer: () -> Unit, onDownload: () -> Unit
+    onLyrics: () -> Unit, onLyricsSync: () -> Unit, onEqualizer: () -> Unit,
+    onDownload: () -> Unit, onToggleFavorite: () -> Unit, onAddToPlaylist: () -> Unit,
+    onEditMetadata: () -> Unit, onEditArtwork: () -> Unit, onRemoveFromPlaylist: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
     val total = duration.coerceAtLeast(1L)
-    Column(Modifier.fillMaxSize().background(colors.background).statusBarsPadding().padding(horizontal = 20.dp, vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val visualizerPrefs = remember(context) { context.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE) }
+    var visualizerMode by remember(context) {
+        mutableStateOf(visualizerPrefs.getString("visualizer_mode", "spectrum") ?: "spectrum")
+    }
+    val spectrumAnimation = androidx.compose.animation.core.rememberInfiniteTransition(label = "expanded-tt-spectrum")
+    val pulse by spectrumAnimation.animateFloat(
+        initialValue = .7f, targetValue = 1f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            animation = androidx.compose.animation.core.tween(520),
+            repeatMode = androidx.compose.animation.core.RepeatMode.Reverse
+        ), label = "expanded-tt-pulse"
+    )
+    var overflowOpen by remember { mutableStateOf(false) }
+    Column(
+        Modifier.fillMaxSize().background(colors.background).statusBarsPadding()
+            .padding(horizontal = 20.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Row(Modifier.fillMaxWidth().height(42.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onClose) { Icon(Icons.Default.KeyboardArrowDown, "收起播放页", tint = colors.onBackground, modifier = Modifier.size(30.dp)) }
             Spacer(Modifier.weight(1f))
             Text("正在播放", color = colors.onBackground, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.weight(1f))
-            var overflowOpen by remember { mutableStateOf(false) }
             Box {
-                IconButton(onClick = { overflowOpen = true }) { Icon(Icons.Default.MoreVert, "更多操作", tint = colors.onBackground) }
+                IconButton(onClick = { overflowOpen = true }) { Icon(Icons.Default.MoreVert, "歌曲操作", tint = colors.onBackground) }
                 DropdownMenu(expanded = overflowOpen, onDismissRequest = { overflowOpen = false }) {
-                    DropdownMenuItem(text = { Text("同步歌词设置") }, onClick = { overflowOpen = false; onLyrics() })
-                    DropdownMenuItem(text = { Text("均衡器") }, onClick = { overflowOpen = false; onEqualizer() })
-                    DropdownMenuItem(text = { Text("下载当前歌曲") }, onClick = { overflowOpen = false; onDownload() })
+                    Text("歌曲操作", color = colors.onSurfaceVariant, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp))
+                    DropdownMenuItem(
+                        leadingIcon = { Icon(Icons.Default.Download, null) },
+                        text = { Text("下载当前歌曲") },
+                        onClick = { overflowOpen = false; onDownload() }
+                    )
+                    DropdownMenuItem(
+                        leadingIcon = { Icon(if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder, null) },
+                        text = { Text(if (isFavorite) "取消喜欢" else "添加到我喜欢的音乐") },
+                        onClick = { overflowOpen = false; onToggleFavorite() }
+                    )
+                    DropdownMenuItem(
+                        leadingIcon = { Icon(Icons.Default.PlaylistAdd, null) },
+                        text = { Text("收藏到其他歌单") },
+                        onClick = { overflowOpen = false; onAddToPlaylist() }
+                    )
+                    HorizontalDivider()
+                    DropdownMenuItem(
+                        leadingIcon = { Icon(Icons.Default.Edit, null) },
+                        text = { Text("编辑歌曲标签") },
+                        onClick = { overflowOpen = false; onEditMetadata() }
+                    )
+                    DropdownMenuItem(
+                        leadingIcon = { Icon(Icons.Default.Image, null) },
+                        text = { Text("更换专辑封面") },
+                        onClick = { overflowOpen = false; onEditArtwork() }
+                    )
+                    if (activePlaylist != "本地音乐") {
+                        DropdownMenuItem(
+                            leadingIcon = { Icon(Icons.Default.RemoveCircleOutline, null) },
+                            text = { Text("从当前歌单移除") },
+                            onClick = { overflowOpen = false; onRemoveFromPlaylist() }
+                        )
+                    }
+                    HorizontalDivider()
+                    DropdownMenuItem(
+                        leadingIcon = { Icon(Icons.Default.Tune, null) },
+                        text = { Text("歌词同步设置") },
+                        onClick = { overflowOpen = false; onLyricsSync() }
+                    )
+                    DropdownMenuItem(
+                        leadingIcon = { Icon(Icons.Default.Equalizer, null) },
+                        text = { Text("均衡器") },
+                        onClick = { overflowOpen = false; onEqualizer() }
+                    )
                 }
             }
         }
-        Spacer(Modifier.weight(.35f))
-        Box(Modifier.fillMaxWidth().weight(3.2f).padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
-            if (artwork != null) Image(artwork.asImageBitmap(), "专辑封面", Modifier.fillMaxSize().clip(RoundedCornerShape(22.dp)).shadow(18.dp, RoundedCornerShape(22.dp)), contentScale = ContentScale.Crop)
-            else Box(Modifier.fillMaxSize().clip(RoundedCornerShape(22.dp)).background(colors.surfaceVariant), contentAlignment = Alignment.Center) { Icon(Icons.Default.Album, null, tint = colors.primary, modifier = Modifier.size(100.dp)) }
+        Spacer(Modifier.weight(.28f))
+        Box(
+            Modifier.fillMaxWidth().weight(2.55f).padding(horizontal = 12.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            if (artwork != null) {
+                Image(artwork.asImageBitmap(), "专辑封面",
+                    Modifier.fillMaxSize().clip(RoundedCornerShape(22.dp)).shadow(18.dp, RoundedCornerShape(22.dp)),
+                    contentScale = ContentScale.Crop)
+            } else {
+                Box(Modifier.fillMaxSize().clip(RoundedCornerShape(22.dp)).background(colors.surfaceVariant), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Default.Album, null, tint = colors.primary, modifier = Modifier.size(100.dp))
+                }
+            }
         }
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(13.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(title.ifBlank { "千千静听" }, color = colors.onBackground, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(artist.ifBlank { "未知艺术家" }, color = colors.onSurfaceVariant, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(title.ifBlank { "千千静听" }, color = colors.onBackground, fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(artist.ifBlank { "未知艺术家" }, color = colors.onSurfaceVariant, fontSize = 14.sp,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            IconButton(onClick = onDownload) { Icon(Icons.Default.Download, "下载", tint = colors.primary) }
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(formatExpandedPlayerTime(position), color = colors.onSurfaceVariant, fontSize = 11.sp)
-            Slider(value = position.coerceIn(0L, total).toFloat(), onValueChange = { onSeek(it.toLong()) }, valueRange = 0f..total.toFloat(), modifier = Modifier.weight(1f))
+            Slider(value = position.coerceIn(0L, total).toFloat(), onValueChange = { onSeek(it.toLong()) },
+                valueRange = 0f..total.toFloat(), modifier = Modifier.weight(1f))
             Text(formatExpandedPlayerTime(duration), color = colors.onSurfaceVariant, fontSize = 11.sp)
         }
-        val context = androidx.compose.ui.platform.LocalContext.current
-        val visualizerPrefs = remember(context) { context.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE) }
-        var visualizerMode by remember(context) { mutableStateOf(visualizerPrefs.getString("visualizer_mode", "spectrum") ?: "spectrum") }
-        Row(
-            Modifier.fillMaxWidth().height(38.dp).clip(RoundedCornerShape(9.dp))
+        Box(
+            Modifier.fillMaxWidth().height(54.dp).clip(RoundedCornerShape(9.dp))
                 .clickable {
                     visualizerMode = when (visualizerMode) {
                         "spectrum" -> "scope"
@@ -4316,37 +4388,51 @@ private fun PlayerExpandedScreen(
                         else -> "spectrum"
                     }
                     visualizerPrefs.edit().putString("visualizer_mode", visualizerMode).apply()
-                },
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
-            verticalAlignment = if (visualizerMode == "scope") Alignment.CenterVertically else Alignment.Bottom
+                }.padding(horizontal = 5.dp, vertical = 2.dp)
         ) {
-            val levels = spectrum.take(56).mapIndexed { index, level ->
-                when (visualizerMode) {
-                    "scope" -> (0.18f + kotlin.math.abs(kotlin.math.sin(index * 0.34f)) * level * .75f).coerceIn(.08f, .92f)
-                    "dream" -> (level * (0.72f + (index % 5) * .07f)).coerceIn(.06f, .96f)
-                    else -> level.coerceIn(.06f, .96f)
+            val isScope = visualizerMode == "scope"
+            val values = when (visualizerMode) {
+                "scope" -> if (waveform.isEmpty()) List(64) { .08f } else List(64) { i ->
+                    kotlin.math.abs(waveform[(i * waveform.size / 64).coerceIn(0, waveform.lastIndex)])
+                }
+                "dream" -> if (spectrum.isEmpty()) List(64) { i -> .12f + ((i * 17 + 9) % 50) / 100f }
+                    else List(64) { i -> (spectrum[i % spectrum.size] * (0.72f + (i % 5) * .07f)).coerceIn(0f, 1f) }
+                else -> if (spectrum.isEmpty()) List(64) { i -> .10f + ((i * 29 + 13) % 48) / 100f }
+                    else List(64) { i -> spectrum.getOrElse(i % spectrum.size) { .15f } }
+            }
+            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(1.dp),
+                verticalAlignment = if (isScope) Alignment.CenterVertically else Alignment.Bottom) {
+                values.forEach { raw ->
+                    val height = (raw * if (isPlaying) pulse else .48f).coerceIn(.06f, .96f)
+                    val barColors = when (visualizerMode) {
+                        "scope" -> listOf(Color(0xAA6FD6D1), Color(0xAA3E9FAE))
+                        "dream" -> listOf(Color(0xBCEB9C45), Color(0xBCEB5E73), Color(0xBC8666D8))
+                        else -> listOf(colors.primary.copy(alpha = .92f), colors.secondary.copy(alpha = .72f))
+                    }
+                    Box(Modifier.weight(1f).fillMaxHeight(height).background(Brush.verticalGradient(barColors), RoundedCornerShape(2.dp)))
                 }
             }
-            levels.forEach { level ->
-                Box(Modifier.weight(1f).fillMaxHeight(level).clip(RoundedCornerShape(3.dp))
-                    .background(Brush.verticalGradient(listOf(colors.primary, colors.secondary.copy(alpha = .5f)))))
-            }
+            Text(when (visualizerMode) { "scope" -> "SCOPE"; "dream" -> "DREAM"; else -> "SPECTRUM" },
+                Modifier.align(Alignment.TopEnd).padding(end = 3.dp), color = colors.onSurfaceVariant.copy(alpha = .72f), fontSize = 8.sp)
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(4.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onShuffle) { Icon(Icons.Default.Shuffle, "随机播放", tint = if (shuffleEnabled) colors.primary else colors.onSurfaceVariant) }
-            IconButton(onClick = { onControl("prev") }, modifier = Modifier.size(52.dp)) { Icon(Icons.Default.SkipPrevious, "上一首", tint = colors.onBackground, modifier = Modifier.size(34.dp)) }
-            Box(Modifier.size(66.dp).clip(CircleShape).background(colors.primary).clickable { onControl("play") }, contentAlignment = Alignment.Center) { Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, "播放/暂停", tint = Color.White, modifier = Modifier.size(38.dp)) }
-            IconButton(onClick = { onControl("next") }, modifier = Modifier.size(52.dp)) { Icon(Icons.Default.SkipNext, "下一首", tint = colors.onBackground, modifier = Modifier.size(34.dp)) }
-            IconButton(onClick = onRepeat) { Icon(if (repeatMode == Player.REPEAT_MODE_ONE) Icons.Default.RepeatOne else Icons.Default.Repeat, "循环模式", tint = if (repeatMode != Player.REPEAT_MODE_OFF) colors.primary else colors.onSurfaceVariant) }
+            IconButton(onClick = { onControl("prev") }, modifier = Modifier.size(50.dp)) { Icon(Icons.Default.SkipPrevious, "上一首", tint = colors.onBackground, modifier = Modifier.size(32.dp)) }
+            Box(Modifier.size(64.dp).clip(CircleShape).background(colors.primary).clickable { onControl("play") }, contentAlignment = Alignment.Center) {
+                Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, "播放/暂停", tint = Color.White, modifier = Modifier.size(37.dp))
+            }
+            IconButton(onClick = { onControl("next") }, modifier = Modifier.size(50.dp)) { Icon(Icons.Default.SkipNext, "下一首", tint = colors.onBackground, modifier = Modifier.size(32.dp)) }
+            IconButton(onClick = onRepeat) {
+                Icon(if (repeatMode == Player.REPEAT_MODE_ONE) Icons.Default.RepeatOne else Icons.Default.Repeat,
+                    "循环模式", tint = if (repeatMode != Player.REPEAT_MODE_OFF) colors.primary else colors.onSurfaceVariant)
+            }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
             TextButton(onClick = onLyrics) { Icon(Icons.Default.Lyrics, null); Spacer(Modifier.width(4.dp)); Text("歌词秀") }
             TextButton(onClick = onQueue) { Icon(Icons.Default.QueueMusic, null); Spacer(Modifier.width(4.dp)); Text("播放列表") }
             TextButton(onClick = onEqualizer) { Icon(Icons.Default.Equalizer, null); Spacer(Modifier.width(4.dp)); Text("均衡器") }
         }
-        Spacer(Modifier.weight(.8f))
-        Spacer(Modifier.height(8.dp))
     }
 }
 
