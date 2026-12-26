@@ -4510,6 +4510,7 @@ private fun PlayerExpandedScreen(
                 thumb = {})
             Text(formatExpandedPlayerTime(duration), color = colors.onSurfaceVariant, fontSize = 11.sp)
         }
+        Spacer(Modifier.height(14.dp))
         Box(
             Modifier.fillMaxWidth().height(54.dp).clip(RoundedCornerShape(9.dp))
                 .padding(horizontal = 5.dp, vertical = 2.dp)
