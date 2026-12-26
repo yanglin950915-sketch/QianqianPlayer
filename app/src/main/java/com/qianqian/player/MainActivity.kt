@@ -2007,7 +2007,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
         surface = Color.White, onSurface = Color(0xFF202124),
         surfaceVariant = Color(0xFFF3F4F6), onSurfaceVariant = Color(0xFF5F6368),
         outline = Color(0xFF7A8794), outlineVariant = Color(0xFFD4DCE4)
-    )) {
+    ), typography = AppTypography.material) {
         val appColors = MaterialTheme.colorScheme
         val pageBackground = if (backgroundBitmap != null) { if (darkTheme) Color(0xC4101318) else Color(0xC4F7F9FC) } else if (darkTheme) Color(0xFF111318) else Color.White
 
