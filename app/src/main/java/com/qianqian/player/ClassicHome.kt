@@ -118,7 +118,7 @@ internal fun ClassicHomeScreen(
             else saved.split("|").filter { it.isNotBlank() }.toSet()
         )
     }
-    // V7 playlist and lyrics are independent windows; allow both to stay open together.
+    // Playlist and lyrics visibility are persisted independently.
     fun setPlaylistVisible(value: Boolean) {
         playlistVisible = value
         panelPrefs.edit().putBoolean("playlist_panel_visible", value).apply()
@@ -200,13 +200,13 @@ internal fun ClassicHomeScreen(
         val compactWindow = maxWidth < 360.dp || maxHeight < 480.dp
         val availableWindowWidth = maxWidth
         val availableWindowHeight = maxHeight
-        val screenWidthDp = availableWindowWidth.value
         val headerGap = if (compactWindow) 5.dp else 9.dp
         // Give the player card a little more visual weight while keeping the
         // playlist/lyrics panels in the remaining weighted space below it.
         // The brand strip remains included in the overall player-area budget.
         val brandHeaderHeight = if (!compactWindow) 34.dp else 0.dp
         val playerHeaderHeight = (maxHeight * (if (compactWindow) 0.36f else 0.28f) - 6.dp - headerGap - brandHeaderHeight).coerceAtLeast(36.dp)
+        val playerContentScale = if (compactWindow) minOf(1f, availableWindowWidth.value / 390f, availableWindowHeight.value / 620f).coerceIn(0.72f, 1f) else 1f
         Column(
             Modifier.fillMaxSize().padding(horizontal = if (compactWindow) 6.dp else 10.dp, vertical = if (compactWindow) 3.dp else 6.dp),
             verticalArrangement = Arrangement.spacedBy(headerGap)
@@ -221,7 +221,7 @@ internal fun ClassicHomeScreen(
                 Icon(Icons.Default.Headphones, contentDescription = "千千静听经典耳机图标",
                     tint = glassPalette().icon, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("千千静听", color = glassPalette().textPrimary, fontSize = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
+                Text("千千静听", color = glassPalette().textPrimary, fontSize = AppTypography.cardTitle * contentScale, fontWeight = FontWeight.Bold)
             }
         
 
@@ -278,16 +278,16 @@ internal fun ClassicHomeScreen(
                     // spectrum, seek row and transport controls keep their original dp/sp sizes.
                     // Extra card space is distributed around the fixed-size content instead
                     // of scaling every control up with the container.
-                    val contentScale = 1f
+                    val contentScale = playerContentScale
                     Column(
-                        Modifier.fillMaxSize().padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 2.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)
+                        Modifier.fillMaxSize().padding(start = 8.dp * playerContentScale, end = 8.dp * playerContentScale, top = 8.dp * playerContentScale, bottom = 2.dp * playerContentScale),
+                        verticalArrangement = Arrangement.spacedBy(6.dp * playerContentScale, Alignment.CenterVertically)
                     ) {
-                        val artworkSize = when { availableWindowHeight < 380.dp -> 48.dp; availableWindowHeight < 480.dp -> 60.dp; availableWindowWidth < 360.dp -> 64.dp; else -> 78.dp }
-                        val visualizerWidth = when { availableWindowWidth < 360.dp -> 118.dp; availableWindowWidth < 420.dp -> 148.dp; else -> 176.dp }
+                        val artworkSize = (when { availableWindowHeight < 380.dp -> 48.dp; availableWindowHeight < 480.dp -> 60.dp; availableWindowWidth < 360.dp -> 64.dp; else -> 78.dp }) * contentScale
+                        val visualizerWidth = (when { availableWindowWidth < 360.dp -> 118.dp; availableWindowWidth < 420.dp -> 148.dp; else -> 176.dp }) * contentScale
                         Row(
                             Modifier.fillMaxWidth().height(artworkSize),
-                            horizontalArrangement = Arrangement.spacedBy(if (compactWindow) 6.dp else 10.dp),
+                            horizontalArrangement = Arrangement.spacedBy((if (compactWindow) 6.dp else 10.dp) * contentScale),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Box(Modifier.size(artworkSize).clip(RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
@@ -301,7 +301,7 @@ internal fun ClassicHomeScreen(
                             }
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
                                 Text(if (currentTitle.isBlank()) "千千静听" else currentTitle, color = glassText, fontSize = AppTypography.cardTitle, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                Text(currentArtist.ifBlank { "未知艺术家" }, color = glassMuted, fontSize = AppTypography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(currentArtist.ifBlank { "未知艺术家" }, color = glassMuted, fontSize = AppTypography.caption * contentScale, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                             Box(
                                 Modifier.width(visualizerWidth).height(artworkSize)
@@ -441,11 +441,11 @@ internal fun ClassicHomeScreen(
                 Text(
                     if (isPlaying) "播放中" else "已停止",
                     modifier = Modifier.align(Alignment.TopEnd)
-                        .padding(top = 5.dp, end = 9.dp)
+                        .padding(top = 5.dp * playerContentScale, end = 9.dp * playerContentScale)
                         .background(glassMuted.copy(alpha = 0.16f), RoundedCornerShape(6.dp))
-                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                        .padding(horizontal = 6.dp * playerContentScale, vertical = 2.dp * playerContentScale),
                     color = glassMuted,
-                    fontSize = AppTypography.micro,
+                    fontSize = AppTypography.micro * playerContentScale,
                     maxLines = 1
                 )
             }
