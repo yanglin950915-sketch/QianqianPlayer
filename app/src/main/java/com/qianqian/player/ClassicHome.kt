@@ -217,7 +217,7 @@ internal fun ClassicHomeScreen(
     val panelSurface = skinPaletteColor(playlistTheme["color_bkgnd"], if (darkMode) Color(0xFF20262E) else Color(0xFFF7F9FB))
     val panelText = skinPaletteColor(playlistTheme["color_text"], if (darkMode) Color(0xFFF3F6FA) else glassPalette().textPrimary)
     val panelMuted = skinPaletteColor(playlistTheme["color_duration"], if (darkMode) Color(0xFFCBD4DE) else glassPalette().textSecondary)
-    val playlistHighlight = skinPaletteColor(playlistTheme["color_hilight"], glassPalette().accentText(MaterialTheme.colorScheme.primary))
+    val playlistHighlight = skinPaletteColor(playlistTheme["color_hilight"], MaterialTheme.colorScheme.primary)
     val sidebarSurface = skinPaletteColor(playlistTheme["color_bkgnd2"], if (darkMode) Color(0xFF292F38) else Color(0xFFEAF0F5))
     val rowHeaderSurface = skinPaletteColor(playlistTheme["color_bkgnd2"], if (darkMode) Color(0xFF292F38) else Color(0xFFEAF0F5))
     val rowSurfaceA = skinPaletteColor(playlistTheme["color_bkgnd"], if (darkMode) Color(0xFF222831) else Color(0xFFF9FBFC))
@@ -225,7 +225,7 @@ internal fun ClassicHomeScreen(
     val selectedSurface = skinPaletteColor(playlistTheme["color_select"], appColors.primary.copy(alpha = .14f))
     val borderTone = appColors.outlineVariant
     val lyricInactive = skinPaletteColor(lyricTheme["text_color"], appColors.onSurfaceVariant)
-    val lyricActive = skinPaletteColor(lyricTheme["hilight_color"], glassPalette().accentText(MaterialTheme.colorScheme.primary))
+    val lyricActive = skinPaletteColor(lyricTheme["hilight_color"], MaterialTheme.colorScheme.primary)
     val displaySurface = skinPaletteColor(lyricTheme["bkgnd_color"], appColors.surfaceVariant)
     val hasSkinPlaylistWindow = activeSkin?.windowNames?.any { it.equals("playlist_window", true) } == true
     val hasSkinLyricsWindow = activeSkin?.windowNames?.any { it.equals("lyric_window", true) } == true
