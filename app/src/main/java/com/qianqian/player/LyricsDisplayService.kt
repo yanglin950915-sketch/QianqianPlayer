@@ -61,6 +61,7 @@ class LyricsDisplayService : Service() {
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+    private fun dp(value: Float): Int = (value * resources.displayMetrics.density).toInt()
 
     private fun refreshDisplays() {
         val prefs = getSharedPreferences("qianqian_lyrics", MODE_PRIVATE)
