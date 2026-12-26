@@ -201,8 +201,8 @@ internal fun ClassicHomeScreen(
         // Give the player card a little more visual weight while keeping the
         // playlist/lyrics panels in the remaining weighted space below it.
         // The brand strip remains included in the overall player-area budget.
-        val brandHeaderHeight = if (!compactWindow) 34.dp else 0.dp
-        val playerHeaderHeight = (maxHeight * (if (compactWindow) 0.36f else 0.28f) - 6.dp - headerGap - brandHeaderHeight).coerceAtLeast(36.dp)
+        val brandHeaderHeight = 30.dp
+        val playerHeaderHeight = (maxHeight * (if (compactWindow) 0.40f else 0.32f) - 6.dp - headerGap - brandHeaderHeight).coerceAtLeast(36.dp)
         val playerContentScale = if (compactWindow) minOf(1f, availableWindowWidth.value / 390f, availableWindowHeight.value / 620f).coerceIn(0.72f, 1f) else 1f
         Column(
             Modifier.fillMaxSize().padding(horizontal = if (compactWindow) 6.dp else 10.dp, vertical = if (compactWindow) 3.dp else 6.dp),
@@ -277,10 +277,10 @@ internal fun ClassicHomeScreen(
                     // of scaling every control up with the container.
                     val contentScale = playerContentScale
                     Column(
-                        Modifier.fillMaxSize().padding(start = 8.dp * playerContentScale, end = 8.dp * playerContentScale, top = 8.dp * playerContentScale, bottom = 2.dp * playerContentScale),
-                        verticalArrangement = Arrangement.spacedBy(6.dp * playerContentScale, Alignment.CenterVertically)
+                        Modifier.fillMaxSize().padding(start = 8.dp * playerContentScale, end = 8.dp * playerContentScale, top = 10.dp * playerContentScale, bottom = 6.dp * playerContentScale),
+                        verticalArrangement = Arrangement.spacedBy(8.dp * playerContentScale, Alignment.CenterVertically)
                     ) {
-                        val artworkSize = (when { availableWindowHeight < 380.dp -> 48.dp; availableWindowHeight < 480.dp -> 60.dp; availableWindowWidth < 360.dp -> 64.dp; else -> 78.dp }) * contentScale
+                        val artworkSize = (when { availableWindowHeight < 380.dp -> 56.dp; availableWindowHeight < 480.dp -> 76.dp; availableWindowWidth < 360.dp -> 84.dp; else -> 96.dp }) * contentScale
                         val visualizerWidth = (when { availableWindowWidth < 360.dp -> 150.dp; availableWindowWidth < 420.dp -> 180.dp; else -> 210.dp }) * contentScale
                         Row(
                             Modifier.fillMaxWidth().height(artworkSize),
@@ -351,7 +351,7 @@ internal fun ClassicHomeScreen(
                             }
                         }
                         Row(
-                            Modifier.fillMaxWidth().height(18.dp * contentScale),
+                            Modifier.fillMaxWidth().height(20.dp * contentScale),
                             horizontalArrangement = Arrangement.spacedBy(5.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -369,7 +369,7 @@ internal fun ClassicHomeScreen(
                             // on narrow devices or split-screen layouts.
                             Box(
                                 Modifier.weight(1f).widthIn(min = 72.dp)
-                                    .height(18.dp * contentScale)
+                                    .height(20.dp * contentScale)
                                     .pointerInput(duration) {
                                         detectTapGestures { point ->
                                             if (duration > 0L && size.width > 0) {
@@ -401,7 +401,7 @@ internal fun ClassicHomeScreen(
                             )
                         }
                         Row(
-                            Modifier.fillMaxWidth().height(30.dp * contentScale),
+                            Modifier.fillMaxWidth().height(34.dp * contentScale),
                             horizontalArrangement = Arrangement.spacedBy(2.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
