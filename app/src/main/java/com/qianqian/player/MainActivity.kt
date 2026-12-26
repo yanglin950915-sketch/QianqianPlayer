@@ -4407,7 +4407,8 @@ private fun PlayerExpandedScreen(
     )
     var overflowOpen by remember { mutableStateOf(false) }
     val coverTint = remember(artwork) { artworkDominantColor(artwork) }
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    // Consume taps on unused player space so they cannot fall through to the mini-player underneath.
+    BoxWithConstraints(Modifier.fillMaxSize().clickable { }) {
         // Compact mode preserves room for the spectrum and playback controls on short screens.
         val compactLayout = maxHeight < 520.dp
         val coverSize = minOf(
@@ -4528,6 +4529,12 @@ private fun PlayerExpandedScreen(
         Spacer(Modifier.height(if (compactLayout) 4.dp else 10.dp))
         Box(
             Modifier.fillMaxWidth().height(if (compactLayout) 42.dp else 54.dp).clip(RoundedCornerShape(9.dp))
+                .clickable {
+                    val modes = listOf("spectrum", "scope", "dream")
+                    val nextMode = modes[(modes.indexOf(visualizerMode).coerceAtLeast(0) + 1) % modes.size]
+                    visualizerMode = nextMode
+                    visualizerPrefs.edit().putString("visualizer_mode", nextMode).apply()
+                }
                 .padding(horizontal = 5.dp, vertical = 2.dp)
         ) {
             val isScope = visualizerMode == "scope"
@@ -4552,8 +4559,10 @@ private fun PlayerExpandedScreen(
                     Box(Modifier.weight(1f).fillMaxHeight(height).background(Brush.verticalGradient(barColors), RoundedCornerShape(2.dp)))
                 }
             }
-            Text(when (visualizerMode) { "scope" -> "SCOPE"; "dream" -> "DREAM"; else -> "SPECTRUM" },
-                Modifier.align(Alignment.TopEnd).padding(end = 3.dp), color = Color.White.copy(alpha = .68f), fontSize = 8.sp)
+            if (visualizerMode != "dream") {
+                Text(if (visualizerMode == "scope") "SCOPE" else "SPECTRUM",
+                    Modifier.align(Alignment.TopEnd).padding(end = 3.dp), color = Color.White.copy(alpha = .68f), fontSize = 8.sp)
+            }
         }
         Spacer(Modifier.height(if (compactLayout) 2.dp else 4.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
