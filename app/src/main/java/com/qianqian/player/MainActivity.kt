@@ -914,14 +914,14 @@ private fun PlayerBottomNavigation(
                         .graphicsLayer { scaleX = lensScale.value; scaleY = 1f + (lensScale.value - 1f) * 0.62f }
                         .clip(RoundedCornerShape(28.dp))
                         .background(Brush.verticalGradient(listOf(
-                            Color(0x70FFFFFF),
-                            Color(0x35F5F8FA),
-                            Color(0x58C8D6E2)
+                            if (darkTheme) Color(0x663D4855) else Color(0x70FFFFFF),
+                            if (darkTheme) Color(0x4A2C3540) else Color(0x35F5F8FA),
+                            if (darkTheme) Color(0x5A202A35) else Color(0x58C8D6E2)
                         )))
                         .border(1.dp, Brush.verticalGradient(listOf(
-                            Color.White.copy(alpha = .76f),
-                            Color(0x66899AA8),
-                            Color.White.copy(alpha = .30f)
+                            Color.White.copy(alpha = if (darkTheme) .58f else .82f),
+                            if (darkTheme) Color(0x667E91A4) else Color(0x66899AA8),
+                            Color.White.copy(alpha = if (darkTheme) .18f else .30f)
                         )), RoundedCornerShape(28.dp))
                         
                 )
@@ -1986,27 +1986,27 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
     )
     val accentColor = accentOptions.firstOrNull { it.first == themeAccentId }?.third ?: Color(0xFFA77A43)
     MaterialTheme(colorScheme = if (darkTheme) darkColorScheme(
-        primary = accentColor, onPrimary = Color(0xFF17130F),
+        primary = accentColor, onPrimary = readableOn(accentColor),
         primaryContainer = accentColor.copy(alpha = .24f), onPrimaryContainer = Color(0xFFF7EEE4),
-        secondary = accentColor, onSecondary = Color(0xFF17130F),
+        secondary = accentColor, onSecondary = readableOn(accentColor),
         secondaryContainer = accentColor.copy(alpha = .20f), onSecondaryContainer = Color(0xFFF7EEE4),
-        tertiary = accentColor, onTertiary = Color(0xFF17130F),
+        tertiary = accentColor, onTertiary = readableOn(accentColor),
         tertiaryContainer = accentColor.copy(alpha = .18f), onTertiaryContainer = Color(0xFFF7EEE4),
         background = Color(0xFF101114), onBackground = Color(0xFFF2F2F2),
         surface = Color(0xFF191B1F), onSurface = Color(0xFFF2F2F2),
         surfaceVariant = Color(0xFF282B30), onSurfaceVariant = Color(0xFFBFC3CA),
-        outline = accentColor.copy(alpha = .42f), outlineVariant = Color(0xFF41454C)
+        outline = Color(0xFF8793A0), outlineVariant = Color(0xFF454D57)
     ) else lightColorScheme(
-        primary = accentColor, onPrimary = Color.White,
+        primary = accentColor, onPrimary = readableOn(accentColor),
         primaryContainer = accentColor.copy(alpha = .13f), onPrimaryContainer = accentColor,
-        secondary = accentColor, onSecondary = Color.White,
+        secondary = accentColor, onSecondary = readableOn(accentColor),
         secondaryContainer = accentColor.copy(alpha = .11f), onSecondaryContainer = accentColor,
-        tertiary = accentColor, onTertiary = Color.White,
+        tertiary = accentColor, onTertiary = readableOn(accentColor),
         tertiaryContainer = accentColor.copy(alpha = .10f), onTertiaryContainer = accentColor,
         background = Color.White, onBackground = Color(0xFF202124),
         surface = Color.White, onSurface = Color(0xFF202124),
         surfaceVariant = Color(0xFFF3F4F6), onSurfaceVariant = Color(0xFF5F6368),
-        outline = accentColor.copy(alpha = .36f), outlineVariant = Color(0xFFE1E3E6)
+        outline = Color(0xFF7A8794), outlineVariant = Color(0xFFD4DCE4)
     )) {
         val appColors = MaterialTheme.colorScheme
         val pageBackground = if (backgroundBitmap != null) { if (darkTheme) Color(0xC4101318) else Color(0xC4F7F9FC) } else if (darkTheme) Color(0xFF111318) else Color.White
