@@ -215,8 +215,14 @@ internal fun ClassicHomeScreen(
     val playlistTheme = activeSkin?.theme?.playlist.orEmpty()
     val lyricTheme = activeSkin?.theme?.lyric.orEmpty()
     val panelSurface = skinPaletteColor(playlistTheme["color_bkgnd"], if (darkMode) Color(0xFF20262E) else Color(0xFFF7F9FB))
-    val panelText = skinPaletteColor(playlistTheme["color_text"], if (darkMode) Color(0xFFF3F6FA) else glassPalette().textPrimary)
-    val panelMuted = skinPaletteColor(playlistTheme["color_duration"], if (darkMode) Color(0xFFCBD4DE) else glassPalette().textSecondary)
+    val panelText = contrastSafeForeground(
+        skinPaletteColor(playlistTheme["color_text"], if (darkMode) Color(0xFFF3F6FA) else glassPalette().textPrimary),
+        panelSurface, if (darkMode) Color(0xFFF3F6FA) else Color(0xFF202832), 4.5f
+    )
+    val panelMuted = contrastSafeForeground(
+        skinPaletteColor(playlistTheme["color_duration"], if (darkMode) Color(0xFFCBD4DE) else glassPalette().textSecondary),
+        panelSurface, if (darkMode) Color(0xFFCBD4DE) else Color(0xFF465565), 3.0f
+    )
     val glassText = glassPalette().textPrimary
     val glassMuted = glassPalette().textSecondary
     val glassAccent = glassPalette().accentText(appColors.primary)
@@ -538,7 +544,7 @@ internal fun ClassicHomeScreen(
             ) {
                 PanelCaption(if (activePlaylist == "本地音乐") "音乐列表" else activePlaylist.substringAfter(" · ", activePlaylist), if (remotePlaylistLoading) "正在加载" else "共 ${tracks.size} 首")
                 if (query.isNotEmpty()) {
-                    OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth().height(47.dp), singleLine = true, placeholder = { Text("查找歌曲、歌手或专辑", fontSize = AppTypography.secondary) })
+                    OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth().height(47.dp), singleLine = true, colors = adaptiveSearchFieldColors(), placeholder = { Text("查找歌曲、歌手或专辑", fontSize = AppTypography.secondary) })
                 }
                 Row(Modifier.weight(1f).fillMaxWidth()) {
                     LazyColumn(Modifier.width(88.dp).fillMaxHeight()) {
