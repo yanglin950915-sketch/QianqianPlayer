@@ -399,13 +399,14 @@ internal fun ClassicHomeScreen(
                         if (duration > 0L) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
                     ).height(2.dp).background(glassAccent))
                 } else {
-                    // Scale all three rows together to consume the measured card height.
-                    // The old 1f ceiling left a large empty header on tall portrait screens,
-                    // while the minimum keeps compact landscape rows from collapsing.
-                    val contentScale = ((playerHeaderHeight.value - 8f) / 98f).coerceIn(0.48f, 1.65f)
+                    // The card owns the larger height budget; its typography, artwork,
+                    // spectrum, seek row and transport controls keep their original dp/sp sizes.
+                    // Extra card space is distributed around the fixed-size content instead
+                    // of scaling every control up with the container.
+                    val contentScale = 1f
                     Column(
                         Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 3.dp),
-                        verticalArrangement = Arrangement.spacedBy(1.dp * contentScale)
+                        verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically)
                     ) {
                         Row(
                             Modifier.fillMaxWidth().height(36.dp * contentScale),
