@@ -211,7 +211,6 @@ internal fun ClassicHomeScreen(
             verticalArrangement = Arrangement.spacedBy(headerGap)
         ) {
 
-            if (showPlayerPanel) {
             Row(
                 Modifier.fillMaxWidth().height(brandHeaderHeight)
                     .softLightGlass(RoundedCornerShape(12.dp), elevation = 8.dp)
@@ -226,6 +225,7 @@ internal fun ClassicHomeScreen(
         
 
 
+            if (showPlayerPanel) {
             // Modern mobile player: artwork and metadata first, a full-width visualizer,
             // a dedicated seek row, then clear primary and secondary transport actions.
             Box(
@@ -356,7 +356,7 @@ internal fun ClassicHomeScreen(
                     color = glassMuted, fontSize = 9.sp, maxLines = 1)
             }
 
-            }
+        }
 
         Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (playlistVisible) {
