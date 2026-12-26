@@ -122,8 +122,6 @@ class MainActivity : ComponentActivity() {
         setContent {
             PlayerHome(
             startupSafeMode = startupSafeMode,
-            onPipSettingChanged = { },
-            onPipSnapshot = { _, _, _, _, _, _ -> },
             openHomeRequest = openHomeRequest,
             onPlay = { track, queue ->
                 val selectedIndex = queue.indexOf(track).coerceAtLeast(0)
@@ -971,9 +969,10 @@ private fun PlayerBottomNavigation(
 }
 
 @Composable
-private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (String, String, Bitmap?, Long, Long, Boolean) -> Unit, openHomeRequest: Int, onPlay: (Track, List<Track>) -> Unit, onControl: (String) -> Unit, isPlaying: () -> Boolean, player: () -> Player?, onRequestVisualizerPermission: () -> Unit, startupSafeMode: Boolean = false) {
+private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Unit, onControl: (String) -> Unit, isPlaying: () -> Boolean, player: () -> Player?, onRequestVisualizerPermission: () -> Unit, startupSafeMode: Boolean = false) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val playerPrefs = remember(context) { context.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE) }
+    val floatingLyricsPrefs = remember(context) { context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE) }
     var tracks by remember { mutableStateOf(emptyList<Track>()) }
     var playlistSnapshot by remember { mutableStateOf(PlaylistStore.load(context)) }
     var activePlaylist by remember { mutableStateOf("本地音乐") }
@@ -1049,12 +1048,12 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
     var lyricFontSizeSp by remember { mutableStateOf(playerPrefs.getInt("lyric_font_size", 17).coerceIn(13, 28)) }
     var lyricLineSpacingDp by remember { mutableStateOf(playerPrefs.getInt("lyric_line_spacing", 8).coerceIn(0, 24)) }
     var showLyricTranslation by remember { mutableStateOf(playerPrefs.getBoolean("show_lyric_translation", true)) }
-    var notificationLyricsEnabled by remember { mutableStateOf(playerPrefs.getBoolean("notification_lyrics_enabled", false)) }
-    var floatingLyricsEnabled by remember { mutableStateOf(playerPrefs.getBoolean("floating_lyrics_enabled", false)) }
-    var floatingLyricsFontSize by remember { mutableIntStateOf(playerPrefs.getInt("floating_lyrics_font_size", 18).coerceIn(12, 32)) }
-    var floatingLyricsTextColor by remember { mutableIntStateOf(playerPrefs.getInt("floating_lyrics_text_color", 0xFFFFFFFF.toInt())) }
-    var floatingLyricsBackgroundColor by remember { mutableIntStateOf(playerPrefs.getInt("floating_lyrics_background_color", 0xFF111318.toInt())) }
-    var floatingLyricsBackgroundAlpha by remember { mutableIntStateOf(playerPrefs.getInt("floating_lyrics_background_alpha", 82).coerceIn(10, 100)) }
+    var notificationLyricsEnabled by remember { mutableStateOf(floatingLyricsPrefs.getBoolean("notification_lyrics_enabled", playerPrefs.getBoolean("notification_lyrics_enabled", false))) }
+    var floatingLyricsEnabled by remember { mutableStateOf(floatingLyricsPrefs.getBoolean("floating_lyrics_enabled", playerPrefs.getBoolean("floating_lyrics_enabled", false))) }
+    var floatingLyricsFontSize by remember { mutableIntStateOf(floatingLyricsPrefs.getInt("floating_lyrics_font_size", 18).coerceIn(12, 32)) }
+    var floatingLyricsTextColor by remember { mutableIntStateOf(floatingLyricsPrefs.getInt("floating_lyrics_text_color", 0xFFFFFFFF.toInt())) }
+    var floatingLyricsBackgroundColor by remember { mutableIntStateOf(floatingLyricsPrefs.getInt("floating_lyrics_background_color", 0xFF111318.toInt())) }
+    var floatingLyricsBackgroundAlpha by remember { mutableIntStateOf(floatingLyricsPrefs.getInt("floating_lyrics_background_alpha", 82).coerceIn(10, 100)) }
     var queueOpen by remember { mutableStateOf(false) }
     var queueTracks by remember { mutableStateOf(emptyList<Track>()) }
     var currentTrackId by remember { mutableLongStateOf(-1L) }
@@ -1253,7 +1252,15 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
         }
     }
     LaunchedEffect(notificationLyricsEnabled, floatingLyricsEnabled, floatingLyricsFontSize, floatingLyricsTextColor, floatingLyricsBackgroundColor, floatingLyricsBackgroundAlpha) {
-        context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit()
+        val displayPrefs = context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE)
+        displayPrefs.edit()
+            .putBoolean("notification_lyrics_enabled", notificationLyricsEnabled)
+            .putBoolean("floating_lyrics_enabled", floatingLyricsEnabled)
+            .putInt("floating_lyrics_font_size", floatingLyricsFontSize)
+            .putInt("floating_lyrics_text_color", floatingLyricsTextColor)
+            .putInt("floating_lyrics_background_color", floatingLyricsBackgroundColor)
+            .putInt("floating_lyrics_background_alpha", floatingLyricsBackgroundAlpha).apply()
+        playerPrefs.edit()
             .putBoolean("notification_lyrics_enabled", notificationLyricsEnabled)
             .putBoolean("floating_lyrics_enabled", floatingLyricsEnabled)
             .putInt("floating_lyrics_font_size", floatingLyricsFontSize)
@@ -4388,65 +4395,5 @@ private fun readCatalogPlaylists(prefs: android.content.SharedPreferences, key: 
     }.getOrDefault(emptyList())
 
 private fun formatDuration(ms: Long): String { val s = ms / 1000; return "%d:%02d".format(s / 60, s % 60) }
-
-
-@Composable
-private fun PipMiniPlayer(
-    title: String,
-    artist: String,
-    artwork: Bitmap?,
-    position: Long,
-    duration: Long,
-    playing: Boolean,
-    onControl: (String) -> Unit
-) {
-    val progress = if (duration > 0L) (position.toFloat() / duration.toFloat()).coerceIn(0f, 1f) else 0f
-    Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFF17110C), shape = RoundedCornerShape(16.dp)) {
-        Column(Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 9.dp),
-            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                if (artwork != null) {
-                    Image(bitmap = artwork.asImageBitmap(), contentDescription = "专辑封面",
-                        modifier = Modifier.fillMaxHeight().aspectRatio(1f).clip(RoundedCornerShape(11.dp)), contentScale = ContentScale.Crop)
-                } else {
-                    Box(Modifier.fillMaxHeight().aspectRatio(1f).clip(RoundedCornerShape(11.dp)).background(Color(0xFF49301D)),
-                        contentAlignment = Alignment.Center) { Icon(Icons.Default.MusicNote, null, tint = Color.White, modifier = Modifier.size(38.dp)) }
-                }
-            }
-            Text(title.ifBlank { "千千静听" }, color = Color.White, fontSize = AppTypography.body, fontWeight = FontWeight.SemiBold,
-                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth(),
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-            Text(artist.ifBlank { "未知歌手" }, color = Color(0xFFCCBBAA), fontSize = AppTypography.secondary,
-                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth(),
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(4.dp)).background(Color(0xFF59483A))) {
-                    Box(Modifier.fillMaxWidth(progress).fillMaxHeight().background(Color(0xFFFFB36B)))
-                }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(formatPipTime(position), color = Color(0xFFBCA996), fontSize = AppTypography.micro)
-                    Text(formatPipTime(duration), color = Color(0xFFBCA996), fontSize = AppTypography.micro)
-                }
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { onControl("prev") }, modifier = Modifier.size(42.dp)) {
-                    Icon(Icons.Default.SkipPrevious, "上一首", tint = Color.White, modifier = Modifier.size(25.dp))
-                }
-                IconButton(onClick = { onControl("play") }, modifier = Modifier.size(48.dp)) {
-                    Icon(if (playing) Icons.Default.PauseCircleFilled else Icons.Default.PlayCircleFilled,
-                        "播放/暂停", tint = Color(0xFFFFB36B), modifier = Modifier.size(36.dp))
-                }
-                IconButton(onClick = { onControl("next") }, modifier = Modifier.size(42.dp)) {
-                    Icon(Icons.Default.SkipNext, "下一首", tint = Color.White, modifier = Modifier.size(25.dp))
-                }
-            }
-        }
-    }
-}
-
-private fun formatPipTime(milliseconds: Long): String {
-    val seconds = milliseconds.coerceAtLeast(0L) / 1000L
-    return "%02d:%02d".format(seconds / 60L, seconds % 60L)
-}
 
 
