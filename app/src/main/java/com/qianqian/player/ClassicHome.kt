@@ -556,6 +556,16 @@ internal fun ClassicHomeScreen(
                         }
                     }
                 }
+                Text(
+                    if (isPlaying) "播放中" else "已停止",
+                    modifier = Modifier.align(Alignment.TopEnd)
+                        .padding(top = 5.dp, end = 9.dp)
+                        .background(glassMuted.copy(alpha = 0.16f), RoundedCornerShape(6.dp))
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                    color = glassMuted,
+                    fontSize = AppTypography.micro,
+                    maxLines = 1
+                )
             }
         }
         Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
