@@ -82,21 +82,17 @@ fun Modifier.liquidGlassBackdropSurface(
             // Fixed neutral tint: light/dark mode changes glyph contrast, never the glass hue.
             drawRect(
                 Brush.verticalGradient(
-                    if (darkMode) listOf(
-                        Color(0x66313A45),
-                        Color(0x55252D37),
-                        Color(0x66202933)
-                    ) else listOf(
-                        Color(0x59FFFFFF),
-                        Color(0x36F1F5F8),
-                        Color(0x42DCE5EC)
-                    )
+                    listOf(
+                    Color(0x59FFFFFF),
+                    Color(0x36F1F5F8),
+                    Color(0x42DCE5EC)
+                )
                 )
             )
             // A fine, directional highlight gives the capsule a curved glass edge without a hard seam.
             drawRoundRect(
                 brush = Brush.verticalGradient(
-                    if (darkMode) listOf(Color.White.copy(alpha = 0.58f), Color.White.copy(alpha = 0.12f), Color(0x667E91A4)) else listOf(Color.White.copy(alpha = 0.82f), Color.White.copy(alpha = 0.20f), Color(0x6693A4B4))
+                    listOf(Color.White.copy(alpha = 0.82f), Color.White.copy(alpha = 0.20f), Color(0x6693A4B4))
                 ),
                 cornerRadius = CornerRadius(size.height * 0.5f),
                 style = Stroke(width = 1.15.dp.toPx())
