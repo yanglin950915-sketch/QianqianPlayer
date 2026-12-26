@@ -357,91 +357,6 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() { controllerFuture?.let { MediaController.releaseFuture(it) }; controller = null; super.onDestroy() }
 }
 
-private fun createV7SkinControlHandler(
-    delegate: (String) -> Unit,
-    effects: AudioEffects?,
-    prefs: android.content.SharedPreferences,
-    onEqualizerChanged: () -> Unit
-): (String) -> Unit = { action ->
-    val handled = when {
-        action == "eqreset" -> applyV7EqualizerReset(effects, prefs)
-        action.startsWith("eqslider:") -> applyV7EqualizerSlider(action, effects, prefs)
-        action.startsWith("eqpreset:") -> applyV7EqualizerPreset(action, effects, prefs)
-        action.startsWith("eqaux:") -> applyV7EqualizerAuxSlider(action, effects, prefs)
-        else -> false
-    }
-    if (handled) onEqualizerChanged() else delegate(action)
-}
-
-private fun applyV7EqualizerPreset(action: String, effects: AudioEffects?, prefs: android.content.SharedPreferences): Boolean {
-    val rawIndex = action.substringAfter(':').toIntOrNull() ?: return false
-    val fx = effects ?: return false
-    if (fx.presetCount <= 0) return false
-    val index = when {
-        rawIndex in 0 until fx.presetCount -> rawIndex
-        rawIndex - 1 in 0 until fx.presetCount -> rawIndex - 1
-        else -> return false
-    }
-    fx.usePreset(index)
-    val values = org.json.JSONArray()
-    for (band in 0 until fx.bandCount) values.put(fx.bandLevel(band))
-    prefs.edit().putString("eq_band_levels", values.toString()).apply()
-    return true
-}
-
-private fun applyV7EqualizerAuxSlider(action: String, effects: AudioEffects?, prefs: android.content.SharedPreferences): Boolean {
-    val parts = action.split(':', limit = 3)
-    val name = parts.getOrNull(1)?.lowercase().orEmpty()
-    val fraction = parts.getOrNull(2)?.toFloatOrNull()?.coerceIn(0f, 1f) ?: return false
-    val fx = effects ?: return false
-    when {
-        name.contains("surround") -> {
-            val value = (fraction * 1000f).toInt()
-            fx.setVirtualizerStrength(value)
-            prefs.edit().putInt("virtualizer_strength", value).apply()
-        }
-        name.contains("preamp") -> {
-            val value = (fraction * 1200f).toInt()
-            fx.setPreampGain(value)
-            prefs.edit().putInt("eq_preamp_gain", value).apply()
-        }
-        else -> return false
-    }
-    return true
-}
-
-private fun applyV7EqualizerReset(effects: AudioEffects?, prefs: android.content.SharedPreferences): Boolean {
-    val fx = effects ?: return false
-    if (fx.bandCount <= 0) return false
-    for (index in 0 until fx.bandCount) fx.setBandLevel(index, 0)
-    fx.setBassStrength(0)
-    fx.setVirtualizerStrength(0)
-    fx.setPreampGain(0)
-    val values = org.json.JSONArray()
-    for (index in 0 until fx.bandCount) values.put(fx.bandLevel(index))
-    prefs.edit()
-        .putString("eq_band_levels", values.toString())
-        .putInt("bass_strength", 0)
-        .putInt("virtualizer_strength", 0)
-        .putInt("eq_preamp_gain", 0)
-        .apply()
-    return true
-}
-
-private fun applyV7EqualizerSlider(action: String, effects: AudioEffects?, prefs: android.content.SharedPreferences): Boolean {
-    val parts = action.split(':', limit = 3)
-    val bandIndex = parts.getOrNull(1)?.toIntOrNull() ?: return false
-    val fraction = parts.getOrNull(2)?.toFloatOrNull()?.coerceIn(0f, 1f) ?: return false
-    val fx = effects ?: return false
-    if (bandIndex !in 0 until fx.bandCount) return false
-    val range = fx.bandRange()
-    fx.setBandLevel(bandIndex, (range.first + (range.last - range.first) * fraction).toInt())
-    val values = org.json.JSONArray()
-    for (index in 0 until fx.bandCount) values.put(fx.bandLevel(index))
-    prefs.edit().putString("eq_band_levels", values.toString()).apply()
-    return true
-}
-
 @Composable
 private fun ReplayGainSettingsPanel(
     enabled: Boolean,
@@ -1198,9 +1113,6 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     var waveformBars by remember { mutableStateOf(emptyList<Float>()) }
     var audioSessionId by remember { mutableStateOf(0) }
     val audioEffects = remember(audioSessionId) { audioSessionId.takeIf { it > 0 }?.let { AudioEffects(it) } }
-    val v7SkinControlHandler = remember(audioEffects, onControl) {
-        createV7SkinControlHandler(onControl, audioEffects, playerPrefs) { effectsRefresh++ }
-    }
     fun persistEqualizerBands(fx: AudioEffects) {
         val values = org.json.JSONArray()
         for (index in 0 until fx.bandCount) values.put(fx.bandLevel(index))
@@ -2093,7 +2005,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         queueTracks = list
                         onPlay(track, list)
                     },
-                    onControl = v7SkinControlHandler,
+                    onControl = onControl,
                     onSeek = { position = it; player()?.seekTo(it) },
                     onShuffle = {
                         val next = !shuffleEnabled
@@ -2115,7 +2027,6 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     onEqualizer = { equalizerDialogOpen = true },
                     onSettings = { mainTab = 4 },
                     onLyricsAdjust = { lyricsOpen = true },
-                    onSkins = { themeDialogOpen = true },
                     activePlaylist = activePlaylist,
                     remotePlaylistLoading = remotePlaylistLoading,
                     playlistNames = buildList {
@@ -2243,8 +2154,6 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                             }
                         }
                     },
-                    activeSkin = null,
-                    equalizerState = EqualizerSkinState(audioEffects, effectsRefresh)
                 )
             
         }
