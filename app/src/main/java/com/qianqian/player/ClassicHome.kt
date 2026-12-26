@@ -16,6 +16,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
@@ -67,6 +68,8 @@ private fun skinPaletteColor(value: String?, fallback: Color): Color {
 @Composable
 internal fun ClassicHomeScreen(
     modifier: Modifier = Modifier,
+    playlistListState: LazyListState,
+    lyricListState: LazyListState,
     darkMode: Boolean = false,
     hasCustomBackground: Boolean = false,
     tracks: List<Track>,
@@ -149,11 +152,11 @@ internal fun ClassicHomeScreen(
         mutableStateOf(panelPrefs.getBoolean("lyrics_panel_visible", skinVisibility(activeSkin?.theme?.player?.get("lyricvisible"), true)))
     }
     var expandedPlaylistGroups by remember(appContext) {
-        mutableStateOf(setOf("本地歌单") + when {
-            activePlaylist.startsWith("网易云 · ") -> setOf("网易云音乐")
-            activePlaylist.startsWith("哔哩哔哩 · ") -> setOf("哔哩哔哩")
-            else -> emptySet()
-        })
+        val saved = panelPrefs.getString("expanded_playlist_groups", null)
+        mutableStateOf(
+            if (saved == null) setOf("本地歌单")
+            else saved.split("|").filter { it.isNotBlank() }.toSet()
+        )
     }
     // V7 playlist and lyrics are independent windows; allow both to stay open together.
     fun setPlaylistVisible(value: Boolean) {
@@ -191,10 +194,10 @@ internal fun ClassicHomeScreen(
             query.isBlank() || track.title.contains(query, true) || track.artist.contains(query, true) || track.album.contains(query, true)
         }
     }
-    val lyricListState = rememberLazyListState()
     LaunchedEffect(activeLyricIndex, lyricsVisible, playlistVisible) {
         if (activeLyricIndex >= 0 && activeLyricIndex < lyricLines.size) {
-            lyricListState.animateScrollToItem(activeLyricIndex)
+            val visible = lyricListState.layoutInfo.visibleItemsInfo.any { it.index == activeLyricIndex }
+            if (!visible) lyricListState.scrollToItem(activeLyricIndex)
         }
     }
     val anim = rememberInfiniteTransition(label = "tt-spectrum")
@@ -203,10 +206,12 @@ internal fun ClassicHomeScreen(
     var visualizerMode by remember(appContext) {
         mutableStateOf(playerPreferences.getString("visualizer_mode", "spectrum") ?: "spectrum")
     }
-    val playlistTrackListState = rememberLazyListState()
     LaunchedEffect(currentTrackId, shown) {
         val selectedIndex = shown.indexOfFirst { it.id == currentTrackId }
-        if (selectedIndex >= 0) playlistTrackListState.animateScrollToItem(selectedIndex)
+        if (selectedIndex >= 0) {
+            val visible = playlistListState.layoutInfo.visibleItemsInfo.any { it.index == selectedIndex }
+            if (!visible) playlistListState.scrollToItem(selectedIndex)
+        }
     }
     val appColors = MaterialTheme.colorScheme
     val shellBrush = if (darkMode) listOf(Color(0xFF111318), Color(0xFF171A20), Color(0xFF111318)) else listOf(Color.White, Color(0xFFFCFCFD), Color.White)
@@ -567,7 +572,9 @@ internal fun ClassicHomeScreen(
                                 Row(
                                     Modifier.fillMaxWidth().clip(RoundedCornerShape(7.dp))
                                                                                 .clickable {
-                                            expandedPlaylistGroups = if (expanded) expandedPlaylistGroups - groupName else expandedPlaylistGroups + groupName
+                                            expandedPlaylistGroups = (if (expanded) expandedPlaylistGroups - groupName else expandedPlaylistGroups + groupName).also { next ->
+                                                panelPrefs.edit().putString("expanded_playlist_groups", next.sorted().joinToString("|")).apply()
+                                            }
                                         }
                                         .padding(start = 5.dp, end = 3.dp, top = 8.dp, bottom = 7.dp),
                                     verticalAlignment = Alignment.CenterVertically
@@ -643,7 +650,7 @@ internal fun ClassicHomeScreen(
                             IconButton(onClick = { query = if (query.isBlank()) " " else "" }, modifier = Modifier.size(25.dp)) { Icon(Icons.Default.Search, "搜索歌曲", tint = panelMuted, modifier = Modifier.size(15.dp)) }
                         }
                         LazyColumn(
-                            state = playlistTrackListState,
+                            state = playlistListState,
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(top = 3.dp, bottom = 96.dp)
                         ) {
