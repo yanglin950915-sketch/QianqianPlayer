@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.sp
 @Composable
 internal fun ClassicHomeScreen(
     modifier: Modifier = Modifier,
+    showPlayerPanel: Boolean = true,
     playlistListState: LazyListState,
     lyricListState: LazyListState,
     darkMode: Boolean = false,
@@ -210,6 +211,7 @@ internal fun ClassicHomeScreen(
             verticalArrangement = Arrangement.spacedBy(headerGap)
         ) {
 
+            if (showPlayerPanel) {
             Row(
                 Modifier.fillMaxWidth().height(brandHeaderHeight)
                     .softLightGlass(RoundedCornerShape(12.dp), elevation = 8.dp)
@@ -352,6 +354,8 @@ internal fun ClassicHomeScreen(
                 Text(if (isPlaying) "播放中" else "已暂停", Modifier.align(Alignment.TopEnd).padding(top = 7.dp, end = 10.dp)
                     .background(glassMuted.copy(alpha = .14f), RoundedCornerShape(8.dp)).padding(horizontal = 7.dp, vertical = 3.dp),
                     color = glassMuted, fontSize = 9.sp, maxLines = 1)
+            }
+
             }
 
         Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
