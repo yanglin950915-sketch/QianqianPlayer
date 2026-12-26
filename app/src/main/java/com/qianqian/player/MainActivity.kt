@@ -2672,7 +2672,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                             TextButton(onClick = {
                                 lyricsLoading = true
                                 val selectedTrack = queueTracks.firstOrNull { it.id == currentTrackId } ?: tracks.firstOrNull { it.id == currentTrackId }
-                                lyricsMessage = if (selectedTrack?.source == "本地音乐") "正在搜索本地歌曲的歌词补全来源…" else "正在从当前播放平台获取歌词…"
+                                lyricsMessage = if (selectedTrack?.source == "本地音乐") "正在搜索本地歌曲的歌词补全来源…" else "正在优先查询当前平台，未命中时搜索其他歌词平台…"
                                 scope.launch {
                                     val results = if (selectedTrack?.source == "本地音乐") {
                                         runCatching { LyricsRepository.search(currentTitle, currentArtist, duration.takeIf { it > 0L }) }.getOrDefault(emptyList())
@@ -2682,9 +2682,9 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                     }
                                     onlineLyrics = results
                                     lyricsLoading = false
-                                    lyricsMessage = if (results.isEmpty()) "当前来源暂未提供歌词；不会转用其他平台搜索。" else "当前来源找到 ${results.size} 条歌词"
+                                    lyricsMessage = if (results.isEmpty()) "当前平台及其他歌词源均未找到匹配歌词。" else "已找到歌词，来源：${results.first().source}"
                                 }
-                            }) { Text(if ((queueTracks.firstOrNull { it.id == currentTrackId } ?: tracks.firstOrNull { it.id == currentTrackId })?.source == "本地音乐") "多源搜索" else "当前平台") }
+                            }) { Text(if ((queueTracks.firstOrNull { it.id == currentTrackId } ?: tracks.firstOrNull { it.id == currentTrackId })?.source == "本地音乐") "多源搜索" else "跨平台兜底") }
                             TextButton(onClick = { lyricPicker.launch(arrayOf("*/*")) }) { Text("导入 LRC") }
                         }
                     },
