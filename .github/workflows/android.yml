@@ -3,7 +3,7 @@ on:
   push:
     branches: [ main, develop, v7-full-port-overlay-fixed ]
   pull_request:
-    branches: [ main ]
+    branches: [ main, v7-full-port-overlay-fixed ]
   workflow_dispatch:
 permissions:
   contents: write
