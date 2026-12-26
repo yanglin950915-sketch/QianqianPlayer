@@ -479,17 +479,26 @@ internal fun ClassicHomeScreen(
                                 fontSize = AppTypography.micro
                             )
                         }
-                        Row(Modifier.fillMaxWidth().height(12.dp * contentScale), verticalAlignment = Alignment.CenterVertically) {
-                            Text(formatClassic(position), color = glassMuted, fontSize = AppTypography.micro * contentScale, modifier = Modifier.width(30.dp * contentScale))
+                        Row(
+                            Modifier.fillMaxWidth().height(18.dp * contentScale),
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                formatClassic(position),
+                                color = glassMuted,
+                                fontSize = AppTypography.micro * contentScale,
+                                modifier = Modifier.width(36.dp * contentScale),
+                                maxLines = 1,
+                                softWrap = false
+                            )
                             val seekProgress = if (duration > 0L) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
-                            // Material3 Slider enforces a 48dp minimum interactive height.
-                            // This row is intentionally compact, so that minimum forced the
-                            // slider to overlap the artwork and transport rows. Draw a custom
-                            // track with pointer input instead; its measured height now matches
-                            // the row and still supports both tapping and dragging to seek.
+                            // Reserve space for both time labels before measuring the seek track.
+                            // A minimum width prevents the slider from collapsing under controls
+                            // on narrow devices or split-screen layouts.
                             Box(
-                                Modifier.weight(1f)
-                                    .height(14.dp * contentScale)
+                                Modifier.weight(1f).widthIn(min = 72.dp)
+                                    .height(18.dp * contentScale)
                                     .pointerInput(duration) {
                                         detectTapGestures { point ->
                                             if (duration > 0L && size.width > 0) {
@@ -510,9 +519,21 @@ internal fun ClassicHomeScreen(
                                 Box(Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(3.dp)).background(borderTone.copy(alpha = .45f)))
                                 Box(Modifier.fillMaxWidth(seekProgress).height(3.dp).clip(RoundedCornerShape(3.dp)).background(glassAccent))
                             }
-                            Text(formatClassic(duration), color = glassMuted, fontSize = AppTypography.micro * contentScale, modifier = Modifier.width(30.dp * contentScale), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                            Text(
+                                formatClassic(duration),
+                                color = glassMuted,
+                                fontSize = AppTypography.micro * contentScale,
+                                modifier = Modifier.width(36.dp * contentScale),
+                                textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                                maxLines = 1,
+                                softWrap = false
+                            )
                         }
-                        Row(Modifier.fillMaxWidth().height(28.dp * contentScale), verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            Modifier.fillMaxWidth().height(30.dp * contentScale),
+                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             Box(Modifier.weight(1f).fillMaxHeight().clickable {
                                 if (shuffleEnabled) { onShuffle(); onRepeat() }
                                 else if (repeatMode != 0) onRepeat() else onShuffle()
