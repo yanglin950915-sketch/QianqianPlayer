@@ -4340,6 +4340,7 @@ private fun MiniPlayerSurface(
     }
 }
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 private fun PlayerExpandedScreen(
     title: String, artist: String, artwork: Bitmap?, isPlaying: Boolean,
