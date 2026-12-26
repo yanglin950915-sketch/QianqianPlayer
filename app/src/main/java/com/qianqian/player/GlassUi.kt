@@ -1,6 +1,7 @@
 package com.qianqian.player
 
 import android.os.Build
+import androidx.compose.animation.animateContentSize
 import android.view.WindowManager
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -297,7 +298,7 @@ internal fun GlassAlertDialog(
         AlertDialog(
             onDismissRequest = onDismissRequest,
             confirmButton = confirmButton,
-            modifier = modifier.softLightGlass(shape, elevation = 18.dp),
+            modifier = modifier.animateContentSize().softLightGlass(shape, elevation = 18.dp),
             dismissButton = dismissButton,
             icon = icon,
             title = if (title == null) null else dialogTitle,
@@ -342,7 +343,7 @@ internal fun GlassPanel(
     content: @Composable BoxScope.() -> Unit
 ) {
     val palette = glassPalette()
-    Box(modifier.softLightGlass(shape, elevation = 14.dp).padding(padding)) {
+    Box(modifier.animateContentSize().softLightGlass(shape, elevation = 14.dp).padding(padding)) {
         CompositionLocalProvider(
             LocalContentColor provides palette.textPrimary,
             LocalTextStyle provides MaterialTheme.typography.bodyMedium.copy(color = palette.textPrimary)
@@ -364,7 +365,7 @@ internal fun GlassDropdownMenu(
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
-        modifier = modifier.softLightGlass(shape, elevation = 16.dp),
+        modifier = modifier.animateContentSize().softLightGlass(shape, elevation = 16.dp),
         shape = shape,
         containerColor = Color.Transparent,
         tonalElevation = 0.dp,
