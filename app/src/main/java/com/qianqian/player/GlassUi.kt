@@ -106,6 +106,59 @@ internal fun adaptiveAccent(color: Color, dark: Boolean): Color = if (!dark) col
     alpha = color.alpha
 )
 
+/** Ensures foreground text remains readable over imported skin surfaces. */
+internal fun contrastSafeForeground(
+    foreground: Color,
+    background: Color,
+    fallback: Color,
+    minimumRatio: Float = 4.5f
+): Color {
+    fun ratio(a: Color, b: Color): Float {
+        val high = maxOf(a.luminance(), b.luminance())
+        val low = minOf(a.luminance(), b.luminance())
+        return (high + 0.05f) / (low + 0.05f)
+    }
+    return if (ratio(foreground, background) >= minimumRatio) foreground else fallback
+}
+
+/**
+ * Search fields sit over arbitrary user photos, so their input surface is intentionally
+ * opaque and theme-aware rather than inheriting colors from the image behind the page.
+ */
+@Composable
+internal fun adaptiveSearchFieldColors(): androidx.compose.material3.TextFieldColors {
+    val scheme = MaterialTheme.colorScheme
+    val dark = scheme.background.luminance() < 0.5f
+    val container = if (dark) Color(0xFF252C35) else Color(0xFFF8FAFC)
+    val text = if (dark) Color(0xFFF4F7FA) else Color(0xFF202832)
+    val hint = if (dark) Color(0xFFB8C3CE) else Color(0xFF596B7A)
+    val border = if (dark) Color(0xFF718091) else Color(0xFF9AA8B5)
+    return androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+        focusedTextColor = text,
+        unfocusedTextColor = text,
+        disabledTextColor = hint,
+        focusedContainerColor = container,
+        unfocusedContainerColor = container,
+        disabledContainerColor = container,
+        cursorColor = scheme.primary,
+        focusedBorderColor = scheme.primary,
+        unfocusedBorderColor = border,
+        disabledBorderColor = border.copy(alpha = 0.55f),
+        focusedLeadingIconColor = hint,
+        unfocusedLeadingIconColor = hint,
+        disabledLeadingIconColor = hint.copy(alpha = 0.55f),
+        focusedTrailingIconColor = hint,
+        unfocusedTrailingIconColor = hint,
+        disabledTrailingIconColor = hint.copy(alpha = 0.55f),
+        focusedPlaceholderColor = hint,
+        unfocusedPlaceholderColor = hint,
+        disabledPlaceholderColor = hint.copy(alpha = 0.55f),
+        focusedLabelColor = scheme.primary,
+        unfocusedLabelColor = hint,
+        disabledLabelColor = hint.copy(alpha = 0.55f)
+    )
+}
+
 internal fun readableOn(color: Color): Color {
     fun contrast(a: Color, b: Color): Float {
         val high = maxOf(a.luminance(), b.luminance())
