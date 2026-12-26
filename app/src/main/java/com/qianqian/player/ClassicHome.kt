@@ -260,14 +260,6 @@ internal fun ClassicHomeScreen(
         val availableWindowWidth = maxWidth
         val availableWindowHeight = maxHeight
         val screenWidthDp = availableWindowWidth.value
-        val miniWindowWidthDp = run {
-            val miniWidth = activeSkin?.windowLayouts?.firstOrNull { it.name.equals("mini_window", true) }?.position?.width
-            val mainWidth = activeSkin?.windowLayouts?.firstOrNull { it.name.equals("player_window", true) }?.position?.width
-                ?: activeSkin?.playerWindowWidth
-            if (miniWidth != null && mainWidth != null && mainWidth > 0) {
-                (screenWidthDp * 0.92f * miniWidth / mainWidth).coerceIn(minOf(180f, screenWidthDp * 0.95f), screenWidthDp * 0.95f)
-            } else 320f.coerceAtMost(screenWidthDp * 0.95f)
-        }
         val headerGap = if (activeSkin != null) 4.dp else if (compactWindow) 5.dp else 9.dp
         // Give the player card a little more visual weight while keeping the
         // playlist/lyrics panels in the remaining weighted space below it.
@@ -1012,11 +1004,19 @@ internal fun ClassicHomeScreen(
             properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
         ) {
             GlassDialogWindowEffect()
-            GlassPanel(
-                modifier = Modifier.width(miniWindowWidthDp.dp),
-                shape = RoundedCornerShape(18.dp),
-                padding = 5.dp
-            ) {
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val dialogWindowWidthDp = maxWidth.value
+                val miniWidth = activeSkin?.windowLayouts?.firstOrNull { it.name.equals("mini_window", true) }?.position?.width
+                val mainWidth = activeSkin?.windowLayouts?.firstOrNull { it.name.equals("player_window", true) }?.position?.width
+                    ?: activeSkin?.playerWindowWidth
+                val miniDialogWidth = if (miniWidth != null && mainWidth != null && mainWidth > 0) {
+                    (dialogWindowWidthDp * 0.92f * miniWidth / mainWidth).coerceIn(minOf(180f, dialogWindowWidthDp * 0.95f), dialogWindowWidthDp * 0.95f)
+                } else (dialogWindowWidthDp * 0.92f).coerceAtMost(320f)
+                GlassPanel(
+                    modifier = Modifier.width(miniDialogWidth.dp),
+                    shape = RoundedCornerShape(18.dp),
+                    padding = 5.dp
+                ) {
                 V7SkinWindowPreview(
                     skin = activeSkin,
                     windowName = "mini_window",
@@ -1052,6 +1052,7 @@ internal fun ClassicHomeScreen(
                         "volume" to volumeLevel.toString()
                     ) + equalizerBandFractions.mapValues { it.value.toString() }
                 )
+                }
             }
         }
     }
@@ -1138,20 +1139,20 @@ internal fun ClassicHomeScreen(
             onDismissRequest = { equalizerSkinWindowOpen = false },
             properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
         ) {
-            val equalizerWidth = run {
+            GlassDialogWindowEffect()
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val dialogWindowWidthDp = maxWidth.value
                 val skinWidth = activeSkin.windowLayouts.firstOrNull { it.name.equals("equalizer_window", true) }?.position?.width
                 val mainWidth = activeSkin.windowLayouts.firstOrNull { it.name.equals("player_window", true) }?.position?.width
                     ?: activeSkin.playerWindowWidth
-                if (skinWidth != null && mainWidth != null && mainWidth > 0) {
-                    (screenWidthDp * 0.92f * skinWidth / mainWidth).coerceIn(minOf(200f, screenWidthDp * 0.95f), screenWidthDp * 0.95f)
-                } else (screenWidthDp * 0.92f).coerceAtMost(460f)
-            }
-            GlassDialogWindowEffect()
-            GlassPanel(
-                modifier = Modifier.width(equalizerWidth.dp),
-                shape = RoundedCornerShape(18.dp),
-                padding = 5.dp
-            ) {
+                val equalizerWidth = if (skinWidth != null && mainWidth != null && mainWidth > 0) {
+                    (dialogWindowWidthDp * 0.92f * skinWidth / mainWidth).coerceIn(minOf(200f, dialogWindowWidthDp * 0.95f), dialogWindowWidthDp * 0.95f)
+                } else (dialogWindowWidthDp * 0.92f).coerceAtMost(460f)
+                GlassPanel(
+                    modifier = Modifier.width(equalizerWidth.dp),
+                    shape = RoundedCornerShape(18.dp),
+                    padding = 5.dp
+                ) {
                 V7SkinWindowPreview(
                     skin = activeSkin,
                     windowName = "equalizer_window",
@@ -1163,6 +1164,7 @@ internal fun ClassicHomeScreen(
                         else onEqualizer()
                     }
                 )
+                }
             }
         }
     }
