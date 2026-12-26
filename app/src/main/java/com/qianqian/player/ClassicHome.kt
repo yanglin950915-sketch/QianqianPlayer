@@ -217,7 +217,7 @@ internal fun ClassicHomeScreen(
     val panelSurface = skinPaletteColor(playlistTheme["color_bkgnd"], if (darkMode) Color(0xFF20262E) else Color(0xFFF7F9FB))
     // The default playlist is drawn on the fixed pale frosted-glass surface even in night mode.
     // Imported skins instead use their own declared playlist background.
-    val playlistTextSurface = if (activeSkin == null) glassPalette().contentSurface else panelSurface
+    val playlistTextSurface = if (activeSkin?.windowNames?.any { it.equals("playlist_window", true) } == true) panelSurface else glassPalette().contentSurface
     val panelText = contrastSafeForeground(
         skinPaletteColor(playlistTheme["color_text"], if (darkMode) Color(0xFFF3F6FA) else glassPalette().textPrimary),
         playlistTextSurface, Color(0xFF202832), 4.5f
