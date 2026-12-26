@@ -845,6 +845,8 @@ private fun PlayerTabScene(
     settingsHubTabContent: @Composable (Modifier) -> Unit,
     onMainTabChange: (Int) -> Unit
 ) {
+    val windowConfiguration = androidx.compose.ui.platform.LocalConfiguration.current
+    val compactWindow = windowConfiguration.screenWidthDp < 360 || windowConfiguration.screenHeightDp < 520
     val liquidBackdrop = rememberGraphicsLayer()
     val liquidBackdropState = remember { LiquidGlassBackdropState(liquidBackdrop) }
     CompositionLocalProvider(LocalLiquidGlassBackdrop provides liquidBackdropState) {
@@ -873,6 +875,7 @@ private fun PlayerTabScene(
                 mainTab = mainTab,
                 darkTheme = darkTheme,
                 appColors = appColors,
+                compact = compactWindow,
                 onMainTabChange = onMainTabChange
             )
         }
@@ -885,10 +888,11 @@ private fun PlayerBottomNavigation(
     mainTab: Int,
     darkTheme: Boolean,
     appColors: androidx.compose.material3.ColorScheme,
+    compact: Boolean = false,
     onMainTabChange: (Int) -> Unit
 ) {
     Box(modifier.fillMaxWidth().navigationBarsPadding(), contentAlignment = Alignment.Center) {
-        Box(Modifier.fillMaxWidth().padding(horizontal = 34.dp, vertical = 7.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().padding(horizontal = if (compact) 12.dp else 34.dp, vertical = if (compact) 3.dp else 7.dp), contentAlignment = Alignment.Center) {
             val tabItems = listOf(
                 Triple("播放", Icons.Default.GraphicEq, 0),
                 Triple("曲库", Icons.Default.LibraryMusic, 2),
@@ -896,7 +900,7 @@ private fun PlayerBottomNavigation(
             )
             val selectedIndex = tabItems.indexOfFirst { it.third == mainTab }.coerceAtLeast(0)
             BoxWithConstraints(
-                Modifier.fillMaxWidth().height(62.dp)
+                Modifier.fillMaxWidth().height(if (compact) 48.dp else 62.dp)
                     .shadow(18.dp, RoundedCornerShape(32.dp), clip = false)
                     .clip(RoundedCornerShape(32.dp))
                     .liquidGlassBackdropSurface(darkTheme)
@@ -955,10 +959,10 @@ private fun PlayerBottomNavigation(
                         ) {
                             Icon(item.second, contentDescription = item.first,
                                 tint = if (selected) glassPalette().accentText(appColors.primary) else glassPalette().subtle,
-                                modifier = Modifier.size(21.dp))
+                                modifier = Modifier.size(if (compact) 18.dp else 21.dp))
                             Text(item.first,
                                 color = if (selected) glassPalette().textPrimary else glassPalette().textSecondary,
-                                fontSize = AppTypography.caption,
+                                fontSize = if (compact) AppTypography.micro else AppTypography.caption,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
                         }
                     }
