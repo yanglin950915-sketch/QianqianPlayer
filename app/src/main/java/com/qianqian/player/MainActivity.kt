@@ -786,7 +786,6 @@ private fun PlayerEqualizerDialog(
 ) {
     GlassAlertDialog(
         modifier = Modifier.widthIn(max = 430.dp),
-        containerColor = colors.surface.copy(alpha = 0.90f),
         onDismissRequest = onDismiss,
         title = { Text("千千静听 · 均衡器") },
         text = {
@@ -821,7 +820,6 @@ private fun SongMetadataEditorDialog(
 ) {
     GlassAlertDialog(
         modifier = Modifier.widthIn(max = 390.dp),
-        containerColor = colors.surface.copy(alpha = 0.92f),
         onDismissRequest = onDismiss,
         title = { Text("编辑歌曲标签") },
         text = {
@@ -2425,7 +2423,6 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
             if (lyricsOpen) {
                 val activeLyric = lyrics.indexOfLast { it.timeMs + lyricsOffsetMs <= position }
                 GlassAlertDialog(
-                    containerColor = appColors.surface,
                     titleContentColor = appColors.onSurface,
                     textContentColor = appColors.onSurface,
                     onDismissRequest = { lyricsOpen = false },
@@ -2802,7 +2799,6 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                 }.getOrDefault(emptyList())
                 val historyTracks = historyIds.mapNotNull { id -> tracks.firstOrNull { it.id == id } }
                 GlassAlertDialog(
-                    containerColor = appColors.surface,
                     onDismissRequest = { historyOpen = false },
                     title = { Text("播放历史") },
                     text = {
@@ -3024,7 +3020,6 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
             }
             if (openSourceLicensesOpen) {
                 GlassAlertDialog(
-                    containerColor = appColors.surface,
                     titleContentColor = appColors.onSurface,
                     textContentColor = appColors.onSurface,
                     onDismissRequest = { openSourceLicensesOpen = false },
@@ -3548,7 +3543,6 @@ private fun PlayerQueueDialog(
     onDismiss: () -> Unit
 ) {
     GlassAlertDialog(
-        containerColor = MaterialTheme.colorScheme.surface,
         titleContentColor = MaterialTheme.colorScheme.onSurface,
         textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
         onDismissRequest = onDismiss,
@@ -3741,7 +3735,6 @@ private fun PlayerThemeDialog(
     if (!visible) return
     GlassAlertDialog(
         modifier = Modifier.widthIn(max = 440.dp),
-        containerColor = colors.surface,
         onDismissRequest = onDismiss,
         title = { Text("主题与背景", color = colors.onSurface) },
         text = {
