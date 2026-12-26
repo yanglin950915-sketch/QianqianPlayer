@@ -202,7 +202,8 @@ internal fun ClassicHomeScreen(
         // playlist/lyrics panels in the remaining weighted space below it.
         // The brand strip remains included in the overall player-area budget.
         val brandHeaderHeight = 30.dp
-        val playerHeaderHeight = (maxHeight * (if (compactWindow) 0.40f else 0.32f) - 6.dp - headerGap - brandHeaderHeight).coerceAtLeast(36.dp)
+        val playerHeightRatio = when { maxHeight < 420.dp -> 0.56f; compactWindow -> 0.40f; else -> 0.32f }
+        val playerHeaderHeight = (maxHeight * playerHeightRatio - 6.dp - headerGap - brandHeaderHeight).coerceAtLeast(36.dp)
         val playerContentScale = if (compactWindow) minOf(1f, availableWindowWidth.value / 390f, availableWindowHeight.value / 620f).coerceIn(0.72f, 1f) else 1f
         Column(
             Modifier.fillMaxSize().padding(horizontal = if (compactWindow) 6.dp else 10.dp, vertical = if (compactWindow) 3.dp else 6.dp),
@@ -218,7 +219,7 @@ internal fun ClassicHomeScreen(
                 Icon(Icons.Default.Headphones, contentDescription = "千千静听经典耳机图标",
                     tint = glassPalette().icon, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("千千静听", color = glassPalette().textPrimary, fontSize = AppTypography.cardTitle * playerContentScale, fontWeight = FontWeight.Bold)
+                Text("千千静听·复刻版", color = glassPalette().textPrimary, fontSize = AppTypography.cardTitle * playerContentScale, fontWeight = FontWeight.Bold, maxLines = 1)
             }
         
 
@@ -249,10 +250,10 @@ internal fun ClassicHomeScreen(
                     }
                     Box(Modifier.align(Alignment.BottomStart).fillMaxWidth(if (duration > 0L) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f).height(2.dp).background(glassAccent))
                 } else {
-                    val artworkSize = (playerHeaderHeight * 0.43f).coerceIn(82.dp, 116.dp)
+                    val artworkSize = (playerHeaderHeight * 0.42f).coerceIn(70.dp, 132.dp)
                     Column(
-                        Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                        Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 5.dp),
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
                         Row(
                             Modifier.fillMaxWidth().weight(1f),
@@ -283,7 +284,7 @@ internal fun ClassicHomeScreen(
                             }
                         }
                         Box(
-                            Modifier.fillMaxWidth().height(30.dp).clip(RoundedCornerShape(8.dp))
+                            Modifier.fillMaxWidth().height(26.dp).clip(RoundedCornerShape(8.dp))
                                 .background(displaySurface.copy(alpha = .18f))
                                 .clickable {
                                     visualizerMode = when (visualizerMode) { "spectrum" -> "scope"; "scope" -> "dream"; else -> "spectrum" }
@@ -309,11 +310,11 @@ internal fun ClassicHomeScreen(
                             }
                             Text(when (visualizerMode) { "scope" -> "SCOPE"; "dream" -> "DREAM"; else -> "SPECTRUM" }, Modifier.align(Alignment.TopEnd).padding(end = 3.dp), color = glassMuted.copy(alpha = .72f), fontSize = 8.sp)
                         }
-                        Row(Modifier.fillMaxWidth().height(20.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.fillMaxWidth().height(18.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(formatClassic(position), color = glassMuted, fontSize = AppTypography.micro, modifier = Modifier.width(35.dp), maxLines = 1, softWrap = false)
                             val seekProgress = if (duration > 0L) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
                             Box(
-                                Modifier.weight(1f).height(20.dp)
+                                Modifier.weight(1f).height(18.dp)
                                     .pointerInput(duration) {
                                         detectTapGestures { point -> if (duration > 0L && size.width > 0) onSeek(((point.x / size.width).coerceIn(0f, 1f) * duration).toLong()) }
                                     }
@@ -332,12 +333,12 @@ internal fun ClassicHomeScreen(
                             }
                             Text(formatClassic(duration), color = glassMuted, fontSize = AppTypography.micro, modifier = Modifier.width(35.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End, maxLines = 1, softWrap = false)
                         }
-                        Row(Modifier.fillMaxWidth().height(36.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                        Row(Modifier.fillMaxWidth().height(34.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                             IconButton(onClick = { if (shuffleEnabled) { onShuffle(); onRepeat() } else if (repeatMode != 0) onRepeat() else onShuffle() }, modifier = Modifier.size(34.dp)) {
                                 Icon(when { shuffleEnabled -> Icons.Default.ShuffleOn; repeatMode == 1 -> Icons.Default.RepeatOne; else -> Icons.Default.Repeat }, "随机/循环模式", tint = if (shuffleEnabled || repeatMode != 0) glassAccent else glassMuted, modifier = Modifier.size(19.dp))
                             }
                             IconButton(onClick = { onControl("prev") }, modifier = Modifier.size(38.dp)) { Icon(Icons.Default.SkipPrevious, "上一首", tint = glassText, modifier = Modifier.size(25.dp)) }
-                            Box(Modifier.size(44.dp).background(glassAccent, CircleShape).clickable { onControl("play") }, contentAlignment = Alignment.Center) {
+                            Box(Modifier.size(46.dp).background(glassAccent, CircleShape).clickable { onControl("play") }, contentAlignment = Alignment.Center) {
                                 Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, "播放/暂停", tint = Color.White, modifier = Modifier.size(27.dp))
                             }
                             IconButton(onClick = { onControl("next") }, modifier = Modifier.size(38.dp)) { Icon(Icons.Default.SkipNext, "下一首", tint = glassText, modifier = Modifier.size(25.dp)) }
