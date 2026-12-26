@@ -3430,7 +3430,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                 HorizontalDivider()
                                 Text("歌词来源与同步", fontWeight = FontWeight.Bold, color = appColors.onSurface)
                                 Text("歌词来源选择、单曲时间偏移和歌词重新匹配可在播放页的歌词面板中操作；每首歌曲的偏移会单独保存。", color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary)
-                                Text("悬浮歌词与车机歌词取决于系统悬浮窗授权和车机协议，本版本不会显示无法保证生效的开关。", color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary)
+                                Text("悬浮歌词需要系统悬浮窗授权；车机歌词取决于车机协议，播放器无法单方面保证。", color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary)
                             }
                             if (settingsSection == 1) {
                                 EqualizerSettingsPanel(
