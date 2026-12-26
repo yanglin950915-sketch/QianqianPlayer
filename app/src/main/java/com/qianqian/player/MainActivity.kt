@@ -3410,29 +3410,17 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                     })
                                 }
                                 if (floatingLyricsEnabled) {
-                                    Column(
-                                        Modifier.fillMaxWidth().padding(start = 8.dp, top = 6.dp, bottom = 8.dp),
-                                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        Text("悬浮歌词样式", fontWeight = FontWeight.SemiBold, color = appColors.onSurface)
-                                        Text("字号 · ${floatingLyricsFontSize} sp", color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary)
-                                        Slider(value = floatingLyricsFontSize.toFloat(), onValueChange = { floatingLyricsFontSize = it.toInt() }, valueRange = 12f..32f, steps = 19)
-                                        Text("文字颜色", color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary)
-                                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                            listOf("白" to 0xFFFFFFFF.toInt(), "黄" to 0xFFFFD54F.toInt(), "青" to 0xFF80DEEA.toInt(), "粉" to 0xFFFF80AB.toInt(), "黑" to 0xFF111111.toInt()).forEach { (label, value) ->
-                                                FilterChip(selected = floatingLyricsTextColor == value, onClick = { floatingLyricsTextColor = value }, label = { Text(label) })
-                                            }
-                                        }
-                                        Text("背景颜色", color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary)
-                                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                            listOf("深灰" to 0xFF111318.toInt(), "黑" to 0xFF000000.toInt(), "蓝" to 0xFF17324D.toInt(), "紫" to 0xFF38244F.toInt(), "白" to 0xFFF4F6F8.toInt()).forEach { (label, value) ->
-                                                FilterChip(selected = floatingLyricsBackgroundColor == value, onClick = { floatingLyricsBackgroundColor = value }, label = { Text(label) })
-                                            }
-                                        }
-                                        Text("背景透明度 · ${floatingLyricsBackgroundAlpha}%", color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary)
-                                        Slider(value = floatingLyricsBackgroundAlpha.toFloat(), onValueChange = { floatingLyricsBackgroundAlpha = it.toInt() }, valueRange = 10f..100f, steps = 17)
-                                        Text("悬浮歌词可直接按住拖动，松手后会记住位置。", color = appColors.onSurfaceVariant, fontSize = AppTypography.caption)
-                                    }
+                                    FloatingLyricsStyleSettings(
+                                        fontSize = floatingLyricsFontSize,
+                                        onFontSizeChange = { floatingLyricsFontSize = it },
+                                        textColor = floatingLyricsTextColor,
+                                        onTextColorChange = { floatingLyricsTextColor = it },
+                                        backgroundColor = floatingLyricsBackgroundColor,
+                                        onBackgroundColorChange = { floatingLyricsBackgroundColor = it },
+                                        backgroundAlpha = floatingLyricsBackgroundAlpha,
+                                        onBackgroundAlphaChange = { floatingLyricsBackgroundAlpha = it },
+                                        colors = appColors
+                                    )
                                 }
                                 HorizontalDivider()
                                 Text("歌词来源与同步", fontWeight = FontWeight.Bold, color = appColors.onSurface)
@@ -4394,6 +4382,43 @@ private fun writeCatalogPlaylists(playlists: List<OnlinePlaylist>): String = org
             .put("cover", item.coverUrl).put("count", item.trackCount).put("source", item.source))
     }
 }.toString()
+
+@Composable
+private fun FloatingLyricsStyleSettings(
+    fontSize: Int,
+    onFontSizeChange: (Int) -> Unit,
+    textColor: Int,
+    onTextColorChange: (Int) -> Unit,
+    backgroundColor: Int,
+    onBackgroundColorChange: (Int) -> Unit,
+    backgroundAlpha: Int,
+    onBackgroundAlphaChange: (Int) -> Unit,
+    colors: androidx.compose.material3.ColorScheme
+) {
+    Column(
+        Modifier.fillMaxWidth().padding(start = 8.dp, top = 6.dp, bottom = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text("悬浮歌词样式", fontWeight = FontWeight.SemiBold, color = colors.onSurface)
+        Text("字号 · ${fontSize} sp", color = colors.onSurfaceVariant, fontSize = AppTypography.secondary)
+        Slider(value = fontSize.toFloat(), onValueChange = { onFontSizeChange(it.toInt()) }, valueRange = 12f..32f, steps = 19)
+        Text("文字颜色", color = colors.onSurfaceVariant, fontSize = AppTypography.secondary)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("白" to 0xFFFFFFFF.toInt(), "黄" to 0xFFFFD54F.toInt(), "青" to 0xFF80DEEA.toInt(), "粉" to 0xFFFF80AB.toInt(), "黑" to 0xFF111111.toInt()).forEach { (label, value) ->
+                FilterChip(selected = textColor == value, onClick = { onTextColorChange(value) }, label = { Text(label) })
+            }
+        }
+        Text("背景颜色", color = colors.onSurfaceVariant, fontSize = AppTypography.secondary)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("深灰" to 0xFF111318.toInt(), "黑" to 0xFF000000.toInt(), "蓝" to 0xFF17324D.toInt(), "紫" to 0xFF38244F.toInt(), "白" to 0xFFF4F6F8.toInt()).forEach { (label, value) ->
+                FilterChip(selected = backgroundColor == value, onClick = { onBackgroundColorChange(value) }, label = { Text(label) })
+            }
+        }
+        Text("背景透明度 · ${backgroundAlpha}%", color = colors.onSurfaceVariant, fontSize = AppTypography.secondary)
+        Slider(value = backgroundAlpha.toFloat(), onValueChange = { onBackgroundAlphaChange(it.toInt()) }, valueRange = 10f..100f, steps = 17)
+        Text("悬浮歌词可直接按住拖动，松手后会记住位置。", color = colors.onSurfaceVariant, fontSize = AppTypography.caption)
+    }
+}
 
 private fun readCatalogPlaylists(prefs: android.content.SharedPreferences, key: String): List<OnlinePlaylist> =
     runCatching {
