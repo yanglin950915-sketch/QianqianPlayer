@@ -2601,6 +2601,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 FullScreenLyricsDialog(
                     title = currentTitle,
                     artist = currentArtist,
+                    artwork = currentArtwork,
                     lines = lyrics.map { it.text }.ifEmpty { plainLyricsText.lines().filter { it.isNotBlank() } },
                     activeIndex = lyrics.indexOfLast { it.timeMs + lyricsOffsetMs <= position },
                     onLyricsSync = { lyricsOpen = true },
@@ -4349,6 +4350,33 @@ private fun MiniPlayerSurface(
     }
 }
 
+
+private fun artworkDominantColor(bitmap: Bitmap?): Color {
+    if (bitmap == null || bitmap.isRecycled) return Color(0xFF34445A)
+    return runCatching {
+        val buckets = HashMap<Int, Int>()
+        val stepX = (bitmap.width / 28).coerceAtLeast(1)
+        val stepY = (bitmap.height / 28).coerceAtLeast(1)
+        for (y in 0 until bitmap.height step stepY) for (x in 0 until bitmap.width step stepX) {
+            val pixel = bitmap.getPixel(x, y)
+            if (android.graphics.Color.alpha(pixel) < 180) continue
+            val r = android.graphics.Color.red(pixel)
+            val g = android.graphics.Color.green(pixel)
+            val b = android.graphics.Color.blue(pixel)
+            val hi = maxOf(r, g, b)
+            val lo = minOf(r, g, b)
+            if (hi - lo < 18 && hi > 220) continue
+            val key = ((r shr 4) shl 8) or ((g shr 4) shl 4) or (b shr 4)
+            buckets[key] = (buckets[key] ?: 0) + 1
+        }
+        val key = buckets.maxByOrNull { it.value }?.key ?: return@runCatching Color(0xFF34445A)
+        val r = (((key shr 8) and 15) * 16 + 8) / 255f
+        val g = (((key shr 4) and 15) * 16 + 8) / 255f
+        val b = ((key and 15) * 16 + 8) / 255f
+        Color((r * .72f + .05f).coerceIn(0f, 1f), (g * .72f + .05f).coerceIn(0f, 1f), (b * .72f + .05f).coerceIn(0f, 1f))
+    }.getOrDefault(Color(0xFF34445A))
+}
+
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 private fun PlayerExpandedScreen(
@@ -4378,11 +4406,23 @@ private fun PlayerExpandedScreen(
         ), label = "expanded-tt-pulse"
     )
     var overflowOpen by remember { mutableStateOf(false) }
-    Column(
-        Modifier.fillMaxSize().background(colors.background).statusBarsPadding()
-            .padding(horizontal = 20.dp, vertical = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
+    val coverTint = remember(artwork) { artworkDominantColor(artwork) }
+    Box(Modifier.fillMaxSize()) {
+        if (artwork != null) {
+            Image(
+                bitmap = artwork.asImageBitmap(),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = 1.18f; scaleY = 1.18f }.blur(42.dp)
+            )
+        }
+        Box(Modifier.fillMaxSize().background(
+            Brush.verticalGradient(listOf(coverTint.copy(alpha = .82f), coverTint.copy(alpha = .90f), Color(0xE610141B)))
+        ))
+        Column(
+            Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 20.dp, vertical = 2.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
         Row(Modifier.fillMaxWidth().height(42.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onClose) { Icon(Icons.Default.KeyboardArrowDown, "收起播放页", tint = colors.onBackground, modifier = Modifier.size(30.dp)) }
             Spacer(Modifier.weight(1f))
@@ -4435,9 +4475,9 @@ private fun PlayerExpandedScreen(
                 }
             }
         }
-        Spacer(Modifier.weight(.08f))
+        Spacer(Modifier.weight(.015f))
         Box(
-            Modifier.fillMaxWidth().weight(2.45f).padding(horizontal = 12.dp),
+            Modifier.fillMaxWidth().weight(1.78f).padding(horizontal = 26.dp),
             contentAlignment = Alignment.Center
         ) {
             if (artwork != null) {
@@ -4464,11 +4504,9 @@ private fun PlayerExpandedScreen(
             Slider(value = position.coerceIn(0L, total).toFloat(), onValueChange = { onSeek(it.toLong()) },
                 valueRange = 0f..total.toFloat(), modifier = Modifier.weight(1f),
                 track = { sliderState ->
-                    SliderDefaults.Track(sliderState = sliderState, modifier = Modifier.height(2.dp))
+                    SliderDefaults.Track(sliderState = sliderState, modifier = Modifier.height(4.dp))
                 },
-                thumb = {
-                    Box(Modifier.size(10.dp).clip(CircleShape).background(colors.primary))
-                })
+                thumb = {})
             Text(formatExpandedPlayerTime(duration), color = colors.onSurfaceVariant, fontSize = 11.sp)
         }
         Box(
@@ -4517,6 +4555,7 @@ private fun PlayerExpandedScreen(
             TextButton(onClick = onLyrics) { Icon(Icons.Default.Lyrics, null); Spacer(Modifier.width(4.dp)); Text("歌词秀") }
             TextButton(onClick = onQueue) { Icon(Icons.Default.QueueMusic, null); Spacer(Modifier.width(4.dp)); Text("播放列表") }
             TextButton(onClick = onEqualizer) { Icon(Icons.Default.Equalizer, null); Spacer(Modifier.width(4.dp)); Text("均衡器") }
+        }
         }
     }
 }
