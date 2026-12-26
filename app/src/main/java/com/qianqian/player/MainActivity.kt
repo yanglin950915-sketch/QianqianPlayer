@@ -4566,10 +4566,13 @@ private fun ExpandedPlayerLayer(
     position: Long,
     duration: Long,
     spectrum: List<Float>,
+    waveform: List<Float>,
     lyricLines: List<String>,
     activeLyricIndex: Int,
     shuffleEnabled: Boolean,
     repeatMode: Int,
+    isFavorite: Boolean,
+    activePlaylist: String,
     onClose: () -> Unit,
     onControl: (String) -> Unit,
     onSeek: (Long) -> Unit,
@@ -4577,19 +4580,29 @@ private fun ExpandedPlayerLayer(
     onRepeat: () -> Unit,
     onQueue: () -> Unit,
     onLyrics: () -> Unit,
+    onLyricsSync: () -> Unit,
     onEqualizer: () -> Unit,
-    onDownload: () -> Unit
+    onDownload: () -> Unit,
+    onToggleFavorite: () -> Unit,
+    onAddToPlaylist: () -> Unit,
+    onEditMetadata: () -> Unit,
+    onEditArtwork: () -> Unit,
+    onRemoveFromPlaylist: () -> Unit
 ) {
     if (!visible) return
     PlayerExpandedScreen(
         title = title, artist = artist, artwork = artwork,
         isPlaying = isPlaying, position = position, duration = duration,
-        spectrum = spectrum, lyricLines = lyricLines,
+        spectrum = spectrum, waveform = waveform, lyricLines = lyricLines,
         activeLyricIndex = activeLyricIndex,
         shuffleEnabled = shuffleEnabled, repeatMode = repeatMode,
+        isFavorite = isFavorite, activePlaylist = activePlaylist,
         onClose = onClose, onControl = onControl, onSeek = onSeek,
         onShuffle = onShuffle, onRepeat = onRepeat, onQueue = onQueue,
-        onLyrics = onLyrics, onEqualizer = onEqualizer, onDownload = onDownload
+        onLyrics = onLyrics, onLyricsSync = onLyricsSync, onEqualizer = onEqualizer,
+        onDownload = onDownload, onToggleFavorite = onToggleFavorite,
+        onAddToPlaylist = onAddToPlaylist, onEditMetadata = onEditMetadata,
+        onEditArtwork = onEditArtwork, onRemoveFromPlaylist = onRemoveFromPlaylist
     )
 }
 
