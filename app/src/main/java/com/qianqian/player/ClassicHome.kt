@@ -480,7 +480,7 @@ internal fun ClassicHomeScreen(
                                     fontSize = AppTypography.micro
                                 )
                             }
-    
+                            Spacer(Modifier.width(8.dp))
                         }
                         Row(
                             Modifier.fillMaxWidth().height(18.dp * contentScale),
