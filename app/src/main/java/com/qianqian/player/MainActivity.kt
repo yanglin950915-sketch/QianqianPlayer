@@ -4325,6 +4325,106 @@ private fun readCatalogPlaylists(prefs: android.content.SharedPreferences, key: 
         }
     }.getOrDefault(emptyList())
 
+
+private fun formatExpandedPlayerTime(ms: Long): String {
+    val seconds = ms.coerceAtLeast(0L) / 1000L
+    return "%02d:%02d".format(seconds / 60L, seconds % 60L)
+}
+
+@Composable
+private fun MiniPlayerSurface(
+    modifier: Modifier, title: String, artist: String, artwork: Bitmap?,
+    isPlaying: Boolean, position: Long, duration: Long,
+    onOpen: () -> Unit, onControl: (String) -> Unit
+) {
+    Column(modifier.fillMaxWidth().padding(horizontal = 18.dp)
+        .softLightGlass(RoundedCornerShape(18.dp), elevation = 12.dp)
+        .clickable(onClick = onOpen).padding(horizontal = 9.dp, vertical = 6.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(42.dp).clip(RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
+                if (artwork != null) Image(artwork.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                else Icon(Icons.Default.Album, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(25.dp))
+            }
+            Spacer(Modifier.width(9.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title.ifBlank { "千千静听" }, color = glassPalette().textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(artist.ifBlank { "未知艺术家" }, color = glassPalette().textSecondary, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            IconButton(onClick = { onControl("prev") }, modifier = Modifier.size(34.dp)) { Icon(Icons.Default.SkipPrevious, "上一首", tint = glassPalette().icon, modifier = Modifier.size(20.dp)) }
+            IconButton(onClick = { onControl("play") }, modifier = Modifier.size(38.dp)) { Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, "播放/暂停", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(25.dp)) }
+            IconButton(onClick = { onControl("next") }, modifier = Modifier.size(34.dp)) { Icon(Icons.Default.SkipNext, "下一首", tint = glassPalette().icon, modifier = Modifier.size(20.dp)) }
+        }
+        Box(Modifier.fillMaxWidth().height(2.dp).clip(CircleShape).background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = .35f))) {
+            Box(Modifier.fillMaxWidth(if (duration > 0L) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f).fillMaxHeight().background(MaterialTheme.colorScheme.primary))
+        }
+    }
+}
+
+@Composable
+private fun PlayerExpandedScreen(
+    title: String, artist: String, artwork: Bitmap?, isPlaying: Boolean,
+    position: Long, duration: Long, spectrum: List<Float>, lyricLines: List<String>,
+    activeLyricIndex: Int, shuffleEnabled: Boolean, repeatMode: Int,
+    onClose: () -> Unit, onControl: (String) -> Unit, onSeek: (Long) -> Unit,
+    onShuffle: () -> Unit, onRepeat: () -> Unit, onQueue: () -> Unit,
+    onLyrics: () -> Unit, onEqualizer: () -> Unit, onDownload: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val total = duration.coerceAtLeast(1L)
+    Column(Modifier.fillMaxSize().background(colors.background).statusBarsPadding().padding(horizontal = 20.dp, vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onClose) { Icon(Icons.Default.KeyboardArrowDown, "收起播放页", tint = colors.onBackground, modifier = Modifier.size(30.dp)) }
+            Spacer(Modifier.weight(1f))
+            Text("正在播放", color = colors.onBackground, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.weight(1f))
+            IconButton(onClick = onQueue) { Icon(Icons.Default.QueueMusic, "播放队列", tint = colors.onBackground) }
+        }
+        Spacer(Modifier.weight(.35f))
+        Box(Modifier.fillMaxWidth().weight(3.2f).padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
+            if (artwork != null) Image(artwork.asImageBitmap(), "专辑封面", Modifier.fillMaxSize().clip(RoundedCornerShape(22.dp)).shadow(18.dp, RoundedCornerShape(22.dp)), contentScale = ContentScale.Crop)
+            else Box(Modifier.fillMaxSize().clip(RoundedCornerShape(22.dp)).background(colors.surfaceVariant), contentAlignment = Alignment.Center) { Icon(Icons.Default.Album, null, tint = colors.primary, modifier = Modifier.size(100.dp)) }
+        }
+        Spacer(Modifier.height(18.dp))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(title.ifBlank { "千千静听" }, color = colors.onBackground, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(artist.ifBlank { "未知艺术家" }, color = colors.onSurfaceVariant, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            IconButton(onClick = onDownload) { Icon(Icons.Default.Download, "下载", tint = colors.primary) }
+        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(formatExpandedPlayerTime(position), color = colors.onSurfaceVariant, fontSize = 11.sp)
+            Slider(value = position.coerceIn(0L, total).toFloat(), onValueChange = { onSeek(it.toLong()) }, valueRange = 0f..total.toFloat(), modifier = Modifier.weight(1f))
+            Text(formatExpandedPlayerTime(duration), color = colors.onSurfaceVariant, fontSize = 11.sp)
+        }
+        Row(Modifier.fillMaxWidth().height(38.dp), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+            spectrum.take(56).forEach { level -> Box(Modifier.weight(1f).fillMaxHeight((level.coerceIn(0f, 1f) * .92f).coerceAtLeast(.06f)).clip(RoundedCornerShape(3.dp)).background(Brush.verticalGradient(listOf(colors.primary, colors.secondary.copy(alpha = .5f))))) }
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onShuffle) { Icon(Icons.Default.Shuffle, "随机播放", tint = if (shuffleEnabled) colors.primary else colors.onSurfaceVariant) }
+            IconButton(onClick = { onControl("prev") }, modifier = Modifier.size(52.dp)) { Icon(Icons.Default.SkipPrevious, "上一首", tint = colors.onBackground, modifier = Modifier.size(34.dp)) }
+            Box(Modifier.size(66.dp).clip(CircleShape).background(colors.primary).clickable { onControl("play") }, contentAlignment = Alignment.Center) { Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, "播放/暂停", tint = Color.White, modifier = Modifier.size(38.dp)) }
+            IconButton(onClick = { onControl("next") }, modifier = Modifier.size(52.dp)) { Icon(Icons.Default.SkipNext, "下一首", tint = colors.onBackground, modifier = Modifier.size(34.dp)) }
+            IconButton(onClick = onRepeat) { Icon(if (repeatMode == Player.REPEAT_MODE_ONE) Icons.Default.RepeatOne else Icons.Default.Repeat, "循环模式", tint = if (repeatMode != Player.REPEAT_MODE_OFF) colors.primary else colors.onSurfaceVariant) }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+            TextButton(onClick = onLyrics) { Icon(Icons.Default.Lyrics, null); Spacer(Modifier.width(4.dp)); Text("歌词秀") }
+            TextButton(onClick = onQueue) { Icon(Icons.Default.QueueMusic, null); Spacer(Modifier.width(4.dp)); Text("播放列表") }
+            TextButton(onClick = onEqualizer) { Icon(Icons.Default.Equalizer, null); Spacer(Modifier.width(4.dp)); Text("均衡器") }
+        }
+        if (lyricLines.isNotEmpty()) {
+            Column(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(18.dp)).softLightGlass(RoundedCornerShape(18.dp), elevation = 4.dp).padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                Text("歌词秀", color = colors.onSurfaceVariant, fontSize = 12.sp)
+                Spacer(Modifier.height(8.dp))
+                Text(lyricLines.getOrNull(activeLyricIndex.coerceAtLeast(0)) ?: lyricLines.first(), color = colors.primary, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                lyricLines.getOrNull(activeLyricIndex + 1)?.let { Text(it, color = colors.onSurfaceVariant, fontSize = 14.sp, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+            }
+        } else Spacer(Modifier.weight(.8f))
+        Spacer(Modifier.height(8.dp))
+    }
+}
+
 private fun formatDuration(ms: Long): String { val s = ms / 1000; return "%d:%02d".format(s / 60, s % 60) }
 
 
