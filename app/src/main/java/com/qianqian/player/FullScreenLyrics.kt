@@ -17,6 +17,10 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material3.Icon
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -46,6 +50,7 @@ internal fun FullScreenLyricsDialog(
     artist: String,
     lines: List<String>,
     activeIndex: Int,
+    onLyricsSync: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val listState = rememberLazyListState()
@@ -104,6 +109,9 @@ internal fun FullScreenLyricsDialog(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
+                    }
+                    IconButton(onClick = onLyricsSync) {
+                        Icon(Icons.Default.Tune, contentDescription = "歌词同步设置", tint = MaterialTheme.colorScheme.onSurface)
                     }
                 }
                 if (lines.isEmpty()) {
