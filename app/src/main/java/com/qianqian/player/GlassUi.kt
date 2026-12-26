@@ -83,7 +83,7 @@ internal data class GlassPalette(
     val isDark: Boolean
 ) {
     fun accentText(color: Color): Color {
-        val amount = if (isDark) 0.42f else -0.28f
+        val amount = -0.28f
         return if (amount > 0f) Color(
             red = color.red + (1f - color.red) * amount,
             green = color.green + (1f - color.green) * amount,
@@ -117,40 +117,25 @@ internal fun readableOn(color: Color): Color {
 }
 
 @Composable
-internal fun glassPalette(): GlassPalette {
-    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    return if (dark) GlassPalette(
-        textPrimary = Color(0xFFF3F6FA),
-        textSecondary = Color(0xFFD0D8E1),
-        icon = Color(0xFFE0E7EF),
-        subtle = Color(0xFFB8C3CE),
-        divider = Color(0x88FFFFFF),
-        contentSurface = Color(0xE02A3038),
-        dialogSurface = Color(0xF5262C34),
-        glassTop = Color(0xD9323943),
-        glassMid = Color(0xC92A3039),
-        glassBottom = Color(0xD42B323B),
-        rimTop = Color(0xCFFFFFFF),
-        rimBottom = Color(0x668D9BAA),
-        shadow = Color(0x66000000),
-        isDark = true
-    ) else GlassPalette(
-        textPrimary = Color(0xFF202832),
-        textSecondary = Color(0xFF465565),
-        icon = Color(0xFF435466),
-        subtle = Color(0xFF596B7C),
-        divider = Color(0x6693A4B4),
-        contentSurface = Color(0xDDF1F5F8),
-        dialogSurface = Color(0xF4F3F7FA),
-        glassTop = Color(0xDDFBFDFF),
-        glassMid = Color(0xC9E7EEF4),
-        glassBottom = Color(0xD4F4F8FA),
-        rimTop = Color(0xF7FFFFFF),
-        rimBottom = Color(0x6693A4B4),
-        shadow = Color(0x300D1B2A),
-        isDark = false
-    )
-}
+internal fun glassPalette(): GlassPalette = GlassPalette(
+    // Keep the frosted material itself neutral and stable in both themes.
+    // Text on this pale glass uses dark ink; non-glass surfaces use the
+    // active Material theme for light/dark foreground adaptation.
+    textPrimary = Color(0xFF202832),
+    textSecondary = Color(0xFF465565),
+    icon = Color(0xFF435466),
+    subtle = Color(0xFF596B7C),
+    divider = Color(0x6693A4B4),
+    contentSurface = Color(0xDDF1F5F8),
+    dialogSurface = Color(0xF4F3F7FA),
+    glassTop = Color(0xDDFBFDFF),
+    glassMid = Color(0xC9E7EEF4),
+    glassBottom = Color(0xD4F4F8FA),
+    rimTop = Color(0xF7FFFFFF),
+    rimBottom = Color(0x6693A4B4),
+    shadow = Color(0x300D1B2A),
+    isDark = false
+)
 
 @Composable
 internal fun Modifier.softLightGlass(
@@ -173,8 +158,8 @@ internal fun Modifier.softLightGlass(
             drawRect(
                 Brush.linearGradient(
                     colors = listOf(
-                        Color.White.copy(alpha = if (palette.isDark) 0.17f else 0.30f),
-                        Color.White.copy(alpha = if (palette.isDark) 0.06f else 0.07f),
+                        Color.White.copy(alpha = 0.30f),
+                        Color.White.copy(alpha = 0.07f),
                         Color.Transparent
                     ),
                     start = Offset.Zero,
@@ -183,7 +168,7 @@ internal fun Modifier.softLightGlass(
             )
             drawRect(
                 Brush.verticalGradient(
-                    colors = listOf(Color.Transparent, palette.rimBottom.copy(alpha = if (palette.isDark) 0.30f else 0.22f)),
+                    colors = listOf(Color.Transparent, palette.rimBottom.copy(alpha = 0.22f)),
                     startY = size.height * 0.62f,
                     endY = size.height
                 )
