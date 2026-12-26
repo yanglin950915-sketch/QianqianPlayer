@@ -2423,8 +2423,6 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
             if (lyricsOpen) {
                 val activeLyric = lyrics.indexOfLast { it.timeMs + lyricsOffsetMs <= position }
                 GlassAlertDialog(
-                    titleContentColor = appColors.onSurface,
-                    textContentColor = appColors.onSurface,
                     onDismissRequest = { lyricsOpen = false },
                     title = {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -2533,7 +2531,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                                 translatedLines = translatedLines,
                                 positionMs = position,
                                 offsetMs = lyricsOffsetMs,
-                                colors = appColors
+                                colors = glassDialogColorScheme()
                             )
                             if (lyrics.isNotEmpty()) {
                                 OutlinedTextField(value = translationEndpoint, onValueChange = {
@@ -2563,7 +2561,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                             }
                             if (lyricsMessage.isNotBlank()) {
                                 Spacer(Modifier.height(8.dp))
-                                Text(lyricsMessage, color = appColors.onSurfaceVariant, fontSize = AppTypography.body)
+                                Text(lyricsMessage, color = glassPalette().textSecondary, fontSize = AppTypography.body)
                             }
                             if (lyricsLoading) {
                                 Spacer(Modifier.height(8.dp))
@@ -2698,7 +2696,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
             }
             metadataEditTrack?.let { track ->
                 SongMetadataEditorDialog(
-                    track = track, colors = appColors,
+                    track = track, colors = glassDialogColorScheme(),
                     title = metadataTitle, artist = metadataArtist, album = metadataAlbum,
                     albumArtist = metadataAlbumArtist, composer = metadataComposer,
                     year = metadataYear, trackNumber = metadataTrackNumber, discNumber = metadataDiscNumber,
@@ -2764,7 +2762,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
             if (equalizerDialogOpen) {
                 PlayerEqualizerDialog(
                     context = context,
-                    colors = appColors,
+                    colors = glassDialogColorScheme(),
                     audioEffects = audioEffects,
                     effectsRefresh = effectsRefresh,
                     effectsEnabled = effectsEnabled,
@@ -2803,9 +2801,9 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                     title = { Text("播放历史") },
                     text = {
                         Column(Modifier.fillMaxWidth().heightIn(max = 460.dp)) {
-                            Text("最近播放 · ${historyTracks.size} 首", color = appColors.onSurfaceVariant, fontSize = AppTypography.body)
+                            Text("最近播放 · ${historyTracks.size} 首", color = glassPalette().textSecondary, fontSize = AppTypography.body)
                             if (historyTracks.isEmpty()) {
-                                Text("暂无播放历史。播放本地歌曲后会自动记录。", modifier = Modifier.padding(vertical = 20.dp), color = appColors.onSurfaceVariant)
+                                Text("暂无播放历史。播放本地歌曲后会自动记录。", modifier = Modifier.padding(vertical = 20.dp), color = glassPalette().textSecondary)
                             } else {
                                 LazyColumn {
                                     items(historyTracks, key = { it.id }) { track ->
@@ -2821,10 +2819,10 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                                             Icon(Icons.Default.History, null, tint = MaterialTheme.colorScheme.primary)
                                             Spacer(Modifier.width(10.dp))
                                             Column(Modifier.weight(1f)) {
-                                                Text(track.title, color = appColors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                                Text(track.artist, color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary)
+                                                Text(track.title, color = glassPalette().textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                Text(track.artist, color = glassPalette().textSecondary, fontSize = AppTypography.secondary)
                                             }
-                                            Text("${stats.getInt("plays_" + track.id, 0)} 次", color = appColors.onSurfaceVariant, fontSize = AppTypography.caption)
+                                            Text("${stats.getInt("plays_" + track.id, 0)} 次", color = glassPalette().textSecondary, fontSize = AppTypography.caption)
                                             IconButton(onClick = {
                                                 val updated = org.json.JSONArray().apply { historyIds.filterNot { it == track.id }.forEach(::put) }
                                                 stats.edit().putString("history_ids", updated.toString()).apply()
@@ -3020,8 +3018,6 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
             }
             if (openSourceLicensesOpen) {
                 GlassAlertDialog(
-                    titleContentColor = appColors.onSurface,
-                    textContentColor = appColors.onSurface,
                     onDismissRequest = { openSourceLicensesOpen = false },
                     title = { Text("开源许可") },
                     text = {
@@ -3040,7 +3036,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
             PlayerThemeDialog(
                 visible = themeDialogOpen,
                 onDismiss = { themeDialogOpen = false },
-                colors = appColors,
+                colors = glassDialogColorScheme(),
                 startupSafeMode = startupSafeMode,
                 onResetSafeMode = {
                     playerPrefs.edit().remove("startup_safe_mode").apply()
@@ -3491,7 +3487,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                 }
             }
             PlatformCredentialDialogs(
-                colors = appColors,
+                colors = glassDialogColorScheme(),
                 authBusy = authBusy,
                 neteasePasswordDialogOpen = neteasePasswordDialogOpen,
                 onNeteasePasswordDialogOpenChange = { neteasePasswordDialogOpen = it },
@@ -3515,7 +3511,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                     onQueueTracksChange = { queueTracks = it },
                     player = player,
                     playerPrefs = playerPrefs,
-                    artistColor = appColors.onSurfaceVariant,
+                    artistColor = glassPalette().textSecondary,
                     onSelectTrack = { queued ->
                         currentTitle = queued.title
                         currentArtist = queued.artist
@@ -3543,8 +3539,6 @@ private fun PlayerQueueDialog(
     onDismiss: () -> Unit
 ) {
     GlassAlertDialog(
-        titleContentColor = MaterialTheme.colorScheme.onSurface,
-        textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
         onDismissRequest = onDismiss,
         title = { Text("播放队列（${queueTracks.size} 首）") },
         text = {
