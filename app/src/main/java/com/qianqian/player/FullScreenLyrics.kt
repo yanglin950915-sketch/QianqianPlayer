@@ -34,6 +34,9 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -48,6 +51,7 @@ import androidx.compose.ui.window.DialogProperties
 internal fun FullScreenLyricsDialog(
     title: String,
     artist: String,
+    artwork: android.graphics.Bitmap?,
     lines: List<String>,
     activeIndex: Int,
     onLyricsSync: () -> Unit,
@@ -71,23 +75,34 @@ internal fun FullScreenLyricsDialog(
     LaunchedEffect(activeIndex, lines.size) {
         if (activeIndex in lines.indices) listState.animateScrollToItem(activeIndex)
     }
-    val dark = MaterialTheme.colorScheme.surface.red < 0.35f
-    val background = if (dark) {
-        listOf(Color(0xF5161B22), Color(0xF51D242D), Color(0xF510141A))
-    } else {
-        listOf(Color(0xF8F7F9FC), Color(0xF1EDF2F6), Color(0xF8FAFBFD))
+    val coverTint = remember(artwork) {
+        if (artwork == null || artwork.isRecycled) Color(0xFF34445A) else {
+            val px = runCatching { artwork.getPixel(artwork.width / 2, artwork.height / 2) }.getOrDefault(android.graphics.Color.DKGRAY)
+            Color(
+                red = (android.graphics.Color.red(px) / 255f * .72f + .05f).coerceIn(0f, 1f),
+                green = (android.graphics.Color.green(px) / 255f * .72f + .05f).coerceIn(0f, 1f),
+                blue = (android.graphics.Color.blue(px) / 255f * .72f + .05f).coerceIn(0f, 1f)
+            )
+        }
     }
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     ) {
         GlassDialogWindowEffect()
-        Box(
-            Modifier.fillMaxSize()
-                .background(Brush.verticalGradient(background))
-                .clickable(onClick = onDismiss)
-                .padding(horizontal = 20.dp, vertical = 16.dp)
-        ) {
+        Box(Modifier.fillMaxSize()) {
+            if (artwork != null) {
+                androidx.compose.foundation.Image(
+                    bitmap = artwork.asImageBitmap(),
+                    contentDescription = null,
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = 1.18f; scaleY = 1.18f }.blur(42.dp)
+                )
+            }
+            Box(Modifier.fillMaxSize().background(
+                Brush.verticalGradient(listOf(coverTint.copy(alpha = .84f), coverTint.copy(alpha = .92f), Color(0xE610141B)))
+            ))
+            Box(Modifier.fillMaxSize().clickable(onClick = onDismiss).padding(horizontal = 20.dp, vertical = 16.dp)) {
             Column(Modifier.fillMaxSize()) {
                 Row(
                     Modifier.fillMaxWidth(),
@@ -143,6 +158,7 @@ internal fun FullScreenLyricsDialog(
                         }
                     }
                 }
+            }
             }
         }
     }
