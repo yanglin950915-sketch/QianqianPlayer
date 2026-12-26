@@ -125,7 +125,7 @@ internal fun FullScreenLyricsDialog(
                             Text(
                                 line,
                                 modifier = Modifier.fillMaxWidth().clickable { },
-                                color = if (index == activeIndex) glassPalette().accentText(MaterialTheme.colorScheme.primary)
+                                color = if (index == activeIndex) MaterialTheme.colorScheme.primary
                                     else MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontSize = if (index == activeIndex) AppTypography.lyricActive else AppTypography.lyricSecondary,
                                 lineHeight = if (index == activeIndex) 34.sp else 27.sp,
