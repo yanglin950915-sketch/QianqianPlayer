@@ -1303,6 +1303,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
         val cacheAge = System.currentTimeMillis() - cachePrefs.getLong("catalog_last_refresh", 0L)
         if (mainTab == 2 && !catalogAutoRefreshAttempted && cacheAge >= 6L * 60L * 60L * 1000L) {
             catalogAutoRefreshAttempted = true
+            scope.launch {
             onlineFeaturedLoading = true
             val cookies = PlatformAuthStore.cookies(context, "netease")
             val results = withContext(Dispatchers.IO) {
@@ -1346,6 +1347,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
             }
             if (refreshedAny) cachePrefs.edit().putLong("catalog_last_refresh", System.currentTimeMillis()).apply()
             onlineFeaturedLoading = false
+            }
         }
     }
     var accountRefresh by remember { mutableIntStateOf(0) }
