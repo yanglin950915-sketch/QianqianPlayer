@@ -4337,9 +4337,6 @@ private fun MiniPlayerSurface(
             IconButton(onClick = { onControl("play") }, modifier = Modifier.size(38.dp)) { Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, "播放/暂停", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(25.dp)) }
             IconButton(onClick = { onControl("next") }, modifier = Modifier.size(34.dp)) { Icon(Icons.Default.SkipNext, "下一首", tint = glassPalette().icon, modifier = Modifier.size(20.dp)) }
         }
-        Box(Modifier.fillMaxWidth().height(2.dp).clip(CircleShape).background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = .35f))) {
-            Box(Modifier.fillMaxWidth(if (duration > 0L) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f).fillMaxHeight().background(MaterialTheme.colorScheme.primary))
-        }
     }
 }
 
@@ -4425,11 +4422,6 @@ private fun PlayerExpandedScreen(
                         text = { Text("歌词同步设置") },
                         onClick = { overflowOpen = false; onLyricsSync() }
                     )
-                    DropdownMenuItem(
-                        leadingIcon = { Icon(Icons.Default.Equalizer, null) },
-                        text = { Text("均衡器") },
-                        onClick = { overflowOpen = false; onEqualizer() }
-                    )
                 }
             }
         }
@@ -4460,7 +4452,10 @@ private fun PlayerExpandedScreen(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(formatExpandedPlayerTime(position), color = colors.onSurfaceVariant, fontSize = 11.sp)
             Slider(value = position.coerceIn(0L, total).toFloat(), onValueChange = { onSeek(it.toLong()) },
-                valueRange = 0f..total.toFloat(), modifier = Modifier.weight(1f))
+                valueRange = 0f..total.toFloat(), modifier = Modifier.weight(1f),
+                track = { sliderState ->
+                    SliderDefaults.Track(sliderState = sliderState, modifier = Modifier.height(2.dp))
+                })
             Text(formatExpandedPlayerTime(duration), color = colors.onSurfaceVariant, fontSize = 11.sp)
         }
         Box(
