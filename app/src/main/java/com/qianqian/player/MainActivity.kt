@@ -22,6 +22,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -954,6 +956,9 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
     var tracks by remember { mutableStateOf(emptyList<Track>()) }
     var playlistSnapshot by remember { mutableStateOf(PlaylistStore.load(context)) }
     var activePlaylist by remember { mutableStateOf("本地音乐") }
+    // Keep player panel scroll positions alive while the user visits other tabs.
+    val playerPlaylistListState = rememberLazyListState()
+    val playerLyricListState = rememberLazyListState()
     var remotePlaylists by remember { mutableStateOf(emptyList<OnlinePlaylist>()) }
     var remotePlaylistTracks by remember { mutableStateOf(emptyList<Track>()) }
     var remotePlaylistLoading by remember { mutableStateOf(false) }
@@ -2014,6 +2019,8 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                 val activeIndex = lyrics.indexOfLast { it.timeMs + lyricsOffsetMs <= position }
                 ClassicHomeScreen(
                     modifier = pageModifier,
+                    playlistListState = playerPlaylistListState,
+                    lyricListState = playerLyricListState,
                     darkMode = darkTheme,
                     hasCustomBackground = backgroundBitmap != null,
                     tracks = visiblePlaylistTracks,
