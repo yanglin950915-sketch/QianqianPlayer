@@ -1998,11 +1998,11 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
         outline = Color(0xFF8793A0), outlineVariant = Color(0xFF454D57)
     ) else lightColorScheme(
         primary = accentColor, onPrimary = readableOn(accentColor),
-        primaryContainer = accentColor.copy(alpha = .13f), onPrimaryContainer = accentColor,
+        primaryContainer = accentColor.copy(alpha = .13f), onPrimaryContainer = readableOn(accentColor),
         secondary = accentColor, onSecondary = readableOn(accentColor),
-        secondaryContainer = accentColor.copy(alpha = .11f), onSecondaryContainer = accentColor,
+        secondaryContainer = accentColor.copy(alpha = .11f), onSecondaryContainer = readableOn(accentColor),
         tertiary = accentColor, onTertiary = readableOn(accentColor),
-        tertiaryContainer = accentColor.copy(alpha = .10f), onTertiaryContainer = accentColor,
+        tertiaryContainer = accentColor.copy(alpha = .10f), onTertiaryContainer = readableOn(accentColor),
         background = Color.White, onBackground = Color(0xFF202124),
         surface = Color.White, onSurface = Color(0xFF202124),
         surfaceVariant = Color(0xFFF3F4F6), onSurfaceVariant = Color(0xFF5F6368),
