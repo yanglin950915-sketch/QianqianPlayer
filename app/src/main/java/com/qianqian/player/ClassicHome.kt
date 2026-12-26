@@ -273,7 +273,7 @@ internal fun ClassicHomeScreen(
         // playlist/lyrics panels in the remaining weighted space below it.
         // The brand strip remains included in the overall player-area budget.
         val brandHeaderHeight = if (activeSkin == null && !compactWindow) 34.dp else 0.dp
-        val playerHeaderHeight = (maxHeight * (if (compactWindow) 0.32f else 0.28f) - 6.dp - headerGap - brandHeaderHeight).coerceAtLeast(36.dp)
+        val playerHeaderHeight = (maxHeight * (if (compactWindow) 0.36f else 0.28f) - 6.dp - headerGap - brandHeaderHeight).coerceAtLeast(36.dp)
         Column(
             Modifier.fillMaxSize().padding(horizontal = if (compactWindow) 6.dp else 10.dp, vertical = if (compactWindow) 3.dp else 6.dp),
             verticalArrangement = Arrangement.spacedBy(headerGap)
