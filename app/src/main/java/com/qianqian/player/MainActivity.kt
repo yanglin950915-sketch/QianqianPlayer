@@ -851,13 +851,14 @@ private fun PlayerTabScene(
     settingsHubTabContent: @Composable (Modifier) -> Unit,
     onMainTabChange: (Int) -> Unit
 ) {
-    val windowConfiguration = androidx.compose.ui.platform.LocalConfiguration.current
-    val compactWindow = windowConfiguration.screenWidthDp < 360 || windowConfiguration.screenHeightDp < 520
-    val bottomNavigationSpace = (if (compactWindow) 54.dp else 76.dp) + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val liquidBackdrop = rememberGraphicsLayer()
     val liquidBackdropState = remember { LiquidGlassBackdropState(liquidBackdrop) }
     CompositionLocalProvider(LocalLiquidGlassBackdrop provides liquidBackdropState) {
-        Box(Modifier.fillMaxSize()) {
+        // The system can resize this activity into a floating window without changing
+        // the physical display size. Measure the constraints actually granted to Compose.
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val compactWindow = maxWidth < 360.dp || maxHeight < 520.dp
+            val bottomNavigationSpace = (if (compactWindow) 54.dp else 76.dp) + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
             Column(
                 Modifier.fillMaxSize()
                     .statusBarsPadding()
