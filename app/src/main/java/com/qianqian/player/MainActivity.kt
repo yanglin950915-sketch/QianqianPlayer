@@ -90,17 +90,6 @@ class MainActivity : ComponentActivity() {
     private var controller: MediaController? = null
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var openHomeRequest by mutableIntStateOf(0)
-    private var pipMode by mutableStateOf(false)
-    private var pipTitle by mutableStateOf("千千静听")
-    private var pipArtist by mutableStateOf("")
-    private var pipArtwork by mutableStateOf<Bitmap?>(null)
-    private var pipPosition by mutableLongStateOf(0L)
-    private var pipDuration by mutableLongStateOf(0L)
-    private var pipIsPlaying by mutableStateOf(false)
-    private var pipProgressJob: kotlinx.coroutines.Job? = null
-    private val pipPlaybackListener = object : Player.Listener {
-        override fun onIsPlayingChanged(isPlaying: Boolean) { updatePictureInPictureParams() }
-    }
     private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> if (granted) recreate() }
     private val visualizerPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> if (granted) recreate() }
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -124,24 +113,17 @@ class MainActivity : ComponentActivity() {
         controllerFuture?.addListener({
             runCatching {
                 controller = controllerFuture?.get()
-                controller?.addListener(pipPlaybackListener)
                 val prefs = getSharedPreferences("qianqian_player", MODE_PRIVATE)
                 controller?.shuffleModeEnabled = prefs.getBoolean("shuffle_enabled", false)
                 controller?.repeatMode = prefs.getInt("repeat_mode", Player.REPEAT_MODE_OFF)
                 controller?.volume = prefs.getFloat("player_volume", 1f).coerceIn(0f, 1f)
-                updatePictureInPictureParams()
             }
         }, ContextCompat.getMainExecutor(this))
         setContent {
-            if (pipMode) {
-                PipMiniPlayer(pipTitle, pipArtist, pipArtwork, pipPosition, pipDuration, pipIsPlaying, onControl = { action -> when (action) { "prev" -> controller?.seekToPreviousMediaItem(); "next" -> controller?.seekToNextMediaItem(); "play" -> if (controller?.isPlaying == true) controller?.pause() else controller?.play() } })
-            } else PlayerHome(
+            PlayerHome(
             startupSafeMode = startupSafeMode,
-            onPipSettingChanged = { enabled -> getSharedPreferences("qianqian_player", MODE_PRIVATE).edit().putBoolean("pip_enabled", enabled).apply(); updatePictureInPictureParams() },
-            onPipSnapshot = { title, artist, artwork, position, duration, playing ->
-                pipTitle = title; pipArtist = artist; pipArtwork = artwork; pipPosition = position; pipDuration = duration; pipIsPlaying = playing
-                updatePictureInPictureParams()
-            },
+            onPipSettingChanged = { },
+            onPipSnapshot = { _, _, _, _, _, _ -> },
             openHomeRequest = openHomeRequest,
             onPlay = { track, queue ->
                 val selectedIndex = queue.indexOf(track).coerceAtLeast(0)
@@ -363,52 +345,12 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         applyEdgeToEdgeSystemBars()
     }
-    private fun updatePictureInPictureParams() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        val enabled = getSharedPreferences("qianqian_player", MODE_PRIVATE).getBoolean("pip_enabled", false)
-        val builder = android.app.PictureInPictureParams.Builder()
-            .setAspectRatio(android.util.Rational(9, 16))
-            .setTitle(pipTitle.ifBlank { "千千静听" })
-            .setSubtitle(pipArtist)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) builder.setAutoEnterEnabled(enabled && controller?.isPlaying == true)
-        runCatching { setPictureInPictureParams(builder.build()) }
-    }
-    override fun onUserLeaveHint() {
-        super.onUserLeaveHint()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && getSharedPreferences("qianqian_player", MODE_PRIVATE).getBoolean("pip_enabled", false) && controller?.isPlaying == true) {
-            updatePictureInPictureParams()
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) runCatching {
-                enterPictureInPictureMode(android.app.PictureInPictureParams.Builder().setAspectRatio(android.util.Rational(9, 16)).setTitle(pipTitle).setSubtitle(pipArtist).build())
-            }
-        }
-    }
-    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: android.content.res.Configuration) {
-        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
-        pipMode = isInPictureInPictureMode
-        pipProgressJob?.cancel()
-        pipProgressJob = if (isInPictureInPictureMode) lifecycleScope.launch {
-            while (pipMode) {
-                controller?.let { active ->
-                    pipPosition = active.currentPosition.coerceAtLeast(0L)
-                    pipDuration = active.duration.takeIf { it > 0L && it != androidx.media3.common.C.TIME_UNSET } ?: 0L
-                    pipIsPlaying = active.isPlaying
-                    val metadata = active.mediaMetadata
-                    pipTitle = metadata.title?.toString()?.takeIf { it.isNotBlank() } ?: pipTitle
-                    pipArtist = metadata.artist?.toString()?.takeIf { it.isNotBlank() } ?: pipArtist
-                    metadata.artworkData?.let { bytes ->
-                        pipArtwork = runCatching { BitmapFactory.decodeByteArray(bytes, 0, bytes.size) }.getOrNull() ?: pipArtwork
-                    }
-                }
-                delay(500L)
-            }
-        } else null
-    }
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         if (intent.getBooleanExtra(EXTRA_OPEN_HOME, false)) openHomeRequest++
     }
-    override fun onDestroy() { pipProgressJob?.cancel(); controller?.removeListener(pipPlaybackListener); controllerFuture?.let { MediaController.releaseFuture(it) }; controller = null; super.onDestroy() }
+    override fun onDestroy() { controllerFuture?.let { MediaController.releaseFuture(it) }; controller = null; super.onDestroy() }
 }
 
 private fun createV7SkinControlHandler(
@@ -1097,7 +1039,6 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
     var carAutoPlay by remember { mutableStateOf(playerPrefs.getBoolean("bluetooth_car_auto_play", false)) }
     var gaplessPlayback by remember { mutableStateOf(playerPrefs.getBoolean("gapless_playback", true)) }
     var mixWithOtherApps by remember { mutableStateOf(playerPrefs.getBoolean("mix_with_other_apps", false)) }
-    var pictureInPictureEnabled by remember { mutableStateOf(playerPrefs.getBoolean("pip_enabled", false)) }
     var autoSkipFailedTrack by remember { mutableStateOf(playerPrefs.getBoolean("auto_skip_failed_track", true)) }
     var streamCacheLimitMb by remember { mutableStateOf(playerPrefs.getInt("stream_cache_limit_mb", 512).coerceIn(128, 2048)) }
     var wifiAudioQuality by remember { mutableStateOf(playerPrefs.getString("wifi_audio_quality", "exhigh") ?: "exhigh") }
@@ -1110,6 +1051,10 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
     var showLyricTranslation by remember { mutableStateOf(playerPrefs.getBoolean("show_lyric_translation", true)) }
     var notificationLyricsEnabled by remember { mutableStateOf(playerPrefs.getBoolean("notification_lyrics_enabled", false)) }
     var floatingLyricsEnabled by remember { mutableStateOf(playerPrefs.getBoolean("floating_lyrics_enabled", false)) }
+    var floatingLyricsFontSize by remember { mutableIntStateOf(playerPrefs.getInt("floating_lyrics_font_size", 18).coerceIn(12, 32)) }
+    var floatingLyricsTextColor by remember { mutableIntStateOf(playerPrefs.getInt("floating_lyrics_text_color", 0xFFFFFFFF.toInt())) }
+    var floatingLyricsBackgroundColor by remember { mutableIntStateOf(playerPrefs.getInt("floating_lyrics_background_color", 0xFF111318.toInt())) }
+    var floatingLyricsBackgroundAlpha by remember { mutableIntStateOf(playerPrefs.getInt("floating_lyrics_background_alpha", 82).coerceIn(10, 100)) }
     var queueOpen by remember { mutableStateOf(false) }
     var queueTracks by remember { mutableStateOf(emptyList<Track>()) }
     var currentTrackId by remember { mutableLongStateOf(-1L) }
@@ -1307,10 +1252,14 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
             runCatching { context.startService(Intent(context, LyricsDisplayService::class.java)) }
         }
     }
-    LaunchedEffect(notificationLyricsEnabled, floatingLyricsEnabled) {
+    LaunchedEffect(notificationLyricsEnabled, floatingLyricsEnabled, floatingLyricsFontSize, floatingLyricsTextColor, floatingLyricsBackgroundColor, floatingLyricsBackgroundAlpha) {
         context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE).edit()
             .putBoolean("notification_lyrics_enabled", notificationLyricsEnabled)
-            .putBoolean("floating_lyrics_enabled", floatingLyricsEnabled).apply()
+            .putBoolean("floating_lyrics_enabled", floatingLyricsEnabled)
+            .putInt("floating_lyrics_font_size", floatingLyricsFontSize)
+            .putInt("floating_lyrics_text_color", floatingLyricsTextColor)
+            .putInt("floating_lyrics_background_color", floatingLyricsBackgroundColor)
+            .putInt("floating_lyrics_background_alpha", floatingLyricsBackgroundAlpha).apply()
         if (notificationLyricsEnabled || floatingLyricsEnabled) {
             runCatching { context.startService(Intent(context, LyricsDisplayService::class.java)) }
         } else {
@@ -3306,13 +3255,8 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                                 HorizontalDivider()
                             }
                             if (settingsSection == 5) {
-                                Text("小窗与后台播放", fontWeight = FontWeight.Bold, color = appColors.onSurface)
-                                Text("竖屏画中画窗口显示封面、歌曲信息、进度和播放控制。", color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary)
-                                PipSettingRow(enabled = pictureInPictureEnabled, onEnabledChange = { enabled ->
-                                    pictureInPictureEnabled = enabled
-                                    playerPrefs.edit().putBoolean("pip_enabled", enabled).apply()
-                                    onPipSettingChanged(enabled)
-                                })
+                                Text("后台播放", fontWeight = FontWeight.Bold, color = appColors.onSurface)
+                                Text("退出应用或切换到其他应用后，音乐继续通过系统媒体通知和锁屏控件播放。", color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary)
                                 HorizontalDivider()
                                 Text("音频焦点", fontWeight = FontWeight.Bold, color = appColors.onSurface)
                                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -3446,6 +3390,31 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
                                         }
                                         floatingLyricsEnabled = enabled
                                     })
+                                }
+                                if (floatingLyricsEnabled) {
+                                    Column(
+                                        Modifier.fillMaxWidth().padding(start = 8.dp, top = 6.dp, bottom = 8.dp),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Text("悬浮歌词样式", fontWeight = FontWeight.SemiBold, color = appColors.onSurface)
+                                        Text("字号 · ${floatingLyricsFontSize} sp", color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary)
+                                        Slider(value = floatingLyricsFontSize.toFloat(), onValueChange = { floatingLyricsFontSize = it.toInt() }, valueRange = 12f..32f, steps = 19)
+                                        Text("文字颜色", color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary)
+                                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            listOf("白" to 0xFFFFFFFF.toInt(), "黄" to 0xFFFFD54F.toInt(), "青" to 0xFF80DEEA.toInt(), "粉" to 0xFFFF80AB.toInt(), "黑" to 0xFF111111.toInt()).forEach { (label, value) ->
+                                                FilterChip(selected = floatingLyricsTextColor == value, onClick = { floatingLyricsTextColor = value }, label = { Text(label, color = Color(value)) })
+                                            }
+                                        }
+                                        Text("背景颜色", color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary)
+                                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            listOf("深灰" to 0xFF111318.toInt(), "黑" to 0xFF000000.toInt(), "蓝" to 0xFF17324D.toInt(), "紫" to 0xFF38244F.toInt(), "白" to 0xFFF4F6F8.toInt()).forEach { (label, value) ->
+                                                FilterChip(selected = floatingLyricsBackgroundColor == value, onClick = { floatingLyricsBackgroundColor = value }, label = { Text(label) })
+                                            }
+                                        }
+                                        Text("背景透明度 · ${floatingLyricsBackgroundAlpha}%", color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary)
+                                        Slider(value = floatingLyricsBackgroundAlpha.toFloat(), onValueChange = { floatingLyricsBackgroundAlpha = it.toInt() }, valueRange = 10f..100f, steps = 17)
+                                        Text("悬浮歌词可直接按住拖动，松手后会记住位置。", color = appColors.onSurfaceVariant, fontSize = AppTypography.caption)
+                                    }
                                 }
                                 HorizontalDivider()
                                 Text("歌词来源与同步", fontWeight = FontWeight.Bold, color = appColors.onSurface)
@@ -4481,16 +4450,3 @@ private fun formatPipTime(milliseconds: Long): String {
 }
 
 
-@Composable
-private fun PipSettingRow(enabled: Boolean, onEnabledChange: (Boolean) -> Unit) {
-    Column {
-        Text("小窗播放", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("后台时以小窗显示播放器", color = MaterialTheme.colorScheme.onSurface)
-                Text("播放中按 Home 或手势返回桌面时进入系统画中画；点击系统画中画窗口的展开按钮即可返回应用。", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = AppTypography.secondary)
-            }
-            Switch(checked = enabled, onCheckedChange = onEnabledChange)
-        }
-    }
-}
