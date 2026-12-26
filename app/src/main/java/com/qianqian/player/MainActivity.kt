@@ -2801,7 +2801,14 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         }
                     }
                     HorizontalDivider(color = appColors.outlineVariant)
-                    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(
+                        Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        CompositionLocalProvider(
+                            androidx.compose.material3.LocalContentColor provides glassPalette().textPrimary
+                        ) {
                         if (settingsInfoAction == "下载与存储") {
                             Text(settingsMessage, color = appColors.onSurface)
                             Text("已缓存大小：" + "%.2f".format(cacheBytes / 1024.0 / 1024.0) + " MB", fontWeight = FontWeight.SemiBold, color = appColors.onSurface)
@@ -2904,7 +2911,8 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                             HorizontalDivider()
                             Text(updateStatus, color = appColors.onSurfaceVariant, fontSize = AppTypography.body)
                         } else {
-                            Text(settingsMessage, color = appColors.onSurface)
+                            Text(settingsMessage, color = glassPalette().textPrimary)
+                        }
                         }
                     }
                     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
@@ -4077,6 +4085,7 @@ private fun SettingsHomePage(
             onValueChange = { settingsSearch = it },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
             singleLine = true,
+            shape = RoundedCornerShape(20.dp),
             colors = adaptiveSearchFieldColors(),
             placeholder = { Text("搜索设置") },
             leadingIcon = { Icon(Icons.Default.Search, null) },
@@ -4370,7 +4379,7 @@ private fun PlayerExpandedScreen(
     var overflowOpen by remember { mutableStateOf(false) }
     Column(
         Modifier.fillMaxSize().background(colors.background).statusBarsPadding()
-            .padding(horizontal = 20.dp, vertical = 8.dp),
+            .padding(horizontal = 20.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Row(Modifier.fillMaxWidth().height(42.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -4425,9 +4434,9 @@ private fun PlayerExpandedScreen(
                 }
             }
         }
-        Spacer(Modifier.weight(.28f))
+        Spacer(Modifier.weight(.08f))
         Box(
-            Modifier.fillMaxWidth().weight(2.55f).padding(horizontal = 12.dp),
+            Modifier.fillMaxWidth().weight(2.45f).padding(horizontal = 12.dp),
             contentAlignment = Alignment.Center
         ) {
             if (artwork != null) {
@@ -4440,7 +4449,7 @@ private fun PlayerExpandedScreen(
                 }
             }
         }
-        Spacer(Modifier.height(13.dp))
+        Spacer(Modifier.height(9.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(title.ifBlank { "千千静听" }, color = colors.onBackground, fontSize = 22.sp,
@@ -4463,14 +4472,7 @@ private fun PlayerExpandedScreen(
         }
         Box(
             Modifier.fillMaxWidth().height(54.dp).clip(RoundedCornerShape(9.dp))
-                .clickable {
-                    visualizerMode = when (visualizerMode) {
-                        "spectrum" -> "scope"
-                        "scope" -> "dream"
-                        else -> "spectrum"
-                    }
-                    visualizerPrefs.edit().putString("visualizer_mode", visualizerMode).apply()
-                }.padding(horizontal = 5.dp, vertical = 2.dp)
+                .padding(horizontal = 5.dp, vertical = 2.dp)
         ) {
             val isScope = visualizerMode == "scope"
             val values = when (visualizerMode) {
