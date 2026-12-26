@@ -168,7 +168,7 @@ internal fun PlaylistHomeScreen(
                     Text(detail!!.substringAfter(" · ", detail!!), color = text, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(if (remotePlaylistLoading) "正在加载歌单…" else "${selectedTracks.size} 首歌曲", color = muted, fontSize = 11.sp)
                 }
-                if (detail in localPlaylistNames) {
+                if (detail != null && detail in localPlaylistNames) {
                     Box {
                         IconButton(onClick = { menuTarget = detail }) { Icon(Icons.Default.MoreVert, "歌单操作", tint = muted) }
                     }
@@ -279,7 +279,7 @@ private fun PlaylistGridCard(
 private fun PlaylistRemoteGridCard(modifier: Modifier, playlist: OnlinePlaylist, accent: Color, onClick: () -> Unit) {
     Column(modifier.padding(bottom = 10.dp).softLightGlass(RoundedCornerShape(16.dp), elevation = 4.dp)
         .clickable(onClick = onClick).padding(8.dp)) {
-        OnlinePlaylistCover(playlist.coverUrl, Modifier.fillMaxWidth().aspectRatio(1.38f), accent)
+        PlaylistRemoteCover(playlist.coverUrl, Modifier.fillMaxWidth().aspectRatio(1.38f), accent)
         Spacer(Modifier.height(7.dp))
         Text(playlist.title, color = glassPalette().textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text("${playlist.trackCount} 首 · ${playlist.creator}", color = glassPalette().textSecondary, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -298,5 +298,28 @@ private fun PlaylistTrackArtwork(track: Track, modifier: Modifier, accent: Color
     Box(modifier.clip(RoundedCornerShape(11.dp)).background(accent.copy(alpha = .12f)), contentAlignment = Alignment.Center) {
         if (bitmap != null) Image(bitmap!!.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
         else Icon(Icons.Default.MusicNote, null, tint = accent, modifier = Modifier.size(24.dp))
+    }
+}
+
+@Composable
+private fun PlaylistRemoteCover(url: String, modifier: Modifier, accent: Color) {
+    val context = LocalContext.current
+    var bitmap by remember(url) { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(url) {
+        bitmap = if (url.isBlank()) null else withContext(Dispatchers.IO) {
+            runCatching {
+                val connection = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+                try {
+                    connection.connectTimeout = 8000
+                    connection.readTimeout = 10000
+                    connection.setRequestProperty("User-Agent", "Mozilla/5.0")
+                    connection.inputStream.use { android.graphics.BitmapFactory.decodeStream(it) }
+                } finally { connection.disconnect() }
+            }.getOrNull()
+        }
+    }
+    Box(modifier.clip(RoundedCornerShape(12.dp)).background(accent.copy(alpha = .12f)), contentAlignment = Alignment.Center) {
+        if (bitmap != null) Image(bitmap!!.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+        else Icon(Icons.Default.QueueMusic, null, tint = accent, modifier = Modifier.size(30.dp))
     }
 }
