@@ -4408,7 +4408,13 @@ private fun PlayerExpandedScreen(
     var overflowOpen by remember { mutableStateOf(false) }
     val coverTint = remember(artwork) { artworkDominantColor(artwork) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val coverSize = minOf(maxWidth * 0.58f, maxHeight * 0.27f, 210.dp)
+        // Compact mode preserves room for the spectrum and playback controls on short screens.
+        val compactLayout = maxHeight < 520.dp
+        val coverSize = minOf(
+            maxWidth * if (compactLayout) 0.42f else 0.58f,
+            maxHeight * if (compactLayout) 0.20f else 0.27f,
+            if (compactLayout) 150.dp else 210.dp
+        )
         if (artwork != null) {
             Image(
                 bitmap = artwork.asImageBitmap(),
@@ -4422,9 +4428,10 @@ private fun PlayerExpandedScreen(
         ))
         Column(
             Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 20.dp, vertical = 2.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
-        Row(Modifier.fillMaxWidth().height(42.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().height(if (compactLayout) 36.dp else 42.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onClose) { Icon(Icons.Default.KeyboardArrowDown, "收起播放页", tint = Color.White, modifier = Modifier.size(30.dp)) }
             Spacer(Modifier.weight(1f))
             Text("正在播放", color = colors.onBackground, fontWeight = FontWeight.SemiBold)
@@ -4476,7 +4483,7 @@ private fun PlayerExpandedScreen(
                 }
             }
         }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(if (compactLayout) 3.dp else 6.dp))
         Box(
             Modifier.size(coverSize),
             contentAlignment = Alignment.Center
@@ -4491,12 +4498,12 @@ private fun PlayerExpandedScreen(
                 }
             }
         }
-        Spacer(Modifier.height(9.dp))
+        Spacer(Modifier.height(if (compactLayout) 4.dp else 9.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(title.ifBlank { "千千静听" }, color = colors.onBackground, fontSize = 22.sp,
+                Text(title.ifBlank { "千千静听" }, color = colors.onBackground, fontSize = if (compactLayout) 19.sp else 22.sp,
                     fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(artist.ifBlank { "未知艺术家" }, color = colors.onSurfaceVariant, fontSize = 14.sp,
+                Text(artist.ifBlank { "未知艺术家" }, color = colors.onSurfaceVariant, fontSize = if (compactLayout) 12.sp else 14.sp,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
@@ -4510,9 +4517,9 @@ private fun PlayerExpandedScreen(
                 thumb = {})
             Text(formatExpandedPlayerTime(duration), color = colors.onSurfaceVariant, fontSize = 11.sp)
         }
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(if (compactLayout) 4.dp else 10.dp))
         Box(
-            Modifier.fillMaxWidth().height(54.dp).clip(RoundedCornerShape(9.dp))
+            Modifier.fillMaxWidth().height(if (compactLayout) 42.dp else 54.dp).clip(RoundedCornerShape(9.dp))
                 .padding(horizontal = 5.dp, vertical = 2.dp)
         ) {
             val isScope = visualizerMode == "scope"
@@ -4540,20 +4547,20 @@ private fun PlayerExpandedScreen(
             Text(when (visualizerMode) { "scope" -> "SCOPE"; "dream" -> "DREAM"; else -> "SPECTRUM" },
                 Modifier.align(Alignment.TopEnd).padding(end = 3.dp), color = colors.onSurfaceVariant.copy(alpha = .72f), fontSize = 8.sp)
         }
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(if (compactLayout) 2.dp else 4.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onShuffle) { Icon(Icons.Default.Shuffle, "随机播放", tint = if (shuffleEnabled) colors.primary else colors.onSurfaceVariant) }
-            IconButton(onClick = { onControl("prev") }, modifier = Modifier.size(50.dp)) { Icon(Icons.Default.SkipPrevious, "上一首", tint = colors.onBackground, modifier = Modifier.size(32.dp)) }
-            Box(Modifier.size(64.dp).clip(CircleShape).background(colors.primary).clickable { onControl("play") }, contentAlignment = Alignment.Center) {
+            IconButton(onClick = { onControl("prev") }, modifier = Modifier.size(if (compactLayout) 44.dp else 50.dp)) { Icon(Icons.Default.SkipPrevious, "上一首", tint = colors.onBackground, modifier = Modifier.size(32.dp)) }
+            Box(Modifier.size(if (compactLayout) 56.dp else 64.dp).clip(CircleShape).background(colors.primary).clickable { onControl("play") }, contentAlignment = Alignment.Center) {
                 Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, "播放/暂停", tint = Color.White, modifier = Modifier.size(37.dp))
             }
-            IconButton(onClick = { onControl("next") }, modifier = Modifier.size(50.dp)) { Icon(Icons.Default.SkipNext, "下一首", tint = colors.onBackground, modifier = Modifier.size(32.dp)) }
+            IconButton(onClick = { onControl("next") }, modifier = Modifier.size(if (compactLayout) 44.dp else 50.dp)) { Icon(Icons.Default.SkipNext, "下一首", tint = colors.onBackground, modifier = Modifier.size(32.dp)) }
             IconButton(onClick = onRepeat) {
                 Icon(if (repeatMode == Player.REPEAT_MODE_ONE) Icons.Default.RepeatOne else Icons.Default.Repeat,
                     "循环模式", tint = if (repeatMode != Player.REPEAT_MODE_OFF) colors.primary else colors.onSurfaceVariant)
             }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+        Row(Modifier.fillMaxWidth().height(if (compactLayout) 38.dp else 48.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onLyrics) { Icon(Icons.Default.Lyrics, null); Spacer(Modifier.width(4.dp)); Text("歌词秀") }
             TextButton(onClick = onQueue) { Icon(Icons.Default.QueueMusic, null); Spacer(Modifier.width(4.dp)); Text("播放列表") }
             TextButton(onClick = onEqualizer) { Icon(Icons.Default.Equalizer, null); Spacer(Modifier.width(4.dp)); Text("均衡器") }
