@@ -2379,21 +2379,20 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 onMiniOpen = { expandedPlayerOpen = true }, onMiniControl = onControl,
                 onMainTabChange = { mainTab = it }
             )
-            if (expandedPlayerOpen) {
-                PlayerExpandedScreen(
-                    title = currentTitle, artist = currentArtist, artwork = currentArtwork,
-                    isPlaying = isPlaying(), position = position, duration = duration,
-                    spectrum = spectrumBars, lyricLines = lyrics.map { it.text },
-                    activeLyricIndex = lyrics.indexOfLast { it.timeMs + lyricsOffsetMs <= position },
-                    shuffleEnabled = shuffleEnabled, repeatMode = repeatMode,
-                    onClose = { expandedPlayerOpen = false }, onControl = onControl,
-                    onSeek = { position = it; player()?.seekTo(it) },
-                    onShuffle = { val next = !shuffleEnabled; player()?.shuffleModeEnabled = next; playerPrefs.edit().putBoolean("shuffle_enabled", next).apply() },
-                    onRepeat = { val next = when (repeatMode) { Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL; Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE; else -> Player.REPEAT_MODE_OFF }; player()?.repeatMode = next; playerPrefs.edit().putInt("repeat_mode", next).apply() },
-                    onQueue = { queueOpen = true }, onLyrics = { lyricsOpen = true },
-                    onEqualizer = { equalizerDialogOpen = true }, onDownload = { downloadCurrentTrack() }
-                )
-            }
+            ExpandedPlayerLayer(
+                visible = expandedPlayerOpen,
+                title = currentTitle, artist = currentArtist, artwork = currentArtwork,
+                isPlaying = isPlaying(), position = position, duration = duration,
+                spectrum = spectrumBars, lyricLines = lyrics.map { it.text },
+                activeLyricIndex = lyrics.indexOfLast { it.timeMs + lyricsOffsetMs <= position },
+                shuffleEnabled = shuffleEnabled, repeatMode = repeatMode,
+                onClose = { expandedPlayerOpen = false }, onControl = onControl,
+                onSeek = { position = it; player()?.seekTo(it) },
+                onShuffle = { val next = !shuffleEnabled; player()?.shuffleModeEnabled = next; playerPrefs.edit().putBoolean("shuffle_enabled", next).apply() },
+                onRepeat = { val next = when (repeatMode) { Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL; Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE; else -> Player.REPEAT_MODE_OFF }; player()?.repeatMode = next; playerPrefs.edit().putInt("repeat_mode", next).apply() },
+                onQueue = { queueOpen = true }, onLyrics = { lyricsOpen = true },
+                onEqualizer = { equalizerDialogOpen = true }, onDownload = { downloadCurrentTrack() }
+            )
             if (lyricsOpen) {
                 val activeLyric = lyrics.indexOfLast { it.timeMs + lyricsOffsetMs <= position }
                 GlassAlertDialog(
@@ -4428,3 +4427,41 @@ private fun PlayerExpandedScreen(
 private fun formatDuration(ms: Long): String { val s = ms / 1000; return "%d:%02d".format(s / 60, s % 60) }
 
 
+
+
+@Composable
+private fun ExpandedPlayerLayer(
+    visible: Boolean,
+    title: String,
+    artist: String,
+    artwork: Bitmap?,
+    isPlaying: Boolean,
+    position: Long,
+    duration: Long,
+    spectrum: List<Float>,
+    lyricLines: List<String>,
+    activeLyricIndex: Int,
+    shuffleEnabled: Boolean,
+    repeatMode: Int,
+    onClose: () -> Unit,
+    onControl: (String) -> Unit,
+    onSeek: (Long) -> Unit,
+    onShuffle: () -> Unit,
+    onRepeat: () -> Unit,
+    onQueue: () -> Unit,
+    onLyrics: () -> Unit,
+    onEqualizer: () -> Unit,
+    onDownload: () -> Unit
+) {
+    if (!visible) return
+    PlayerExpandedScreen(
+        title = title, artist = artist, artwork = artwork,
+        isPlaying = isPlaying, position = position, duration = duration,
+        spectrum = spectrum, lyricLines = lyricLines,
+        activeLyricIndex = activeLyricIndex,
+        shuffleEnabled = shuffleEnabled, repeatMode = repeatMode,
+        onClose = onClose, onControl = onControl, onSeek = onSeek,
+        onShuffle = onShuffle, onRepeat = onRepeat, onQueue = onQueue,
+        onLyrics = onLyrics, onEqualizer = onEqualizer, onDownload = onDownload
+    )
+}
