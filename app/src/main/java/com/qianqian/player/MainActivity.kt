@@ -1991,190 +1991,86 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
         val pageBackground = if (backgroundBitmap != null) { if (darkTheme) Color(0xC4101318) else Color(0xC4F7F9FC) } else if (darkTheme) Color(0xFF111318) else Color.White
 
         val classicTabContent: @Composable (Modifier) -> Unit = { pageModifier ->
-            ClassicHomeContent(
-                pageModifier = pageModifier,
-                state = ClassicHomeRenderState(
-                    playlistListState = playerPlaylistListState,
-                    lyricListState = playerLyricListState,
-                    darkMode = darkTheme,
-                    hasCustomBackground = backgroundBitmap != null,
-                    tracks = visiblePlaylistTracks,
-                    currentTitle = currentTitle,
-                    currentArtist = currentArtist,
-                    currentTrackId = currentTrackId,
-                    currentArtwork = currentArtwork,
-                    position = position,
-                    duration = duration,
-                    isPlaying = isPlaying(),
-                    shuffleEnabled = shuffleEnabled,
-                    repeatMode = repeatMode,
-                    spectrum = spectrumBars,
-                    waveform = waveformBars,
-                    lyricLines = lyrics.mapIndexed { index, line ->
-                        val translation = translatedLines.getOrNull(index)?.takeIf { showLyricTranslation && it.isNotBlank() }
-                        if (translation == null) line.text else line.text + "\n" + translation
-                    },
-                    lyricFontSizeSp = lyricFontSizeSp,
-                    lyricLineSpacingDp = lyricLineSpacingDp,
-                    activeLyricIndex = lyrics.indexOfLast { it.timeMs + lyricsOffsetMs <= position },
-                    localTrackCount = tracks.size,
-                    activePlaylist = activePlaylist,
-                    remotePlaylistLoading = remotePlaylistLoading,
-                    playlistNames = buildList {
-                        add("##本地歌单")
-                        add("本地音乐")
-                        add("我喜欢的音乐")
-                        addAll(playlistSnapshot.playlists.keys.toList())
-                        val neteaseLists = remotePlaylists.filter { it.source == OnlineMusicRepository.PROVIDER_NETEASE }
-                        if (neteaseLists.isNotEmpty()) {
-                            add("##网易云音乐")
-                            addAll(neteaseLists.map { remotePlaylistLabel(it) })
-                        }
-                        val biliLists = remotePlaylists.filter { it.source == OnlineMusicRepository.PROVIDER_BILIBILI }
-                        if (biliLists.isNotEmpty()) {
-                            add("##哔哩哔哩")
-                            addAll(biliLists.map { remotePlaylistLabel(it) })
-                        }
-                    },
-                    localPlaylistNames = playlistSnapshot.playlists.keys,
-                    favoriteIds = playlistSnapshot.favorites,
-                    playlistCounts = playlistSnapshot.playlists.mapValues { it.value.size } +
-                        remotePlaylists.associate { remotePlaylistLabel(it) to it.trackCount },
-                    onlinePlaylists = remotePlaylists,
-                    onPlay = { track, list ->
-                        currentTitle = track.title
-                        currentArtist = track.artist
-                        currentTrackId = track.id
-                        queueTracks = list
-                        onPlay(track, list)
-                    },
-                    onControl = onControl,
-                    onSeek = { position = it; player()?.seekTo(it) },
-                    onShuffle = {
-                        val next = !shuffleEnabled
-                        player()?.shuffleModeEnabled = next
-                        playerPrefs.edit().putBoolean("shuffle_enabled", next).apply()
-                    },
-                    onRepeat = {
-                        val next = when (repeatMode) {
-                            Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
-                            Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
-                            else -> Player.REPEAT_MODE_OFF
-                        }
-                        player()?.repeatMode = next
-                        playerPrefs.edit().putInt("repeat_mode", next).apply()
-                    },
-                    onLyrics = { lyricsOpen = true },
-                    onFullScreenLyrics = { fullScreenLyricsOpen = true },
-                    onQueue = { queueOpen = true },
-                    onEqualizer = { equalizerDialogOpen = true },
-                    onSettings = { mainTab = 4 },
-                    onLyricsAdjust = { lyricsOpen = true },
-                    onSelectPlaylist = { name ->
-                        val remote = remotePlaylists.firstOrNull { remotePlaylistLabel(it) == name }
-                        if (remote != null) {
-                            activePlaylist = name
-                            remotePlaylistTracks = emptyList()
-                            remotePlaylistLoading = true
-                            scope.launch {
-                                val providerId = if (remote.source == OnlineMusicRepository.PROVIDER_BILIBILI) "bilibili" else "netease"
-                                val result = runCatching {
-                                    withContext(Dispatchers.IO) {
-                                        OnlineMusicRepository.playlistTracks(remote, PlatformAuthStore.cookies(context, providerId))
-                                    }
-                                }
-                                remotePlaylistTracks = result.getOrDefault(emptyList())
-                                remotePlaylistLoading = false
-                                result.exceptionOrNull()?.let {
-                                    android.widget.Toast.makeText(context, "歌单加载失败：${it.message}", android.widget.Toast.LENGTH_LONG).show()
-                                }
-                            }
-                        } else {
-                            activePlaylist = name
-                            remotePlaylistTracks = emptyList()
-                        }
-                    },
-                    onToggleFavorite = { id ->
-                        val next = playlistSnapshot.copy(favorites = if (id in playlistSnapshot.favorites) playlistSnapshot.favorites - id else playlistSnapshot.favorites + id)
-                        savePlaylistSnapshot(next)
-                    },
-                    onCreatePlaylist = { name ->
-                        val clean = name.trim()
-                        if (clean.isNotEmpty() && clean !in listOf("本地音乐", "我喜欢的音乐") && clean !in playlistSnapshot.playlists.keys)
-                            savePlaylistSnapshot(playlistSnapshot.copy(playlists = playlistSnapshot.playlists + (clean to emptyList())))
-                    },
-                    onRenamePlaylist = { oldName, newName ->
-                        val clean = newName.trim()
-                        if (clean.isNotEmpty() && clean !in listOf("本地音乐", "我喜欢的音乐") && (clean == oldName || clean !in playlistSnapshot.playlists.keys)) {
-                            val updated = (playlistSnapshot.playlists - oldName) + (clean to playlistSnapshot.playlists[oldName].orEmpty())
-                            savePlaylistSnapshot(playlistSnapshot.copy(playlists = updated))
-                            activePlaylist = clean
-                        }
-                    },
-                    onDeletePlaylist = { name ->
-                        savePlaylistSnapshot(playlistSnapshot.copy(playlists = playlistSnapshot.playlists - name))
-                        if (activePlaylist == name) activePlaylist = "本地音乐"
-                    },
-                    onAddToPlaylist = { id, name ->
-                        val old = playlistSnapshot.playlists[name].orEmpty()
-                        savePlaylistSnapshot(playlistSnapshot.copy(playlists = playlistSnapshot.playlists + (name to (old + id).distinct())))
-                    },
-                    onRemoveFromPlaylist = { id, name ->
-                        when (name) {
-                            "我喜欢的音乐" -> savePlaylistSnapshot(playlistSnapshot.copy(favorites = playlistSnapshot.favorites - id))
-                            "本地音乐" -> {
-                                savePlaylistSnapshot(playlistSnapshot.copy(hiddenLocalIds = playlistSnapshot.hiddenLocalIds + id, favorites = playlistSnapshot.favorites - id, playlists = playlistSnapshot.playlists.mapValues { it.value - id }))
-                                tracks = tracks.filterNot { it.id == id }
-                            }
-                            else -> savePlaylistSnapshot(playlistSnapshot.copy(playlists = playlistSnapshot.playlists + (name to playlistSnapshot.playlists[name].orEmpty().filterNot { it == id })))
-                        }
-                    },
-                    onRemoveManyFromPlaylist = { ids, name ->
-                        when (name) {
-                            "我喜欢的音乐" -> savePlaylistSnapshot(playlistSnapshot.copy(favorites = playlistSnapshot.favorites - ids.toSet()))
-                            "本地音乐" -> {
-                                savePlaylistSnapshot(playlistSnapshot.copy(hiddenLocalIds = playlistSnapshot.hiddenLocalIds + ids, favorites = playlistSnapshot.favorites - ids.toSet(), playlists = playlistSnapshot.playlists.mapValues { it.value - ids.toSet() }))
-                                tracks = tracks.filterNot { it.id in ids }
-                            }
-                            else -> savePlaylistSnapshot(playlistSnapshot.copy(playlists = playlistSnapshot.playlists + (name to playlistSnapshot.playlists[name].orEmpty().filterNot { it in ids })))
-                        }
-                    },
-                    onRemoveFromLibrary = { ids ->
-                        savePlaylistSnapshot(playlistSnapshot.copy(hiddenLocalIds = playlistSnapshot.hiddenLocalIds + ids, favorites = playlistSnapshot.favorites - ids, playlists = playlistSnapshot.playlists.mapValues { (_, values) -> values - ids }))
-                        tracks = tracks.filterNot { it.id in ids }
-                    },
-                    onDownload = { downloadCurrentTrack() },
-                    onEditMetadata = { track ->
-                        metadataEditTrack = track
-                        metadataAutoFillLoading = false
-                        metadataMessage = ""
-                        metadataTitle = track.title
-                        metadataArtist = track.artist
-                        metadataAlbum = track.album
-                        metadataAlbumArtist = readMetadataColumn(track, "album_artist")
-                        metadataComposer = readMetadataColumn(track, "composer")
-                        metadataYear = readMetadataColumn(track, "year")
-                        metadataTrackNumber = readMetadataColumn(track, "track")
-                        metadataDiscNumber = readMetadataColumn(track, "disc_number")
-                    },
-                    onEditArtwork = { track ->
-                        artworkTargetTrack = track
-                        artworkPickerLauncher.launch(arrayOf("image/*"))
-                    },
-                    onAddToOnlinePlaylist = { track, playlist ->
+            PlaylistHomeScreen(
+                modifier = pageModifier,
+                pageBackground = if (backgroundBitmap != null) Color.Transparent else pageBackground,
+                appColors = appColors,
+                darkTheme = darkTheme,
+                allTracks = tracks,
+                selectedTracks = visiblePlaylistTracks,
+                currentTrackId = currentTrackId,
+                currentTitle = currentTitle,
+                currentArtist = currentArtist,
+                currentArtwork = currentArtwork,
+                activePlaylist = activePlaylist,
+                playlistNames = buildList {
+                    add("##本地歌单")
+                    add("本地音乐")
+                    add("我喜欢的音乐")
+                    addAll(playlistSnapshot.playlists.keys.toList())
+                    remotePlaylists.filter { it.source == OnlineMusicRepository.PROVIDER_NETEASE }.takeIf { it.isNotEmpty() }?.let { add("##网易云音乐") }
+                    addAll(remotePlaylists.filter { it.source == OnlineMusicRepository.PROVIDER_NETEASE }.map { remotePlaylistLabel(it) })
+                    remotePlaylists.filter { it.source == OnlineMusicRepository.PROVIDER_BILIBILI }.takeIf { it.isNotEmpty() }?.let { add("##哔哩哔哩") }
+                    addAll(remotePlaylists.filter { it.source == OnlineMusicRepository.PROVIDER_BILIBILI }.map { remotePlaylistLabel(it) })
+                },
+                localPlaylistNames = playlistSnapshot.playlists.keys,
+                favoriteIds = playlistSnapshot.favorites,
+                playlistCounts = playlistSnapshot.playlists.mapValues { it.value.size } +
+                    remotePlaylists.associate { remotePlaylistLabel(it) to it.trackCount },
+                onlinePlaylists = remotePlaylists,
+                remotePlaylistLoading = remotePlaylistLoading,
+                onSelectPlaylist = { name ->
+                    val remote = remotePlaylists.firstOrNull { remotePlaylistLabel(it) == name }
+                    if (remote != null) {
+                        activePlaylist = name
+                        remotePlaylistTracks = emptyList()
+                        remotePlaylistLoading = true
                         scope.launch {
+                            val providerId = if (remote.source == OnlineMusicRepository.PROVIDER_BILIBILI) "bilibili" else "netease"
                             val result = runCatching {
-                                withContext(Dispatchers.IO) { OnlineMusicRepository.addTrackToPlaylist(playlist, track, PlatformAuthStore.cookies(context, "netease")) }
+                                withContext(Dispatchers.IO) {
+                                    OnlineMusicRepository.playlistTracks(remote, PlatformAuthStore.cookies(context, providerId))
+                                }
                             }
-                            result.onSuccess {
-                                android.widget.Toast.makeText(context, "已添加到在线歌单「" + playlist.title + "」", android.widget.Toast.LENGTH_SHORT).show()
-                                remotePlaylists = remotePlaylists.map { if (it.id == playlist.id && it.source == playlist.source) it.copy(trackCount = it.trackCount + 1) else it }
-                            }.onFailure {
-                                android.widget.Toast.makeText(context, "在线歌单添加失败：" + (it.message ?: "未知错误"), android.widget.Toast.LENGTH_LONG).show()
+                            remotePlaylistTracks = result.getOrDefault(emptyList())
+                            remotePlaylistLoading = false
+                            result.exceptionOrNull()?.let {
+                                android.widget.Toast.makeText(context, "歌单加载失败：${it.message}", android.widget.Toast.LENGTH_LONG).show()
                             }
                         }
+                    } else {
+                        activePlaylist = name
+                        remotePlaylistTracks = emptyList()
                     }
-                )
+                },
+                onPlay = { track, list ->
+                    currentTitle = track.title
+                    currentArtist = track.artist
+                    currentTrackId = track.id
+                    queueTracks = list
+                    onPlay(track, list)
+                },
+                onCreatePlaylist = { name ->
+                    val clean = name.trim()
+                    if (clean.isNotEmpty() && clean !in listOf("本地音乐", "我喜欢的音乐") && clean !in playlistSnapshot.playlists.keys)
+                        savePlaylistSnapshot(playlistSnapshot.copy(playlists = playlistSnapshot.playlists + (clean to emptyList())))
+                },
+                onRenamePlaylist = { oldName, newName ->
+                    val clean = newName.trim()
+                    if (clean.isNotEmpty() && clean !in listOf("本地音乐", "我喜欢的音乐") && (clean == oldName || clean !in playlistSnapshot.playlists.keys)) {
+                        val updated = (playlistSnapshot.playlists - oldName) + (clean to playlistSnapshot.playlists[oldName].orEmpty())
+                        savePlaylistSnapshot(playlistSnapshot.copy(playlists = updated))
+                        activePlaylist = clean
+                    }
+                },
+                onDeletePlaylist = { name ->
+                    savePlaylistSnapshot(playlistSnapshot.copy(playlists = playlistSnapshot.playlists - name))
+                    if (activePlaylist == name) activePlaylist = "本地音乐"
+                },
+                onToggleFavorite = { id ->
+                    savePlaylistSnapshot(playlistSnapshot.copy(favorites =
+                        if (id in playlistSnapshot.favorites) playlistSnapshot.favorites - id else playlistSnapshot.favorites + id))
+                }
             )
         }
 
