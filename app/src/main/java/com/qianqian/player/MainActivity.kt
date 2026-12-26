@@ -4351,7 +4351,7 @@ private fun MiniPlayerSurface(
 }
 
 
-private fun artworkDominantColor(bitmap: Bitmap?): Color {
+internal fun artworkDominantColor(bitmap: Bitmap?): Color {
     if (bitmap == null || bitmap.isRecycled) return Color(0xFF34445A)
     return runCatching {
         val buckets = HashMap<Int, Int>()
@@ -4424,14 +4424,14 @@ private fun PlayerExpandedScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
         Row(Modifier.fillMaxWidth().height(42.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onClose) { Icon(Icons.Default.KeyboardArrowDown, "收起播放页", tint = colors.onBackground, modifier = Modifier.size(30.dp)) }
+            IconButton(onClick = onClose) { Icon(Icons.Default.KeyboardArrowDown, "收起播放页", tint = Color.White, modifier = Modifier.size(30.dp)) }
             Spacer(Modifier.weight(1f))
             Text("正在播放", color = colors.onBackground, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.weight(1f))
             Box {
                 IconButton(onClick = { overflowOpen = true }) { Icon(Icons.Default.MoreVert, "歌曲操作", tint = colors.onBackground) }
                 DropdownMenu(expanded = overflowOpen, onDismissRequest = { overflowOpen = false }) {
-                    Text("歌曲操作", color = colors.onSurfaceVariant, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
+                    Text("歌曲操作", color = Color.White.copy(alpha = .78f), fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp))
                     DropdownMenuItem(
                         leadingIcon = { Icon(Icons.Default.Download, null) },
