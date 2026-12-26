@@ -40,13 +40,13 @@ android {
     }
     kotlinOptions {
         jvmTarget = "17"
-        // Avoid invalid register-type rewrites in large Compose-generated methods.
+        // Keep the workaround while validating the Compose compiler upgrade.
         freeCompilerArgs += listOf("-Xno-optimize")
     }
     buildFeatures { compose = true }
 }
 dependencies {
-    val composeBom = platform("androidx.compose:compose-bom:2024.12.01")
+    val composeBom = platform("androidx.compose:compose-bom:2025.03.00")
     implementation(composeBom)
     implementation("androidx.activity:activity-compose:1.10.0")
     implementation("androidx.compose.ui:ui")
