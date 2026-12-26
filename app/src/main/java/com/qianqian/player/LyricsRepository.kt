@@ -243,8 +243,8 @@ object LyricsRepository {
     }
 
     /**
-     * Online tracks are resolved only against the platform that supplied the playable stream.
-     * Local files continue to use autoMatch(), which may search the configured lyric providers.
+     * Online tracks try their playback provider first, then fall back to all lyric providers
+     * when that provider has no usable lyrics. Local files use autoMatch() directly.
      */
     suspend fun forOnlineTrack(track: Track): OnlineLyric? = withContext(Dispatchers.IO) {
         val platformLyric = when (track.source) {
