@@ -124,7 +124,7 @@ internal fun glassPalette(): GlassPalette {
         textSecondary = Color(0xFFD0D8E1),
         icon = Color(0xFFE0E7EF),
         subtle = Color(0xFFB8C3CE),
-        divider = Color(0x55FFFFFF),
+        divider = Color(0x88FFFFFF),
         contentSurface = Color(0xE02A3038),
         dialogSurface = Color(0xF5262C34),
         glassTop = Color(0xD9323943),
@@ -139,7 +139,7 @@ internal fun glassPalette(): GlassPalette {
         textSecondary = Color(0xFF465565),
         icon = Color(0xFF435466),
         subtle = Color(0xFF596B7C),
-        divider = Color(0x4093A4B4),
+        divider = Color(0x6693A4B4),
         contentSurface = Color(0xDDF1F5F8),
         dialogSurface = Color(0xF4F3F7FA),
         glassTop = Color(0xDDFBFDFF),
@@ -234,8 +234,8 @@ internal fun GlassAlertDialog(
         onSurface = palette.textPrimary,
         surfaceVariant = palette.contentSurface,
         onSurfaceVariant = palette.textSecondary,
-        outline = palette.subtle,
-        outlineVariant = palette.divider
+        outline = if (palette.isDark) Color(0xFFB0BBC7) else Color(0xFF65717D),
+        outlineVariant = if (palette.isDark) Color(0xFF84919F) else Color(0xFF8996A4)
     ) else lightColorScheme(
         primary = palette.accentText(accent),
         onPrimary = Color.White,
@@ -247,8 +247,8 @@ internal fun GlassAlertDialog(
         onSurface = palette.textPrimary,
         surfaceVariant = palette.contentSurface,
         onSurfaceVariant = palette.textSecondary,
-        outline = Color(0xFF8796A5),
-        outlineVariant = Color(0xFFD3DCE4)
+        outline = Color(0xFF65717D),
+        outlineVariant = Color(0xFF8996A4)
     )
     MaterialTheme(colorScheme = scheme, typography = MaterialTheme.typography) {
         AlertDialog(
