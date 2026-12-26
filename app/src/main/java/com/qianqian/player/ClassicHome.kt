@@ -223,230 +223,136 @@ internal fun ClassicHomeScreen(
         
 
 
-            // The default player adapts its composition to the actual header budget.
-            // In landscape the compact-height header can be ~23dp; three fixed rows cannot fit.
+            // Modern mobile player: artwork and metadata first, a full-width visualizer,
+            // a dedicated seek row, then clear primary and secondary transport actions.
             Box(
                 Modifier.fillMaxWidth().height(playerHeaderHeight).clipToBounds()
-                    .softLightGlass(RoundedCornerShape(14.dp), elevation = 7.dp)
+                    .softLightGlass(RoundedCornerShape(22.dp), elevation = 8.dp)
             ) {
                 if (playerHeaderHeight <= 130.dp) {
                     Row(
-                        Modifier.fillMaxSize().padding(start = 5.dp, end = 5.dp, top = 1.dp, bottom = 3.dp),
+                        Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
-                        Box(Modifier.size(24.dp).clip(RoundedCornerShape(5.dp)), contentAlignment = Alignment.Center) {
-                            if (currentArtwork != null) {
-                                Image(bitmap = currentArtwork.asImageBitmap(), contentDescription = "当前歌曲专辑封面", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                            } else {
-                                Icon(Icons.Default.Album, null, tint = glassAccent, modifier = Modifier.size(18.dp))
-                            }
+                        Box(Modifier.size(34.dp).clip(RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
+                            if (currentArtwork != null) Image(currentArtwork.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                            else Icon(Icons.Default.Album, null, tint = glassAccent, modifier = Modifier.size(22.dp))
                         }
-                        Text(
-                            listOf(currentTitle.ifBlank { "千千静听" }, currentArtist.ifBlank { "未知艺术家" }).joinToString(" · "),
-                            color = glassText, fontSize = AppTypography.micro, fontWeight = FontWeight.SemiBold,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
-                        )
-                        @Composable
-                        fun CompactControl(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, tint: Color = glassText, action: () -> Unit) {
-                            Box(Modifier.size(15.dp).clickable(onClick = action), contentAlignment = Alignment.Center) {
-                                Icon(icon, label, tint = tint, modifier = Modifier.size(10.dp))
-                            }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+                            Text(currentTitle.ifBlank { "千千静听" }, color = glassText, fontSize = AppTypography.secondary, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(currentArtist.ifBlank { "未知艺术家" }, color = glassMuted, fontSize = AppTypography.micro, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
-                        CompactControl(if (shuffleEnabled) Icons.Default.ShuffleOn else Icons.Default.Repeat, "随机/循环模式",
-                            if (shuffleEnabled || repeatMode != 0) glassAccent else glassText) {
-                            if (shuffleEnabled) { onShuffle(); onRepeat() }
-                            else if (repeatMode != 0) onRepeat() else onShuffle()
-                        }
-                        CompactControl(Icons.Default.SkipPrevious, "上一首") { onControl("prev") }
-                        CompactControl(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, "播放/暂停") { onControl("play") }
-                        CompactControl(Icons.Default.SkipNext, "下一首") { onControl("next") }
-                        CompactControl(Icons.Default.Download, "下载当前在线歌曲") { onDownload() }
-                        CompactControl(Icons.Default.QueueMusic, "列表", if (playlistVisible) glassAccent else glassText) { setPlaylistVisible(!playlistVisible) }
-                        CompactControl(Icons.Default.Lyrics, "歌词", if (lyricsVisible) glassAccent else glassText) { setLyricsVisible(!lyricsVisible) }
-                        CompactControl(Icons.Default.Equalizer, "均衡器") { onEqualizer() }
+                        IconButton(onClick = { onControl("prev") }, modifier = Modifier.size(28.dp)) { Icon(Icons.Default.SkipPrevious, "上一首", tint = glassText) }
+                        IconButton(onClick = { onControl("play") }, modifier = Modifier.size(32.dp)) { Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, "播放/暂停", tint = glassAccent) }
+                        IconButton(onClick = { onControl("next") }, modifier = Modifier.size(28.dp)) { Icon(Icons.Default.SkipNext, "下一首", tint = glassText) }
                     }
-                    // A thin seek-progress indicator remains visible without consuming a row.
-                    Box(Modifier.align(Alignment.BottomStart).fillMaxWidth(
-                        if (duration > 0L) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
-                    ).height(2.dp).background(glassAccent))
+                    Box(Modifier.align(Alignment.BottomStart).fillMaxWidth(if (duration > 0L) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f).height(2.dp).background(glassAccent))
                 } else {
-                    // The card owns the larger height budget; its typography, artwork,
-                    // spectrum, seek row and transport controls keep their original dp/sp sizes.
-                    // Extra card space is distributed around the fixed-size content instead
-                    // of scaling every control up with the container.
-                    val contentScale = playerContentScale
+                    val artworkSize = (playerHeaderHeight * 0.43f).coerceIn(82.dp, 116.dp)
                     Column(
-                        Modifier.fillMaxSize().padding(start = 8.dp * playerContentScale, end = 8.dp * playerContentScale, top = 10.dp * playerContentScale, bottom = 6.dp * playerContentScale),
-                        verticalArrangement = Arrangement.spacedBy(8.dp * playerContentScale, Alignment.CenterVertically)
+                        Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
-                        val artworkSize = (when { availableWindowHeight < 380.dp -> 56.dp; availableWindowHeight < 480.dp -> 76.dp; availableWindowWidth < 360.dp -> 84.dp; else -> 96.dp }) * contentScale
-                        val visualizerWidth = (when { availableWindowWidth < 360.dp -> 150.dp; availableWindowWidth < 420.dp -> 180.dp; else -> 210.dp }) * contentScale
                         Row(
-                            Modifier.fillMaxWidth().height(artworkSize),
-                            horizontalArrangement = Arrangement.spacedBy((if (compactWindow) 6.dp else 10.dp) * contentScale),
-                            verticalAlignment = Alignment.CenterVertically
+                            Modifier.fillMaxWidth().weight(1f),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Box(Modifier.size(artworkSize).clip(RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
+                            Box(
+                                Modifier.size(artworkSize).shadow(8.dp, RoundedCornerShape(15.dp))
+                                    .clip(RoundedCornerShape(15.dp)),
+                                contentAlignment = Alignment.Center
+                            ) {
                                 if (currentArtwork != null) {
-                                    Image(bitmap = currentArtwork.asImageBitmap(), contentDescription = "当前歌曲专辑封面", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                                    Image(currentArtwork.asImageBitmap(), "当前歌曲专辑封面", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                                 } else {
                                     Box(Modifier.fillMaxSize().background(displaySurface), contentAlignment = Alignment.Center) {
-                                        Icon(Icons.Default.Album, null, tint = glassAccent, modifier = Modifier.size(artworkSize * 0.62f))
+                                        Icon(Icons.Default.Album, null, tint = glassAccent, modifier = Modifier.size(artworkSize * .56f))
                                     }
                                 }
                             }
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-                                Text(if (currentTitle.isBlank()) "千千静听" else currentTitle, color = glassText, fontSize = AppTypography.cardTitle * contentScale, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                Text(currentArtist.ifBlank { "未知艺术家" }, color = glassMuted, fontSize = AppTypography.caption * contentScale, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
-                            Box(
-                                Modifier.width(visualizerWidth).height(artworkSize)
-                                    .clip(RoundedCornerShape(7.dp))
-                                    .background(displaySurface.copy(alpha = .18f))
-                                    .clickable {
-                                        visualizerMode = when (visualizerMode) {
-                                            "spectrum" -> "scope"
-                                            "scope" -> "dream"
-                                            else -> "spectrum"
-                                        }
-                                        playerPreferences.edit().putString("visualizer_mode", visualizerMode).apply()
-                                    }
-                                    .padding(horizontal = 2.dp, vertical = 1.dp)
-                            ) {
-                                val isScope = visualizerMode == "scope"
-                                val values = when (visualizerMode) {
-                                    "scope" -> if (waveform.isEmpty()) List(48) { .08f } else
-                                        List(48) { index -> kotlin.math.abs(waveform[(index * waveform.size / 48).coerceIn(0, waveform.lastIndex)]) }
-                                    "dream" -> if (spectrum.isEmpty()) List(48) { i -> .12f + ((i * 17 + 9) % 50) / 100f } else
-                                        List(48) { i -> (spectrum[i % spectrum.size] * (0.72f + (i % 5) * 0.07f)).coerceIn(0f, 1f) }
-                                    else -> if (spectrum.isEmpty()) List(48) { i -> .10f + ((i * 29 + 13) % 48) / 100f } else
-                                        List(48) { i -> spectrum.getOrElse(i % spectrum.size) { .15f } }
-                                }
-                                Row(
-                                    Modifier.fillMaxSize(),
-                                    horizontalArrangement = Arrangement.spacedBy(1.dp),
-                                    verticalAlignment = if (isScope) Alignment.CenterVertically else Alignment.Bottom
-                                ) {
-                                    values.forEachIndexed { index, raw ->
-                                        val height = if (isScope) (raw * if (isPlaying) pulse else .45f).coerceIn(.04f, .92f)
-                                            else (raw * if (isPlaying) pulse else .48f).coerceIn(.04f, .96f)
-                                        val colors = when (visualizerMode) {
-                                            "scope" -> listOf(Color(0xAA6FD6D1), Color(0xAA3E9FAE))
-                                            "dream" -> listOf(Color(0xBCEB9C45), Color(0xBCEB5E73), Color(0xBC8666D8))
-                                            else -> listOf(appColors.primary.copy(alpha = .92f), appColors.secondary.copy(alpha = .72f))
-                                        }
-                                        Box(
-                                            Modifier.weight(1f).fillMaxHeight(height)
-                                                .background(Brush.verticalGradient(colors), RoundedCornerShape(2.dp))
-                                        )
-                                    }
-                                }
-                                Text(
-                                    when (visualizerMode) { "scope" -> "SCOPE"; "dream" -> "DREAM"; else -> "SPECTRUM" },
-                                    modifier = Modifier.align(Alignment.TopEnd).padding(end = 2.dp),
-                                    color = glassMuted.copy(alpha = .72f),
-                                    fontSize = AppTypography.micro
-                                )
+                            Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
+                                Text("NOW PLAYING", color = glassAccent, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp, maxLines = 1)
+                                Spacer(Modifier.height(5.dp))
+                                Text(currentTitle.ifBlank { "千千静听" }, color = glassText, fontSize = AppTypography.cardTitle * 1.08f, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Spacer(Modifier.height(3.dp))
+                                Text(currentArtist.ifBlank { "未知艺术家" }, color = glassMuted, fontSize = AppTypography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Spacer(Modifier.height(3.dp))
+                                Text(if (isPlaying) "正在播放" else "播放已暂停", color = glassMuted.copy(alpha = .82f), fontSize = AppTypography.micro, maxLines = 1)
                             }
                         }
-                        Row(
-                            Modifier.fillMaxWidth().height(20.dp * contentScale),
-                            horizontalArrangement = Arrangement.spacedBy(5.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                        Box(
+                            Modifier.fillMaxWidth().height(30.dp).clip(RoundedCornerShape(8.dp))
+                                .background(displaySurface.copy(alpha = .18f))
+                                .clickable {
+                                    visualizerMode = when (visualizerMode) { "spectrum" -> "scope"; "scope" -> "dream"; else -> "spectrum" }
+                                    playerPreferences.edit().putString("visualizer_mode", visualizerMode).apply()
+                                }.padding(horizontal = 5.dp, vertical = 2.dp)
                         ) {
-                            Text(
-                                formatClassic(position),
-                                color = glassMuted,
-                                fontSize = AppTypography.micro * contentScale,
-                                modifier = Modifier.width(36.dp * contentScale),
-                                maxLines = 1,
-                                softWrap = false
-                            )
+                            val isScope = visualizerMode == "scope"
+                            val values = when (visualizerMode) {
+                                "scope" -> if (waveform.isEmpty()) List(64) { .08f } else List(64) { i -> kotlin.math.abs(waveform[(i * waveform.size / 64).coerceIn(0, waveform.lastIndex)]) }
+                                "dream" -> if (spectrum.isEmpty()) List(64) { i -> .12f + ((i * 17 + 9) % 50) / 100f } else List(64) { i -> (spectrum[i % spectrum.size] * (0.72f + (i % 5) * .07f)).coerceIn(0f, 1f) }
+                                else -> if (spectrum.isEmpty()) List(64) { i -> .10f + ((i * 29 + 13) % 48) / 100f } else List(64) { i -> spectrum.getOrElse(i % spectrum.size) { .15f } }
+                            }
+                            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(1.dp), verticalAlignment = if (isScope) Alignment.CenterVertically else Alignment.Bottom) {
+                                values.forEach { raw ->
+                                    val height = (raw * if (isPlaying) pulse else .48f).coerceIn(.06f, .96f)
+                                    val colors = when (visualizerMode) {
+                                        "scope" -> listOf(Color(0xAA6FD6D1), Color(0xAA3E9FAE))
+                                        "dream" -> listOf(Color(0xBCEB9C45), Color(0xBCEB5E73), Color(0xBC8666D8))
+                                        else -> listOf(appColors.primary.copy(alpha = .92f), appColors.secondary.copy(alpha = .72f))
+                                    }
+                                    Box(Modifier.weight(1f).fillMaxHeight(height).background(Brush.verticalGradient(colors), RoundedCornerShape(2.dp)))
+                                }
+                            }
+                            Text(when (visualizerMode) { "scope" -> "SCOPE"; "dream" -> "DREAM"; else -> "SPECTRUM" }, Modifier.align(Alignment.TopEnd).padding(end = 3.dp), color = glassMuted.copy(alpha = .72f), fontSize = 8.sp)
+                        }
+                        Row(Modifier.fillMaxWidth().height(20.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(formatClassic(position), color = glassMuted, fontSize = AppTypography.micro, modifier = Modifier.width(35.dp), maxLines = 1, softWrap = false)
                             val seekProgress = if (duration > 0L) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
-                            // Reserve space for both time labels before measuring the seek track; keep them readable on phones.
-                            // A minimum width prevents the slider from collapsing under controls
-                            // on narrow devices or split-screen layouts.
                             Box(
-                                Modifier.weight(1f).widthIn(min = 72.dp)
-                                    .height(20.dp * contentScale)
+                                Modifier.weight(1f).height(20.dp)
                                     .pointerInput(duration) {
-                                        detectTapGestures { point ->
-                                            if (duration > 0L && size.width > 0) {
-                                                onSeek(((point.x / size.width).coerceIn(0f, 1f) * duration).toLong())
-                                            }
-                                        }
+                                        detectTapGestures { point -> if (duration > 0L && size.width > 0) onSeek(((point.x / size.width).coerceIn(0f, 1f) * duration).toLong()) }
                                     }
                                     .pointerInput(duration) {
                                         detectDragGestures { change, _ ->
-                                            if (duration > 0L && size.width > 0) {
-                                                onSeek(((change.position.x / size.width).coerceIn(0f, 1f) * duration).toLong())
-                                            }
+                                            if (duration > 0L && size.width > 0) onSeek(((change.position.x / size.width).coerceIn(0f, 1f) * duration).toLong())
                                             change.consume()
                                         }
-                                    },
-                                contentAlignment = Alignment.CenterStart
+                                    }, contentAlignment = Alignment.CenterStart
                             ) {
-                                Box(Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(3.dp)).background(borderTone.copy(alpha = .45f)))
-                                Box(Modifier.fillMaxWidth(seekProgress).height(3.dp).clip(RoundedCornerShape(3.dp)).background(glassAccent))
+                                Box(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(borderTone.copy(alpha = .48f)))
+                                Box(Modifier.fillMaxWidth(seekProgress).height(4.dp).clip(CircleShape).background(glassAccent))
+                                Box(Modifier.fillMaxWidth(seekProgress).height(10.dp), contentAlignment = Alignment.CenterEnd) {
+                                    Box(Modifier.size(9.dp).background(glassAccent, CircleShape).border(1.dp, Color.White.copy(alpha = .85f), CircleShape))
+                                }
                             }
-                            Text(
-                                formatClassic(duration),
-                                color = glassMuted,
-                                fontSize = AppTypography.micro * contentScale,
-                                modifier = Modifier.width(36.dp * contentScale),
-                                textAlign = androidx.compose.ui.text.style.TextAlign.End,
-                                maxLines = 1,
-                                softWrap = false
-                            )
+                            Text(formatClassic(duration), color = glassMuted, fontSize = AppTypography.micro, modifier = Modifier.width(35.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End, maxLines = 1, softWrap = false)
                         }
-                        Row(
-                            Modifier.fillMaxWidth().height(34.dp * contentScale),
-                            horizontalArrangement = Arrangement.spacedBy(2.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Box(Modifier.weight(1f).fillMaxHeight().clickable {
-                                if (shuffleEnabled) { onShuffle(); onRepeat() }
-                                else if (repeatMode != 0) onRepeat() else onShuffle()
-                            }, contentAlignment = Alignment.Center) {
-                                Icon(when { shuffleEnabled -> Icons.Default.ShuffleOn; repeatMode == 1 -> Icons.Default.RepeatOne; else -> Icons.Default.Repeat }, "随机/循环模式", tint = if (shuffleEnabled || repeatMode != 0) glassAccent else glassText, modifier = Modifier.size(15.dp * contentScale))
+                        Row(Modifier.fillMaxWidth().height(36.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                            IconButton(onClick = { if (shuffleEnabled) { onShuffle(); onRepeat() } else if (repeatMode != 0) onRepeat() else onShuffle() }, modifier = Modifier.size(34.dp)) {
+                                Icon(when { shuffleEnabled -> Icons.Default.ShuffleOn; repeatMode == 1 -> Icons.Default.RepeatOne; else -> Icons.Default.Repeat }, "随机/循环模式", tint = if (shuffleEnabled || repeatMode != 0) glassAccent else glassMuted, modifier = Modifier.size(19.dp))
                             }
-                            Box(Modifier.weight(1f).fillMaxHeight().clickable { onControl("prev") }, contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.SkipPrevious, "上一首", tint = glassText, modifier = Modifier.size(17.dp * contentScale))
+                            IconButton(onClick = { onControl("prev") }, modifier = Modifier.size(38.dp)) { Icon(Icons.Default.SkipPrevious, "上一首", tint = glassText, modifier = Modifier.size(25.dp)) }
+                            Box(Modifier.size(44.dp).background(glassAccent, CircleShape).clickable { onControl("play") }, contentAlignment = Alignment.Center) {
+                                Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, "播放/暂停", tint = Color.White, modifier = Modifier.size(27.dp))
                             }
-                            Box(Modifier.weight(1f).fillMaxHeight().clickable { onControl("play") }, contentAlignment = Alignment.Center) {
-                                Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, "播放/暂停", tint = glassText, modifier = Modifier.size(20.dp * contentScale))
-                            }
-                            Box(Modifier.weight(1f).fillMaxHeight().clickable { onControl("next") }, contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.SkipNext, "下一首", tint = glassText, modifier = Modifier.size(17.dp * contentScale))
-                            }
-                            Box(Modifier.weight(1f).fillMaxHeight().clickable { onDownload() }, contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.Download, "下载当前在线歌曲", tint = glassText, modifier = Modifier.size(15.dp * contentScale))
-                            }
-                            Box(Modifier.weight(1f).fillMaxHeight().clickable { setPlaylistVisible(!playlistVisible) }, contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.QueueMusic, "列表", tint = if (playlistVisible) glassAccent else glassText, modifier = Modifier.size(15.dp * contentScale))
-                            }
-                            Box(Modifier.weight(1f).fillMaxHeight().clickable { setLyricsVisible(!lyricsVisible) }, contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.Lyrics, "歌词", tint = if (lyricsVisible) glassAccent else glassText, modifier = Modifier.size(15.dp * contentScale))
-                            }
-                            Box(Modifier.weight(1f).fillMaxHeight().clickable { onEqualizer() }, contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.Equalizer, "均衡器", tint = glassText, modifier = Modifier.size(15.dp * contentScale))
-                            }
+                            IconButton(onClick = { onControl("next") }, modifier = Modifier.size(38.dp)) { Icon(Icons.Default.SkipNext, "下一首", tint = glassText, modifier = Modifier.size(25.dp)) }
+                            IconButton(onClick = onDownload, modifier = Modifier.size(34.dp)) { Icon(Icons.Default.Download, "下载当前在线歌曲", tint = glassMuted, modifier = Modifier.size(19.dp)) }
+                            IconButton(onClick = { setPlaylistVisible(!playlistVisible) }, modifier = Modifier.size(30.dp)) { Icon(Icons.Default.QueueMusic, "音乐列表", tint = if (playlistVisible) glassAccent else glassMuted, modifier = Modifier.size(18.dp)) }
+                            IconButton(onClick = { setLyricsVisible(!lyricsVisible) }, modifier = Modifier.size(30.dp)) { Icon(Icons.Default.Lyrics, "歌词秀", tint = if (lyricsVisible) glassAccent else glassMuted, modifier = Modifier.size(18.dp)) }
+                            IconButton(onClick = onEqualizer, modifier = Modifier.size(30.dp)) { Icon(Icons.Default.Equalizer, "均衡器", tint = glassMuted, modifier = Modifier.size(18.dp)) }
                         }
                     }
                 }
-                Text(
-                    if (isPlaying) "播放中" else "已停止",
-                    modifier = Modifier.align(Alignment.TopEnd)
-                        .padding(top = 5.dp * playerContentScale, end = 9.dp * playerContentScale)
-                        .background(glassMuted.copy(alpha = 0.16f), RoundedCornerShape(6.dp))
-                        .padding(horizontal = 6.dp * playerContentScale, vertical = 2.dp * playerContentScale),
-                    color = glassMuted,
-                    fontSize = AppTypography.micro * playerContentScale,
-                    maxLines = 1
-                )
+                Text(if (isPlaying) "播放中" else "已暂停", Modifier.align(Alignment.TopEnd).padding(top = 7.dp, end = 10.dp)
+                    .background(glassMuted.copy(alpha = .14f), RoundedCornerShape(8.dp)).padding(horizontal = 7.dp, vertical = 3.dp),
+                    color = glassMuted, fontSize = 9.sp, maxLines = 1)
             }
-        
+
         Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (playlistVisible) {
             Column(
