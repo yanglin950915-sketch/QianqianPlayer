@@ -118,25 +118,27 @@ internal fun readableOn(color: Color): Color {
 }
 
 @Composable
-internal fun glassPalette(): GlassPalette = GlassPalette(
-    // Keep the frosted material itself neutral and stable in both themes.
-    // Text on this pale glass uses dark ink; non-glass surfaces use the
-    // active Material theme for light/dark foreground adaptation.
-    textPrimary = Color(0xFF202832),
-    textSecondary = Color(0xFF465565),
-    icon = Color(0xFF435466),
-    subtle = Color(0xFF596B7C),
-    divider = Color(0x6693A4B4),
-    contentSurface = Color(0xDDF1F5F8),
-    dialogSurface = Color(0xF4F3F7FA),
-    glassTop = Color(0xDDFBFDFF),
-    glassMid = Color(0xC9E7EEF4),
-    glassBottom = Color(0xD4F4F8FA),
-    rimTop = Color(0xF7FFFFFF),
-    rimBottom = Color(0x6693A4B4),
-    shadow = Color(0x300D1B2A),
-    isDark = false
-)
+internal fun glassPalette(): GlassPalette {
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    return GlassPalette(
+        // Surface hue and frost remain fixed; only the rim/shadow and
+        // surrounding app foregrounds respond to the active theme.
+        textPrimary = Color(0xFF202832),
+        textSecondary = Color(0xFF465565),
+        icon = Color(0xFF435466),
+        subtle = Color(0xFF596B7C),
+        divider = if (dark) Color(0x8893A4B4) else Color(0x6693A4B4),
+        contentSurface = Color(0xDDF1F5F8),
+        dialogSurface = Color(0xF4F3F7FA),
+        glassTop = Color(0xDDFBFDFF),
+        glassMid = Color(0xC9E7EEF4),
+        glassBottom = Color(0xD4F4F8FA),
+        rimTop = Color(0xF7FFFFFF),
+        rimBottom = if (dark) Color(0x8893A4B4) else Color(0x6693A4B4),
+        shadow = if (dark) Color(0x55000000) else Color(0x300D1B2A),
+        isDark = dark
+    )
+}
 
 @Composable
 internal fun Modifier.softLightGlass(
@@ -169,7 +171,7 @@ internal fun Modifier.softLightGlass(
             )
             drawRect(
                 Brush.verticalGradient(
-                    colors = listOf(Color.Transparent, palette.rimBottom.copy(alpha = 0.22f)),
+                    colors = listOf(Color.Transparent, palette.rimBottom.copy(alpha = if (palette.isDark) 0.34f else 0.22f)),
                     startY = size.height * 0.62f,
                     endY = size.height
                 )
@@ -181,7 +183,7 @@ internal fun Modifier.softLightGlass(
         )
 }
 
-/** Dialogs use a thicker regular-glass surface with mode-matched text, fields and actions. */
+/** Dialogs use a thicker frosted surface with foreground colors matched to that surface. */
 @Composable
 internal fun glassDialogColorScheme(): ColorScheme {
     val palette = glassPalette()
