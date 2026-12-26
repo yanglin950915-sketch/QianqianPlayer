@@ -21,6 +21,8 @@ import android.webkit.WebViewClient
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.content.res.ColorStateList
+import android.content.res.Configuration
 import androidx.activity.ComponentActivity
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -75,10 +77,18 @@ class PlatformLoginActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         window.statusBarColor = Color.TRANSPARENT
-        window.navigationBarColor = Color.WHITE
+        val savedTheme = getSharedPreferences("qianqian_player", MODE_PRIVATE).getString("theme_mode", "system") ?: "system"
+        val systemDark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        val dark = when (savedTheme) { "light" -> false; "dark" -> true; else -> systemDark }
+        val pageColor = if (dark) Color.rgb(16, 19, 24) else Color.WHITE
+        val panelColor = if (dark) Color.rgb(27, 32, 40) else Color.rgb(247, 249, 252)
+        val primaryText = if (dark) Color.rgb(243, 246, 250) else Color.rgb(32, 40, 50)
+        val secondaryText = if (dark) Color.rgb(205, 214, 224) else Color.rgb(70, 85, 101)
+        val accentColor = if (dark) Color.rgb(198, 163, 116) else Color.rgb(139, 96, 48)
+        window.navigationBarColor = pageColor
         WindowInsetsControllerCompat(window, window.decorView).apply {
-            isAppearanceLightStatusBars = true
-            isAppearanceLightNavigationBars = true
+            isAppearanceLightStatusBars = !dark
+            isAppearanceLightNavigationBars = !dark
         }
         provider = intent.getStringExtra(EXTRA_PROVIDER) ?: "netease"
         mode = intent.getStringExtra(EXTRA_MODE) ?: MODE_QR
@@ -89,7 +99,7 @@ class PlatformLoginActivity : ComponentActivity() {
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.WHITE)
+            setBackgroundColor(pageColor)
         }
         ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
@@ -100,6 +110,7 @@ class PlatformLoginActivity : ComponentActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(16, 12, 16, 12)
+            setBackgroundColor(panelColor)
         }
         val back = Button(this).apply {
             text = "返回"
@@ -109,7 +120,7 @@ class PlatformLoginActivity : ComponentActivity() {
             text = (when (provider) { "netease" -> "网易云音乐"; "bilibili" -> "哔哩哔哩"; "qq" -> "QQ音乐"; else -> "酷狗音乐" }) +
                 if (mode == MODE_QR) " · 扫码登录" else " · 网页登录"
             textSize = 18f
-            setTextColor(Color.BLACK)
+            setTextColor(primaryText)
             setPadding(12, 0, 0, 0)
         }
         toolbar.addView(back)
@@ -119,7 +130,7 @@ class PlatformLoginActivity : ComponentActivity() {
         status = TextView(this).apply {
             text = if (mode == MODE_QR) "请使用平台官方客户端扫描页面中的二维码" else "请在下方网页完成登录，成功后自动读取 Cookie"
             textSize = 13f
-            setTextColor(Color.DKGRAY)
+            setTextColor(secondaryText)
             setPadding(16, 8, 16, 8)
         }
         if (mode == MODE_QR) {
@@ -197,6 +208,8 @@ class PlatformLoginActivity : ComponentActivity() {
 
         val finishButton = Button(this).apply {
             text = "我已登录，读取 Cookie"
+            backgroundTintList = ColorStateList.valueOf(accentColor)
+            setTextColor(if (dark) Color.BLACK else Color.WHITE)
             setOnClickListener {
                 CookieManager.getInstance().flush()
                 val cookies = readCookies()
