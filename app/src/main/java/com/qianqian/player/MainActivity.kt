@@ -2378,6 +2378,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 onQueue = { queueOpen = true }, onLyrics = { lyricsOpen = true },
                 onEqualizer = { equalizerDialogOpen = true }, onDownload = { downloadCurrentTrack() }
             )
+            PlayerOverlaySlot {
             if (lyricsOpen) {
                 val activeLyric = lyrics.indexOfLast { it.timeMs + lyricsOffsetMs <= position }
                 GlassAlertDialog(
@@ -2614,6 +2615,8 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     dismissButton = { TextButton(onClick = { lyricsOpen = false }) { Text("关闭") } }
                 )
             }
+            }
+            PlayerOverlaySlot {
             if (fullScreenLyricsOpen) {
                 FullScreenLyricsDialog(
                     title = currentTitle,
@@ -2623,6 +2626,8 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     onDismiss = { fullScreenLyricsOpen = false }
                 )
             }
+            }
+            PlayerOverlaySlot {
             if (lyricEditorOpen) {
                 LyricsEditorDialog(
                     text = lyricEditorText,
@@ -2652,6 +2657,8 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     }
                 )
             }
+            }
+            PlayerOverlaySlot {
             metadataEditTrack?.let { track ->
                 SongMetadataEditorDialog(
                     track = track, colors = glassDialogColorScheme(),
@@ -2717,6 +2724,8 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     onSave = { metadataPendingTrack = track; metadataEditTrack = null; requestMetadataWrite(track) }
                 )
             }
+            }
+            PlayerOverlaySlot {
             if (equalizerDialogOpen) {
                 PlayerEqualizerDialog(
                     context = context,
@@ -2747,6 +2756,8 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     }
                 )
             }
+            }
+            PlayerOverlaySlot {
             if (historyOpen) {
                 val stats = context.getSharedPreferences("qianqian_stats", android.content.Context.MODE_PRIVATE)
                 val historyIds = runCatching {
@@ -2797,6 +2808,8 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     dismissButton = { TextButton(onClick = { historyOpen = false }) { Text("关闭") } }
                 )
             }
+            }
+            PlayerOverlaySlot {
             if (settingsInfoOpen) {
                 Column(Modifier.fillMaxSize().background(if (darkTheme) Color(0xFF111318) else Color(0xFFF7F9FC)).statusBarsPadding()) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).softLightGlass(RoundedCornerShape(16.dp), elevation = 4.dp).padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -2974,6 +2987,8 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     }
                 }
             }
+            }
+            PlayerOverlaySlot {
             if (openSourceLicensesOpen) {
                 GlassAlertDialog(
                     onDismissRequest = { openSourceLicensesOpen = false },
@@ -2990,6 +3005,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     },
                     confirmButton = { TextButton(onClick = { openSourceLicensesOpen = false }) { Text("关闭") } }
                 )
+            }
             }
             PlayerThemeDialog(
                 visible = themeDialogOpen,
@@ -3030,6 +3046,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     playerPrefs.edit().putString("theme_mode", mode).apply()
                 }
             )
+            PlayerOverlaySlot {
             if (settingsOpen) {
                 Column(Modifier.fillMaxSize().background(pageBackground).statusBarsPadding()) {
                     Row(
@@ -3450,6 +3467,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         TextButton(onClick = { settingsOpen = false }) { Text("完成") }
                     }
                 }
+            }
             }
             PlatformCredentialDialogs(
                 colors = glassDialogColorScheme(),
@@ -4604,4 +4622,10 @@ private fun SettingsHubTabContent(
             Icon(Icons.Default.ChevronRight, null, tint = glassPalette().subtle)
         }
     }
+}
+
+
+@Composable
+private fun PlayerOverlaySlot(content: @Composable () -> Unit) {
+    content()
 }
