@@ -96,6 +96,13 @@ internal data class GlassPalette(
     }
 }
 
+internal fun adaptiveAccent(color: Color, dark: Boolean): Color = if (!dark) color else Color(
+    red = color.red + (1f - color.red) * 0.30f,
+    green = color.green + (1f - color.green) * 0.30f,
+    blue = color.blue + (1f - color.blue) * 0.30f,
+    alpha = color.alpha
+)
+
 internal fun readableOn(color: Color): Color {
     fun contrast(a: Color, b: Color): Float {
         val high = maxOf(a.luminance(), b.luminance())
