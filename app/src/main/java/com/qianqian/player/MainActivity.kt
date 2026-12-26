@@ -835,7 +835,6 @@ private fun PlayerBottomNavigation(
     Box(modifier.fillMaxWidth().navigationBarsPadding(), contentAlignment = Alignment.Center) {
         Box(Modifier.fillMaxWidth().padding(horizontal = if (compact) 12.dp else 34.dp, vertical = if (compact) 3.dp else 7.dp), contentAlignment = Alignment.Center) {
             val tabItems = listOf(
-                Triple("歌单", Icons.Default.QueueMusic, 0),
                 Triple("曲库", Icons.Default.LibraryMusic, 2),
                 Triple("设置", Icons.Default.Settings, 4)
             )
@@ -850,12 +849,12 @@ private fun PlayerBottomNavigation(
                         detectDragGestures(
                             onDragStart = { point ->
                                 val slot = size.width / 2f
-                                onMainTabChange(listOf(0, 2, 4)[(point.x / slot).toInt().coerceIn(0, 1)])
+                                onMainTabChange(listOf(2, 4)[(point.x / slot).toInt().coerceIn(0, 1)])
                             },
                             onDrag = { change, _ ->
                                 change.consume()
                                 val slot = size.width / 2f
-                                onMainTabChange(listOf(0, 2, 4)[(change.position.x / slot).toInt().coerceIn(0, 1)])
+                                onMainTabChange(listOf(2, 4)[(change.position.x / slot).toInt().coerceIn(0, 1)])
                             }
                         )
                     }
@@ -944,11 +943,11 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     var currentArtist by remember { mutableStateOf("扫描本地音乐，开始播放") }
     var currentArtwork by remember { mutableStateOf<Bitmap?>(null) }
     var selectedTab by remember { mutableStateOf(0) }
-    var mainTab by remember { mutableStateOf(0) }
+    var mainTab by remember { mutableStateOf(2) }
     var expandedPlayerOpen by remember { mutableStateOf(false) }
     BackHandler(enabled = expandedPlayerOpen) { expandedPlayerOpen = false }
     // Compose a destination the first time it is visited, then keep it alive off-screen.
-    var visitedTabs by remember { mutableStateOf(setOf(0)) }
+    var visitedTabs by remember { mutableStateOf(setOf(2)) }
     LaunchedEffect(mainTab) { visitedTabs = visitedTabs + mainTab }
     var settingsSection by remember { mutableStateOf(0) }
     var exploreQuery by remember { mutableStateOf("") }
@@ -2195,6 +2194,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     newRank = onlineNewRank,
                     hotRank = onlineHotRank,
                     localTracks = tracks,
+                    onOpenPlaylists = { mainTab = 0 },
                     onProviderChange = { onlineProvider = it; onlineResults = emptyList(); onlineMessage = "搜索" + it + "曲库" },
                     onQueryChange = { onlineQuery = it },
                     onRefresh = {
@@ -3968,6 +3968,7 @@ private fun DiscoverMusicPage(
     newRank: List<Track>,
     hotRank: List<Track>,
     localTracks: List<Track>,
+    onOpenPlaylists: () -> Unit,
     onProviderChange: (String) -> Unit,
     onQueryChange: (String) -> Unit,
     onRefresh: () -> Unit,
@@ -3981,6 +3982,7 @@ private fun DiscoverMusicPage(
                 Text("发现音乐", color = appColors.onSurface, fontSize = AppTypography.pageTitle, fontWeight = FontWeight.Bold)
                 Text("为你推荐 · 歌单 · 榜单 · 本地收藏", color = appColors.onSurfaceVariant, fontSize = AppTypography.body)
             }
+            TextButton(onClick = onOpenPlaylists) { Icon(Icons.Default.QueueMusic, null); Spacer(Modifier.width(4.dp)); Text("我的歌单") }
             IconButton(onClick = onRefresh) { Icon(Icons.Default.Refresh, "刷新", tint = appColors.onSurfaceVariant) }
         }
         OutlinedTextField(
