@@ -247,7 +247,7 @@ object LyricsRepository {
      * Local files continue to use autoMatch(), which may search the configured lyric providers.
      */
     suspend fun forOnlineTrack(track: Track): OnlineLyric? = withContext(Dispatchers.IO) {
-        when (track.source) {
+        val platformLyric = when (track.source) {
             OnlineMusicRepository.PROVIDER_NETEASE -> {
                 val id = track.sourceId?.toLongOrNull()
                 if (id != null && id > 0L) {
@@ -265,6 +265,25 @@ object LyricsRepository {
             OnlineMusicRepository.PROVIDER_KUGOU -> searchKugou(track.title, track.artist).firstOrNull()
             OnlineMusicRepository.PROVIDER_BILIBILI -> searchBilibiliSubtitle(track.sourceId.orEmpty(), track.title, track.artist)
             else -> null
+        }
+        val hasLyrics = platformLyric?.let { !it.syncedLyrics.isNullOrBlank() || !it.plainLyrics.isNullOrBlank() } == true
+        if (hasLyrics) return@withContext platformLyric
+
+        // The stream provider and lyric provider are independent: if the current
+        // platform has no lyric, search all supported providers as a fallback.
+        val fallback = autoMatch(track.title, track.artist, track.duration.takeIf { it > 0L })
+        fallback?.takeIf { candidate ->
+            val wantedTitle = normalizeLyricKey(track.title)
+            val candidateTitle = normalizeLyricKey(candidate.title)
+            val titleMatches = wantedTitle.isNotBlank() && candidateTitle.isNotBlank() &&
+                (wantedTitle == candidateTitle || wantedTitle.contains(candidateTitle) || candidateTitle.contains(wantedTitle))
+            val wantedArtist = normalizeLyricKey(track.artist)
+            val candidateArtist = normalizeLyricKey(candidate.artist)
+            val artistMatches = wantedArtist.isBlank() || candidateArtist.isBlank() ||
+                wantedArtist.contains(candidateArtist) || candidateArtist.contains(wantedArtist)
+            val durationMatches = track.duration <= 0L || candidate.durationSeconds == null ||
+                kotlin.math.abs(candidate.durationSeconds * 1000.0 - track.duration) <= 8_000.0
+            titleMatches && (artistMatches || durationMatches)
         }
     }
 
