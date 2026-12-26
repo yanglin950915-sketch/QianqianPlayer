@@ -217,6 +217,9 @@ internal fun ClassicHomeScreen(
     val panelSurface = skinPaletteColor(playlistTheme["color_bkgnd"], if (darkMode) Color(0xFF20262E) else Color(0xFFF7F9FB))
     val panelText = skinPaletteColor(playlistTheme["color_text"], if (darkMode) Color(0xFFF3F6FA) else glassPalette().textPrimary)
     val panelMuted = skinPaletteColor(playlistTheme["color_duration"], if (darkMode) Color(0xFFCBD4DE) else glassPalette().textSecondary)
+    val glassText = glassPalette().textPrimary
+    val glassMuted = glassPalette().textSecondary
+    val glassAccent = glassPalette().accentText(appColors.primary)
     val playlistHighlight = skinPaletteColor(playlistTheme["color_hilight"], MaterialTheme.colorScheme.primary)
     val sidebarSurface = skinPaletteColor(playlistTheme["color_bkgnd2"], if (darkMode) Color(0xFF292F38) else Color(0xFFEAF0F5))
     val rowHeaderSurface = skinPaletteColor(playlistTheme["color_bkgnd2"], if (darkMode) Color(0xFF292F38) else Color(0xFFEAF0F5))
@@ -347,22 +350,22 @@ internal fun ClassicHomeScreen(
                             if (currentArtwork != null) {
                                 Image(bitmap = currentArtwork.asImageBitmap(), contentDescription = "当前歌曲专辑封面", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                             } else {
-                                Icon(Icons.Default.Album, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(14.dp))
+                                Icon(Icons.Default.Album, null, tint = glassAccent, modifier = Modifier.size(14.dp))
                             }
                         }
                         Text(
                             listOf(currentTitle.ifBlank { "千千静听" }, currentArtist.ifBlank { "未知艺术家" }).joinToString(" · "),
-                            color = panelText, fontSize = AppTypography.micro, fontWeight = FontWeight.SemiBold,
+                            color = glassText, fontSize = AppTypography.micro, fontWeight = FontWeight.SemiBold,
                             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
                         )
                         @Composable
-                        fun CompactControl(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, tint: Color = panelText, action: () -> Unit) {
+                        fun CompactControl(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, tint: Color = glassText, action: () -> Unit) {
                             Box(Modifier.size(15.dp).clickable(onClick = action), contentAlignment = Alignment.Center) {
                                 Icon(icon, label, tint = tint, modifier = Modifier.size(10.dp))
                             }
                         }
                         CompactControl(if (shuffleEnabled) Icons.Default.ShuffleOn else Icons.Default.Repeat, "随机/循环模式",
-                            if (shuffleEnabled || repeatMode != 0) MaterialTheme.colorScheme.primary else panelText) {
+                            if (shuffleEnabled || repeatMode != 0) glassAccent else glassText) {
                             if (shuffleEnabled) { onShuffle(); onRepeat() }
                             else if (repeatMode != 0) onRepeat() else onShuffle()
                         }
@@ -370,14 +373,14 @@ internal fun ClassicHomeScreen(
                         CompactControl(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, "播放/暂停") { onControl("play") }
                         CompactControl(Icons.Default.SkipNext, "下一首") { onControl("next") }
                         CompactControl(Icons.Default.Download, "下载当前在线歌曲") { onDownload() }
-                        CompactControl(Icons.Default.QueueMusic, "列表", if (playlistVisible) MaterialTheme.colorScheme.primary else panelText) { setPlaylistVisible(!playlistVisible) }
-                        CompactControl(Icons.Default.Lyrics, "歌词", if (lyricsVisible) MaterialTheme.colorScheme.primary else panelText) { setLyricsVisible(!lyricsVisible) }
+                        CompactControl(Icons.Default.QueueMusic, "列表", if (playlistVisible) glassAccent else glassText) { setPlaylistVisible(!playlistVisible) }
+                        CompactControl(Icons.Default.Lyrics, "歌词", if (lyricsVisible) glassAccent else glassText) { setLyricsVisible(!lyricsVisible) }
                         CompactControl(Icons.Default.Equalizer, "均衡器") { onEqualizer() }
                     }
                     // A thin seek-progress indicator remains visible without consuming a row.
                     Box(Modifier.align(Alignment.BottomStart).fillMaxWidth(
                         if (duration > 0L) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
-                    ).height(2.dp).background(MaterialTheme.colorScheme.primary))
+                    ).height(2.dp).background(glassAccent))
                 } else {
                     // Scale all three rows together to consume the measured card height.
                     // The old 1f ceiling left a large empty header on tall portrait screens,
@@ -397,15 +400,15 @@ internal fun ClassicHomeScreen(
                                     Image(bitmap = currentArtwork.asImageBitmap(), contentDescription = "当前歌曲专辑封面", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                                 } else {
                                     Box(Modifier.fillMaxSize().background(displaySurface), contentAlignment = Alignment.Center) {
-                                        Icon(Icons.Default.Album, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp * contentScale))
+                                        Icon(Icons.Default.Album, null, tint = glassAccent, modifier = Modifier.size(24.dp * contentScale))
                                     }
                                 }
                             }
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-                                Text(if (currentTitle.isBlank()) "千千静听" else currentTitle, color = panelText, fontSize = AppTypography.cardTitle * contentScale, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(currentArtist.ifBlank { "未知艺术家" }, color = panelMuted, fontSize = AppTypography.caption * contentScale, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(if (currentTitle.isBlank()) "千千静听" else currentTitle, color = glassText, fontSize = AppTypography.cardTitle * contentScale, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(currentArtist.ifBlank { "未知艺术家" }, color = glassMuted, fontSize = AppTypography.caption * contentScale, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
-                            Text(if (isPlaying) "播放中" else "已停止", color = panelMuted, fontSize = AppTypography.micro * contentScale)
+                            Text(if (isPlaying) "播放中" else "已停止", color = glassMuted, fontSize = AppTypography.micro * contentScale)
                         }
                         // Restore the built-in live visualizer without increasing the
                         // player header budget. Its height is included in contentScale above.
@@ -454,12 +457,12 @@ internal fun ClassicHomeScreen(
                             Text(
                                 when (visualizerMode) { "scope" -> "SCOPE"; "dream" -> "DREAM"; else -> "SPECTRUM" },
                                 modifier = Modifier.align(Alignment.TopEnd).padding(end = 2.dp),
-                                color = panelMuted.copy(alpha = .72f),
+                                color = glassMuted.copy(alpha = .72f),
                                 fontSize = AppTypography.micro
                             )
                         }
                         Row(Modifier.fillMaxWidth().height(12.dp * contentScale), verticalAlignment = Alignment.CenterVertically) {
-                            Text(formatClassic(position), color = panelMuted, fontSize = AppTypography.micro * contentScale, modifier = Modifier.width(30.dp * contentScale))
+                            Text(formatClassic(position), color = glassMuted, fontSize = AppTypography.micro * contentScale, modifier = Modifier.width(30.dp * contentScale))
                             val seekProgress = if (duration > 0L) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
                             // Material3 Slider enforces a 48dp minimum interactive height.
                             // This row is intentionally compact, so that minimum forced the
@@ -487,37 +490,37 @@ internal fun ClassicHomeScreen(
                                 contentAlignment = Alignment.CenterStart
                             ) {
                                 Box(Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(3.dp)).background(borderTone.copy(alpha = .45f)))
-                                Box(Modifier.fillMaxWidth(seekProgress).height(3.dp).clip(RoundedCornerShape(3.dp)).background(MaterialTheme.colorScheme.primary))
+                                Box(Modifier.fillMaxWidth(seekProgress).height(3.dp).clip(RoundedCornerShape(3.dp)).background(glassAccent))
                             }
-                            Text(formatClassic(duration), color = panelMuted, fontSize = AppTypography.micro * contentScale, modifier = Modifier.width(30.dp * contentScale), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                            Text(formatClassic(duration), color = glassMuted, fontSize = AppTypography.micro * contentScale, modifier = Modifier.width(30.dp * contentScale), textAlign = androidx.compose.ui.text.style.TextAlign.End)
                         }
                         Row(Modifier.fillMaxWidth().height(28.dp * contentScale), verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.weight(1f).fillMaxHeight().clickable {
                                 if (shuffleEnabled) { onShuffle(); onRepeat() }
                                 else if (repeatMode != 0) onRepeat() else onShuffle()
                             }, contentAlignment = Alignment.Center) {
-                                Icon(when { shuffleEnabled -> Icons.Default.ShuffleOn; repeatMode == 1 -> Icons.Default.RepeatOne; else -> Icons.Default.Repeat }, "随机/循环模式", tint = if (shuffleEnabled || repeatMode != 0) MaterialTheme.colorScheme.primary else panelText, modifier = Modifier.size(15.dp * contentScale))
+                                Icon(when { shuffleEnabled -> Icons.Default.ShuffleOn; repeatMode == 1 -> Icons.Default.RepeatOne; else -> Icons.Default.Repeat }, "随机/循环模式", tint = if (shuffleEnabled || repeatMode != 0) glassAccent else glassText, modifier = Modifier.size(15.dp * contentScale))
                             }
                             Box(Modifier.weight(1f).fillMaxHeight().clickable { onControl("prev") }, contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.SkipPrevious, "上一首", tint = panelText, modifier = Modifier.size(17.dp * contentScale))
+                                Icon(Icons.Default.SkipPrevious, "上一首", tint = glassText, modifier = Modifier.size(17.dp * contentScale))
                             }
                             Box(Modifier.weight(1f).fillMaxHeight().clickable { onControl("play") }, contentAlignment = Alignment.Center) {
-                                Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, "播放/暂停", tint = panelText, modifier = Modifier.size(20.dp * contentScale))
+                                Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, "播放/暂停", tint = glassText, modifier = Modifier.size(20.dp * contentScale))
                             }
                             Box(Modifier.weight(1f).fillMaxHeight().clickable { onControl("next") }, contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.SkipNext, "下一首", tint = panelText, modifier = Modifier.size(17.dp * contentScale))
+                                Icon(Icons.Default.SkipNext, "下一首", tint = glassText, modifier = Modifier.size(17.dp * contentScale))
                             }
                             Box(Modifier.weight(1f).fillMaxHeight().clickable { onDownload() }, contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.Download, "下载当前在线歌曲", tint = panelText, modifier = Modifier.size(15.dp * contentScale))
+                                Icon(Icons.Default.Download, "下载当前在线歌曲", tint = glassText, modifier = Modifier.size(15.dp * contentScale))
                             }
                             Box(Modifier.weight(1f).fillMaxHeight().clickable { setPlaylistVisible(!playlistVisible) }, contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.QueueMusic, "列表", tint = if (playlistVisible) MaterialTheme.colorScheme.primary else panelText, modifier = Modifier.size(15.dp * contentScale))
+                                Icon(Icons.Default.QueueMusic, "列表", tint = if (playlistVisible) glassAccent else glassText, modifier = Modifier.size(15.dp * contentScale))
                             }
                             Box(Modifier.weight(1f).fillMaxHeight().clickable { setLyricsVisible(!lyricsVisible) }, contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.Lyrics, "歌词", tint = if (lyricsVisible) MaterialTheme.colorScheme.primary else panelText, modifier = Modifier.size(15.dp * contentScale))
+                                Icon(Icons.Default.Lyrics, "歌词", tint = if (lyricsVisible) glassAccent else glassText, modifier = Modifier.size(15.dp * contentScale))
                             }
                             Box(Modifier.weight(1f).fillMaxHeight().clickable { onEqualizer() }, contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.Equalizer, "均衡器", tint = panelText, modifier = Modifier.size(15.dp * contentScale))
+                                Icon(Icons.Default.Equalizer, "均衡器", tint = glassText, modifier = Modifier.size(15.dp * contentScale))
                             }
                         }
                     }
@@ -854,7 +857,7 @@ internal fun ClassicHomeScreen(
                         PanelCaption("歌词秀", if (activeLyricIndex < 0) "自动匹配中" else "${activeLyricIndex + 1} / ${lyricLines.size}")
                     }
                     IconButton(onClick = onFullScreenLyrics, modifier = Modifier.size(28.dp)) {
-                        Icon(Icons.Default.Fullscreen, contentDescription = "全屏歌词", tint = panelText, modifier = Modifier.size(19.dp))
+                        Icon(Icons.Default.Fullscreen, contentDescription = "全屏歌词", tint = glassPalette().icon, modifier = Modifier.size(19.dp))
                     }
                 }
                 Box(
@@ -916,7 +919,7 @@ internal fun ClassicHomeScreen(
                             if (selected) Text("▶", color = MaterialTheme.colorScheme.primary, fontSize = AppTypography.micro, modifier = Modifier.width(12.dp))
                             else Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(track.title, color = if (selected) MaterialTheme.colorScheme.primary else panelText, fontSize = AppTypography.micro, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(track.title, color = if (selected) glassPalette().accentText(MaterialTheme.colorScheme.primary) else panelText, fontSize = AppTypography.micro, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(track.artist.ifBlank { "未知艺术家" }, color = panelMuted, fontSize = AppTypography.micro, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                             Text(formatClassic(track.duration), color = panelMuted, fontSize = AppTypography.micro)
