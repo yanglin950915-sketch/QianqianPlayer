@@ -221,7 +221,7 @@ internal fun ClassicHomeScreen(
                 Icon(Icons.Default.Headphones, contentDescription = "千千静听经典耳机图标",
                     tint = glassPalette().icon, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("千千静听", color = glassPalette().textPrimary, fontSize = AppTypography.cardTitle * contentScale, fontWeight = FontWeight.Bold)
+                Text("千千静听", color = glassPalette().textPrimary, fontSize = AppTypography.cardTitle * playerContentScale, fontWeight = FontWeight.Bold)
             }
         
 
@@ -300,7 +300,7 @@ internal fun ClassicHomeScreen(
                                 }
                             }
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-                                Text(if (currentTitle.isBlank()) "千千静听" else currentTitle, color = glassText, fontSize = AppTypography.cardTitle, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Text(if (currentTitle.isBlank()) "千千静听" else currentTitle, color = glassText, fontSize = AppTypography.cardTitle * contentScale, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 Text(currentArtist.ifBlank { "未知艺术家" }, color = glassMuted, fontSize = AppTypography.caption * contentScale, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                             Box(
