@@ -421,7 +421,6 @@ internal fun ClassicHomeScreen(
                                 Text(if (currentTitle.isBlank()) "千千静听" else currentTitle, color = glassText, fontSize = AppTypography.cardTitle, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 Text(currentArtist.ifBlank { "未知艺术家" }, color = glassMuted, fontSize = AppTypography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
-                        }
                             Box(
                                 Modifier.width(visualizerWidth).height(artworkSize)
                                     .clip(RoundedCornerShape(7.dp))
@@ -471,6 +470,7 @@ internal fun ClassicHomeScreen(
                                     fontSize = AppTypography.micro
                                 )
                             }
+                        }
                         Row(
                             Modifier.fillMaxWidth().height(18.dp * contentScale),
                             horizontalArrangement = Arrangement.spacedBy(5.dp),
