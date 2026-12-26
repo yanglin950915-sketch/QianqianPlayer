@@ -1009,12 +1009,12 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
     var currentTitle by remember { mutableStateOf("欢迎使用千千静听") }
     var currentArtist by remember { mutableStateOf("扫描本地音乐，开始播放") }
     var currentArtwork by remember { mutableStateOf<Bitmap?>(null) }
-    var selectedTab by remember { mutableIntStateOf(0) }
-    var mainTab by remember { mutableIntStateOf(0) }
+    var selectedTab by remember { mutableStateOf(0) }
+    var mainTab by remember { mutableStateOf(0) }
     // Compose a destination the first time it is visited, then keep it alive off-screen.
     var visitedTabs by remember { mutableStateOf(setOf(0)) }
     LaunchedEffect(mainTab) { visitedTabs = visitedTabs + mainTab }
-    var settingsSection by remember { mutableIntStateOf(0) }
+    var settingsSection by remember { mutableStateOf(0) }
     var exploreQuery by remember { mutableStateOf("") }
     var onlineQuery by remember { mutableStateOf("") }
     var onlineProvider by remember { mutableStateOf(OnlineMusicRepository.PROVIDER_ALL) }
@@ -1033,15 +1033,15 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
     var position by remember { mutableLongStateOf(0L) }
     var duration by remember { mutableLongStateOf(0L) }
     var shuffleEnabled by remember { mutableStateOf(false) }
-    var repeatMode by remember { mutableIntStateOf(Player.REPEAT_MODE_OFF) }
+    var repeatMode by remember { mutableStateOf(Player.REPEAT_MODE_OFF) }
     var playbackSpeed by remember { mutableFloatStateOf(playerPrefs.getFloat("playback_speed", 1f).coerceIn(0.5f, 2f)) }
     var replayGainEnabled by remember { mutableStateOf(playerPrefs.getBoolean("replaygain_enabled", true)) }
     var replayGainAlbumMode by remember { mutableStateOf(playerPrefs.getBoolean("replaygain_album_mode", false)) }
     var replayGainScanBusy by remember { mutableStateOf(false) }
     var replayGainScanMessage by remember { mutableStateOf("") }
-    var replayGainScanRevision by remember { mutableIntStateOf(0) }
+    var replayGainScanRevision by remember { mutableStateOf(0) }
     var playbackFadeEnabled by remember { mutableStateOf(playerPrefs.getBoolean("playback_fade_enabled", true)) }
-    var playbackFadeDuration by remember { mutableIntStateOf(playerPrefs.getInt("playback_fade_duration", 700).coerceIn(200, 3000)) }
+    var playbackFadeDuration by remember { mutableStateOf(playerPrefs.getInt("playback_fade_duration", 700).coerceIn(200, 3000)) }
     var preferredAudioQuality by remember { mutableStateOf(playerPrefs.getString("audio_quality", "exhigh") ?: "exhigh") }
     var preferredBiliQuality by remember { mutableStateOf(playerPrefs.getString("bili_audio_quality", "80") ?: "80") }
     var bluetoothAutoPlay by remember { mutableStateOf(playerPrefs.getBoolean("bluetooth_auto_play", false)) }
@@ -1051,14 +1051,14 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
     var mixWithOtherApps by remember { mutableStateOf(playerPrefs.getBoolean("mix_with_other_apps", false)) }
     var pictureInPictureEnabled by remember { mutableStateOf(playerPrefs.getBoolean("pip_enabled", false)) }
     var autoSkipFailedTrack by remember { mutableStateOf(playerPrefs.getBoolean("auto_skip_failed_track", true)) }
-    var streamCacheLimitMb by remember { mutableIntStateOf(playerPrefs.getInt("stream_cache_limit_mb", 512).coerceIn(128, 2048)) }
+    var streamCacheLimitMb by remember { mutableStateOf(playerPrefs.getInt("stream_cache_limit_mb", 512).coerceIn(128, 2048)) }
     var wifiAudioQuality by remember { mutableStateOf(playerPrefs.getString("wifi_audio_quality", "exhigh") ?: "exhigh") }
     var mobileAudioQuality by remember { mutableStateOf(playerPrefs.getString("mobile_audio_quality", "higher") ?: "higher") }
     var downloadOnlyWifi by remember { mutableStateOf(playerPrefs.getBoolean("download_only_wifi", false)) }
     var downloadAudioQuality by remember { mutableStateOf(playerPrefs.getString("download_audio_quality", "higher") ?: "higher") }
     var downloadBiliQuality by remember { mutableStateOf(playerPrefs.getString("download_bili_quality", "80") ?: "80") }
-    var lyricFontSizeSp by remember { mutableIntStateOf(playerPrefs.getInt("lyric_font_size", 17).coerceIn(13, 28)) }
-    var lyricLineSpacingDp by remember { mutableIntStateOf(playerPrefs.getInt("lyric_line_spacing", 8).coerceIn(0, 24)) }
+    var lyricFontSizeSp by remember { mutableStateOf(playerPrefs.getInt("lyric_font_size", 17).coerceIn(13, 28)) }
+    var lyricLineSpacingDp by remember { mutableStateOf(playerPrefs.getInt("lyric_line_spacing", 8).coerceIn(0, 24)) }
     var showLyricTranslation by remember { mutableStateOf(playerPrefs.getBoolean("show_lyric_translation", true)) }
     var notificationLyricsEnabled by remember { mutableStateOf(playerPrefs.getBoolean("notification_lyrics_enabled", false)) }
     var floatingLyricsEnabled by remember { mutableStateOf(playerPrefs.getBoolean("floating_lyrics_enabled", false)) }
@@ -1068,7 +1068,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
     var catalogLoaded by remember { mutableStateOf(false) }
     var catalogAutoRefreshAttempted by remember { mutableStateOf(false) }
     var playbackRestoreAttempted by remember { mutableStateOf(false) }
-    var lyricsCacheRevision by remember { mutableIntStateOf(0) }
+    var lyricsCacheRevision by remember { mutableStateOf(0) }
     var lyrics by remember { mutableStateOf(emptyList<LrcLine>()) }
     var enhancedLyrics by remember { mutableStateOf(emptyList<EnhancedLyricLine>()) }
     var plainLyricsText by remember { mutableStateOf("") }
@@ -1110,7 +1110,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
     var updateStatus by remember { mutableStateOf("尚未检查更新") }
     var updateAvailable by remember { mutableStateOf(false) }
     var updatePageUrl by remember { mutableStateOf("https://github.com/yanglin950915-sketch/QianqianPlayer/releases") }
-    var statsRefresh by remember { mutableIntStateOf(0) }
+    var statsRefresh by remember { mutableStateOf(0) }
     LaunchedEffect(settingsInfoOpen, settingsInfoAction) {
         if (settingsInfoOpen && settingsInfoAction == "下载与存储") {
             cacheBytes = withContext(Dispatchers.IO) {
@@ -1180,7 +1180,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
     }
     val darkTheme = when (themeMode) { "light" -> false; "dark" -> true; else -> androidx.compose.foundation.isSystemInDarkTheme() }
     var sleepDeadlineMs by remember { mutableLongStateOf(context.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE).getLong("sleep_deadline", 0L)) }
-    var sleepRemainingMinutes by remember { mutableIntStateOf(0) }
+    var sleepRemainingMinutes by remember { mutableStateOf(0) }
     LaunchedEffect(openHomeRequest) {
         if (openHomeRequest > 0) {
             mainTab = 0
@@ -1192,11 +1192,11 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
     var effectsEnabled by remember { mutableStateOf(playerPrefs.getBoolean("effects_enabled", true)) }
     var bassStrength by remember { mutableFloatStateOf(playerPrefs.getInt("bass_strength", 350).toFloat()) }
     var virtualizerStrength by remember { mutableFloatStateOf(playerPrefs.getInt("virtualizer_strength", 250).toFloat()) }
-    var effectsRefresh by remember { mutableIntStateOf(0) }
+    var effectsRefresh by remember { mutableStateOf(0) }
     var equalizerDialogOpen by remember { mutableStateOf(false) }
     var spectrumBars by remember { mutableStateOf(emptyList<Float>()) }
     var waveformBars by remember { mutableStateOf(emptyList<Float>()) }
-    var audioSessionId by remember { mutableIntStateOf(0) }
+    var audioSessionId by remember { mutableStateOf(0) }
     val audioEffects = remember(audioSessionId) { audioSessionId.takeIf { it > 0 }?.let { AudioEffects(it) } }
     val v7SkinControlHandler = remember(audioEffects, onControl) {
         createV7SkinControlHandler(onControl, audioEffects, playerPrefs) { effectsRefresh++ }
@@ -1279,8 +1279,8 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
             android.widget.Toast.makeText(context, downloadMessage, android.widget.Toast.LENGTH_SHORT).show()
         }
     }
-    var downloadConcurrency by remember { mutableIntStateOf(playerPrefs.getInt("download_concurrency", 2).coerceIn(1, 4)) }
-    var downloadQueueRefresh by remember { mutableIntStateOf(0) }
+    var downloadConcurrency by remember { mutableStateOf(playerPrefs.getInt("download_concurrency", 2).coerceIn(1, 4)) }
+    var downloadQueueRefresh by remember { mutableStateOf(0) }
     LaunchedEffect(settingsInfoOpen, settingsInfoAction) {
         while (settingsInfoOpen && settingsInfoAction == "下载与存储") {
             downloadQueueRefresh++
@@ -1353,7 +1353,7 @@ private fun PlayerHome(onPipSettingChanged: (Boolean) -> Unit, onPipSnapshot: (S
             }
         }
     }
-    var accountRefresh by remember { mutableIntStateOf(0) }
+    var accountRefresh by remember { mutableStateOf(0) }
     LaunchedEffect(accountRefresh) {
         remotePlaylists = emptyList()
         val providers = listOf(
