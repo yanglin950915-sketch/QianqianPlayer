@@ -237,6 +237,13 @@ class LyricsDisplayService : Service() {
             prefs.edit().putInt("floating_lyrics_background_alpha", (prefs.getInt("floating_lyrics_background_alpha", 82) + 10).coerceAtMost(100)).apply()
             refreshDisplays()
         }
+        tool("底色") {
+            val colors = listOf(0xFF111318.toInt(), Color.BLACK, 0xFF17324D.toInt(), 0xFF35263E.toInt())
+            val currentColor = prefs.getInt("floating_lyrics_background_color", 0xFF111318.toInt())
+            val index = colors.indexOf(currentColor)
+            prefs.edit().putInt("floating_lyrics_background_color", colors[(index + 1).mod(colors.size)]).apply()
+            refreshDisplays()
+        }
         tool("描边") {
             prefs.edit().putBoolean("floating_lyrics_outline_enabled", !prefs.getBoolean("floating_lyrics_outline_enabled", true)).apply()
             refreshDisplays()
