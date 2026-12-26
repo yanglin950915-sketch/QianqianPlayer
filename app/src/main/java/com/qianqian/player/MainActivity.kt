@@ -2316,27 +2316,13 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
         }
 
         val settingsHubTabContent: @Composable (Modifier) -> Unit = { pageModifier ->
-                Column(pageModifier.fillMaxWidth().background(pageBackground).verticalScroll(rememberScrollState()).padding(start = 14.dp, top = 14.dp, end = 14.dp, bottom = 96.dp)) {
-                    Row(Modifier.fillMaxWidth().softLightGlass(RoundedCornerShape(18.dp), elevation = 5.dp).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Settings, null, tint = glassPalette().icon)
-                        Spacer(Modifier.width(10.dp))
-                        Column {
-                            Text("设置中心", color = glassPalette().textPrimary, fontSize = AppTypography.pageTitle, fontWeight = FontWeight.Bold)
-                            Text("分类管理 · 独立设置页面", color = glassPalette().textSecondary, fontSize = AppTypography.caption)
-                        }
-                    }
-                    Spacer(Modifier.height(16.dp))
-                    listOf("播放与定时", "音效与均衡器", "曲库与音乐来源", "播放体验", "设备与播放", "歌词与字幕").forEachIndexed { index, label ->
-                        Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).softLightGlass(RoundedCornerShape(14.dp), elevation = 4.dp).clickable { settingsSection = when (label) { "播放与定时" -> 0; "音效与均衡器" -> 1; "曲库与音乐来源" -> 2; "播放体验" -> 3; "歌词与字幕" -> 4; else -> 5 }; settingsOpen = true }.padding(horizontal = 8.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(when(index) { 0 -> Icons.Default.Timer; 1 -> Icons.Default.Equalizer; else -> Icons.Default.AccountCircle }, null, tint = appColors.primary, modifier = Modifier.size(26.dp))
-                            Spacer(Modifier.width(14.dp)); Text(label, Modifier.weight(1f), color = glassPalette().textPrimary, fontWeight = FontWeight.SemiBold); Icon(Icons.Default.ChevronRight, null, tint = glassPalette().subtle)
-                        }
-                    }
-                    Row(Modifier.fillMaxWidth().softLightGlass(RoundedCornerShape(14.dp), elevation = 4.dp).clickable { lyricsOpen = true }.padding(horizontal = 8.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Subtitles, null, tint = appColors.primary); Spacer(Modifier.width(14.dp)); Text("歌词设置", Modifier.weight(1f), color = glassPalette().textPrimary, fontWeight = FontWeight.SemiBold); Icon(Icons.Default.ChevronRight, null, tint = glassPalette().subtle)
-                    }
-                }
-            
+            SettingsHubTabContent(
+                modifier = pageModifier,
+                pageBackground = pageBackground,
+                appColors = appColors,
+                onOpenSection = { settingsSection = it; settingsOpen = true },
+                onOpenLyrics = { lyricsOpen = true }
+            )
         }
         androidx.compose.runtime.SideEffect {
             (context as? android.app.Activity)?.window?.let { activeWindow ->
@@ -4578,4 +4564,44 @@ private fun ExpandedPlayerLayer(
         onShuffle = onShuffle, onRepeat = onRepeat, onQueue = onQueue,
         onLyrics = onLyrics, onEqualizer = onEqualizer, onDownload = onDownload
     )
+}
+
+
+@Composable
+private fun SettingsHubTabContent(
+    modifier: Modifier,
+    pageBackground: Color,
+    appColors: androidx.compose.material3.ColorScheme,
+    onOpenSection: (Int) -> Unit,
+    onOpenLyrics: () -> Unit
+) {
+    Column(modifier.fillMaxWidth().background(pageBackground).verticalScroll(rememberScrollState())
+        .padding(start = 14.dp, top = 14.dp, end = 14.dp, bottom = 96.dp)) {
+        Row(Modifier.fillMaxWidth().softLightGlass(RoundedCornerShape(18.dp), elevation = 5.dp).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Default.Settings, null, tint = glassPalette().icon)
+            Spacer(Modifier.width(10.dp))
+            Column {
+                Text("设置中心", color = glassPalette().textPrimary, fontSize = AppTypography.pageTitle, fontWeight = FontWeight.Bold)
+                Text("分类管理 · 独立设置页面", color = glassPalette().textSecondary, fontSize = AppTypography.caption)
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+        listOf("播放与定时", "音效与均衡器", "曲库与音乐来源", "播放体验", "设备与播放", "歌词与字幕").forEachIndexed { index, label ->
+            Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).softLightGlass(RoundedCornerShape(14.dp), elevation = 4.dp)
+                .clickable { onOpenSection(when (label) { "播放与定时" -> 0; "音效与均衡器" -> 1; "曲库与音乐来源" -> 2; "播放体验" -> 3; "歌词与字幕" -> 4; else -> 5 }) }
+                .padding(horizontal = 8.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(when (index) { 0 -> Icons.Default.Timer; 1 -> Icons.Default.Equalizer; else -> Icons.Default.AccountCircle }, null, tint = appColors.primary, modifier = Modifier.size(26.dp))
+                Spacer(Modifier.width(14.dp))
+                Text(label, Modifier.weight(1f), color = glassPalette().textPrimary, fontWeight = FontWeight.SemiBold)
+                Icon(Icons.Default.ChevronRight, null, tint = glassPalette().subtle)
+            }
+        }
+        Row(Modifier.fillMaxWidth().softLightGlass(RoundedCornerShape(14.dp), elevation = 4.dp)
+            .clickable(onClick = onOpenLyrics).padding(horizontal = 8.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Default.Subtitles, null, tint = appColors.primary)
+            Spacer(Modifier.width(14.dp))
+            Text("歌词设置", Modifier.weight(1f), color = glassPalette().textPrimary, fontWeight = FontWeight.SemiBold)
+            Icon(Icons.Default.ChevronRight, null, tint = glassPalette().subtle)
+        }
+    }
 }
