@@ -3309,7 +3309,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                 }
                                 if (floatingLyricsEnabled) {
                                     Text(
-                                        "在桌面点击悬浮歌词可打开外观控制；按住歌词拖动即可移动位置。",
+                                        "点击歌词浮层呼出快捷工具栏，按住歌词可拖动定位；工具栏支持字号、文字与底色、单/双行、透明度和描边调整。",
                                         color = appColors.onSurfaceVariant,
                                         fontSize = AppTypography.secondary
                                     )
