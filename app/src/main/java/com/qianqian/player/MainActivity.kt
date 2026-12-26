@@ -2354,7 +2354,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                 settingsInfoOpen = true
                             }
                             "播放体验" -> { settingsSection = 3; settingsOpen = true }
-                            "设备与小窗" -> { settingsSection = 5; settingsOpen = true }
+                            "设备与播放", "设备与小窗" -> { settingsSection = 5; settingsOpen = true }
                             "音效与均衡器" -> { settingsSection = 1; settingsOpen = true }
                             "曲库与音乐来源" -> { settingsSection = 2; settingsOpen = true }
                             "歌词与字幕" -> { settingsSection = 4; settingsOpen = true }
