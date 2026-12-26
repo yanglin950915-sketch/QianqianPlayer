@@ -835,7 +835,7 @@ private fun PlayerBottomNavigation(
     Box(modifier.fillMaxWidth().navigationBarsPadding(), contentAlignment = Alignment.Center) {
         Box(Modifier.fillMaxWidth().padding(horizontal = if (compact) 12.dp else 34.dp, vertical = if (compact) 3.dp else 7.dp), contentAlignment = Alignment.Center) {
             val tabItems = listOf(
-                Triple("播放", Icons.Default.GraphicEq, 0),
+                Triple("歌单", Icons.Default.QueueMusic, 0),
                 Triple("曲库", Icons.Default.LibraryMusic, 2),
                 Triple("设置", Icons.Default.Settings, 4)
             )
@@ -849,18 +849,18 @@ private fun PlayerBottomNavigation(
                     .pointerInput(Unit) {
                         detectDragGestures(
                             onDragStart = { point ->
-                                val slot = size.width / 3f
-                                onMainTabChange(listOf(0, 2, 4)[(point.x / slot).toInt().coerceIn(0, 2)])
+                                val slot = size.width / 2f
+                                onMainTabChange(listOf(0, 2, 4)[(point.x / slot).toInt().coerceIn(0, 1)])
                             },
                             onDrag = { change, _ ->
                                 change.consume()
-                                val slot = size.width / 3f
-                                onMainTabChange(listOf(0, 2, 4)[(change.position.x / slot).toInt().coerceIn(0, 2)])
+                                val slot = size.width / 2f
+                                onMainTabChange(listOf(0, 2, 4)[(change.position.x / slot).toInt().coerceIn(0, 1)])
                             }
                         )
                     }
             ) {
-                val tabWidth = maxWidth / 3
+                val tabWidth = maxWidth / 2
                 val indicatorOffset by androidx.compose.animation.core.animateDpAsState(
                     targetValue = tabWidth * selectedIndex,
                     animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 520f),
@@ -2375,7 +2375,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 onSeek = { position = it; player()?.seekTo(it) },
                 onShuffle = { val next = !shuffleEnabled; player()?.shuffleModeEnabled = next; playerPrefs.edit().putBoolean("shuffle_enabled", next).apply() },
                 onRepeat = { val next = when (repeatMode) { Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL; Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE; else -> Player.REPEAT_MODE_OFF }; player()?.repeatMode = next; playerPrefs.edit().putInt("repeat_mode", next).apply() },
-                onQueue = { queueOpen = true }, onLyrics = { lyricsOpen = true },
+                onQueue = { queueOpen = true }, onLyrics = { fullScreenLyricsOpen = true },
                 onEqualizer = { equalizerDialogOpen = true }, onDownload = { downloadCurrentTrack() }
             )
             PlayerOverlaySlot {
@@ -2623,6 +2623,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     artist = currentArtist,
                     lines = lyrics.map { it.text }.ifEmpty { plainLyricsText.lines().filter { it.isNotBlank() } },
                     activeIndex = lyrics.indexOfLast { it.timeMs + lyricsOffsetMs <= position },
+                    onLyricsSync = { lyricsOpen = true },
                     onDismiss = { fullScreenLyricsOpen = false }
                 )
             }
@@ -4379,7 +4380,15 @@ private fun PlayerExpandedScreen(
             Spacer(Modifier.weight(1f))
             Text("正在播放", color = colors.onBackground, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.weight(1f))
-            IconButton(onClick = onQueue) { Icon(Icons.Default.QueueMusic, "播放队列", tint = colors.onBackground) }
+            var overflowOpen by remember { mutableStateOf(false) }
+            Box {
+                IconButton(onClick = { overflowOpen = true }) { Icon(Icons.Default.MoreVert, "更多操作", tint = colors.onBackground) }
+                DropdownMenu(expanded = overflowOpen, onDismissRequest = { overflowOpen = false }) {
+                    DropdownMenuItem(text = { Text("同步歌词设置") }, onClick = { overflowOpen = false; onLyrics() })
+                    DropdownMenuItem(text = { Text("均衡器") }, onClick = { overflowOpen = false; onEqualizer() })
+                    DropdownMenuItem(text = { Text("下载当前歌曲") }, onClick = { overflowOpen = false; onDownload() })
+                }
+            }
         }
         Spacer(Modifier.weight(.35f))
         Box(Modifier.fillMaxWidth().weight(3.2f).padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
@@ -4399,8 +4408,33 @@ private fun PlayerExpandedScreen(
             Slider(value = position.coerceIn(0L, total).toFloat(), onValueChange = { onSeek(it.toLong()) }, valueRange = 0f..total.toFloat(), modifier = Modifier.weight(1f))
             Text(formatExpandedPlayerTime(duration), color = colors.onSurfaceVariant, fontSize = 11.sp)
         }
-        Row(Modifier.fillMaxWidth().height(38.dp), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
-            spectrum.take(56).forEach { level -> Box(Modifier.weight(1f).fillMaxHeight((level.coerceIn(0f, 1f) * .92f).coerceAtLeast(.06f)).clip(RoundedCornerShape(3.dp)).background(Brush.verticalGradient(listOf(colors.primary, colors.secondary.copy(alpha = .5f))))) }
+        val context = androidx.compose.ui.platform.LocalContext.current
+        val visualizerPrefs = remember(context) { context.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE) }
+        var visualizerMode by remember(context) { mutableStateOf(visualizerPrefs.getString("visualizer_mode", "spectrum") ?: "spectrum") }
+        Row(
+            Modifier.fillMaxWidth().height(38.dp).clip(RoundedCornerShape(9.dp))
+                .clickable {
+                    visualizerMode = when (visualizerMode) {
+                        "spectrum" -> "scope"
+                        "scope" -> "dream"
+                        else -> "spectrum"
+                    }
+                    visualizerPrefs.edit().putString("visualizer_mode", visualizerMode).apply()
+                },
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            verticalAlignment = if (visualizerMode == "scope") Alignment.CenterVertically else Alignment.Bottom
+        ) {
+            val levels = spectrum.take(56).mapIndexed { index, level ->
+                when (visualizerMode) {
+                    "scope" -> (0.18f + kotlin.math.abs(kotlin.math.sin(index * 0.34f)) * level * .75f).coerceIn(.08f, .92f)
+                    "dream" -> (level * (0.72f + (index % 5) * .07f)).coerceIn(.06f, .96f)
+                    else -> level.coerceIn(.06f, .96f)
+                }
+            }
+            levels.forEach { level ->
+                Box(Modifier.weight(1f).fillMaxHeight(level).clip(RoundedCornerShape(3.dp))
+                    .background(Brush.verticalGradient(listOf(colors.primary, colors.secondary.copy(alpha = .5f)))))
+            }
         }
         Spacer(Modifier.height(8.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -4415,14 +4449,7 @@ private fun PlayerExpandedScreen(
             TextButton(onClick = onQueue) { Icon(Icons.Default.QueueMusic, null); Spacer(Modifier.width(4.dp)); Text("播放列表") }
             TextButton(onClick = onEqualizer) { Icon(Icons.Default.Equalizer, null); Spacer(Modifier.width(4.dp)); Text("均衡器") }
         }
-        if (lyricLines.isNotEmpty()) {
-            Column(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(18.dp)).softLightGlass(RoundedCornerShape(18.dp), elevation = 4.dp).padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                Text("歌词秀", color = colors.onSurfaceVariant, fontSize = 12.sp)
-                Spacer(Modifier.height(8.dp))
-                Text(lyricLines.getOrNull(activeLyricIndex.coerceAtLeast(0)) ?: lyricLines.first(), color = colors.primary, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                lyricLines.getOrNull(activeLyricIndex + 1)?.let { Text(it, color = colors.onSurfaceVariant, fontSize = 14.sp, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
-            }
-        } else Spacer(Modifier.weight(.8f))
+        Spacer(Modifier.weight(.8f))
         Spacer(Modifier.height(8.dp))
     }
 }
