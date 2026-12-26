@@ -3413,7 +3413,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                         Text("文字颜色", color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary)
                                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                             listOf("白" to 0xFFFFFFFF.toInt(), "黄" to 0xFFFFD54F.toInt(), "青" to 0xFF80DEEA.toInt(), "粉" to 0xFFFF80AB.toInt(), "黑" to 0xFF111111.toInt()).forEach { (label, value) ->
-                                                FilterChip(selected = floatingLyricsTextColor == value, onClick = { floatingLyricsTextColor = value }, label = { Text(label, color = Color(value)) })
+                                                FilterChip(selected = floatingLyricsTextColor == value, onClick = { floatingLyricsTextColor = value }, label = { Text(label) })
                                             }
                                         }
                                         Text("背景颜色", color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary)
