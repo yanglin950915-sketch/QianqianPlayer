@@ -75,16 +75,7 @@ internal fun FullScreenLyricsDialog(
     LaunchedEffect(activeIndex, lines.size) {
         if (activeIndex in lines.indices) listState.animateScrollToItem(activeIndex)
     }
-    val coverTint = remember(artwork) {
-        if (artwork == null || artwork.isRecycled) Color(0xFF34445A) else {
-            val px = runCatching { artwork.getPixel(artwork.width / 2, artwork.height / 2) }.getOrDefault(android.graphics.Color.DKGRAY)
-            Color(
-                red = (android.graphics.Color.red(px) / 255f * .72f + .05f).coerceIn(0f, 1f),
-                green = (android.graphics.Color.green(px) / 255f * .72f + .05f).coerceIn(0f, 1f),
-                blue = (android.graphics.Color.blue(px) / 255f * .72f + .05f).coerceIn(0f, 1f)
-            )
-        }
-    }
+    val coverTint = remember(artwork) { artworkDominantColor(artwork) }
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
@@ -111,7 +102,7 @@ internal fun FullScreenLyricsDialog(
                     Column(Modifier.weight(1f).clickable { }) {
                         Text(
                             title.ifBlank { "千千静听" },
-                            color = MaterialTheme.colorScheme.onSurface,
+                            color = Color.White,
                             fontSize = AppTypography.sectionTitle,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
@@ -119,14 +110,14 @@ internal fun FullScreenLyricsDialog(
                         )
                         Text(
                             artist.ifBlank { "全屏歌词" },
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = Color.White.copy(alpha = .78f),
                             fontSize = AppTypography.secondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
                     IconButton(onClick = onLyricsSync) {
-                        Icon(Icons.Default.Tune, contentDescription = "歌词同步设置", tint = MaterialTheme.colorScheme.onSurface)
+                        Icon(Icons.Default.Tune, contentDescription = "歌词同步设置", tint = Color.White)
                     }
                 }
                 if (lines.isEmpty()) {
@@ -149,7 +140,7 @@ internal fun FullScreenLyricsDialog(
                                 line,
                                 modifier = Modifier.fillMaxWidth().clickable { },
                                 color = if (index == activeIndex) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    else Color.White.copy(alpha = .76f),
                                 fontSize = if (index == activeIndex) AppTypography.lyricActive else AppTypography.lyricSecondary,
                                 lineHeight = if (index == activeIndex) 34.sp else 27.sp,
                                 fontWeight = if (index == activeIndex) FontWeight.Bold else FontWeight.Medium,
