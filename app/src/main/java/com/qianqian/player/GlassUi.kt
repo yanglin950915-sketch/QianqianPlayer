@@ -211,6 +211,15 @@ internal fun Modifier.softLightGlass(
             shape
         )
         .drawBehind {
+            // Broad, low-intensity specular bloom: gives the frosted surface depth
+            // without turning text-bearing panels into a highly transparent clear glass.
+            drawRect(
+                Brush.radialGradient(
+                    colors = listOf(Color.White.copy(alpha = 0.24f), Color.White.copy(alpha = 0.07f), Color.Transparent),
+                    center = Offset(size.width * 0.16f, size.height * 0.04f),
+                    radius = size.maxDimension * 1.05f
+                )
+            )
             drawRect(
                 Brush.linearGradient(
                     colors = listOf(
