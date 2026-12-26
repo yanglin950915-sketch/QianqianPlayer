@@ -267,14 +267,15 @@ internal fun ClassicHomeScreen(
         modifier = modifier.fillMaxSize()
             .background(Brush.verticalGradient(if (hasCustomBackground) listOf(Color.Transparent, Color.Transparent, Color.Transparent) else shellBrush))
     ) {
-        val headerGap = if (activeSkin != null) 4.dp else 9.dp
+        val compactWindow = maxWidth < 360.dp || maxHeight < 480.dp
+        val headerGap = if (activeSkin != null) 4.dp else if (compactWindow) 5.dp else 9.dp
         // Give the player card a little more visual weight while keeping the
         // playlist/lyrics panels in the remaining weighted space below it.
         // The brand strip remains included in the overall player-area budget.
-        val brandHeaderHeight = if (activeSkin == null) 34.dp else 0.dp
-        val playerHeaderHeight = (maxHeight * 0.26f - 6.dp - headerGap - brandHeaderHeight).coerceAtLeast(36.dp)
+        val brandHeaderHeight = if (activeSkin == null && !compactWindow) 34.dp else 0.dp
+        val playerHeaderHeight = (maxHeight * (if (compactWindow) 0.24f else 0.26f) - 6.dp - headerGap - brandHeaderHeight).coerceAtLeast(36.dp)
         Column(
-            Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 6.dp),
+            Modifier.fillMaxSize().padding(horizontal = if (compactWindow) 6.dp else 10.dp, vertical = if (compactWindow) 3.dp else 6.dp),
             verticalArrangement = Arrangement.spacedBy(headerGap)
         ) {
         if (activeSkin == null) {
@@ -363,11 +364,11 @@ internal fun ClassicHomeScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
-                        Box(Modifier.size(18.dp).clip(RoundedCornerShape(4.dp)), contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(24.dp).clip(RoundedCornerShape(5.dp)), contentAlignment = Alignment.Center) {
                             if (currentArtwork != null) {
                                 Image(bitmap = currentArtwork.asImageBitmap(), contentDescription = "当前歌曲专辑封面", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                             } else {
-                                Icon(Icons.Default.Album, null, tint = glassAccent, modifier = Modifier.size(14.dp))
+                                Icon(Icons.Default.Album, null, tint = glassAccent, modifier = Modifier.size(18.dp))
                             }
                         }
                         Text(
@@ -408,17 +409,20 @@ internal fun ClassicHomeScreen(
                         Modifier.fillMaxSize().padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 2.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)
                     ) {
+                        val artworkSize = if (maxWidth < 360.dp) 64.dp else 78.dp
+                        val visualizerWidth = if (maxWidth < 360.dp) 92.dp else 116.dp
+                        val visualizerHeight = if (maxHeight < 480.dp) 48.dp else 60.dp
                         Row(
-                            Modifier.fillMaxWidth().height(64.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            Modifier.fillMaxWidth().height(artworkSize),
+                            horizontalArrangement = Arrangement.spacedBy(if (compactWindow) 6.dp else 10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Box(Modifier.size(64.dp).clip(RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
+                            Box(Modifier.size(artworkSize).clip(RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
                                 if (currentArtwork != null) {
                                     Image(bitmap = currentArtwork.asImageBitmap(), contentDescription = "当前歌曲专辑封面", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                                 } else {
                                     Box(Modifier.fillMaxSize().background(displaySurface), contentAlignment = Alignment.Center) {
-                                        Icon(Icons.Default.Album, null, tint = glassAccent, modifier = Modifier.size(40.dp))
+                                        Icon(Icons.Default.Album, null, tint = glassAccent, modifier = Modifier.size(artworkSize * 0.62f))
                                     }
                                 }
                             }
@@ -428,7 +432,7 @@ internal fun ClassicHomeScreen(
                                 Text(if (isPlaying) "播放中" else "已停止", color = glassMuted, fontSize = AppTypography.micro, maxLines = 1)
                             }
                             Box(
-                                Modifier.width(88.dp).height(52.dp)
+                                Modifier.width(visualizerWidth).height(minOf(visualizerHeight, artworkSize))
                                     .clip(RoundedCornerShape(7.dp))
                                     .background(displaySurface.copy(alpha = .18f))
                                     .clickable {
