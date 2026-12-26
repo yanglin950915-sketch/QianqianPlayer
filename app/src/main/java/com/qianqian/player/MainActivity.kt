@@ -3956,11 +3956,7 @@ private fun DiscoverMusicPage(
     onTrackClick: (Track, List<Track>) -> Unit
 ) {
     Column(modifier.fillMaxWidth().background(pageBackground)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("发现音乐", color = appColors.onSurface, fontSize = AppTypography.pageTitle, fontWeight = FontWeight.Bold)
-                Text("为你推荐 · 歌单 · 榜单 · 本地收藏", color = appColors.onSurfaceVariant, fontSize = AppTypography.body)
-            }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp), horizontalArrangement = Arrangement.End) {
             IconButton(onClick = onRefresh) { Icon(Icons.Default.Refresh, "刷新", tint = appColors.onSurfaceVariant) }
         }
         OutlinedTextField(
@@ -4063,28 +4059,19 @@ private fun SettingsHomePage(
     onSelectItem: (String) -> Unit
 ) {
     val settingsItems = listOf(
-        Triple("播放与定时", "播放模式、睡眠定时、播放行为", Icons.Default.PlayCircle),
-        Triple("播放体验", "淡入淡出、重播增益、在线音质与下载策略", Icons.Default.Tune),
-        Triple("设备与播放", "音频焦点、蓝牙与车载控制", Icons.Default.Smartphone),
-        Triple("音效与均衡器", "十段均衡器、预设、低音增强、环绕声", Icons.Default.Equalizer),
-        Triple("歌词与字幕", "歌词来源、同步偏移、翻译、歌词显示", Icons.Default.Subtitles),
-        Triple("曲库与音乐来源", "在线曲库、音乐平台、搜索与来源管理", Icons.Default.LibraryMusic),
-        Triple("下载与存储", "下载目录、缓存管理、离线音乐", Icons.Default.Download),
-        Triple("播放统计", "收听记录、歌曲/歌手统计与报告", Icons.Default.BarChart),
-        Triple("主题与背景", "默认主题色、自定义背景与显示模式", Icons.Default.Brush),
+        Triple("播放与定时", "播放控制、定时停止与淡入淡出", Icons.Default.PlayCircle),
+        Triple("播放体验", "音质、播放优先级与音频行为", Icons.Default.Tune),
+        Triple("设备与播放", "蓝牙、耳机与后台播放", Icons.Default.Headphones),
+        Triple("音效与均衡器", "均衡器、音效与音频增强", Icons.Default.Equalizer),
+        Triple("歌词与字幕", "歌词来源、同步偏移与显示", Icons.Default.Subtitles),
+        Triple("曲库与音乐来源", "在线曲库、平台账号与搜索", Icons.Default.LibraryMusic),
+        Triple("下载与存储", "下载目录、缓存与离线音乐", Icons.Default.Download),
+        Triple("播放统计", "收听记录与歌曲统计", Icons.Default.BarChart),
+        Triple("主题与背景", "主题色、界面模式与自定义背景", Icons.Default.Brush),
         Triple("关于千千静听", "版本信息、开源许可与更新", Icons.Default.Info)
     )
     var settingsSearch by remember { mutableStateOf("") }
     Column(modifier.fillMaxWidth().background(appColors.surface.copy(alpha = 0.01f))) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 9.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column {
-                Text("设置", fontSize = AppTypography.pageTitle, fontWeight = FontWeight.Bold, color = appColors.onSurface)
-                Text("千千静听播放器设置", fontSize = AppTypography.secondary, color = appColors.onSurfaceVariant)
-            }
-        }
         OutlinedTextField(
             value = settingsSearch,
             onValueChange = { settingsSearch = it },
@@ -4106,27 +4093,39 @@ private fun SettingsHomePage(
             val visibleItems = settingsItems.filter {
                 settingsSearch.isBlank() || it.first.contains(settingsSearch, true) || it.second.contains(settingsSearch, true)
             }
-            items(visibleItems) { item ->
-                val settingShape = RoundedCornerShape(16.dp)
-                Row(
-                    Modifier.fillMaxWidth().padding(vertical = 4.dp)
-                        .softLightGlass(settingShape, elevation = 6.dp)
-                        .clickable { onSelectItem(item.first) }
-                        .padding(horizontal = 13.dp, vertical = 13.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        Modifier.size(38.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(item.third, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(21.dp))
+            val groups = listOf(
+                "播放与音效" to listOf("播放与定时", "播放体验", "设备与播放", "音效与均衡器"),
+                "音乐管理" to listOf("歌词与字幕", "曲库与音乐来源", "下载与存储", "播放统计"),
+                "界面与其他" to listOf("主题与背景", "关于千千静听")
+            )
+            groups.forEach { (groupTitle, names) ->
+                val groupItems = visibleItems.filter { it.first in names }
+                if (groupItems.isNotEmpty()) {
+                    item {
+                        Text(groupTitle, color = glassPalette().textSecondary, fontSize = AppTypography.secondary,
+                            fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 5.dp, top = 10.dp, bottom = 4.dp))
+                        Column(
+                            Modifier.fillMaxWidth().softLightGlass(RoundedCornerShape(18.dp), elevation = 4.dp)
+                                .padding(horizontal = 13.dp, vertical = 2.dp)
+                        ) {
+                            groupItems.forEachIndexed { index, entry ->
+                                Row(
+                                    Modifier.fillMaxWidth().clickable { onSelectItem(entry.first) }
+                                        .padding(vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(entry.third, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(21.dp))
+                                    Spacer(Modifier.width(13.dp))
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(entry.first, color = glassPalette().textPrimary, fontWeight = FontWeight.SemiBold, fontSize = AppTypography.cardTitle)
+                                        Text(entry.second, color = glassPalette().textSecondary, fontSize = AppTypography.secondary)
+                                    }
+                                    Icon(Icons.Default.ChevronRight, null, tint = glassPalette().subtle, modifier = Modifier.size(19.dp))
+                                }
+                                if (index != groupItems.lastIndex) HorizontalDivider(color = glassPalette().divider.copy(alpha = .55f))
+                            }
+                        }
                     }
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(item.first, color = glassPalette().textPrimary, fontWeight = FontWeight.SemiBold, fontSize = AppTypography.cardTitle)
-                        Text(item.second, color = glassPalette().textSecondary, fontSize = AppTypography.secondary)
-                    }
-                    Icon(Icons.Default.ChevronRight, null, tint = glassPalette().subtle)
                 }
             }
         }
@@ -4456,6 +4455,9 @@ private fun PlayerExpandedScreen(
                 valueRange = 0f..total.toFloat(), modifier = Modifier.weight(1f),
                 track = { sliderState ->
                     SliderDefaults.Track(sliderState = sliderState, modifier = Modifier.height(2.dp))
+                },
+                thumb = {
+                    Box(Modifier.size(10.dp).clip(CircleShape).background(colors.primary))
                 })
             Text(formatExpandedPlayerTime(duration), color = colors.onSurfaceVariant, fontSize = 11.sp)
         }
