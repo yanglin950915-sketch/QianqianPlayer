@@ -764,6 +764,15 @@ private fun PlayerTabScene(
     localSearchTabContent: @Composable (Modifier) -> Unit,
     settingsTabContent: @Composable (Modifier) -> Unit,
     settingsHubTabContent: @Composable (Modifier) -> Unit,
+    miniPlayerVisible: Boolean,
+    miniTitle: String,
+    miniArtist: String,
+    miniArtwork: Bitmap?,
+    miniIsPlaying: Boolean,
+    miniPosition: Long,
+    miniDuration: Long,
+    onMiniOpen: () -> Unit,
+    onMiniControl: (String) -> Unit,
     onMainTabChange: (Int) -> Unit
 ) {
     val liquidBackdrop = rememberGraphicsLayer()
@@ -773,7 +782,8 @@ private fun PlayerTabScene(
         // the physical display size. Measure the constraints actually granted to Compose.
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val compactWindow = maxWidth < 360.dp || maxHeight < 520.dp
-            val bottomNavigationSpace = (if (compactWindow) 54.dp else 76.dp) + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+            val navigationSpace = (if (compactWindow) 54.dp else 76.dp) + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+            val bottomNavigationSpace = navigationSpace + if (miniPlayerVisible) 66.dp else 0.dp
             Column(
                 Modifier.fillMaxSize()
                     .statusBarsPadding()
@@ -792,6 +802,14 @@ private fun PlayerTabScene(
                     }
                     if (3 in visitedTabs) PersistentTabLayer(route = 3, selectedTab = mainTab, content = settingsHubTabContent)
                 }
+            }
+            if (miniPlayerVisible) {
+                MiniPlayerSurface(
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = navigationSpace + 5.dp),
+                    title = miniTitle, artist = miniArtist, artwork = miniArtwork,
+                    isPlaying = miniIsPlaying, position = miniPosition, duration = miniDuration,
+                    onOpen = onMiniOpen, onControl = onMiniControl
+                )
             }
             PlayerBottomNavigation(
                 modifier = Modifier.align(Alignment.BottomCenter),
@@ -927,6 +945,8 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     var currentArtwork by remember { mutableStateOf<Bitmap?>(null) }
     var selectedTab by remember { mutableStateOf(0) }
     var mainTab by remember { mutableStateOf(0) }
+    var expandedPlayerOpen by remember { mutableStateOf(false) }
+    BackHandler(enabled = expandedPlayerOpen) { expandedPlayerOpen = false }
     // Compose a destination the first time it is visited, then keep it alive off-screen.
     var visitedTabs by remember { mutableStateOf(setOf(0)) }
     LaunchedEffect(mainTab) { visitedTabs = visitedTabs + mainTab }
@@ -1974,6 +1994,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 val activeIndex = lyrics.indexOfLast { it.timeMs + lyricsOffsetMs <= position }
                 ClassicHomeScreen(
                     modifier = pageModifier,
+                    showPlayerPanel = false,
                     playlistListState = playerPlaylistListState,
                     lyricListState = playerLyricListState,
                     darkMode = darkTheme,
@@ -2352,8 +2373,27 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 localSearchTabContent = localSearchTabContent,
                 settingsTabContent = settingsTabContent,
                 settingsHubTabContent = settingsHubTabContent,
+                miniPlayerVisible = currentTrackId != -1L,
+                miniTitle = currentTitle, miniArtist = currentArtist, miniArtwork = currentArtwork,
+                miniIsPlaying = isPlaying(), miniPosition = position, miniDuration = duration,
+                onMiniOpen = { expandedPlayerOpen = true }, onMiniControl = onControl,
                 onMainTabChange = { mainTab = it }
             )
+            if (expandedPlayerOpen) {
+                PlayerExpandedScreen(
+                    title = currentTitle, artist = currentArtist, artwork = currentArtwork,
+                    isPlaying = isPlaying(), position = position, duration = duration,
+                    spectrum = spectrumBars, lyricLines = lyrics.map { it.text },
+                    activeLyricIndex = lyrics.indexOfLast { it.timeMs + lyricsOffsetMs <= position },
+                    shuffleEnabled = shuffleEnabled, repeatMode = repeatMode,
+                    onClose = { expandedPlayerOpen = false }, onControl = onControl,
+                    onSeek = { position = it; player()?.seekTo(it) },
+                    onShuffle = { val next = !shuffleEnabled; player()?.shuffleModeEnabled = next; playerPrefs.edit().putBoolean("shuffle_enabled", next).apply() },
+                    onRepeat = { val next = when (repeatMode) { Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL; Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE; else -> Player.REPEAT_MODE_OFF }; player()?.repeatMode = next; playerPrefs.edit().putInt("repeat_mode", next).apply() },
+                    onQueue = { queueOpen = true }, onLyrics = { lyricsOpen = true },
+                    onEqualizer = { equalizerDialogOpen = true }, onDownload = { downloadCurrentTrack() }
+                )
+            }
             if (lyricsOpen) {
                 val activeLyric = lyrics.indexOfLast { it.timeMs + lyricsOffsetMs <= position }
                 GlassAlertDialog(
