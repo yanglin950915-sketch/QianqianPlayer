@@ -2907,12 +2907,50 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                             }
                         } else if (settingsInfoAction == "关于千千静听") {
                             val packageInfo = remember(context) { context.packageManager.getPackageInfo(context.packageName, 0) }
-                            Text("千千静听 · Android", fontSize = AppTypography.pageTitle, fontWeight = FontWeight.Bold, color = glassPalette().textPrimary)
-                            Text("版本：" + (packageInfo.versionName ?: "未知") + "（" + packageInfo.versionCode + "）", color = glassPalette().textPrimary)
-                            Text("经典音乐播放器的 Android 复刻版本。", color = glassPalette().textSecondary, fontSize = AppTypography.body)
-                            HorizontalDivider()
-                            Text(updateStatus, color = glassPalette().textSecondary, fontSize = AppTypography.body)
-                        } else {
+                            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                                Box(Modifier.size(84.dp).background(
+                                    Brush.linearGradient(listOf(Color(0xFFFFB45C), Color(0xFFE87528))), CircleShape
+                                ), contentAlignment = Alignment.Center) {
+                                    Icon(Icons.Default.MusicNote, null, tint = Color.White, modifier = Modifier.size(46.dp))
+                                }
+                                Text("千千静听", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = glassPalette().textPrimary)
+                                Text("ANDROID EDITION", fontSize = AppTypography.caption, fontWeight = FontWeight.SemiBold,
+                                    letterSpacing = 2.sp, color = glassPalette().textSecondary)
+                                Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.primary.copy(alpha = .12f)) {
+                                    Text("版本 " + (packageInfo.versionName ?: "未知") + "  ·  " + packageInfo.versionCode,
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                                        color = MaterialTheme.colorScheme.primary, fontSize = AppTypography.secondary,
+                                        fontWeight = FontWeight.SemiBold)
+                                }
+                                Text("让经典声音，在移动时代继续回响。", color = glassPalette().textSecondary,
+                                    fontSize = AppTypography.body, textAlign = TextAlign.Center)
+                            }
+                            Spacer(Modifier.height(8.dp))
+                            Column(Modifier.fillMaxWidth().softLightGlass(RoundedCornerShape(18.dp), elevation = 2.dp)
+                                .padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text("应用信息", fontWeight = FontWeight.Bold, color = glassPalette().textPrimary,
+                                    fontSize = AppTypography.cardTitle)
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text("应用名称", color = glassPalette().textSecondary)
+                                    Text("千千静听·复刻版", color = glassPalette().textPrimary, fontWeight = FontWeight.Medium)
+                                }
+                                HorizontalDivider(color = glassPalette().divider.copy(alpha = .6f))
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text("运行平台", color = glassPalette().textSecondary)
+                                    Text("Android", color = glassPalette().textPrimary, fontWeight = FontWeight.Medium)
+                                }
+                            }
+                            Column(Modifier.fillMaxWidth().softLightGlass(RoundedCornerShape(18.dp), elevation = 2.dp)
+                                .padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Default.SystemUpdate, null, tint = MaterialTheme.colorScheme.primary)
+                                    Spacer(Modifier.width(8.dp))
+                                    Text("版本更新", fontWeight = FontWeight.Bold, color = glassPalette().textPrimary,
+                                        fontSize = AppTypography.cardTitle)
+                                }
+                                Text(updateStatus, color = glassPalette().textSecondary, fontSize = AppTypography.body)
+                            }                        } else {
                             Text(settingsMessage, color = glassPalette().textPrimary)
                         }
                         }
