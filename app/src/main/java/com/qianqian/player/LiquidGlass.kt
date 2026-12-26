@@ -89,7 +89,21 @@ fun Modifier.liquidGlassBackdropSurface(
                 )
                 )
             )
-            // A fine, directional highlight gives the capsule a curved glass edge without a hard seam.
+            // Soft specular bloom and a directional glint make the capsule read as curved glass.
+            drawRect(
+                Brush.radialGradient(
+                    colors = listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.06f), Color.Transparent),
+                    center = Offset(size.width * 0.18f, size.height * 0.08f),
+                    radius = size.height * 1.35f
+                )
+            )
+            drawRect(
+                Brush.linearGradient(
+                    colors = listOf(Color.White.copy(alpha = 0.12f), Color.Transparent, Color.White.copy(alpha = 0.035f)),
+                    start = Offset(0f, 0f),
+                    end = Offset(size.width, size.height)
+                )
+            )
             drawRoundRect(
                 brush = Brush.verticalGradient(
                     listOf(Color.White.copy(alpha = 0.82f), Color.White.copy(alpha = 0.20f), if (darkMode) Color(0x8893A4B4) else Color(0x6693A4B4))
@@ -121,9 +135,9 @@ private class LiquidGlassLensShader {
 
         shader.setFloatUniform("surfaceSize", width, height)
         shader.setFloatUniform("cornerRadius", height * 0.5f)
-        shader.setFloatUniform("refractionPx", 3.6f)
-        shader.setFloatUniform("edgeWidthPx", 28f)
-        shader.setFloatUniform("rimStrength", 0.12f)
+        shader.setFloatUniform("refractionPx", 4.8f)
+        shader.setFloatUniform("edgeWidthPx", 24f)
+        shader.setFloatUniform("rimStrength", 0.19f)
 
         val blur = if (cachedBlur == null || blurChanged) {
             RenderEffect.createBlurEffect(blurRadius, blurRadius, Shader.TileMode.CLAMP).also {
