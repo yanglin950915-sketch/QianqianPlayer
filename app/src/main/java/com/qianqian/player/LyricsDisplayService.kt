@@ -24,6 +24,7 @@ class LyricsDisplayService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private var overlayView: TextView? = null
     private var overlayParams: WindowManager.LayoutParams? = null
+    private var lastStyleSignature: String? = null
     private var windowManager: WindowManager? = null
     private var dragStartX = 0
     private var dragStartY = 0
@@ -100,6 +101,7 @@ class LyricsDisplayService : Service() {
                 maxLines = 2
                 setPadding(dp(16), dp(10), dp(16), dp(10))
                 elevation = dp(8).toFloat()
+                val overlayTextView = this
                 setOnTouchListener { _, event ->
                     val params = overlayParams ?: return@setOnTouchListener false
                     when (event.actionMasked) {
@@ -113,7 +115,7 @@ class LyricsDisplayService : Service() {
                         MotionEvent.ACTION_MOVE -> {
                             params.x = (dragStartX + event.rawX - dragDownRawX).toInt().coerceAtLeast(0)
                             params.y = (dragStartY + event.rawY - dragDownRawY).toInt().coerceAtLeast(0)
-                            runCatching { windowManager?.updateViewLayout(this, params) }
+                            runCatching { windowManager?.updateViewLayout(overlayTextView, params) }
                             true
                         }
                         MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
@@ -128,16 +130,20 @@ class LyricsDisplayService : Service() {
                 }
                 this@LyricsDisplayService.overlayView = this
             }
-            view.text = lyric
-            view.textSize = textSize.toFloat()
-            view.setTextColor(textColor)
-            view.setShadowLayer(dp(3).toFloat(), 0f, dp(1).toFloat(), Color.BLACK)
-            view.background = GradientDrawable().apply {
-                setColor(backgroundColor)
-                cornerRadius = dp(16).toFloat()
+            if (view.text?.toString() != lyric) view.text = lyric
+            val styleSignature = "$textColor|$backgroundColor|$textSize|$backgroundAlpha"
+            if (lastStyleSignature != styleSignature) {
+                view.textSize = textSize.toFloat()
+                view.setTextColor(textColor)
+                view.setShadowLayer(dp(3).toFloat(), 0f, dp(1).toFloat(), Color.BLACK)
+                view.background = GradientDrawable().apply {
+                    setColor(backgroundColor)
+                    cornerRadius = dp(16).toFloat()
+                }
+                view.maxWidth = (resources.displayMetrics.widthPixels - dp(24)).coerceAtLeast(dp(160))
+                view.requestLayout()
+                lastStyleSignature = styleSignature
             }
-            view.maxWidth = (resources.displayMetrics.widthPixels - dp(24)).coerceAtLeast(dp(160))
-            view.requestLayout()
 
             if (view.parent == null) {
                 @Suppress("DEPRECATION")
@@ -155,8 +161,6 @@ class LyricsDisplayService : Service() {
                 }
                 overlayParams = params
                 runCatching { windowManager?.addView(view, params) }
-            } else {
-                overlayParams?.let { runCatching { windowManager?.updateViewLayout(view, it) } }
             }
         } else {
             removeOverlay()
@@ -168,6 +172,7 @@ class LyricsDisplayService : Service() {
         overlayView?.let { view -> runCatching { windowManager?.removeView(view) } }
         overlayView = null
         overlayParams = null
+        lastStyleSignature = null
     }
 
     private fun createChannel() {
