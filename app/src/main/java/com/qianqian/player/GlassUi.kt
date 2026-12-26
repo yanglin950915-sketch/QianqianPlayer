@@ -14,6 +14,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -31,6 +32,8 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
@@ -44,6 +47,20 @@ internal object AppTypography {
     val cardTitle = 15.sp
     val sectionTitle = 18.sp
     val pageTitle = 22.sp
+    val material = Typography(
+        displayLarge = TextStyle(fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold),
+        headlineLarge = TextStyle(fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold),
+        headlineMedium = TextStyle(fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold),
+        titleLarge = TextStyle(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold),
+        titleMedium = TextStyle(fontSize = 15.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold),
+        titleSmall = TextStyle(fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium),
+        bodyLarge = TextStyle(fontSize = 14.sp, lineHeight = 20.sp),
+        bodyMedium = TextStyle(fontSize = 13.sp, lineHeight = 18.sp),
+        bodySmall = TextStyle(fontSize = 12.sp, lineHeight = 17.sp),
+        labelLarge = TextStyle(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium),
+        labelMedium = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium),
+        labelSmall = TextStyle(fontSize = 11.sp, lineHeight = 15.sp, fontWeight = FontWeight.Medium)
+    )
 }
 
 /** Colors are resolved from the active Material theme, not hard-coded at call sites. */
@@ -64,7 +81,7 @@ internal data class GlassPalette(
     val isDark: Boolean
 ) {
     fun accentText(color: Color): Color {
-        val amount = if (isDark) 0.24f else -0.28f
+        val amount = if (isDark) 0.42f else -0.28f
         return if (amount > 0f) Color(
             red = color.red + (1f - color.red) * amount,
             green = color.green + (1f - color.green) * amount,
@@ -77,6 +94,17 @@ internal data class GlassPalette(
             alpha = color.alpha
         )
     }
+}
+
+internal fun readableOn(color: Color): Color {
+    fun contrast(a: Color, b: Color): Float {
+        val high = maxOf(a.luminance(), b.luminance())
+        val low = minOf(a.luminance(), b.luminance())
+        return (high + 0.05f) / (low + 0.05f)
+    }
+    val white = Color.White
+    val dark = Color(0xFF111318)
+    return if (contrast(color, white) >= contrast(color, dark)) white else dark
 }
 
 @Composable
@@ -213,7 +241,7 @@ internal fun GlassAlertDialog(
         outline = Color(0xFF8796A5),
         outlineVariant = Color(0xFFD3DCE4)
     )
-    MaterialTheme(colorScheme = scheme) {
+    MaterialTheme(colorScheme = scheme, typography = MaterialTheme.typography) {
         AlertDialog(
             onDismissRequest = onDismissRequest,
             confirmButton = confirmButton,
