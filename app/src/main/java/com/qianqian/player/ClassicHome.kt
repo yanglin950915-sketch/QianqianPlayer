@@ -227,8 +227,10 @@ internal fun ClassicHomeScreen(
     val rowSurfaceB = skinPaletteColor(playlistTheme["color_bkgnd2"], if (darkMode) Color(0xFF282F38) else Color(0xFFEFF3F6))
     val selectedSurface = skinPaletteColor(playlistTheme["color_select"], appColors.primary.copy(alpha = .14f))
     val borderTone = appColors.outlineVariant
-    val lyricInactive = skinPaletteColor(lyricTheme["text_color"], glassPalette().textSecondary)
-    val lyricActive = skinPaletteColor(lyricTheme["hilight_color"], glassPalette().accentText(MaterialTheme.colorScheme.primary))
+    val lyricInactive = skinPaletteColor(lyricTheme["text_color"], appColors.onSurfaceVariant)
+    val lyricGlassInactive = glassPalette().textSecondary
+    val lyricActive = skinPaletteColor(lyricTheme["hilight_color"], MaterialTheme.colorScheme.primary)
+    val lyricGlassActive = glassPalette().accentText(MaterialTheme.colorScheme.primary)
     val displaySurface = skinPaletteColor(lyricTheme["bkgnd_color"], appColors.surfaceVariant)
     val hasSkinPlaylistWindow = activeSkin?.windowNames?.any { it.equals("playlist_window", true) } == true
     val hasSkinLyricsWindow = activeSkin?.windowNames?.any { it.equals("lyric_window", true) } == true
@@ -879,7 +881,7 @@ internal fun ClassicHomeScreen(
                                 Text(
                                     text = line,
                                     modifier = Modifier.fillMaxWidth().padding(vertical = (lyricLineSpacingDp / 2).dp),
-                                    color = if (active) lyricActive else lyricInactive,
+                                    color = if (active) lyricGlassActive else lyricGlassInactive,
                                     fontSize = if (active) lyricFontSizeSp.sp else (lyricFontSizeSp - 4).coerceAtLeast(10).sp,
                                     fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
                                     maxLines = 2,
@@ -919,7 +921,7 @@ internal fun ClassicHomeScreen(
                             if (selected) Text("▶", color = MaterialTheme.colorScheme.primary, fontSize = AppTypography.micro, modifier = Modifier.width(12.dp))
                             else Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(track.title, color = if (selected) glassPalette().accentText(MaterialTheme.colorScheme.primary) else panelText, fontSize = AppTypography.micro, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(track.title, color = if (selected) MaterialTheme.colorScheme.primary else panelText, fontSize = AppTypography.micro, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(track.artist.ifBlank { "未知艺术家" }, color = panelMuted, fontSize = AppTypography.micro, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                             Text(formatClassic(track.duration), color = panelMuted, fontSize = AppTypography.micro)
