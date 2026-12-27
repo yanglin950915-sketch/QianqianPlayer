@@ -1004,6 +1004,17 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
         playlistSnapshot = next
         PlaylistStore.save(context, next)
     }
+
+    fun updateCachedPlaylistCount(playlist: OnlinePlaylist, actualCount: Int) {
+        if (actualCount < 0) return
+        remotePlaylists = remotePlaylists.map { item ->
+            if (item.id == playlist.id && item.source == playlist.source) item.copy(trackCount = actualCount) else item
+        }
+        onlineFeatured = onlineFeatured.map { item ->
+            if (item.id == playlist.id && item.source == playlist.source) item.copy(trackCount = actualCount) else item
+        }
+        playerPrefs.edit().putString("catalog_featured", writeCatalogPlaylists(onlineFeatured)).apply()
+    }
     val selectedRemotePlaylist = remotePlaylists.firstOrNull { remotePlaylistLabel(it) == activePlaylist }
     val visiblePlaylistTracks = when {
         selectedRemotePlaylist != null -> remotePlaylistTracks
@@ -2140,15 +2151,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                 }
                             }
                             remotePlaylistTracks = result.getOrDefault(emptyList())
-                            if (result.isSuccess && remote.source == OnlineMusicRepository.PROVIDER_QQ) {
-                                val actualCount = result.getOrThrow().size
-                                remotePlaylists = remotePlaylists.map { item ->
-                                    if (item.id == remote.id && item.source == remote.source) item.copy(trackCount = actualCount) else item
-                                }
-                                onlineFeatured = onlineFeatured.map { item ->
-                                    if (item.id == remote.id && item.source == remote.source) item.copy(trackCount = actualCount) else item
-                                }
-                            }
+                            if (result.isSuccess && remote.source == OnlineMusicRepository.PROVIDER_QQ) updateCachedPlaylistCount(remote, result.getOrThrow().size)
                             remotePlaylistLoading = false
                             result.exceptionOrNull()?.let {
                                 android.widget.Toast.makeText(context, "歌单加载失败：${it.message}", android.widget.Toast.LENGTH_LONG).show()
@@ -2241,12 +2244,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                 OnlineMusicRepository.playlistTracks(playlist, PlatformAuthStore.cookies(context, "netease"))
                             }
                             onlineResults = result.getOrDefault(emptyList())
-                            if (result.isSuccess && playlist.source == OnlineMusicRepository.PROVIDER_QQ) {
-                                val actualCount = result.getOrThrow().size
-                                onlineFeatured = onlineFeatured.map { item ->
-                                    if (item.id == playlist.id && item.source == playlist.source) item.copy(trackCount = actualCount) else item
-                                }
-                            }
+                            if (result.isSuccess && playlist.source == OnlineMusicRepository.PROVIDER_QQ) updateCachedPlaylistCount(playlist, result.getOrThrow().size)
                             onlineMessage = result.exceptionOrNull()?.message ?: "歌单「${playlist.title}」· ${onlineResults.size} 首"
                             onlineLoading = false
                         }
