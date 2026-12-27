@@ -128,8 +128,9 @@ object OnlineMusicRepository {
         // musicu accepts only a small number of sub-requests per POST; keep each batch bounded.
         playlists.chunked(8).forEach batchLoop@ { batch ->
             val payload = JSONObject().put("comm", JSONObject()
-                .put("ct", 20).put("cv", 4747474).put("uin", "0")
-                .put("format", "json").put("platform", "yqq.json"))
+                .put("ct", 19).put("cv", 1845).put("uin", "0")
+                .put("format", "json").put("inCharset", "utf-8")
+                .put("outCharset", "utf-8").put("notice", 0))
             val requestIds = mutableListOf<Pair<String, String>>()
             batch.forEachIndexed { index, playlist ->
                 val playlistId = playlist.id.filter { it.isDigit() }.toLongOrNull() ?: return@forEachIndexed
