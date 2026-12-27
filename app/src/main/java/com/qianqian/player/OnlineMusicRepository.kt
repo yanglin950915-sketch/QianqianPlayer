@@ -126,7 +126,7 @@ object OnlineMusicRepository {
     private fun qqPlaylistMetadataCounts(playlists: List<OnlinePlaylist>): Map<String, Int> {
         val allCounts = linkedMapOf<String, Int>()
         // musicu accepts only a small number of sub-requests per POST; keep each batch bounded.
-        playlists.chunked(8).forEach { batch ->
+        playlists.chunked(8).forEach batchLoop@ { batch ->
             val payload = JSONObject().put("comm", JSONObject()
                 .put("ct", 20).put("cv", 4747474).put("uin", "0")
                 .put("format", "json").put("platform", "yqq.json"))
@@ -149,7 +149,7 @@ object OnlineMusicRepository {
                     .put("param", param))
                 requestIds += key to playlist.id
             }
-            if (requestIds.isEmpty()) return@forEach
+            if (requestIds.isEmpty()) return@batchLoop
             val connection = (URL("https://u.y.qq.com/cgi-bin/musicu.fcg").openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 doOutput = true
@@ -181,10 +181,10 @@ object OnlineMusicRepository {
                 return 0
             }
 
-            requestIds.forEach { (key, playlistId) ->
+            requestIds.forEach requestLoop@ { (key, playlistId) ->
                 val module = root.optJSONObject(key)
                     ?: root.optJSONObject("music.srfDissInfo.aiDissInfo")
-                    ?: return@forEach
+                    ?: return@requestLoop
                 val count = countFrom(module.optJSONObject("data") ?: module)
                 if (count > 0) allCounts[playlistId] = count
             }
