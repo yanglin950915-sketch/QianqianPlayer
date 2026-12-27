@@ -397,11 +397,9 @@ object OnlineMusicRepository {
                     val source = item.optInt("source", 1)
                     if (source != 1) continue
                     val listId = item.optString("listid").ifBlank { item.optString("list_id") }
-                    val specialId = item.optString("specialid").ifBlank { item.optString("special_id") }
                     val title = item.optString("name").ifBlank { item.optString("specialname") }
                     if (listId.isBlank() || title.isBlank()) continue
-                    val globalId = item.optString("global_collection_id").ifBlank { item.optString("list_create_gid") }
-                    val id = "kguser:$listId:$specialId:$userId:$globalId"
+                    val id = "kguser:$listId:$userId"
                     val cover = item.optString("pic").ifBlank { item.optString("imgurl") }
                         .replace("{size}", "400").let { if (it.startsWith("//")) "https:$it" else it }
                     val count = item.optInt("count", item.optInt("songcount", item.optInt("song_count", 0)))
@@ -414,12 +412,10 @@ object OnlineMusicRepository {
 
     private fun kugouPlaylistTracks(playlist: OnlinePlaylist, cookies: Map<String, String>): List<Track> {
         if (playlist.id.startsWith("kguser:")) {
-            val parts = playlist.id.split(":", limit = 5)
-            require(parts.size == 5) { "酷狗个人歌单标识无效，请刷新歌单列表" }
+            val parts = playlist.id.split(":", limit = 3)
+            require(parts.size == 3) { "酷狗个人歌单标识无效，请刷新歌单列表" }
             val listId = parts[1]
-            val specialId = parts[2]
-            val userId = parts[3]
-            val globalId = parts[4]
+            val userId = parts[2]
             val token = cookies.entries.firstOrNull { it.key.equals("token", true) || it.key.equals("access_token", true) }?.value.orEmpty()
             require(token.isNotBlank()) { "酷狗登录凭据已失效，请重新登录" }
             val dfid = cookies.entries.firstOrNull { it.key.equals("dfid", true) }?.value?.takeIf { it.isNotBlank() } ?: "-"
@@ -428,35 +424,42 @@ object OnlineMusicRepository {
             val result = mutableListOf<Track>()
             var page = 1
             while (page <= 50) {
+                val now = (System.currentTimeMillis() / 1000L).toString()
                 val params = linkedMapOf(
-                    "appid" to "1005", "area_code" to "1", "clienttime" to (System.currentTimeMillis() / 1000L).toString(),
-                    "clientver" to "20489", "dfid" to dfid, "global_collection_id" to globalId,
-                    "mid" to mid, "module" to "CloudMusic", "need_sort" to "1", "page" to page.toString(),
-                    "pagesize" to "300", "specialid" to specialId, "type" to "0", "userid" to userId, "uuid" to "-"
+                    "appid" to "1005", "clienttime" to now, "clientver" to "20489",
+                    "dfid" to dfid, "mid" to mid, "token" to token, "userid" to userId, "uuid" to "-"
                 )
+                val body = JSONObject()
+                    .put("listid", listId).put("userid", userId).put("type", 0)
+                    .put("page", page).put("pagesize", 300).put("area_code", 1)
+                    .put("allplatform", 1).put("show_cover", 1).put("token", token).toString()
                 val salt = "OIlwieks28dk2k092lksi2UIkp"
-                val signatureInput = salt + params.toSortedMap().entries.joinToString("") { "${it.key}=${it.value}" } + salt
+                val signatureInput = salt + params.toSortedMap().entries.joinToString("") { "${it.key}=${it.value}" } + body + salt
                 val signature = MessageDigest.getInstance("MD5").digest(signatureInput.toByteArray(Charsets.UTF_8))
                     .joinToString("") { "%02x".format(it) }
                 val query = (params + ("signature" to signature)).entries.joinToString("&") { enc(it.key) + "=" + enc(it.value) }
-                val endpoint = "https://gatewayretry.kugou.com/v2/get_other_list_file/?$query"
-                val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+                val connection = (URL("https://gateway.kugou.com/v4/get_list_all_file_v3?$query").openConnection() as HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    doOutput = true
                     connectTimeout = 10000
                     readTimeout = 18000
                     setRequestProperty("User-Agent", "Android15-1070-11083-46-0-DiscoveryDRADProtocol-wifi")
                     setRequestProperty("Accept", "application/json")
-                    setRequestProperty("x-router", "pubsongscdn.kugou.com")
+                    setRequestProperty("Content-Type", "application/json; charset=UTF-8")
+                    setRequestProperty("x-router", "cloudlist.service.kugou.com")
                     setRequestProperty("dfid", dfid)
                     setRequestProperty("mid", mid)
+                    setRequestProperty("clienttime", now)
                 }
                 val root = try {
+                    connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
                     val code = connection.responseCode
                     val stream = if (code in 200..299) connection.inputStream else connection.errorStream
                     require(code in 200..299) { "酷狗个人歌单曲目 HTTP $code" }
                     JSONObject(stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty())
                 } finally { connection.disconnect() }
                 val data = root.optJSONObject("data") ?: break
-                val songs = data.optJSONArray("info") ?: break
+                val songs = data.optJSONArray("info") ?: data.optJSONArray("list") ?: break
                 if (songs.length() == 0) break
                 for (i in 0 until songs.length()) {
                     val item = songs.optJSONObject(i) ?: continue
@@ -481,6 +484,7 @@ object OnlineMusicRepository {
                 if (songs.length() < 300 || result.size >= total) break
                 page++
             }
+            if (result.isEmpty()) throw IllegalStateException("酷狗个人歌单没有返回歌曲，请检查账号授权或歌单权限")
             return result
         }
         val endpoints = listOf(
