@@ -120,7 +120,7 @@ object OnlineMusicRepository {
             val count = readQqPlaylistCount(nested)
             if (count > 0) return count
         }
-        return 0
+        return -1
     }
 
     private fun qqPlaylistMetadataCounts(playlists: List<OnlinePlaylist>): Map<String, Int> {
