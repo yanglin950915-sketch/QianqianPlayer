@@ -1382,7 +1382,8 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
         remotePlaylists = emptyList()
         val providers = listOf(
             "netease" to OnlineMusicRepository.PROVIDER_NETEASE,
-            "bilibili" to OnlineMusicRepository.PROVIDER_BILIBILI
+            "bilibili" to OnlineMusicRepository.PROVIDER_BILIBILI,
+            "kugou" to OnlineMusicRepository.PROVIDER_KUGOU
         )
         val loaded = mutableListOf<OnlinePlaylist>()
         for ((providerId, displayName) in providers) {
@@ -2139,6 +2140,15 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                 }
                             }
                             remotePlaylistTracks = result.getOrDefault(emptyList())
+                            if (result.isSuccess && remote.source == OnlineMusicRepository.PROVIDER_QQ) {
+                                val actualCount = result.getOrThrow().size
+                                remotePlaylists = remotePlaylists.map { item ->
+                                    if (item.id == remote.id && item.source == remote.source) item.copy(trackCount = actualCount) else item
+                                }
+                                onlineFeatured = onlineFeatured.map { item ->
+                                    if (item.id == remote.id && item.source == remote.source) item.copy(trackCount = actualCount) else item
+                                }
+                            }
                             remotePlaylistLoading = false
                             result.exceptionOrNull()?.let {
                                 android.widget.Toast.makeText(context, "歌单加载失败：${it.message}", android.widget.Toast.LENGTH_LONG).show()
@@ -2231,6 +2241,12 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                 OnlineMusicRepository.playlistTracks(playlist, PlatformAuthStore.cookies(context, "netease"))
                             }
                             onlineResults = result.getOrDefault(emptyList())
+                            if (result.isSuccess && playlist.source == OnlineMusicRepository.PROVIDER_QQ) {
+                                val actualCount = result.getOrThrow().size
+                                onlineFeatured = onlineFeatured.map { item ->
+                                    if (item.id == playlist.id && item.source == playlist.source) item.copy(trackCount = actualCount) else item
+                                }
+                            }
                             onlineMessage = result.exceptionOrNull()?.message ?: "歌单「${playlist.title}」· ${onlineResults.size} 首"
                             onlineLoading = false
                         }
