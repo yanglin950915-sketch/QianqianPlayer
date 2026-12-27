@@ -201,7 +201,7 @@ object OnlineMusicRepository {
         val mid = cookies.entries.firstOrNull { it.key.equals("KUGOU_API_MID", true) || it.key.equals("mid", true) }?.value
             ?.takeIf { it.isNotBlank() } ?: "334029212728177090716291959037907964874"
         val params = linkedMapOf(
-            "dfid" to dfid, "mid" to mid, "uuid" to cookies["KUGOU_API_GUID"].orEmpty().ifBlank { "-" },
+            "dfid" to dfid, "mid" to mid, "uuid" to "-",
             "appid" to "1005", "clientver" to "20489", "clienttime" to now.toString()
         )
         cookies.entries.firstOrNull { it.key.equals("userid", true) }?.value?.takeIf { it.isNotBlank() }
