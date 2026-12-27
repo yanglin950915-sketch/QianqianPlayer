@@ -4385,7 +4385,8 @@ private fun CatalogPlaylistSection(
                             fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, minLines = 2)
                         val countLabel = when {
                             playlist.trackCount > 0 -> "${playlist.trackCount} 首"
-                            playlist.trackCount == 0 -> "0 首"
+                            playlist.source == OnlineMusicRepository.PROVIDER_QQ -> "数量读取失败"
+                            playlist.trackCount == 0 -> "数量未知"
                             else -> "数量读取失败"
                         }
                         Text("${playlist.source} · $countLabel · ${playlist.creator.ifBlank { playlist.source }}",
@@ -4520,8 +4521,12 @@ private fun readCatalogPlaylists(prefs: android.content.SharedPreferences, key: 
         val array = org.json.JSONArray(prefs.getString(key, "[]") ?: "[]")
         List(array.length()) { i ->
             val item = array.getJSONObject(i)
+            val source = item.optString("source")
+            val savedCount = item.optInt("count", -1)
+            // Old catalog caches stored an unknown QQ count as zero; do not present that stale value as real.
+            val count = if (source == OnlineMusicRepository.PROVIDER_QQ && savedCount <= 0) -1 else savedCount
             OnlinePlaylist(item.optString("id"), item.optString("title"), item.optString("creator"),
-                item.optString("cover"), item.optInt("count"), item.optString("source"))
+                item.optString("cover"), count, source)
         }
     }.getOrDefault(emptyList())
 
