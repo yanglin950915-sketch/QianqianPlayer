@@ -977,7 +977,12 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     var remotePlaylistTracks by remember { mutableStateOf(emptyList<Track>()) }
     var remotePlaylistLoading by remember { mutableStateOf(false) }
     fun remotePlaylistLabel(playlist: OnlinePlaylist): String =
-        (if (playlist.source == OnlineMusicRepository.PROVIDER_BILIBILI) "哔哩哔哩 · " else "网易云 · ") + playlist.title
+        when (playlist.source) {
+            OnlineMusicRepository.PROVIDER_BILIBILI -> "哔哩哔哩 · "
+            OnlineMusicRepository.PROVIDER_QQ -> "QQ音乐 · "
+            OnlineMusicRepository.PROVIDER_KUGOU -> "酷狗音乐 · "
+            else -> "网易云 · "
+        } + playlist.title
     fun savePlaylistSnapshot(next: PlaylistSnapshot) {
         playlistSnapshot = next
         PlaylistStore.save(context, next)
@@ -1303,7 +1308,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             val cookies = PlatformAuthStore.cookies(context, "netease")
             val results = withContext(Dispatchers.IO) {
                 Triple(
-                    runCatching { OnlineMusicRepository.featuredPlaylists(if (onlineProvider == OnlineMusicRepository.PROVIDER_ALL) OnlineMusicRepository.PROVIDER_NETEASE else onlineProvider, cookies) },
+                    runCatching { OnlineMusicRepository.featuredPlaylists(onlineProvider, cookies) },
                     runCatching { OnlineMusicRepository.radarTracks(cookies) },
                     Pair(
                         runCatching { OnlineMusicRepository.hotRankTracks(cookies) },
@@ -2068,6 +2073,10 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     addAll(remotePlaylists.filter { it.source == OnlineMusicRepository.PROVIDER_NETEASE }.map { remotePlaylistLabel(it) })
                     remotePlaylists.filter { it.source == OnlineMusicRepository.PROVIDER_BILIBILI }.takeIf { it.isNotEmpty() }?.let { add("##哔哩哔哩") }
                     addAll(remotePlaylists.filter { it.source == OnlineMusicRepository.PROVIDER_BILIBILI }.map { remotePlaylistLabel(it) })
+                    remotePlaylists.filter { it.source == OnlineMusicRepository.PROVIDER_QQ }.takeIf { it.isNotEmpty() }?.let { add("##QQ音乐") }
+                    addAll(remotePlaylists.filter { it.source == OnlineMusicRepository.PROVIDER_QQ }.map { remotePlaylistLabel(it) })
+                    remotePlaylists.filter { it.source == OnlineMusicRepository.PROVIDER_KUGOU }.takeIf { it.isNotEmpty() }?.let { add("##酷狗音乐") }
+                    addAll(remotePlaylists.filter { it.source == OnlineMusicRepository.PROVIDER_KUGOU }.map { remotePlaylistLabel(it) })
                 },
                 localPlaylistNames = playlistSnapshot.playlists.keys,
                 favoriteIds = playlistSnapshot.favorites,
@@ -2082,7 +2091,12 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         remotePlaylistTracks = emptyList()
                         remotePlaylistLoading = true
                         scope.launch {
-                            val providerId = if (remote.source == OnlineMusicRepository.PROVIDER_BILIBILI) "bilibili" else "netease"
+                            val providerId = when (remote.source) {
+                                OnlineMusicRepository.PROVIDER_BILIBILI -> "bilibili"
+                                OnlineMusicRepository.PROVIDER_QQ -> "qq"
+                                OnlineMusicRepository.PROVIDER_KUGOU -> "kugou"
+                                else -> "netease"
+                            }
                             val result = runCatching {
                                 withContext(Dispatchers.IO) {
                                     OnlineMusicRepository.playlistTracks(remote, PlatformAuthStore.cookies(context, providerId))
@@ -2153,7 +2167,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         onlineFeaturedLoading = true
                         scope.launch {
                             onlineFeatured = withContext(Dispatchers.IO) {
-                                OnlineMusicRepository.featuredPlaylists(if (onlineProvider == OnlineMusicRepository.PROVIDER_ALL) OnlineMusicRepository.PROVIDER_NETEASE else onlineProvider, PlatformAuthStore.cookies(context, "netease"))
+                                OnlineMusicRepository.featuredPlaylists(onlineProvider, PlatformAuthStore.cookies(context, "netease"))
                             }
                             onlineFeaturedLoading = false
                         }
