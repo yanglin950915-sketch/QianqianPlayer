@@ -409,7 +409,7 @@ class PlatformLoginActivity : ComponentActivity() {
         val urls = when (provider) {
             "bilibili" -> listOf("https://www.bilibili.com", "https://passport.bilibili.com", "https://api.bilibili.com")
             "qq" -> listOf("https://y.qq.com", "https://u.y.qq.com", "https://graph.qq.com", "https://ssl.ptlogin2.qq.com")
-            "kugou" -> listOf("https://www.kugou.com", "https://login-user.kugou.com", "https://gateway.kugou.com", "https://m.kugou.com")
+            "kugou" -> listOf("https://www.kugou.com", "https://kugou.com", "https://login.kugou.com", "https://passport.kugou.com", "https://login-user.kugou.com", "https://user.kugou.com", "https://gateway.kugou.com", "https://m.kugou.com", "https://web.kugou.com")
             else -> listOf("https://music.163.com", "https://st.music.163.com", "https://interface.music.163.com")
         }
         val result = linkedMapOf<String, String>()
@@ -422,6 +422,19 @@ class PlatformLoginActivity : ComponentActivity() {
                     if (key.isNotBlank() && value.isNotBlank()) result[key] = value
                 }
             }
+        }
+        if (provider == "kugou") {
+            val token = result.entries.firstOrNull { (key, value) ->
+                value.isNotBlank() && key.equals("token", true) ||
+                    value.isNotBlank() && key.equals("KUGOU_API_TOKEN", true) ||
+                    value.isNotBlank() && key.equals("kg_token", true)
+            }?.value
+            val userId = result.entries.firstOrNull { (key, value) ->
+                value.isNotBlank() && (key.equals("userid", true) || key.equals("user_id", true) ||
+                    key.equals("KUGOU_API_USERID", true))
+            }?.value
+            if (!token.isNullOrBlank()) result["token"] = token
+            if (!userId.isNullOrBlank()) result["userid"] = userId
         }
         return result
     }
