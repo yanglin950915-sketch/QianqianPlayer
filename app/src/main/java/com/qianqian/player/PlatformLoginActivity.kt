@@ -13,6 +13,7 @@ import android.os.Looper
 import android.view.Gravity
 import android.view.ViewGroup
 import android.webkit.CookieManager
+import android.webkit.JavascriptInterface
 import android.webkit.SslErrorHandler
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -53,6 +54,16 @@ class PlatformLoginActivity : ComponentActivity() {
 
     private lateinit var webView: WebView
     private val popupWebViews = mutableListOf<WebView>()
+    @Volatile private var interceptedKugouAuthPayload: String? = null
+    private val kugouAuthBridge = object {
+        @JavascriptInterface
+        fun onAuthPayload(payload: String) {
+            if (payload.length in 2..250000 && payload.contains("token", true) &&
+                (payload.contains("userid", true) || payload.contains("user_id", true))) {
+                interceptedKugouAuthPayload = payload
+            }
+        }
+    }
     private lateinit var status: TextView
     private var provider = "netease"
     private var mode = MODE_QR
@@ -194,6 +205,7 @@ class PlatformLoginActivity : ComponentActivity() {
         }
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
+        if (provider == "kugou") webView.addJavascriptInterface(kugouAuthBridge, "QianqianKugouAuth")
         webView.webChromeClient = createLoginWebChromeClient(root)
         webView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
@@ -204,6 +216,7 @@ class PlatformLoginActivity : ComponentActivity() {
 
             override fun onPageFinished(view: WebView, url: String) {
                 super.onPageFinished(view, url)
+                if (provider == "kugou") installKugouAuthHook(view)
                 status.text = if (mode == MODE_QR) "等待扫码确认…登录成功后会自动返回" else "请完成网页登录；也可以点击下方按钮读取登录状态"
                 handler.removeCallbacks(poll)
                 handler.post(poll)
@@ -385,6 +398,7 @@ class PlatformLoginActivity : ComponentActivity() {
                 CookieManager.getInstance().setAcceptCookie(true)
                 CookieManager.getInstance().setAcceptThirdPartyCookies(popup, true)
                 popup.webViewClient = webView.webViewClient
+                if (provider == "kugou") popup.addJavascriptInterface(kugouAuthBridge, "QianqianKugouAuth")
                 popup.webChromeClient = createLoginWebChromeClient(root)
                 popupWebViews += popup
                 root.addView(popup, LinearLayout.LayoutParams(
@@ -405,6 +419,51 @@ class PlatformLoginActivity : ComponentActivity() {
                 CookieManager.getInstance().flush()
             }
         }
+
+    private fun installKugouAuthHook(target: WebView) {
+        val hook = """
+            (function() {
+              if (window.__qianqianKugouAuthHooked) return;
+              window.__qianqianKugouAuthHooked = true;
+              function report(text) {
+                try {
+                  if (typeof text === 'string' && text.length < 250000 &&
+                      /token/i.test(text) && /(userid|user_id)/i.test(text) &&
+                      window.QianqianKugouAuth) {
+                    window.QianqianKugouAuth.onAuthPayload(text);
+                  }
+                } catch (e) {}
+              }
+              try {
+                if (window.fetch) {
+                  var oldFetch = window.fetch;
+                  window.fetch = function() {
+                    return oldFetch.apply(this, arguments).then(function(response) {
+                      try { response.clone().text().then(report); } catch (e) {}
+                      return response;
+                    });
+                  };
+                }
+              } catch (e) {}
+              try {
+                var XHR = window.XMLHttpRequest;
+                var oldOpen = XHR.prototype.open;
+                var oldSend = XHR.prototype.send;
+                XHR.prototype.open = function() {
+                  this.__qianqianUrl = arguments[1];
+                  return oldOpen.apply(this, arguments);
+                };
+                XHR.prototype.send = function() {
+                  this.addEventListener('load', function() {
+                    try { report(this.responseText); } catch (e) {}
+                  });
+                  return oldSend.apply(this, arguments);
+                };
+              } catch (e) {}
+            })();
+        """.trimIndent()
+        target.evaluateJavascript(hook, null)
+    }
 
     private fun loginUrl(): String = when (provider) {
         "bilibili" -> "https://passport.bilibili.com/login"
@@ -535,6 +594,9 @@ class PlatformLoginActivity : ComponentActivity() {
         }
 
         fun finishCapture() {
+            interceptedKugouAuthPayload?.let { payload ->
+                mergeStorage(JSONObject.quote(JSONObject().put("login_response", payload).toString()))
+            }
             fun find(vararg names: String): String? {
                 for (name in names) {
                     merged.entries.firstOrNull { it.key.equals(name, true) }?.value
