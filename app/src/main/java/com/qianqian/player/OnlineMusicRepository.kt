@@ -310,9 +310,15 @@ object OnlineMusicRepository {
                 ?: root.optJSONObject("music.srfDissInfo.DissInfo")
                 ?: root
             val data = envelope.optJSONObject("data") ?: envelope
-            total = data.optInt("total_song_num", data.optInt("totalNum", result.size))
+            val dirInfo = data.optJSONObject("dirinfo") ?: data.optJSONObject("dirInfo")
             val songs = data.optJSONArray("songlist") ?: data.optJSONArray("song_list")
                 ?: data.optJSONArray("list") ?: break
+            val countCandidates = listOf(
+                data.optInt("total_song_num", -1), data.optInt("totalNum", -1),
+                dirInfo?.optInt("songnum", -1) ?: -1, dirInfo?.optInt("song_num", -1) ?: -1,
+                dirInfo?.optInt("songNum", -1) ?: -1, dirInfo?.optInt("song_count", -1) ?: -1
+            )
+            total = countCandidates.firstOrNull { it > 0 } ?: Int.MAX_VALUE
             if (songs.length() == 0) break
             for (i in 0 until songs.length()) {
                 val wrapper = songs.optJSONObject(i) ?: continue
