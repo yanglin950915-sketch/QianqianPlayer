@@ -549,7 +549,7 @@ object OnlineMusicRepository {
                 )
                 val body = JSONObject()
                     .put("listid", listId).put("userid", userId).put("type", 0)
-                    .put("page", page).put("pagesize", 300).put("show_relate_goods", 0)
+                    .put("page", page).put("pagesize", 300).put("area_code", 1).put("show_relate_goods", 0)
                     .put("allplatform", 1).put("show_cover", 1).put("token", token).toString()
                 val salt = "OIlwieks28dk2k092lksi2UIkp"
                 val signatureInput = salt + params.toSortedMap().entries.joinToString("") { "${it.key}=${it.value}" } + body + salt
