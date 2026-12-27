@@ -42,7 +42,7 @@ object Mp3Id3Writer {
             source.copyTo(rewritten, overwrite = true)
 
             val audio = AudioFileIO.read(rewritten)
-            val tag = audio.tagOrCreateAndSetDefault()
+            val tag = audio.tag ?: audio.createDefaultTag().also { audio.tag = it }
             setOrDelete(tag, FieldKey.TITLE, title)
             setOrDelete(tag, FieldKey.ARTIST, artist)
             setOrDelete(tag, FieldKey.ALBUM, album)
