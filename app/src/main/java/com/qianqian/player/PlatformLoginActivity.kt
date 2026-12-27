@@ -474,12 +474,35 @@ class PlatformLoginActivity : ComponentActivity() {
             runCatching {
                 val decoded = org.json.JSONTokener(encoded ?: "null").nextValue() as? String
                 val storage = decoded?.let { JSONObject(it) } ?: JSONObject()
-                val keys = storage.keys()
-                while (keys.hasNext()) {
-                    val key = keys.next()
-                    val value = storage.optString(key)
-                    if (key.isNotBlank() && value.isNotBlank()) merged[key] = value
+                fun flatten(value: Any?, key: String) {
+                    when (value) {
+                        is JSONObject -> {
+                            val iterator = value.keys()
+                            while (iterator.hasNext()) {
+                                val child = iterator.next()
+                                flatten(value.opt(child), child)
+                            }
+                        }
+                        is org.json.JSONArray -> {
+                            for (index in 0 until value.length()) flatten(value.opt(index), key)
+                        }
+                        is String -> {
+                            val trimmed = value.trim()
+                            if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+                                runCatching {
+                                    val nested = org.json.JSONTokener(trimmed).nextValue()
+                                    if (nested is JSONObject || nested is org.json.JSONArray) {
+                                        flatten(nested, key)
+                                        return
+                                    }
+                                }
+                            }
+                            if (key.isNotBlank() && trimmed.isNotBlank()) merged[key] = trimmed
+                        }
+                        else -> if (value != null && key.isNotBlank()) merged[key] = value.toString()
+                    }
                 }
+                flatten(storage, "storage")
             }
             fun find(vararg names: String): String? {
                 for (name in names) {
