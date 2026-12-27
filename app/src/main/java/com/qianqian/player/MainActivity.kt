@@ -900,10 +900,10 @@ private fun PlayerBottomNavigation(
                             verticalArrangement = Arrangement.Center
                         ) {
                             Icon(item.second, contentDescription = item.first,
-                                tint = if (selected) glassPalette().accentText(appColors.primary) else Color(0xFF405366),
+                                tint = if (selected) glassPalette().accentText(appColors.primary) else Color(0xFF263A4B),
                                 modifier = Modifier.size(if (compact) 18.dp else 21.dp))
                             Text(item.first,
-                                color = if (selected) glassPalette().textPrimary else Color(0xFF405366),
+                                color = if (selected) glassPalette().textPrimary else Color(0xFF263A4B),
                                 fontSize = if (compact) AppTypography.micro else AppTypography.caption,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
                         }
@@ -2806,6 +2806,10 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         Modifier.fillMaxWidth()
                             .then(if (settingsInfoAction == "关于千千静听") Modifier.heightIn(max = 620.dp) else Modifier.weight(1f))
                             .verticalScroll(rememberScrollState())
+                            .background(
+                                if (darkTheme) Color(0xF51B222B) else Color(0xF5F3F7FA),
+                                RoundedCornerShape(20.dp)
+                            )
                             .softLightGlass(RoundedCornerShape(20.dp), elevation = 3.dp)
                             .padding(horizontal = 14.dp, vertical = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -3079,7 +3083,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             )
             PlayerOverlaySlot {
             if (settingsOpen) {
-                Column(Modifier.fillMaxSize().background(if (darkTheme) Color(0xF20F141B) else Color(0xF2F4F7FA)).statusBarsPadding()) {
+                Column(Modifier.fillMaxSize().background(if (darkTheme) Color(0xFF0F141B) else Color(0xFFF4F7FA)).statusBarsPadding()) {
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -4042,8 +4046,12 @@ private fun DiscoverMusicPage(
                             label = { Text(itemProvider, fontSize = AppTypography.body) },
                             leadingIcon = if (provider == itemProvider) ({ Icon(Icons.Default.Check, null, Modifier.size(16.dp)) }) else null,
                             colors = FilterChipDefaults.filterChipColors(
-                                labelColor = Color(0xFF405366),
-                                iconColor = Color(0xFF405366)
+                                labelColor = Color(0xFF263A4B),
+                                iconColor = Color(0xFF263A4B),
+                                selectedLabelColor = Color(0xFF172B3B),
+                                selectedLeadingIconColor = Color(0xFF172B3B),
+                                containerColor = Color(0xFFEAF0F5),
+                                selectedContainerColor = appColors.primary.copy(alpha = 0.20f)
                             )
                         )
                     }
