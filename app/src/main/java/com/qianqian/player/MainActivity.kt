@@ -359,11 +359,6 @@ class MainActivity : ComponentActivity() {
             runCatching { startService(Intent(this, LyricsDisplayService::class.java)) }
         }
     }
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        setIntent(intent)
-        if (intent.getBooleanExtra(EXTRA_OPEN_HOME, false)) openHomeRequest++
-    }
     override fun onDestroy() { controllerFuture?.let { MediaController.releaseFuture(it) }; controller = null; super.onDestroy() }
 }
 
