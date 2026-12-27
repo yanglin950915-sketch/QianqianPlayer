@@ -43,6 +43,15 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import java.math.BigInteger
+import java.security.KeyFactory
+import java.security.SecureRandom
+import java.security.spec.X509EncodedKeySpec
+import javax.crypto.Cipher
+import javax.crypto.spec.IvParameterSpec
+import javax.crypto.spec.SecretKeySpec
+import android.util.Base64
+import java.util.UUID
 
 class PlatformLoginActivity : ComponentActivity() {
     companion object {
@@ -253,7 +262,7 @@ class PlatformLoginActivity : ComponentActivity() {
                             if (cookies["token"].isNullOrBlank()) add("token")
                             if (cookies["userid"].isNullOrBlank()) add("userid")
                         }.joinToString("、")
-                        status.text = "已读取酷狗网页数据，但未取得：$missing。请返回酷狗个人主页后重试。"
+                        status.text = "酷狗网页验证码登录没有取得音乐接口所需的 token/userid（缺少：$missing）。请返回并选择“扫码登录”，使用酷狗 App 官方扫码流程。"
                     } else status.text = "尚未检测到完整登录状态，请确认网页已登录后重试"
                 }
             }
@@ -305,10 +314,122 @@ class PlatformLoginActivity : ComponentActivity() {
 
     private data class KugouQrSession(val key: String, val cookies: Map<String, String>)
 
+    private data class KugouDevice(val guid: String, val mid: String, val dfid: String)
+
+    private fun md5Hex(value: String): String =
+        java.security.MessageDigest.getInstance("MD5").digest(value.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+
+    private fun getOrRegisterKugouDevice(): KugouDevice {
+        val prefs = getSharedPreferences("qianqian_player", MODE_PRIVATE)
+        val guid = prefs.getString("kugou_device_guid", null) ?: UUID.randomUUID().toString().also {
+            prefs.edit().putString("kugou_device_guid", it).apply()
+        }
+        val mid = prefs.getString("kugou_device_mid", null) ?: BigInteger(1, java.security.MessageDigest
+            .getInstance("MD5").digest(guid.toByteArray(Charsets.UTF_8))).toString().also {
+            prefs.edit().putString("kugou_device_mid", it).apply()
+        }
+        val cachedDfid = prefs.getString("kugou_registered_dfid", null)?.takeIf { it.isNotBlank() }
+        if (cachedDfid != null) return KugouDevice(guid, mid, cachedDfid)
+
+        // r_register_dev returns the real device-bound dfid. A random placeholder is used only
+        // as the registration request's initial identity, never as the final login dfid.
+        val provisionalDfid = md5Hex(guid + System.currentTimeMillis()).uppercase().take(24)
+        val dfid = registerKugouDevice(guid, mid, provisionalDfid)
+        prefs.edit().putString("kugou_registered_dfid", dfid).apply()
+        return KugouDevice(guid, mid, dfid)
+    }
+
+    private fun registerKugouDevice(guid: String, mid: String, dfid: String): String {
+        val seedChars = "abcdefghijklmnopqrstuvwxyz0123456789"
+        val seed = buildString { repeat(6) { append(seedChars[SecureRandom().nextInt(seedChars.length)]) } }
+        val digest = md5Hex(seed)
+        val aesKey = digest.substring(0, 16).toByteArray(Charsets.UTF_8)
+        val aesIv = digest.substring(16, 32).toByteArray(Charsets.UTF_8)
+        val devicePayload = JSONObject()
+            .put("availableRamSize", 4983533568L).put("availableRomSize", 48114719)
+            .put("availableSDSize", 48114717).put("basebandVer", "")
+            .put("batteryLevel", 100).put("batteryStatus", 3)
+            .put("brand", android.os.Build.BRAND ?: "Android").put("buildSerial", "unknown")
+            .put("device", android.os.Build.DEVICE ?: "android").put("imei", guid).put("imsi", "")
+            .put("manufacturer", android.os.Build.MANUFACTURER ?: "Android").put("uuid", guid)
+            .put("accelerometer", false).put("accelerometerValue", "")
+            .put("gravity", false).put("gravityValue", "")
+            .put("gyroscope", false).put("gyroscopeValue", "")
+            .put("light", false).put("lightValue", "")
+            .put("magnetic", false).put("magneticValue", "")
+            .put("orientation", false).put("orientationValue", "")
+            .put("pressure", false).put("pressureValue", "")
+            .put("step_counter", false).put("step_counterValue", "")
+            .put("temperature", false).put("temperatureValue", "")
+            .toString()
+        val aesCipher = Cipher.getInstance("AES/CBC/PKCS5Padding")
+        aesCipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(aesKey, "AES"), IvParameterSpec(aesIv))
+        val sealedBody = Base64.encodeToString(aesCipher.doFinal(devicePayload.toByteArray(Charsets.UTF_8)), Base64.NO_WRAP)
+
+        val publicKeyText = "MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDIAG7QOELSYoIJvTFJhMpe1s/gbjDJX51HBNnEl5HXqTW6lQ7LC8jr9fWZTwusknp+sVGzwd40MwP6U5yDE27M/X1+UR4tvOGOqp94TJtQ1EPnWGWXngpeIW5GxoQGao1rmYWAu6oi1z9XkChrsUdC6DJE5E221wf/4WLFxwAtRQIDAQAB"
+        val publicKey = KeyFactory.getInstance("RSA").generatePublic(
+            X509EncodedKeySpec(Base64.decode(publicKeyText, Base64.DEFAULT))
+        )
+        val rsaCipher = Cipher.getInstance("RSA/ECB/PKCS1Padding")
+        rsaCipher.init(Cipher.ENCRYPT_MODE, publicKey)
+        val rsaPayload = JSONObject().put("aes", seed).put("uid", "").put("token", "").toString()
+        val encryptedSeed = rsaCipher.doFinal(rsaPayload.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02X".format(it) }
+
+        val now = System.currentTimeMillis() / 1000L
+        val params = linkedMapOf(
+            "dfid" to dfid, "mid" to mid, "uuid" to "-", "appid" to "1005",
+            "clientver" to "20489", "clienttime" to now.toString(),
+            "part" to "1", "platid" to "1", "p" to encryptedSeed
+        )
+        val signatureInput = "OIlwieks28dk2k092lksi2UIkp" +
+            params.toSortedMap().entries.joinToString("") { "${it.key}=${it.value}" } +
+            sealedBody + "OIlwieks28dk2k092lksi2UIkp"
+        val signature = md5Hex(signatureInput)
+        val query = (params + ("signature" to signature)).entries.joinToString("&") {
+            URLEncoder.encode(it.key, "UTF-8") + "=" + URLEncoder.encode(it.value, "UTF-8")
+        }
+        val endpoint = "https://userservice.kugou.com/risk/v2/r_register_dev?$query"
+        val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            doOutput = true
+            connectTimeout = 12000
+            readTimeout = 15000
+            setRequestProperty("User-Agent", "Android15-1070-11083-46-0-DiscoveryDRADProtocol-wifi")
+            setRequestProperty("Content-Type", "text/plain")
+            setRequestProperty("dfid", dfid)
+            setRequestProperty("mid", mid)
+            setRequestProperty("clienttime", now.toString())
+            setRequestProperty("kg-rc", "1")
+            setRequestProperty("kg-thash", "5d816a0")
+            setRequestProperty("kg-rec", "1")
+            setRequestProperty("kg-rf", "B9EDA08A64250DEFFBCADDEE00F8F25F")
+        }
+        val encryptedResponse = try {
+            connection.outputStream.use { it.write(sealedBody.toByteArray(Charsets.UTF_8)) }
+            val code = connection.responseCode
+            val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+            val bytes = stream?.use { it.readBytes() } ?: byteArrayOf()
+            check(code in 200..299 && bytes.isNotEmpty()) {
+                "酷狗设备注册失败（HTTP $code）：${bytes.toString(Charsets.UTF_8).take(120)}"
+            }
+            bytes
+        } finally { connection.disconnect() }
+        val decrypt = Cipher.getInstance("AES/CBC/PKCS5Padding")
+        decrypt.init(Cipher.DECRYPT_MODE, SecretKeySpec(aesKey, "AES"), IvParameterSpec(aesIv))
+        val response = JSONObject(String(decrypt.doFinal(encryptedResponse), Charsets.UTF_8))
+        val registered = response.optJSONObject("data")?.optString("dfid").orEmpty()
+        check(response.optInt("status", 0) == 1 && registered.isNotBlank()) {
+            "酷狗设备注册未成功：${response.optString("error").ifBlank { response.optString("error_message") }.ifBlank { response.toString().take(120) }}"
+        }
+        return registered
+    }
+
     private fun startKugouQr(image: ImageView) {
         qrJob?.cancel()
         qrJob = lifecycleScope.launch {
-            status.text = "正在生成酷狗登录二维码…"
+            status.text = "正在注册酷狗设备并生成登录二维码…"
             try {
                 var session = withContext(Dispatchers.IO) { createKugouQrSession() }
                 image.setImageBitmap(makeQrBitmap(
@@ -349,18 +470,26 @@ class PlatformLoginActivity : ComponentActivity() {
     }
 
     private fun createKugouQrSession(): KugouQrSession {
+        val device = getOrRegisterKugouDevice()
+        val now = System.currentTimeMillis() / 1000L
+        // appid=1001 is the Android-type QR issuer; 1014 issues web-scoped sessions.
         val params = linkedMapOf(
-            "appid" to "1014",
+            "appid" to "1001",
             "type" to "1",
             "plat" to "4",
             "qrcode_txt" to "https://h5.kugou.com/apps/loginQRCode/html/index.html?appid=1005&",
-            "srcappid" to "2919"
+            "srcappid" to "2919",
+            "dfid" to device.dfid,
+            "mid" to device.mid,
+            "uuid" to "-",
+            "clienttime" to now.toString(),
+            "clientver" to "20489"
         )
-        val endpoint = kugouSignedUrl("https://login-user.kugou.com/v2/qrcode", params)
+        val endpoint = kugouWebSignedUrl("https://login-user.kugou.com/v2/qrcode", params)
         val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
             connectTimeout = 10000
             readTimeout = 12000
-            setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/124.0 Mobile Safari/537.36")
+            setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/122.0.0.0 Safari/537.36")
             setRequestProperty("Referer", "https://h5.kugou.com/")
             setRequestProperty("Accept", "application/json")
         }
@@ -370,29 +499,40 @@ class PlatformLoginActivity : ComponentActivity() {
                 ?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
             check(code in 200..299) { "酷狗二维码接口 HTTP $code：${raw.take(160)}" }
             val root = JSONObject(raw)
-            val data = root.optJSONObject("data") ?: throw IllegalStateException("酷狗未返回二维码数据：${raw.take(160)}")
+            val data = root.optJSONObject("data") ?: throw IllegalStateException(
+                "酷狗二维码接口未返回数据（error_code=${root.optInt("error_code", -1)}）：${raw.take(180)}"
+            )
             val key = data.optString("qrcode").ifBlank { data.optString("key") }
             check(key.isNotBlank()) { "酷狗二维码 key 为空：${raw.take(160)}" }
-            val cookies = readSetCookies(connection)
+            val cookies = readSetCookies(connection).toMutableMap().apply {
+                put("dfid", device.dfid)
+                put("mid", device.mid)
+                put("KUGOU_API_MID", device.mid)
+                put("KUGOU_API_GUID", device.guid)
+            }
             KugouQrSession(key, cookies)
-        } finally {
-            connection.disconnect()
-        }
+        } finally { connection.disconnect() }
     }
 
     private fun pollKugouQrSession(session: KugouQrSession): Pair<Int, Map<String, String>> {
+        val now = System.currentTimeMillis() / 1000L
         val params = linkedMapOf(
             "plat" to "4",
             "appid" to "1005",
             "srcappid" to "2919",
-            "qrcode" to session.key
+            "qrcode" to session.key,
+            "dev" to "",
+            "dfid" to session.cookies["dfid"].orEmpty(),
+            "mid" to session.cookies["KUGOU_API_MID"].orEmpty(),
+            "uuid" to "-",
+            "clienttime" to now.toString(),
+            "clientver" to "20489"
         )
-        session.cookies["KUGOU_API_DEV"]?.takeIf { it.isNotBlank() }?.let { params["dev"] = it }
-        val endpoint = kugouSignedUrl("https://login-user.kugou.com/v2/get_userinfo_qrcode", params)
+        val endpoint = kugouWebSignedUrl("https://login-user.kugou.com/v2/get_userinfo_qrcode", params)
         val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
             connectTimeout = 10000
             readTimeout = 12000
-            setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/124.0 Mobile Safari/537.36")
+            setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/122.0.0.0 Safari/537.36")
             setRequestProperty("Referer", "https://h5.kugou.com/")
             setRequestProperty("Accept", "application/json")
             if (session.cookies.isNotEmpty()) {
@@ -415,10 +555,22 @@ class PlatformLoginActivity : ComponentActivity() {
             data.optString("dfid").takeIf { it.isNotBlank() }?.let { merged["dfid"] = it }
             data.optString("mid").takeIf { it.isNotBlank() }?.let { merged["KUGOU_API_MID"] = it }
             data.optString("nickname").takeIf { it.isNotBlank() }?.let { merged["nickname"] = it }
+            data.optString("vip_token").takeIf { it.isNotBlank() }?.let { merged["vip_token"] = it }
+            data.optString("vip_type").takeIf { it.isNotBlank() }?.let { merged["vip_type"] = it }
             data.optInt("status", root.optInt("status", -1)) to merged
         } finally {
             connection.disconnect()
         }
+    }
+
+    private fun kugouWebSignedUrl(base: String, params: Map<String, String>): String {
+        val salt = "NVPh5oo715z5DIWAeQlhMDsWXXQV4hwt"
+        val canonical = params.entries.map { "${it.key}=${it.value}" }.sorted().joinToString("")
+        val signature = md5Hex(salt + canonical + salt)
+        val query = (params + ("signature" to signature)).entries.joinToString("&") {
+            URLEncoder.encode(it.key, "UTF-8") + "=" + URLEncoder.encode(it.value, "UTF-8")
+        }
+        return "$base?$query"
     }
 
     private fun readSetCookies(connection: HttpURLConnection): Map<String, String> {
@@ -430,19 +582,6 @@ class PlatformLoginActivity : ComponentActivity() {
                 if (index > 0) result[pair.substring(0, index)] = pair.substring(index + 1)
             }
         return result
-    }
-
-    private fun kugouSignedUrl(base: String, params: Map<String, String>): String {
-        val salt = "NVPh5oo715z5DIWAeQlhMDsWXXQV4hwt"
-        val canonical = params.entries.sortedBy { it.key }
-            .joinToString("") { "${it.key}=${it.value}" }
-        val signature = java.security.MessageDigest.getInstance("MD5")
-            .digest((salt + canonical + salt).toByteArray(Charsets.UTF_8))
-            .joinToString("") { "%02x".format(it) }
-        val query = (params + ("signature" to signature)).entries.joinToString("&") {
-            URLEncoder.encode(it.key, "UTF-8") + "=" + URLEncoder.encode(it.value, "UTF-8")
-        }
-        return "$base?$query"
     }
 
     private data class BiliQrSession(val key: String, val url: String)
