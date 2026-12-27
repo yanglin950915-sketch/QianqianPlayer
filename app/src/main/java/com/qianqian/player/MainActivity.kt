@@ -1338,7 +1338,8 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     }
     LaunchedEffect(mainTab, onlineProvider) {
         val cachePrefs = playerPrefs
-        val cacheAge = System.currentTimeMillis() - cachePrefs.getLong("catalog_last_refresh", 0L)
+        val providerCacheKey = "catalog_last_refresh_" + onlineProvider
+        val cacheAge = System.currentTimeMillis() - cachePrefs.getLong(providerCacheKey, 0L)
         if (mainTab == 2 && !catalogAutoRefreshAttempted && cacheAge >= 6L * 60L * 60L * 1000L) {
             catalogAutoRefreshAttempted = true
             scope.launch {
@@ -1383,7 +1384,9 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     refreshedAny = true
                 }
             }
-            if (refreshedAny) cachePrefs.edit().putLong("catalog_last_refresh", System.currentTimeMillis()).apply()
+            if (refreshedAny) cachePrefs.edit()
+                .putLong(providerCacheKey, System.currentTimeMillis())
+                .putLong("catalog_last_refresh", System.currentTimeMillis()).apply()
             onlineFeaturedLoading = false
             }
         }
@@ -2218,6 +2221,8 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                             onlineFeatured = withContext(Dispatchers.IO) {
                                 OnlineMusicRepository.featuredPlaylists(onlineProvider, PlatformAuthStore.cookies(context, "netease"))
                             }
+                            playerPrefs.edit().putString("catalog_featured", writeCatalogPlaylists(onlineFeatured))
+                                .putLong("catalog_last_refresh_" + onlineProvider, System.currentTimeMillis()).apply()
                             onlineFeaturedLoading = false
                         }
                     },
@@ -4358,7 +4363,7 @@ private fun CatalogPlaylistSection(
                         }
                         Text(playlist.title, color = glassPalette().textPrimary, fontSize = AppTypography.body,
                             fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, minLines = 2)
-                        Text("${playlist.source} · ${playlist.trackCount} 首 · ${playlist.creator.ifBlank { playlist.source }}",
+                        Text("${playlist.source} · ${if (playlist.trackCount > 0) playlist.trackCount.toString() + " 首" else "歌曲数待加载"} · ${playlist.creator.ifBlank { playlist.source }}",
                             color = glassPalette().textSecondary, fontSize = AppTypography.caption,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
