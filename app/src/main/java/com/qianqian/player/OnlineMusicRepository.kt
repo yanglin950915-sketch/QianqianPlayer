@@ -90,8 +90,12 @@ object OnlineMusicRepository {
                     val cover = item.optString("imgurl").ifBlank { item.optString("cover") }
                         .ifBlank { item.optString("diss_cover") }
                         .let { if (it.startsWith("//")) "https:$it" else it }
-                    val count = listOf("song_count", "song_cnt", "songnum", "songCount", "song_num", "songNum")
-                        .firstNotNullOfOrNull { key -> item.optString(key).toIntOrNull()?.takeIf { it >= 0 } } ?: 0
+                    val countKeys = listOf("song_count", "song_cnt", "songnum", "songCount", "song_num", "songNum", "total_song_num")
+                    val count = countKeys.firstNotNullOfOrNull { key ->
+                        item.optString(key).toIntOrNull()?.takeIf { it > 0 }
+                    } ?: countKeys.firstNotNullOfOrNull { key ->
+                        item.optString(key).toIntOrNull()?.takeIf { it == 0 }
+                    } ?: 0
                     add(OnlinePlaylist(id, title, creator, cover, count, PROVIDER_QQ))
                 }
             }
