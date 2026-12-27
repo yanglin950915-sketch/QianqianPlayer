@@ -1344,7 +1344,13 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             catalogAutoRefreshAttemptedProviders = catalogAutoRefreshAttemptedProviders + onlineProvider
             scope.launch {
             onlineFeaturedLoading = true
-            val cookies = PlatformAuthStore.cookies(context, "netease")
+            val accountProvider = when (onlineProvider) {
+                OnlineMusicRepository.PROVIDER_KUGOU -> "kugou"
+                OnlineMusicRepository.PROVIDER_QQ -> "qq"
+                OnlineMusicRepository.PROVIDER_BILIBILI -> "bilibili"
+                else -> "netease"
+            }
+            val cookies = PlatformAuthStore.cookies(context, accountProvider)
             val results = withContext(Dispatchers.IO) {
                 Triple(
                     runCatching { OnlineMusicRepository.featuredPlaylists(onlineProvider, cookies) },
@@ -2218,8 +2224,14 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     onRefresh = {
                         onlineFeaturedLoading = true
                         scope.launch {
+                            val accountProvider = when (onlineProvider) {
+                                OnlineMusicRepository.PROVIDER_KUGOU -> "kugou"
+                                OnlineMusicRepository.PROVIDER_QQ -> "qq"
+                                OnlineMusicRepository.PROVIDER_BILIBILI -> "bilibili"
+                                else -> "netease"
+                            }
                             onlineFeatured = withContext(Dispatchers.IO) {
-                                OnlineMusicRepository.featuredPlaylists(onlineProvider, PlatformAuthStore.cookies(context, "netease"))
+                                OnlineMusicRepository.featuredPlaylists(onlineProvider, PlatformAuthStore.cookies(context, accountProvider))
                             }
                             playerPrefs.edit().putString("catalog_featured", writeCatalogPlaylists(onlineFeatured))
                                 .putLong("catalog_last_refresh_" + onlineProvider, System.currentTimeMillis()).apply()
@@ -2245,8 +2257,14 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         onlineQuery = playlist.title
                         onlineLoading = true
                         scope.launch {
+                            val accountProvider = when (playlist.source) {
+                                OnlineMusicRepository.PROVIDER_KUGOU -> "kugou"
+                                OnlineMusicRepository.PROVIDER_QQ -> "qq"
+                                OnlineMusicRepository.PROVIDER_BILIBILI -> "bilibili"
+                                else -> "netease"
+                            }
                             val result = runCatching {
-                                OnlineMusicRepository.playlistTracks(playlist, PlatformAuthStore.cookies(context, "netease"))
+                                OnlineMusicRepository.playlistTracks(playlist, PlatformAuthStore.cookies(context, accountProvider))
                             }
                             onlineResults = result.getOrDefault(emptyList())
                             if (result.isSuccess && playlist.source == OnlineMusicRepository.PROVIDER_QQ) updateCachedPlaylistCount(playlist, result.getOrThrow().size)
