@@ -193,31 +193,29 @@ object OnlineMusicRepository {
         return allCounts
     }
 
-    private fun kugouRecommendedPlaylists(cookies: Map<String, String>): List<OnlinePlaylist> {
-        // Current KuGou Android endpoint: POST /v2/special_recommend.
-        // The former mobilecdn GET endpoints are no longer reliable and often return
-        // empty/HTML responses even though the catalog is available.
+    private suspend fun kugouRecommendedPlaylists(cookies: Map<String, String>): List<OnlinePlaylist> {
+        // Keep the original KuGou discovery endpoint, but resolve missing counts from the
+        // documented special/song detail response (data.total), not from display placeholders.
         val now = System.currentTimeMillis() / 1000L
         val dfid = cookies.entries.firstOrNull { it.key.equals("dfid", true) }?.value?.takeIf { it.isNotBlank() } ?: "-"
         val mid = cookies.entries.firstOrNull { it.key.equals("KUGOU_API_MID", true) || it.key.equals("mid", true) }?.value
             ?.takeIf { it.isNotBlank() } ?: "334029212728177090716291959037907964874"
         val params = linkedMapOf(
-            "dfid" to dfid, "mid" to mid, "uuid" to "-",
+            "dfid" to dfid, "mid" to mid, "uuid" to cookies["KUGOU_API_GUID"].orEmpty().ifBlank { "-" },
             "appid" to "1005", "clientver" to "20489", "clienttime" to now.toString()
         )
         cookies.entries.firstOrNull { it.key.equals("userid", true) }?.value?.takeIf { it.isNotBlank() }
             ?.let { params["userid"] = it }
         cookies.entries.firstOrNull { it.key.equals("token", true) }?.value?.takeIf { it.isNotBlank() }
             ?.let { params["token"] = it }
-        val timeKeyInput = "1005OIlwieks28dk2k092lksi2UIkp20489$now"
-        val timeKey = MessageDigest.getInstance("MD5")
-            .digest(timeKeyInput.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
         val body = JSONObject()
             .put("appid", 1005).put("mid", mid).put("clientver", 20489)
             .put("platform", "android").put("clienttime", now)
             .put("userid", cookies.entries.firstOrNull { it.key.equals("userid", true) }?.value?.toLongOrNull() ?: 0L)
             .put("module_id", 1).put("page", 1).put("pagesize", 30)
-            .put("key", timeKey)
+            .put("key", MessageDigest.getInstance("MD5")
+                .digest("1005OIlwieks28dk2k092lksi2UIkp20489$now".toByteArray(Charsets.UTF_8))
+                .joinToString("") { "%02x".format(it) })
             .put("special_recommend", JSONObject()
                 .put("withtag", 1).put("withsong", 1).put("sort", 1).put("ugc", 1)
                 .put("is_selected", 0).put("withrecommend", 1).put("area_code", 1).put("categoryid", 0))
@@ -247,7 +245,9 @@ object OnlineMusicRepository {
                 .joinToString("; ") { "${it.key}=${it.value}" }
             if (cookie.isNotBlank()) setRequestProperty("Cookie", cookie)
         }
-        return try {
+        val playlists: List<OnlinePlaylist>
+        val missingSpecialIds = linkedMapOf<String, String>()
+        try {
             connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
             val code = connection.responseCode
             val stream = if (code in 200..299) connection.inputStream else connection.errorStream
@@ -257,25 +257,76 @@ object OnlineMusicRepository {
             val data = root.optJSONObject("data") ?: root
             val list = data.optJSONArray("special_list") ?: data.optJSONArray("info")
                 ?: data.optJSONArray("list") ?: root.optJSONArray("special_list") ?: JSONArray()
-            buildList {
+            playlists = buildList {
                 for (i in 0 until list.length()) {
                     val item = list.optJSONObject(i) ?: continue
-                    val id = item.optString("global_collection_id")
-                        .ifBlank { item.optString("specialid") }
+                    val specialId = item.optString("specialid")
                         .ifBlank { item.optString("special_id") }
                         .ifBlank { item.optString("id") }
+                    val id = item.optString("global_collection_id")
+                        .ifBlank { specialId }
                     val title = item.optString("name").ifBlank { item.optString("specialname") }
                         .ifBlank { item.optString("special_name") }
                     if (id.isBlank() || title.isBlank()) continue
                     val rawCover = item.optString("pic").ifBlank { item.optString("imgurl") }
                         .ifBlank { item.optString("image") }
                     val cover = rawCover.replace("{size}", "400").let { if (it.startsWith("//")) "https:$it" else it }
-                    val count = item.optInt("count", item.optInt("songcount", item.optInt("song_count", -1)))
+                    val count = readKugouPlaylistCount(item)
+                    if (count <= 0 && specialId.isNotBlank() && specialId.all { it.isDigit() }) {
+                        missingSpecialIds[id] = specialId
+                    }
                     add(OnlinePlaylist(id, title,
                         item.optString("nickname").ifBlank { item.optString("singername") }.ifBlank { "酷狗音乐推荐" },
                         cover, count, PROVIDER_KUGOU))
                 }
             }.also { if (it.isEmpty()) throw IllegalStateException("酷狗推荐歌单接口未返回 special_list，响应：${raw.take(220)}") }
+        } finally { connection.disconnect() }
+
+        val missing = playlists.filter { it.trackCount <= 0 && missingSpecialIds.containsKey(it.id) }
+        if (missing.isEmpty()) return playlists
+        val resolved = coroutineScope {
+            missing.map { playlist ->
+                async {
+                    val sid = missingSpecialIds[playlist.id] ?: return@async playlist.id to -1
+                    playlist.id to runCatching { kugouPublicPlaylistCount(sid) }.getOrDefault(-1)
+                }
+            }.awaitAll().toMap()
+        }
+        return playlists.map { playlist ->
+            val count = resolved[playlist.id] ?: -1
+            if (count > 0) playlist.copy(trackCount = count) else playlist
+        }
+    }
+
+    private fun readKugouPlaylistCount(item: JSONObject): Int {
+        for (key in listOf("songcount", "count", "song_count", "source_count", "m_count", "total")) {
+            val value = item.optString(key).toLongOrNull()
+            if (value != null && value > 0L && value <= Int.MAX_VALUE) return value.toInt()
+        }
+        return -1
+    }
+
+    /** KuGou's public playlist detail endpoint reports the authoritative total in data.total. */
+    private fun kugouPublicPlaylistCount(specialId: String): Int {
+        require(specialId.isNotBlank() && specialId.all { it.isDigit() }) { "酷狗歌单 specialid 无效" }
+        val endpoint = "http://mobilecdn.kugou.com/api/v3/special/song?specialid=${enc(specialId)}&page=1&pagesize=1&version=9108&area_code=1"
+        val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 8000
+            readTimeout = 10000
+            setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/122.0.0.0 Safari/537.36")
+            setRequestProperty("Referer", "http://m.kugou.com/")
+            setRequestProperty("Accept", "application/json")
+        }
+        return try {
+            val code = connection.responseCode
+            val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+            val raw = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            require(code in 200..299) { "酷狗歌单详情 HTTP $code" }
+            val root = JSONObject(raw)
+            require(root.optInt("status", 0) == 1) { "酷狗歌单详情返回失败：${root.optInt("error_code", -1)}" }
+            val data = root.optJSONObject("data") ?: JSONObject()
+            val count = data.optInt("total", data.optInt("count", -1))
+            count.takeIf { it > 0 } ?: -1
         } finally { connection.disconnect() }
     }
 
@@ -536,7 +587,7 @@ object OnlineMusicRepository {
                     val id = "kguser:$listId:$userId"
                     val cover = item.optString("pic").ifBlank { item.optString("imgurl") }
                         .replace("{size}", "400").let { if (it.startsWith("//")) "https:$it" else it }
-                    val count = item.optInt("count", item.optInt("songcount", item.optInt("song_count", 0)))
+                    val count = readKugouPlaylistCount(item).coerceAtLeast(0)
                     add(OnlinePlaylist(id, title, item.optString("list_create_username").ifBlank { item.optString("nickname") }
                         .ifBlank { "酷狗音乐用户" }, cover, count, PROVIDER_KUGOU))
                 }
