@@ -1084,7 +1084,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     var addToPlaylistTrack by remember { mutableStateOf<Track?>(null) }
     var currentTrackId by remember { mutableLongStateOf(-1L) }
     var catalogLoaded by remember { mutableStateOf(false) }
-    var catalogAutoRefreshAttempted by remember { mutableStateOf(false) }
+    var catalogAutoRefreshAttemptedProviders by remember { mutableStateOf(emptySet<String>()) }
     var playbackRestoreAttempted by remember { mutableStateOf(false) }
     var lyricsCacheRevision by remember { mutableStateOf(0) }
     var lyrics by remember { mutableStateOf(emptyList<LrcLine>()) }
@@ -1340,8 +1340,8 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
         val cachePrefs = playerPrefs
         val providerCacheKey = "catalog_last_refresh_" + onlineProvider
         val cacheAge = System.currentTimeMillis() - cachePrefs.getLong(providerCacheKey, 0L)
-        if (mainTab == 2 && !catalogAutoRefreshAttempted && cacheAge >= 6L * 60L * 60L * 1000L) {
-            catalogAutoRefreshAttempted = true
+        if (mainTab == 2 && onlineProvider !in catalogAutoRefreshAttemptedProviders && cacheAge >= 6L * 60L * 60L * 1000L) {
+            catalogAutoRefreshAttemptedProviders = catalogAutoRefreshAttemptedProviders + onlineProvider
             scope.launch {
             onlineFeaturedLoading = true
             val cookies = PlatformAuthStore.cookies(context, "netease")
