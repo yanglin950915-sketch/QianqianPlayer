@@ -63,8 +63,17 @@ internal fun PlaylistHomeScreen(
     var renameValue by remember { mutableStateOf("") }
     var menuTarget by remember { mutableStateOf<String?>(null) }
     var search by remember { mutableStateOf("") }
-    val localNames = playlistNames.filter { !it.startsWith("##") && !it.startsWith("网易云 · ") && !it.startsWith("哔哩哔哩 · ") }
-    val remoteNames = onlinePlaylists.map { (if (it.source == OnlineMusicRepository.PROVIDER_BILIBILI) "哔哩哔哩 · " else "网易云 · ") + it.title }
+    val localNames = playlistNames.filter {
+        !it.startsWith("##") && listOf("网易云 · ", "哔哩哔哩 · ", "QQ音乐 · ", "酷狗音乐 · ").none(it::startsWith)
+    }
+    fun remoteLabel(playlist: OnlinePlaylist): String =
+        when (playlist.source) {
+            OnlineMusicRepository.PROVIDER_BILIBILI -> "哔哩哔哩 · "
+            OnlineMusicRepository.PROVIDER_QQ -> "QQ音乐 · "
+            OnlineMusicRepository.PROVIDER_KUGOU -> "酷狗音乐 · "
+            else -> "网易云 · "
+        } + playlist.title
+    val remoteNames = onlinePlaylists.map(::remoteLabel)
     val text = glassPalette().textPrimary
     val muted = glassPalette().textSecondary
     val accent = appColors.primary
@@ -147,7 +156,7 @@ internal fun PlaylistHomeScreen(
                         onlinePlaylists.filter { it.title.contains(search, true) }.chunked(2).forEach { pair ->
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 pair.forEach { playlist ->
-                                    val label = (if (playlist.source == OnlineMusicRepository.PROVIDER_BILIBILI) "哔哩哔哩 · " else "网易云 · ") + playlist.title
+                                    val label = remoteLabel(playlist)
                                     PlaylistRemoteGridCard(Modifier.weight(1f), playlist, accent) {
                                         detail = label
                                         onSelectPlaylist(label)
