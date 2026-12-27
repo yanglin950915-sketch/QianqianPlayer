@@ -3608,7 +3608,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                         if (provider == "netease") {
                                             OutlinedButton(onClick = { neteasePasswordDialogOpen = true }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) { Text("手机号/密码", fontSize = AppTypography.caption) }
                                         }
-                                        if (provider == "netease" || provider == "bilibili") {
+                                        if (provider == "netease" || provider == "bilibili" || provider == "kugou") {
                                             Button(
                                                 onClick = { launchPlatformLogin(provider, "qr") },
                                                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
@@ -3633,7 +3633,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                 Text(authMessage, color = appColors.onSurface, fontSize = AppTypography.secondary, modifier = Modifier.padding(vertical = 4.dp))
                             }
                             Text(
-                                "网易云和哔哩哔哩支持扫码登录；QQ 音乐与酷狗音乐使用官方网页登录并读取完整 Cookie 字段。凭据使用 Android Keystore 加密保存在本机；QQ/酷狗当前仅校验必要凭据字段，不代表 VIP 音频播放权限。",
+                                "网易云、哔哩哔哩和酷狗音乐支持官方扫码登录；QQ 音乐仍使用网页登录。酷狗网页手机号登录也会尝试从登录接口响应中提取 token/userid。凭据使用 Android Keystore 加密保存在本机。",
                                 color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary
                             )
                             Text(
