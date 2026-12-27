@@ -226,7 +226,13 @@ class PlatformLoginActivity : ComponentActivity() {
                 CookieManager.getInstance().flush()
                 captureCookies { cookies ->
                     if (hasLoginCookies(cookies)) returnCookies(cookies)
-                    else status.text = "尚未检测到完整登录状态，请确认网页已登录；酷狗请确认登录后停留在个人主页再读取"
+                    else if (provider == "kugou") {
+                        val missing = buildList {
+                            if (cookies["token"].isNullOrBlank()) add("token")
+                            if (cookies["userid"].isNullOrBlank()) add("userid")
+                        }.joinToString("、")
+                        status.text = "已读取酷狗网页数据，但未取得：$missing。请返回酷狗个人主页后重试。"
+                    } else status.text = "尚未检测到完整登录状态，请确认网页已登录后重试"
                 }
             }
         }
@@ -362,6 +368,44 @@ class PlatformLoginActivity : ComponentActivity() {
         return bitmap
     }
 
+    private fun createLoginWebChromeClient(root: LinearLayout): WebChromeClient =
+        object : WebChromeClient() {
+            override fun onCreateWindow(
+                view: WebView, isDialog: Boolean, isUserGesture: Boolean, resultMsg: android.os.Message
+            ): Boolean {
+                val popup = WebView(this@PlatformLoginActivity)
+                popup.settings.apply {
+                    javaScriptEnabled = true
+                    domStorageEnabled = true
+                    databaseEnabled = true
+                    javaScriptCanOpenWindowsAutomatically = true
+                    setSupportMultipleWindows(true)
+                    userAgentString = webView.settings.userAgentString
+                }
+                CookieManager.getInstance().setAcceptCookie(true)
+                CookieManager.getInstance().setAcceptThirdPartyCookies(popup, true)
+                popup.webViewClient = webView.webViewClient
+                popup.webChromeClient = createLoginWebChromeClient(root)
+                popupWebViews += popup
+                root.addView(popup, LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
+                ))
+                webView.visibility = android.view.View.GONE
+                val transport = resultMsg.obj as WebView.WebViewTransport
+                transport.webView = popup
+                resultMsg.sendToTarget()
+                return true
+            }
+
+            override fun onCloseWindow(window: WebView) {
+                runCatching { root.removeView(window) }
+                window.stopLoading()
+                if (window !== webView && popupWebViews.none { it === window }) popupWebViews += window
+                webView.visibility = android.view.View.VISIBLE
+                CookieManager.getInstance().flush()
+            }
+        }
+
     private fun loginUrl(): String = when (provider) {
         "bilibili" -> "https://passport.bilibili.com/login"
         "qq" -> "https://y.qq.com/n/ryqq/profile"
@@ -398,17 +442,19 @@ class PlatformLoginActivity : ComponentActivity() {
             }
         }
         if (provider == "kugou") {
-            val token = result.entries.firstOrNull { (key, value) ->
-                value.isNotBlank() && key.equals("token", true) ||
-                    value.isNotBlank() && key.equals("KUGOU_API_TOKEN", true) ||
-                    value.isNotBlank() && key.equals("kg_token", true)
-            }?.value
-            val userId = result.entries.firstOrNull { (key, value) ->
-                value.isNotBlank() && (key.equals("userid", true) || key.equals("user_id", true) ||
-                    key.equals("KUGOU_API_USERID", true))
-            }?.value
-            if (!token.isNullOrBlank()) result["token"] = token
-            if (!userId.isNullOrBlank()) result["userid"] = userId
+            fun findCookie(vararg names: String): String? {
+                for (name in names) {
+                    result.entries.firstOrNull { it.key.equals(name, true) && it.value.isNotBlank() }
+                        ?.value?.let { return it }
+                }
+                return null
+            }
+            findCookie("token", "access_token", "accessToken", "KUGOU_API_TOKEN", "kg_token", "kgToken")
+                ?.let { result["token"] = it }
+            findCookie("userid", "user_id", "userId", "userID", "uid", "KUGOU_API_USERID", "kg_userid")
+                ?.let { result["userid"] = it }
+            findCookie("dfid", "DFID")?.let { result["dfid"] = it }
+            findCookie("mid", "KUGOU_API_MID")?.let { result["KUGOU_API_MID"] = it }
         }
         return result
     }
@@ -423,17 +469,33 @@ class PlatformLoginActivity : ComponentActivity() {
         val script = """
             (function() {
               var out = {};
-              ['localStorage','sessionStorage'].forEach(function(storeName) {
+              function collect(w, depth) {
+                if (!w || depth > 4) return;
+                ['localStorage','sessionStorage'].forEach(function(storeName) {
+                  try {
+                    var store = w[storeName];
+                    for (var i = 0; i < store.length; i++) {
+                      var key = store.key(i);
+                      if (!key) continue;
+                      var value = store.getItem(key);
+                      if (value) out[key] = value;
+                    }
+                  } catch (e) {}
+                });
                 try {
-                  var store = window[storeName];
-                  for (var i = 0; i < store.length; i++) {
-                    var key = store.key(i);
-                    if (!key) continue;
-                    var value = store.getItem(key);
-                    if (value) out[key] = value;
-                  }
+                  (w.document.cookie || '').split(';').forEach(function(part) {
+                    var p = part.trim(), n = p.indexOf('=');
+                    if (n > 0) out[p.substring(0,n)] = p.substring(n+1);
+                  });
                 } catch (e) {}
-              });
+                ['__INITIAL_STATE__','__NUXT__','__NEXT_DATA__','userInfo','userData'].forEach(function(key) {
+                  try { if (w[key]) out[key] = JSON.stringify(w[key]); } catch (e) {}
+                });
+                try {
+                  for (var j = 0; j < w.frames.length; j++) collect(w.frames[j], depth + 1);
+                } catch (e) {}
+              }
+              collect(window, 0);
               return JSON.stringify(out);
             })();
         """.trimIndent()
@@ -480,8 +542,8 @@ class PlatformLoginActivity : ComponentActivity() {
                 }
                 return null
             }
-            find("token", "access_token", "KUGOU_API_TOKEN", "kg_token")?.let { merged["token"] = it }
-            find("userid", "user_id", "uid", "KUGOU_API_USERID")?.let { merged["userid"] = it }
+            find("token", "access_token", "accessToken", "KUGOU_API_TOKEN", "kg_token", "kgToken")?.let { merged["token"] = it }
+            find("userid", "user_id", "userId", "userID", "uid", "KUGOU_API_USERID", "kg_userid")?.let { merged["userid"] = it }
             find("dfid", "DFID")?.let { merged["dfid"] = it }
             find("mid", "KUGOU_API_MID")?.let { merged["KUGOU_API_MID"] = it }
             callback(merged)
