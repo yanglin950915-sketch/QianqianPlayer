@@ -169,7 +169,9 @@ object OnlineMusicRepository {
             buildList {
                 for (i in 0 until list.length()) {
                     val item = list.optJSONObject(i) ?: continue
-                    val id = item.optString("specialid").ifBlank { item.optString("special_id") }
+                    val id = item.optString("global_collection_id")
+                        .ifBlank { item.optString("specialid") }
+                        .ifBlank { item.optString("special_id") }
                         .ifBlank { item.optString("id") }
                     val title = item.optString("name").ifBlank { item.optString("specialname") }
                         .ifBlank { item.optString("special_name") }
@@ -436,8 +438,7 @@ object OnlineMusicRepository {
             buildList {
                 for (i in 0 until list.length()) {
                     val item = list.optJSONObject(i) ?: continue
-                    val source = item.optInt("source", 1)
-                    if (source != 1) continue
+                    // Keep all valid personal-list source types, including system/favorite lists.
                     val listId = item.optString("listid").ifBlank { item.optString("list_id") }
                     val title = item.optString("name").ifBlank { item.optString("specialname") }
                     if (listId.isBlank() || title.isBlank()) continue
@@ -450,6 +451,81 @@ object OnlineMusicRepository {
                 }
             }
         } finally { connection.disconnect() }
+    }
+
+    private fun kugouPublicPlaylistTracks(playlist: OnlinePlaylist, cookies: Map<String, String>): List<Track> {
+        val dfid = cookies.entries.firstOrNull { it.key.equals("dfid", true) }?.value?.takeIf { it.isNotBlank() } ?: "-"
+        val mid = cookies.entries.firstOrNull { it.key.equals("KUGOU_API_MID", true) || it.key.equals("mid", true) }?.value
+            ?.takeIf { it.isNotBlank() } ?: "334029212728177090716291959037907964874"
+        val pageSize = 300
+        val result = mutableListOf<Track>()
+        var begin = 0
+        var page = 1
+        while (page <= 40) {
+            val params = linkedMapOf(
+                "dfid" to dfid, "mid" to mid, "uuid" to "-",
+                "appid" to "1005", "clientver" to "20489",
+                "clienttime" to (System.currentTimeMillis() / 1000L).toString(),
+                "area_code" to "1", "begin_idx" to begin.toString(), "plat" to "1",
+                "type" to "1", "mode" to "1", "personal_switch" to "1",
+                "extend_fields" to "abtags,hot_cmt,popularization",
+                "pagesize" to pageSize.toString(), "global_collection_id" to playlist.id
+            )
+            val signatureInput = "OIlwieks28dk2k092lksi2UIkp" +
+                params.toSortedMap().entries.joinToString("") { "${it.key}=${it.value}" } +
+                "OIlwieks28dk2k092lksi2UIkp"
+            val signature = MessageDigest.getInstance("MD5")
+                .digest(signatureInput.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
+            val query = (params + ("signature" to signature)).entries.joinToString("&") {
+                enc(it.key) + "=" + enc(it.value)
+            }
+            val connection = (URL("https://gateway.kugou.com/pubsongs/v2/get_other_list_file_nofilt?$query").openConnection() as HttpURLConnection).apply {
+                connectTimeout = 10000
+                readTimeout = 18000
+                setRequestProperty("User-Agent", "Android15-1070-11083-46-0-DiscoveryDRADProtocol-wifi")
+                setRequestProperty("Accept", "application/json, text/plain, */*")
+                setRequestProperty("dfid", dfid)
+                setRequestProperty("mid", mid)
+                val cookie = cookies.entries.filter { it.key.isNotBlank() && it.value.isNotBlank() }
+                    .joinToString("; ") { "${it.key}=${it.value}" }
+                if (cookie.isNotBlank()) setRequestProperty("Cookie", cookie)
+            }
+            val root = try {
+                val code = connection.responseCode
+                val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+                val raw = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+                require(code in 200..299) { "酷狗公开歌单曲目 HTTP $code：${raw.take(160)}" }
+                JSONObject(raw)
+            } finally { connection.disconnect() }
+            val data = root.optJSONObject("data") ?: root
+            val songs = root.optJSONArray("songs") ?: data.optJSONArray("songs")
+                ?: data.optJSONArray("info") ?: data.optJSONArray("list") ?: break
+            if (songs.length() == 0) break
+            for (i in 0 until songs.length()) {
+                val item = songs.optJSONObject(i) ?: continue
+                val hash = item.optString("hash").ifBlank { item.optString("FileHash") }
+                val title = item.optString("name").ifBlank { item.optString("song_name") }
+                    .ifBlank { item.optString("SongName") }
+                if (hash.isBlank() || title.isBlank()) continue
+                val artist = item.optString("singer").ifBlank { item.optString("singername") }
+                    .ifBlank { item.optString("SingerName") }.ifBlank { "未知歌手" }
+                val album = item.optString("album_name").ifBlank { item.optString("AlbumName") }
+                    .ifBlank { playlist.title }
+                val duration = item.optLong("duration", item.optLong("Duration", item.optLong("timelen", 0L)))
+                val image = item.optString("img").ifBlank { item.optString("Image") }
+                    .ifBlank { item.optString("cover") }.replace("{size}", "400")
+                    .let { if (it.startsWith("//")) "https:$it" else it }
+                val albumId = item.optString("album_id").ifBlank { item.optString("AlbumID") }
+                val stableId = -5_000_000_000L - (hash.hashCode().toLong() and 0x7fffffffL)
+                result += Track(stableId, title, artist, album, "在线歌单 · 酷狗音乐", duration * 1000L,
+                    Uri.parse("https://www.kugou.com/song/#hash=$hash"), image.takeIf { it.startsWith("http") },
+                    PROVIDER_KUGOU, hash + "|" + albumId)
+            }
+            begin += songs.length()
+            if (songs.length() < pageSize) break
+            page++
+        }
+        return result
     }
 
     private fun kugouPlaylistTracks(playlist: OnlinePlaylist, cookies: Map<String, String>): List<Track> {
@@ -525,13 +601,16 @@ object OnlineMusicRepository {
                         Uri.parse("https://www.kugou.com/song/#hash=$hash"), cover.takeIf { it.startsWith("http") },
                         PROVIDER_KUGOU, hash + "|" + albumId)
                 }
-                val total = data.optInt("count", data.optInt("total", result.size))
+                val totalCandidate = data.optInt("count", data.optInt("total", 0))
+                val total = totalCandidate.takeIf { it > 0 } ?: Int.MAX_VALUE
                 if (songs.length() < 300 || result.size >= total) break
                 page++
             }
             if (result.isEmpty()) throw IllegalStateException("酷狗个人歌单没有返回歌曲，请检查账号授权或歌单权限")
             return result
         }
+        runCatching { kugouPublicPlaylistTracks(playlist, cookies) }
+            .getOrNull()?.takeIf { it.isNotEmpty() }?.let { return it }
         val endpoints = listOf(
             "https://mobilecdn.kugou.com/api/v3/special/song?specialid=${enc(playlist.id)}&page=1&pagesize=300&version=9108&plat=0&with_res_tag=1",
             "https://mobilecdnbj.kugou.com/api/v3/special/song?plat=0&specialid=${enc(playlist.id)}&page=1&pagesize=300&version=9108&with_res_tag=1"
