@@ -104,7 +104,7 @@ object OnlineMusicRepository {
             "https://mobilecdnbj.kugou.com/api/v3/category/special?withsong=0&sort=3&plat=0&ugc=1&page=1&categoryid=0&pagesize=30",
             "https://m.kugou.com/plist/index&json=true"
         )
-        var lastError: Exception? = null
+        var lastError: Throwable? = null
         for (endpoint in endpoints) {
             val parsed = runCatching {
                 val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
@@ -345,7 +345,7 @@ object OnlineMusicRepository {
             "https://mobilecdn.kugou.com/api/v3/special/song?specialid=${enc(playlist.id)}&page=1&pagesize=300&version=9108&plat=0&with_res_tag=1",
             "https://mobilecdnbj.kugou.com/api/v3/special/song?plat=0&specialid=${enc(playlist.id)}&page=1&pagesize=300&version=9108&with_res_tag=1"
         )
-        var lastError: Exception? = null
+        var lastError: Throwable? = null
         for (endpoint in endpoints) {
             val parsed = runCatching {
                 val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
