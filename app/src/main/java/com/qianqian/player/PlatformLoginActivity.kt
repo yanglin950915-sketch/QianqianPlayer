@@ -52,7 +52,7 @@ class PlatformLoginActivity : ComponentActivity() {
     }
 
     private lateinit var webView: WebView
-    private var popupWebView: WebView? = null
+    private val popupWebViews = mutableListOf<WebView>()
     private lateinit var status: TextView
     private var provider = "netease"
     private var mode = MODE_QR
@@ -194,42 +194,7 @@ class PlatformLoginActivity : ComponentActivity() {
         }
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
-        webView.webChromeClient = object : WebChromeClient() {
-            override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean, resultMsg: android.os.Message): Boolean {
-                val popup = WebView(this@PlatformLoginActivity)
-                popup.settings.apply {
-                    javaScriptEnabled = true
-                    domStorageEnabled = true
-                    databaseEnabled = true
-                    javaScriptCanOpenWindowsAutomatically = true
-                    setSupportMultipleWindows(true)
-                    userAgentString = webView.settings.userAgentString
-                }
-                CookieManager.getInstance().setAcceptCookie(true)
-                CookieManager.getInstance().setAcceptThirdPartyCookies(popup, true)
-                popup.webViewClient = webView.webViewClient
-                popup.webChromeClient = WebChromeClient()
-                root.addView(popup, LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
-                ))
-                webView.visibility = android.view.View.GONE
-                popupWebView = popup
-                val transport = resultMsg.obj as WebView.WebViewTransport
-                transport.webView = popup
-                resultMsg.sendToTarget()
-                return true
-            }
-
-            override fun onCloseWindow(window: WebView) {
-                // Keep the authenticated popup WebView alive after its window closes:
-                // some KuGou login flows place token/userid in that origin's web storage.
-                runCatching { root.removeView(window) }
-                window.stopLoading()
-                popupWebView = window
-                webView.visibility = android.view.View.VISIBLE
-                CookieManager.getInstance().flush()
-            }
-        }
+        webView.webChromeClient = createLoginWebChromeClient(root)
         webView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val uri = request.url
@@ -418,7 +383,7 @@ class PlatformLoginActivity : ComponentActivity() {
         val urls = when (provider) {
             "bilibili" -> listOf("https://www.bilibili.com", "https://passport.bilibili.com", "https://api.bilibili.com")
             "qq" -> listOf("https://y.qq.com", "https://u.y.qq.com", "https://graph.qq.com", "https://ssl.ptlogin2.qq.com")
-            "kugou" -> listOf("https://www.kugou.com", "https://kugou.com", "https://login.kugou.com", "https://passport.kugou.com", "https://login-user.kugou.com", "https://user.kugou.com", "https://fanxing.kugou.com", "https://gateway.kugou.com", "https://m.kugou.com", "https://web.kugou.com")
+            "kugou" -> listOf("https://www.kugou.com", "https://kugou.com", "https://login.kugou.com", "https://passport.kugou.com", "https://login-user.kugou.com", "http://login-user.kugou.com", "https://login.user.kugou.com", "http://login.user.kugou.com", "https://loginserviceretry.kugou.com", "https://user.kugou.com", "https://fanxing.kugou.com", "https://h5.kugou.com", "https://gateway.kugou.com", "https://m.kugou.com", "https://web.kugou.com")
             else -> listOf("https://music.163.com", "https://st.music.163.com", "https://interface.music.163.com")
         }
         val result = linkedMapOf<String, String>()
@@ -454,7 +419,7 @@ class PlatformLoginActivity : ComponentActivity() {
             callback(merged)
             return
         }
-        val views = listOfNotNull(webView, popupWebView?.takeIf { it.url != null }).distinct()
+        val views = (listOf(webView) + popupWebViews.filter { it.url != null }).distinct()
         val script = """
             (function() {
               var out = {};
@@ -555,12 +520,12 @@ class PlatformLoginActivity : ComponentActivity() {
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
         qrJob?.cancel()
-        popupWebView?.let { popup ->
+        popupWebViews.toList().forEach { popup ->
             (popup.parent as? ViewGroup)?.removeView(popup)
             popup.stopLoading()
             popup.destroy()
-            popupWebView = null
         }
+        popupWebViews.clear()
         if (::webView.isInitialized) {
             (webView.parent as? ViewGroup)?.removeView(webView)
             webView.stopLoading()
