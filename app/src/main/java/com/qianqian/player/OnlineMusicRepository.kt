@@ -53,12 +53,12 @@ object OnlineMusicRepository {
             when (provider) {
                 PROVIDER_NETEASE -> runCatching { NeteaseApi.recommendedPlaylists(cookies) }.getOrDefault(emptyList())
                 PROVIDER_QQ -> runCatching { qqRecommendedPlaylists() }.getOrDefault(emptyList())
-                PROVIDER_KUGOU -> runCatching { kugouRecommendedPlaylists() }.getOrDefault(emptyList())
+                PROVIDER_KUGOU -> runCatching { kugouRecommendedPlaylists(cookies) }.getOrDefault(emptyList())
                 PROVIDER_ALL -> coroutineScope {
                     listOf(
                         async { runCatching { NeteaseApi.recommendedPlaylists(cookies) }.getOrDefault(emptyList()) },
                         async { runCatching { qqRecommendedPlaylists() }.getOrDefault(emptyList()) },
-                        async { runCatching { kugouRecommendedPlaylists() }.getOrDefault(emptyList()) }
+                        async { runCatching { kugouRecommendedPlaylists(cookies) }.getOrDefault(emptyList()) }
                     ).awaitAll().flatten().distinctBy { it.source + ":" + it.id }.take(60)
                 }
                 else -> emptyList()
@@ -102,55 +102,84 @@ object OnlineMusicRepository {
         } finally { connection.disconnect() }
     }
 
-    private fun kugouRecommendedPlaylists(): List<OnlinePlaylist> {
-        val endpoints = listOf(
-            "https://mobilecdn.kugou.com/api/v3/special/recommend?plat=0&version=9108&page=1&pagesize=30",
-            "https://mobilecdnbj.kugou.com/api/v3/category/special?withsong=0&sort=3&plat=0&ugc=1&page=1&categoryid=0&pagesize=30",
-            "https://m.kugou.com/plist/index&json=true"
+    private fun kugouRecommendedPlaylists(cookies: Map<String, String>): List<OnlinePlaylist> {
+        // Current KuGou Android endpoint: POST /v2/special_recommend.
+        // The former mobilecdn GET endpoints are no longer reliable and often return
+        // empty/HTML responses even though the catalog is available.
+        val now = System.currentTimeMillis() / 1000L
+        val dfid = cookies.entries.firstOrNull { it.key.equals("dfid", true) }?.value?.takeIf { it.isNotBlank() } ?: "-"
+        val mid = cookies.entries.firstOrNull { it.key.equals("KUGOU_API_MID", true) || it.key.equals("mid", true) }?.value
+            ?.takeIf { it.isNotBlank() } ?: "334029212728177090716291959037907964874"
+        val params = linkedMapOf(
+            "dfid" to dfid, "mid" to mid, "uuid" to "-",
+            "appid" to "1005", "clientver" to "20489", "clienttime" to now.toString()
         )
-        var lastError: Throwable? = null
-        for (endpoint in endpoints) {
-            val parsed = runCatching {
-                val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
-                    connectTimeout = 10000
-                    readTimeout = 15000
-                    setRequestProperty("User-Agent", "Android9-AndroidPhone-11239-18-0-playlist-wifi")
-                    setRequestProperty("Referer", "https://www.kugou.com/")
-                    setRequestProperty("Accept", "application/json, text/plain, */*")
-                }
-                try {
-                    val code = connection.responseCode
-                    val stream = if (code in 200..299) connection.inputStream else connection.errorStream
-                    val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
-                    require(code in 200..299) { "酷狗歌单接口 HTTP $code" }
-                    val root = JSONObject(body)
-                    val data = root.optJSONObject("data") ?: root
-                    val list = data.optJSONArray("info") ?: data.optJSONArray("list")
-                        ?: data.optJSONArray("special_list") ?: data.optJSONArray("plist")
-                        ?: root.optJSONArray("plist") ?: JSONArray()
-                    buildList {
-                        for (i in 0 until list.length()) {
-                            val item = list.optJSONObject(i) ?: continue
-                            val id = item.optString("specialid").ifBlank { item.optString("special_id") }
-                                .ifBlank { item.optString("id") }
-                            val title = item.optString("specialname").ifBlank { item.optString("special_name") }
-                                .ifBlank { item.optString("name") }
-                            if (id.isBlank() || title.isBlank()) continue
-                            val rawCover = item.optString("imgurl").ifBlank { item.optString("image") }
-                                .ifBlank { item.optString("cover") }
-                            val cover = rawCover.replace("{size}", "400").let { if (it.startsWith("//")) "https:$it" else it }
-                            val count = item.optInt("songcount", item.optInt("song_count", item.optInt("count", 0)))
-                            add(OnlinePlaylist(id, title,
-                                item.optString("nickname").ifBlank { item.optString("username") }.ifBlank { "酷狗音乐推荐" },
-                                cover, count, PROVIDER_KUGOU))
-                        }
-                    }
-                } finally { connection.disconnect() }
-            }
-            if (parsed.isSuccess && parsed.getOrNull().orEmpty().isNotEmpty()) return parsed.getOrThrow()
-            parsed.exceptionOrNull()?.let { lastError = it }
+        val timeKeyInput = "1005R6snCXJgbCaj9WFRJKefTMIFp0ey6Gza20489$now"
+        val timeKey = MessageDigest.getInstance("MD5")
+            .digest(timeKeyInput.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
+        val body = JSONObject()
+            .put("appid", 1005).put("mid", mid).put("clientver", 20489)
+            .put("platform", "android").put("clienttime", now)
+            .put("userid", cookies.entries.firstOrNull { it.key.equals("userid", true) }?.value?.toLongOrNull() ?: 0L)
+            .put("module_id", 1).put("page", 1).put("pagesize", 30)
+            .put("key", timeKey)
+            .put("special_recommend", JSONObject()
+                .put("withtag", 1).put("withsong", 1).put("sort", 1).put("ugc", 1)
+                .put("is_selected", 0).put("withrecommend", 1).put("area_code", 1).put("categoryid", 0))
+            .put("req_multi", 1).put("retrun_min", 5).put("return_special_falg", 1)
+            .toString()
+        val signatureInput = "OIlwieks28dk2k092lksi2UIkp" +
+            params.toSortedMap().entries.joinToString("") { "${it.key}=${it.value}" } +
+            body + "OIlwieks28dk2k092lksi2UIkp"
+        val signature = MessageDigest.getInstance("MD5")
+            .digest(signatureInput.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
+        val query = (params + ("signature" to signature)).entries.joinToString("&") {
+            enc(it.key) + "=" + enc(it.value)
         }
-        throw IllegalStateException(lastError?.message ?: "酷狗音乐暂未返回可用歌单，请稍后重试")
+        val connection = (URL("https://gateway.kugou.com/v2/special_recommend?$query").openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            doOutput = true
+            connectTimeout = 12000
+            readTimeout = 18000
+            setRequestProperty("User-Agent", "Android15-1070-11083-46-0-DiscoveryDRADProtocol-wifi")
+            setRequestProperty("Accept", "application/json, text/plain, */*")
+            setRequestProperty("Content-Type", "application/json; charset=UTF-8")
+            setRequestProperty("x-router", "specialrec.service.kugou.com")
+            setRequestProperty("dfid", dfid)
+            setRequestProperty("mid", mid)
+            setRequestProperty("clienttime", now.toString())
+            val cookie = cookies.entries.filter { it.key.isNotBlank() && it.value.isNotBlank() }
+                .joinToString("; ") { "${it.key}=${it.value}" }
+            if (cookie.isNotBlank()) setRequestProperty("Cookie", cookie)
+        }
+        return try {
+            connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+            val code = connection.responseCode
+            val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+            val raw = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            require(code in 200..299) { "酷狗推荐歌单 HTTP $code：${raw.take(180)}" }
+            val root = JSONObject(raw)
+            val data = root.optJSONObject("data") ?: root
+            val list = data.optJSONArray("special_list") ?: data.optJSONArray("info")
+                ?: data.optJSONArray("list") ?: root.optJSONArray("special_list") ?: JSONArray()
+            buildList {
+                for (i in 0 until list.length()) {
+                    val item = list.optJSONObject(i) ?: continue
+                    val id = item.optString("specialid").ifBlank { item.optString("special_id") }
+                        .ifBlank { item.optString("id") }
+                    val title = item.optString("name").ifBlank { item.optString("specialname") }
+                        .ifBlank { item.optString("special_name") }
+                    if (id.isBlank() || title.isBlank()) continue
+                    val rawCover = item.optString("pic").ifBlank { item.optString("imgurl") }
+                        .ifBlank { item.optString("image") }
+                    val cover = rawCover.replace("{size}", "400").let { if (it.startsWith("//")) "https:$it" else it }
+                    val count = item.optInt("count", item.optInt("songcount", item.optInt("song_count", -1)))
+                    add(OnlinePlaylist(id, title,
+                        item.optString("nickname").ifBlank { item.optString("singername") }.ifBlank { "酷狗音乐推荐" },
+                        cover, count, PROVIDER_KUGOU))
+                }
+            }.also { if (it.isEmpty()) throw IllegalStateException("酷狗推荐歌单接口未返回 special_list，响应：${raw.take(220)}") }
+        } finally { connection.disconnect() }
     }
 
     suspend fun userPlaylists(provider: String, cookies: Map<String, String>): List<OnlinePlaylist> =
@@ -384,6 +413,9 @@ object OnlineMusicRepository {
             setRequestProperty("dfid", dfid)
             setRequestProperty("mid", mid)
             setRequestProperty("clienttime", now.toString())
+            val cookie = cookies.entries.filter { it.key.isNotBlank() && it.value.isNotBlank() }
+                .joinToString("; ") { "${it.key}=${it.value}" }
+            if (cookie.isNotBlank()) setRequestProperty("Cookie", cookie)
         }
         return try {
             connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
@@ -437,14 +469,14 @@ object OnlineMusicRepository {
                 )
                 val body = JSONObject()
                     .put("listid", listId).put("userid", userId).put("type", 0)
-                    .put("page", page).put("pagesize", 300).put("area_code", 1)
+                    .put("page", page).put("pagesize", 300).put("show_relate_goods", 0)
                     .put("allplatform", 1).put("show_cover", 1).put("token", token).toString()
                 val salt = "OIlwieks28dk2k092lksi2UIkp"
                 val signatureInput = salt + params.toSortedMap().entries.joinToString("") { "${it.key}=${it.value}" } + body + salt
                 val signature = MessageDigest.getInstance("MD5").digest(signatureInput.toByteArray(Charsets.UTF_8))
                     .joinToString("") { "%02x".format(it) }
                 val query = (params + ("signature" to signature)).entries.joinToString("&") { enc(it.key) + "=" + enc(it.value) }
-                val connection = (URL("https://gateway.kugou.com/v4/get_list_all_file_v3?$query").openConnection() as HttpURLConnection).apply {
+                val connection = (URL("https://gateway.kugou.com/v4/get_list_all_file?$query").openConnection() as HttpURLConnection).apply {
                     requestMethod = "POST"
                     doOutput = true
                     connectTimeout = 10000
@@ -456,6 +488,9 @@ object OnlineMusicRepository {
                     setRequestProperty("dfid", dfid)
                     setRequestProperty("mid", mid)
                     setRequestProperty("clienttime", now)
+                    val cookie = cookies.entries.filter { it.key.isNotBlank() && it.value.isNotBlank() }
+                        .joinToString("; ") { "${it.key}=${it.value}" }
+                    if (cookie.isNotBlank()) setRequestProperty("Cookie", cookie)
                 }
                 val root = try {
                     connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
