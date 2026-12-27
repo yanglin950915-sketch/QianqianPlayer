@@ -8,6 +8,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -56,6 +57,13 @@ internal fun PlaylistHomeScreen(
     onToggleFavorite: (Long) -> Unit
 ) {
     var detail by remember { mutableStateOf<String?>(null) }
+    val detailListState = rememberLazyListState()
+    LaunchedEffect(detail, selectedTracks, currentTrackId) {
+        if (detail != null && selectedTracks.isNotEmpty()) {
+            val playingIndex = selectedTracks.indexOfFirst { it.id == currentTrackId }
+            if (playingIndex >= 0) detailListState.scrollToItem(playingIndex)
+        }
+    }
     BackHandler(enabled = detail != null) { detail = null }
     var createOpen by remember { mutableStateOf(false) }
     var createName by remember { mutableStateOf("") }
@@ -189,7 +197,7 @@ internal fun PlaylistHomeScreen(
                     }
                 }
             } else {
-                LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 112.dp)) {
+                LazyColumn(state = detailListState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 112.dp)) {
                     items(selectedTracks, key = { it.id }) { track ->
                         Row(
                             Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
