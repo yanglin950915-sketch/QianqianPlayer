@@ -60,8 +60,13 @@ object Mp3Id3Writer {
                 tagOptions.setResetTextEncodingForExistingFrames(true)
             }
             val audio = AudioFileIO.read(rewritten)
-            if (audio is MP3File) audio.setID3v1Tag(null as ID3v1Tag?)
-            val tag = audio.tag ?: audio.createDefaultTag().also { audio.tag = it }
+            val tag = if (audio is MP3File) {
+                audio.setID3v1Tag(null as ID3v1Tag?)
+                // Always edit the Unicode-capable ID3v2 tag, never a legacy ID3v1 view.
+                audio.getTagAndConvertOrCreateAndSetDefault()
+            } else {
+                audio.tag ?: audio.createDefaultTag().also { audio.tag = it }
+            }
             setOrDelete(tag, FieldKey.TITLE, title)
             setOrDelete(tag, FieldKey.ARTIST, artist)
             setOrDelete(tag, FieldKey.ALBUM, album)
