@@ -1,0 +1,23 @@
+name: Relay video source
+on:
+  push:
+    paths:
+      - ".github/workflows/relay-video.yml"
+permissions:
+  contents: read
+  actions: write
+jobs:
+  relay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and package source video
+        run: |
+          test -s VID_20261227_213321.zip
+          mkdir -p relay
+          cp VID_20261227_213321.zip relay/VID_20261227_213321.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qianqian-video-source
+          path: relay/VID_20261227_213321.zip
+          retention-days: 1
