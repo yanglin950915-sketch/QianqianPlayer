@@ -114,6 +114,10 @@ object OnlineMusicRepository {
             "dfid" to dfid, "mid" to mid, "uuid" to "-",
             "appid" to "1005", "clientver" to "20489", "clienttime" to now.toString()
         )
+        cookies.entries.firstOrNull { it.key.equals("userid", true) }?.value?.takeIf { it.isNotBlank() }
+            ?.let { params["userid"] = it }
+        cookies.entries.firstOrNull { it.key.equals("token", true) }?.value?.takeIf { it.isNotBlank() }
+            ?.let { params["token"] = it }
         val timeKeyInput = "1005R6snCXJgbCaj9WFRJKefTMIFp0ey6Gza20489$now"
         val timeKey = MessageDigest.getInstance("MD5")
             .digest(timeKeyInput.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
