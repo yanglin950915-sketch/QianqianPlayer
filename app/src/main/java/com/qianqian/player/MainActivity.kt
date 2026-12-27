@@ -2163,7 +2163,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     provider = onlineProvider,
                     query = onlineQuery,
                     results = onlineResults,
-                    featured = onlineFeatured,
+                    featured = if (onlineProvider == OnlineMusicRepository.PROVIDER_ALL) onlineFeatured else onlineFeatured.filter { it.source == onlineProvider },
                     featuredLoading = onlineFeaturedLoading,
                     loading = onlineLoading,
                     message = onlineMessage,
