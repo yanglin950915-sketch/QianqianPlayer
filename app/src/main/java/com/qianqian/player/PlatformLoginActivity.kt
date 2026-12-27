@@ -55,7 +55,7 @@ class PlatformLoginActivity : ComponentActivity() {
     private lateinit var webView: WebView
     private val popupWebViews = mutableListOf<WebView>()
     @Volatile private var interceptedKugouAuthPayload: String? = null
-    private val kugouAuthBridge = object {
+    inner class KugouAuthBridge {
         @JavascriptInterface
         fun onAuthPayload(payload: String) {
             if (payload.length in 2..250000 && payload.contains("token", true) &&
@@ -64,6 +64,7 @@ class PlatformLoginActivity : ComponentActivity() {
             }
         }
     }
+    private val kugouAuthBridge = KugouAuthBridge()
     private lateinit var status: TextView
     private var provider = "netease"
     private var mode = MODE_QR
