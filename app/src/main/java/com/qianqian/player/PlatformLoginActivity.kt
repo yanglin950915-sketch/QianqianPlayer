@@ -54,13 +54,14 @@ class PlatformLoginActivity : ComponentActivity() {
 
     private lateinit var webView: WebView
     private val popupWebViews = mutableListOf<WebView>()
-    @Volatile private var interceptedKugouAuthPayload: String? = null
+    private val interceptedKugouAuthPayloads = java.util.concurrent.CopyOnWriteArrayList<String>()
     inner class KugouAuthBridge {
         @JavascriptInterface
         fun onAuthPayload(payload: String) {
-            if (payload.length in 2..250000 && payload.contains("token", true) &&
-                (payload.contains("userid", true) || payload.contains("user_id", true))) {
-                interceptedKugouAuthPayload = payload
+            if (payload.length in 2..250000 &&
+                (payload.contains("token", true) || payload.contains("userid", true) || payload.contains("user_id", true)) &&
+                interceptedKugouAuthPayloads.size < 64 && !interceptedKugouAuthPayloads.contains(payload)) {
+                interceptedKugouAuthPayloads.add(payload)
             }
         }
     }
@@ -108,9 +109,6 @@ class PlatformLoginActivity : ComponentActivity() {
         }
         provider = intent.getStringExtra(EXTRA_PROVIDER) ?: "netease"
         mode = intent.getStringExtra(EXTRA_MODE) ?: MODE_QR
-        // KuGou's QR branch was incorrectly routed into the Bilibili QR implementation.
-        // Use the official KuGou web login page until the native KuGou QR protocol is implemented.
-        if (provider == "kugou" && mode == MODE_QR) mode = "web"
         if (provider !in setOf("netease", "bilibili", "qq", "kugou")) {
             finish()
             return
@@ -177,7 +175,13 @@ class PlatformLoginActivity : ComponentActivity() {
             })
             val refresh = Button(this).apply {
                 text = "刷新二维码"
-                setOnClickListener { if (provider == "netease") startNeteaseQr(qrImage) else startBilibiliQr(qrImage) }
+                setOnClickListener {
+                    when (provider) {
+                        "netease" -> startNeteaseQr(qrImage)
+                        "bilibili" -> startBilibiliQr(qrImage)
+                        "kugou" -> startKugouQr(qrImage)
+                    }
+                }
             }
             qrPanel.addView(refresh, LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
@@ -187,7 +191,11 @@ class PlatformLoginActivity : ComponentActivity() {
             ))
             setContentView(root)
             ViewCompat.requestApplyInsets(root)
-            if (provider == "netease") startNeteaseQr(qrImage) else startBilibiliQr(qrImage)
+            when (provider) {
+                "netease" -> startNeteaseQr(qrImage)
+                "bilibili" -> startBilibiliQr(qrImage)
+                "kugou" -> startKugouQr(qrImage)
+            }
             return
         }
 
@@ -293,6 +301,148 @@ class PlatformLoginActivity : ComponentActivity() {
                 if (!isFinishing) status.text = error.message ?: "二维码登录失败，请使用手机号密码登录"
             }
         }
+    }
+
+    private data class KugouQrSession(val key: String, val cookies: Map<String, String>)
+
+    private fun startKugouQr(image: ImageView) {
+        qrJob?.cancel()
+        qrJob = lifecycleScope.launch {
+            status.text = "正在生成酷狗登录二维码…"
+            try {
+                var session = withContext(Dispatchers.IO) { createKugouQrSession() }
+                image.setImageBitmap(makeQrBitmap(
+                    "https://h5.kugou.com/apps/loginQRCode/html/index.html?qrcode=" +
+                        URLEncoder.encode(session.key, "UTF-8")
+                ))
+                status.text = "请使用酷狗音乐 App 扫描二维码"
+                while (isActive && !isFinishing && !returned) {
+                    delay(1600L)
+                    val result = withContext(Dispatchers.IO) { pollKugouQrSession(session) }
+                    when (result.first) {
+                        1 -> status.text = "等待酷狗 App 扫码…"
+                        2 -> status.text = "已扫码，请在酷狗音乐 App 确认登录"
+                        4 -> {
+                            val cookies = result.second
+                            if (!cookies["token"].isNullOrBlank() && !cookies["userid"].isNullOrBlank()) {
+                                status.text = "酷狗登录成功，正在保存账号凭据…"
+                                returnCookies(cookies)
+                                return@launch
+                            }
+                            status.text = "酷狗已确认扫码，但没有返回完整 token/userid，请刷新二维码"
+                        }
+                        0 -> {
+                            session = withContext(Dispatchers.IO) { createKugouQrSession() }
+                            image.setImageBitmap(makeQrBitmap(
+                                "https://h5.kugou.com/apps/loginQRCode/html/index.html?qrcode=" +
+                                    URLEncoder.encode(session.key, "UTF-8")
+                            ))
+                            status.text = "二维码已过期，已自动刷新"
+                        }
+                        else -> status.text = "酷狗二维码状态异常（${result.first}），请稍后重试"
+                    }
+                }
+            } catch (error: Exception) {
+                if (!isFinishing) status.text = error.message ?: "酷狗二维码登录失败，请重试"
+            }
+        }
+    }
+
+    private fun createKugouQrSession(): KugouQrSession {
+        val params = linkedMapOf(
+            "appid" to "1014",
+            "type" to "1",
+            "plat" to "4",
+            "qrcode_txt" to "https://h5.kugou.com/apps/loginQRCode/html/index.html?appid=1005&",
+            "srcappid" to "2919"
+        )
+        val endpoint = kugouSignedUrl("https://login-user.kugou.com/v2/qrcode", params)
+        val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 10000
+            readTimeout = 12000
+            setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/124.0 Mobile Safari/537.36")
+            setRequestProperty("Referer", "https://h5.kugou.com/")
+            setRequestProperty("Accept", "application/json")
+        }
+        return try {
+            val code = connection.responseCode
+            val raw = (if (code in 200..299) connection.inputStream else connection.errorStream)
+                ?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            check(code in 200..299) { "酷狗二维码接口 HTTP $code：${raw.take(160)}" }
+            val root = JSONObject(raw)
+            val data = root.optJSONObject("data") ?: throw IllegalStateException("酷狗未返回二维码数据：${raw.take(160)}")
+            val key = data.optString("qrcode").ifBlank { data.optString("key") }
+            check(key.isNotBlank()) { "酷狗二维码 key 为空：${raw.take(160)}" }
+            val cookies = readSetCookies(connection)
+            KugouQrSession(key, cookies)
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun pollKugouQrSession(session: KugouQrSession): Pair<Int, Map<String, String>> {
+        val params = linkedMapOf(
+            "plat" to "4",
+            "appid" to "1005",
+            "srcappid" to "2919",
+            "qrcode" to session.key,
+            "dev" to (session.cookies["KUGOU_API_DEV"] ?: "")
+        )
+        val endpoint = kugouSignedUrl("https://login-user.kugou.com/v2/get_userinfo_qrcode", params)
+        val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 10000
+            readTimeout = 12000
+            setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/124.0 Mobile Safari/537.36")
+            setRequestProperty("Referer", "https://h5.kugou.com/")
+            setRequestProperty("Accept", "application/json")
+            if (session.cookies.isNotEmpty()) {
+                setRequestProperty("Cookie", session.cookies.entries.joinToString("; ") { "${it.key}=${it.value}" })
+            }
+        }
+        return try {
+            val code = connection.responseCode
+            val raw = (if (code in 200..299) connection.inputStream else connection.errorStream)
+                ?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            check(code in 200..299) { "酷狗二维码状态 HTTP $code：${raw.take(160)}" }
+            val root = JSONObject(raw)
+            val data = root.optJSONObject("data") ?: JSONObject()
+            val merged = session.cookies.toMutableMap()
+            merged.putAll(readSetCookies(connection))
+            val token = data.optString("token")
+            val userId = data.optString("userid")
+            if (token.isNotBlank()) merged["token"] = token
+            if (userId.isNotBlank()) merged["userid"] = userId
+            data.optString("dfid").takeIf { it.isNotBlank() }?.let { merged["dfid"] = it }
+            data.optString("mid").takeIf { it.isNotBlank() }?.let { merged["KUGOU_API_MID"] = it }
+            data.optString("nickname").takeIf { it.isNotBlank() }?.let { merged["nickname"] = it }
+            data.optInt("status", root.optInt("status", -1)) to merged
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun readSetCookies(connection: HttpURLConnection): Map<String, String> {
+        val result = linkedMapOf<String, String>()
+        connection.headerFields.entries.filter { it.key.equals("Set-Cookie", true) }
+            .flatMap { it.value.orEmpty() }.forEach { header ->
+                val pair = header.substringBefore(';')
+                val index = pair.indexOf('=')
+                if (index > 0) result[pair.substring(0, index)] = pair.substring(index + 1)
+            }
+        return result
+    }
+
+    private fun kugouSignedUrl(base: String, params: Map<String, String>): String {
+        val salt = "NVPh5oo715z5DIWAeQlhMDsWXXQV4hwt"
+        val canonical = params.entries.sortedBy { it.key }
+            .joinToString("") { "${it.key}=${it.value}" }
+        val signature = java.security.MessageDigest.getInstance("MD5")
+            .digest((salt + canonical + salt).toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+        val query = (params + ("signature" to signature)).entries.joinToString("&") {
+            URLEncoder.encode(it.key, "UTF-8") + "=" + URLEncoder.encode(it.value, "UTF-8")
+        }
+        return "$base?$query"
     }
 
     private data class BiliQrSession(val key: String, val url: String)
@@ -429,7 +579,7 @@ class PlatformLoginActivity : ComponentActivity() {
               function report(text) {
                 try {
                   if (typeof text === 'string' && text.length < 250000 &&
-                      /token/i.test(text) && /(userid|user_id)/i.test(text) &&
+                      (/token/i.test(text) || /(userid|user_id)/i.test(text)) &&
                       window.QianqianKugouAuth) {
                     window.QianqianKugouAuth.onAuthPayload(text);
                   }
@@ -445,6 +595,14 @@ class PlatformLoginActivity : ComponentActivity() {
                     });
                   };
                 }
+              } catch (e) {}
+              try {
+                window.addEventListener('message', function(event) {
+                  try {
+                    var data = typeof event.data === 'string' ? event.data : JSON.stringify(event.data);
+                    report(data);
+                  } catch (e) {}
+                });
               } catch (e) {}
               try {
                 var XHR = window.XMLHttpRequest;
@@ -595,8 +753,8 @@ class PlatformLoginActivity : ComponentActivity() {
         }
 
         fun finishCapture() {
-            interceptedKugouAuthPayload?.let { payload ->
-                mergeStorage(JSONObject.quote(JSONObject().put("login_response", payload).toString()))
+            interceptedKugouAuthPayloads.forEachIndexed { index, payload ->
+                mergeStorage(JSONObject.quote(JSONObject().put("login_response_$index", payload).toString()))
             }
             fun find(vararg names: String): String? {
                 for (name in names) {
