@@ -2,6 +2,7 @@ package com.qianqian.player
 
 import android.os.Build
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
 import android.view.WindowManager
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -36,35 +37,52 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 
 /** Semantic type scale shared by the whole app. Compact labels never fall below 10sp. */
 internal object AppTypography {
+    // Shared type scale: all text-bearing surfaces use the same readable hierarchy.
     val micro = 10.sp
-    val caption = 11.sp
-    val secondary = 12.sp
+    val caption = 12.sp
+    val secondary = 13.sp
     val body = 14.sp
-    val cardTitle = 15.sp
+    val cardTitle = 16.sp
     val sectionTitle = 18.sp
-    val pageTitle = 22.sp
-    val lyricActive = 25.sp
-    val lyricSecondary = 18.sp
+    val pageTitle = 23.sp
+    val lyricActive = 26.sp
+    val lyricSecondary = 19.sp
+    private val sans = FontFamily.SansSerif
     val material = Typography(
-        displayLarge = TextStyle(fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold),
-        headlineLarge = TextStyle(fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold),
-        headlineMedium = TextStyle(fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold),
-        titleLarge = TextStyle(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold),
-        titleMedium = TextStyle(fontSize = 15.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold),
-        titleSmall = TextStyle(fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium),
-        bodyLarge = TextStyle(fontSize = 14.sp, lineHeight = 20.sp),
-        bodyMedium = TextStyle(fontSize = 13.sp, lineHeight = 18.sp),
-        bodySmall = TextStyle(fontSize = 12.sp, lineHeight = 17.sp),
-        labelLarge = TextStyle(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium),
-        labelMedium = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium),
-        labelSmall = TextStyle(fontSize = 11.sp, lineHeight = 15.sp, fontWeight = FontWeight.Medium)
+        displayLarge = TextStyle(fontFamily = sans, fontSize = 28.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold),
+        headlineLarge = TextStyle(fontFamily = sans, fontSize = 24.sp, lineHeight = 31.sp, fontWeight = FontWeight.Bold),
+        headlineMedium = TextStyle(fontFamily = sans, fontSize = 20.sp, lineHeight = 27.sp, fontWeight = FontWeight.Bold),
+        titleLarge = TextStyle(fontFamily = sans, fontSize = 18.sp, lineHeight = 25.sp, fontWeight = FontWeight.SemiBold),
+        titleMedium = TextStyle(fontFamily = sans, fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold),
+        titleSmall = TextStyle(fontFamily = sans, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
+        bodyLarge = TextStyle(fontFamily = sans, fontSize = 14.sp, lineHeight = 21.sp),
+        bodyMedium = TextStyle(fontFamily = sans, fontSize = 13.sp, lineHeight = 19.sp),
+        bodySmall = TextStyle(fontFamily = sans, fontSize = 12.sp, lineHeight = 17.sp),
+        labelLarge = TextStyle(fontFamily = sans, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium),
+        labelMedium = TextStyle(fontFamily = sans, fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.Medium),
+        labelSmall = TextStyle(fontFamily = sans, fontSize = 11.sp, lineHeight = 15.sp, fontWeight = FontWeight.Medium)
     )
+}
+
+internal object AppMotion {
+    const val quickMs = 140
+    const val standardMs = 210
+    const val emphasizedMs = 300
+    const val spectrumPulseMs = 560
+}
+
+internal object AppShape {
+    val card = 18.dp
+    val dialog = 26.dp
+    val menu = 16.dp
+    val control = 12.dp
 }
 
 /** Colors are resolved from the active Material theme, not hard-coded at call sites. */
@@ -177,18 +195,18 @@ internal fun glassPalette(): GlassPalette {
     return GlassPalette(
         // Surface hue and frost remain fixed; only the rim/shadow and
         // surrounding app foregrounds respond to the active theme.
-        textPrimary = Color(0xFF202832),
-        textSecondary = Color(0xFF465565),
-        icon = Color(0xFF435466),
-        subtle = Color(0xFF596B7C),
-        divider = if (dark) Color(0x8893A4B4) else Color(0x6693A4B4),
-        contentSurface = Color(0xDDF1F5F8),
-        dialogSurface = Color(0xF4F3F7FA),
-        glassTop = Color(0xDDFBFDFF),
-        glassMid = Color(0xC9E7EEF4),
-        glassBottom = Color(0xD4F4F8FA),
-        rimTop = Color(0xF7FFFFFF),
-        rimBottom = if (dark) Color(0x8893A4B4) else Color(0x6693A4B4),
+        textPrimary = if (dark) Color(0xFFF3F6FA) else Color(0xFF202832),
+        textSecondary = if (dark) Color(0xFFE0E7EE) else Color(0xFF344454),
+        icon = if (dark) Color(0xFFE8EEF4) else Color(0xFF304557),
+        subtle = if (dark) Color(0xFFD0DAE4) else Color(0xFF3D5062),
+        divider = if (dark) Color(0x887E91A5) else Color(0x8893A4B4),
+        contentSurface = if (dark) Color(0xF52A323D) else Color(0xF5F1F5F8),
+        dialogSurface = if (dark) Color(0xFC252D37) else Color(0xFCF3F7FA),
+        glassTop = if (dark) Color(0xF2434F5D) else Color(0xF2FBFDFF),
+        glassMid = if (dark) Color(0xF036414F) else Color(0xF0E7EEF4),
+        glassBottom = if (dark) Color(0xF42B3541) else Color(0xF4F4F8FA),
+        rimTop = if (dark) Color(0xA8DDE8F2) else Color(0xF7FFFFFF),
+        rimBottom = if (dark) Color(0x887E91A5) else Color(0x6693A4B4),
         shadow = if (dark) Color(0x55000000) else Color(0x300D1B2A),
         isDark = dark
     )
@@ -196,7 +214,7 @@ internal fun glassPalette(): GlassPalette {
 
 @Composable
 internal fun Modifier.softLightGlass(
-    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(18.dp),
+    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(AppShape.card),
     elevation: Dp = 8.dp
 ): Modifier {
     val palette = glassPalette()
@@ -276,7 +294,7 @@ internal fun GlassAlertDialog(
     icon: (@Composable () -> Unit)? = null,
     title: (@Composable () -> Unit)? = null,
     text: (@Composable () -> Unit)? = null,
-    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(28.dp),
+    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(AppShape.dialog),
     containerColor: Color = Color.Unspecified,
     iconContentColor: Color = Color.Unspecified,
     titleContentColor: Color = Color.Unspecified,
@@ -298,7 +316,7 @@ internal fun GlassAlertDialog(
         AlertDialog(
             onDismissRequest = onDismissRequest,
             confirmButton = confirmButton,
-            modifier = modifier.animateContentSize().softLightGlass(shape, elevation = 18.dp),
+            modifier = modifier.animateContentSize(animationSpec = tween(AppMotion.standardMs)).softLightGlass(shape, elevation = 18.dp),
             dismissButton = dismissButton,
             icon = icon,
             title = if (title == null) null else dialogTitle,
@@ -338,12 +356,12 @@ internal fun GlassDialogWindowEffect() {
 @Composable
 internal fun GlassPanel(
     modifier: Modifier = Modifier,
-    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(20.dp),
+    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(AppShape.card),
     padding: Dp = 12.dp,
     content: @Composable BoxScope.() -> Unit
 ) {
     val palette = glassPalette()
-    Box(modifier.animateContentSize().softLightGlass(shape, elevation = 14.dp).padding(padding)) {
+    Box(modifier.animateContentSize(animationSpec = tween(AppMotion.standardMs)).softLightGlass(shape, elevation = 14.dp).padding(padding)) {
         CompositionLocalProvider(
             LocalContentColor provides palette.textPrimary,
             LocalTextStyle provides MaterialTheme.typography.bodyMedium.copy(color = palette.textPrimary)
@@ -361,11 +379,11 @@ internal fun GlassDropdownMenu(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val palette = glassPalette()
-    val shape = RoundedCornerShape(18.dp)
+    val shape = RoundedCornerShape(AppShape.menu)
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
-        modifier = modifier.animateContentSize().softLightGlass(shape, elevation = 16.dp),
+        modifier = modifier.animateContentSize(animationSpec = tween(AppMotion.standardMs)).softLightGlass(shape, elevation = 16.dp),
         shape = shape,
         containerColor = Color.Transparent,
         tonalElevation = 0.dp,

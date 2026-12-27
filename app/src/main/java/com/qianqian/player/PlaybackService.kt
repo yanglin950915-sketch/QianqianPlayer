@@ -195,6 +195,20 @@ class PlaybackService : MediaSessionService() {
                     .getBoolean("gapless_playback", true)
                 exoPlayer?.setPauseAtEndOfMediaItems(!enabled)
             }
+            ACTION_UPDATE_CURRENT_METADATA -> {
+                val player = exoPlayer
+                val targetId = intent.getLongExtra(EXTRA_METADATA_TRACK_ID, -1L).toString()
+                val index = player?.currentMediaItemIndex ?: -1
+                val current = player?.currentMediaItem
+                if (player != null && index >= 0 && current != null && current.mediaId == targetId) {
+                    val metadata = current.mediaMetadata.buildUpon()
+                        .setTitle(intent.getStringExtra(EXTRA_METADATA_TITLE).orEmpty())
+                        .setArtist(intent.getStringExtra(EXTRA_METADATA_ARTIST).orEmpty())
+                        .setAlbumTitle(intent.getStringExtra(EXTRA_METADATA_ALBUM).orEmpty())
+                        .build()
+                    player.replaceMediaItem(index, current.buildUpon().setMediaMetadata(metadata).build())
+                }
+            }
         }
         return super.onStartCommand(intent, flags, startId)
     }
@@ -226,5 +240,10 @@ class PlaybackService : MediaSessionService() {
     companion object {
         const val ACTION_UPDATE_AUDIO_FOCUS = "com.qianqian.player.UPDATE_AUDIO_FOCUS"
         const val ACTION_UPDATE_GAPLESS = "com.qianqian.player.UPDATE_GAPLESS"
+        const val ACTION_UPDATE_CURRENT_METADATA = "com.qianqian.player.UPDATE_CURRENT_METADATA"
+        const val EXTRA_METADATA_TRACK_ID = "metadata_track_id"
+        const val EXTRA_METADATA_TITLE = "metadata_title"
+        const val EXTRA_METADATA_ARTIST = "metadata_artist"
+        const val EXTRA_METADATA_ALBUM = "metadata_album"
     }
 }

@@ -11,14 +11,14 @@ import java.io.File
  * downloaded/offline files selected by the user are stored separately.
  */
 object PlayerMediaCache {
-    private const val DEFAULT_LIMIT_BYTES = 512L * 1024L * 1024L
+    private const val DEFAULT_LIMIT_BYTES = 256L * 1024L * 1024L
     @Volatile private var instance: SimpleCache? = null
 
     @Synchronized
     fun get(context: Context): SimpleCache {
         instance?.let { return it }
         val prefs = context.getSharedPreferences("qianqian_player", Context.MODE_PRIVATE)
-        val limitMb = prefs.getInt("stream_cache_limit_mb", 512).coerceIn(128, 2048)
+        val limitMb = prefs.getInt("stream_cache_limit_mb", 256).coerceIn(64, 1024)
         val limitBytes = limitMb.toLong() * 1024L * 1024L
         val cache = SimpleCache(
             File(context.cacheDir, "stream_audio_cache"),

@@ -79,34 +79,35 @@ fun Modifier.liquidGlassBackdropSurface(
                 drawLayer(glassLayer)
             }
 
-            // Fixed neutral tint; the edge treatment adapts, but the glass hue never changes.
+            // Theme-aware neutral frost: dark mode uses a graphite tint instead of a white wash.
             drawRect(
                 Brush.verticalGradient(
-                    listOf(
-                    Color(0x59FFFFFF),
-                    Color(0x36F1F5F8),
-                    Color(0x42DCE5EC)
-                )
+                    if (darkMode) listOf(Color(0x70404B59), Color(0x68404B59), Color(0x80303A46))
+                    else listOf(Color(0x59FFFFFF), Color(0x36F1F5F8), Color(0x42DCE5EC))
                 )
             )
-            // Soft specular bloom and a directional glint make the capsule read as curved glass.
+            // Restrained specular bloom keeps the glass readable over both photos and dark surfaces.
             drawRect(
                 Brush.radialGradient(
-                    colors = listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.06f), Color.Transparent),
+                    colors = if (darkMode)
+                        listOf(Color.White.copy(alpha = 0.14f), Color.White.copy(alpha = 0.035f), Color.Transparent)
+                    else listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.06f), Color.Transparent),
                     center = Offset(size.width * 0.18f, size.height * 0.08f),
                     radius = size.height * 1.35f
                 )
             )
             drawRect(
                 Brush.linearGradient(
-                    colors = listOf(Color.White.copy(alpha = 0.12f), Color.Transparent, Color.White.copy(alpha = 0.035f)),
+                    colors = if (darkMode)
+                        listOf(Color.White.copy(alpha = 0.09f), Color.Transparent, Color.White.copy(alpha = 0.025f))
+                    else listOf(Color.White.copy(alpha = 0.12f), Color.Transparent, Color.White.copy(alpha = 0.035f)),
                     start = Offset(0f, 0f),
                     end = Offset(size.width, size.height)
                 )
             )
             drawRoundRect(
                 brush = Brush.verticalGradient(
-                    listOf(Color.White.copy(alpha = 0.82f), Color.White.copy(alpha = 0.20f), if (darkMode) Color(0x8893A4B4) else Color(0x6693A4B4))
+                    listOf(if (darkMode) Color(0xB8DDE8F2) else Color.White.copy(alpha = 0.82f), Color.White.copy(alpha = 0.20f), if (darkMode) Color(0x8893A4B4) else Color(0x6693A4B4))
                 ),
                 cornerRadius = CornerRadius(size.height * 0.5f),
                 style = Stroke(width = 1.15.dp.toPx())
