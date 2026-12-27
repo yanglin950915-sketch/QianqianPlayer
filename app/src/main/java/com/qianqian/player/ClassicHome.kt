@@ -154,7 +154,7 @@ internal fun ClassicHomeScreen(
         }
     }
     val anim = rememberInfiniteTransition(label = "tt-spectrum")
-    val pulse by anim.animateFloat(.7f, 1f, infiniteRepeatable(tween(520), RepeatMode.Reverse), label = "pulse")
+    val pulse by anim.animateFloat(.7f, 1f, infiniteRepeatable(tween(AppMotion.spectrumPulseMs), RepeatMode.Reverse), label = "pulse")
     val playerPreferences = remember(appContext) { appContext.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE) }
     var visualizerMode by remember(appContext) {
         mutableStateOf(playerPreferences.getString("visualizer_mode", "spectrum") ?: "spectrum")
@@ -276,7 +276,7 @@ internal fun ClassicHomeScreen(
                                 }
                             }
                             Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
-                                Text("NOW PLAYING", color = glassAccent, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp, maxLines = 1)
+                                Text("NOW PLAYING", color = glassAccent, fontSize = AppTypography.micro, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp, maxLines = 1)
                                 Spacer(Modifier.height(5.dp))
                                 Text(currentTitle.ifBlank { "千千静听" }, color = glassText, fontSize = AppTypography.cardTitle * 1.08f, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 Spacer(Modifier.height(3.dp))
@@ -310,7 +310,7 @@ internal fun ClassicHomeScreen(
                                     Box(Modifier.weight(1f).fillMaxHeight(height).background(Brush.verticalGradient(colors), RoundedCornerShape(2.dp)))
                                 }
                             }
-                            Text(when (visualizerMode) { "scope" -> "SCOPE"; "dream" -> "DREAM"; else -> "SPECTRUM" }, Modifier.align(Alignment.TopEnd).padding(end = 3.dp), color = glassMuted.copy(alpha = .72f), fontSize = 8.sp)
+                            Text(when (visualizerMode) { "scope" -> "SCOPE"; "dream" -> "DREAM"; else -> "SPECTRUM" }, Modifier.align(Alignment.TopEnd).padding(end = 3.dp), color = glassMuted.copy(alpha = .72f), fontSize = AppTypography.micro)
                         }
                         Row(Modifier.fillMaxWidth().height(18.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(formatClassic(position), color = glassMuted, fontSize = AppTypography.micro, modifier = Modifier.width(35.dp), maxLines = 1, softWrap = false)
