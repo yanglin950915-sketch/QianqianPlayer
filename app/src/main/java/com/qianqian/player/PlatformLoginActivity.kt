@@ -385,9 +385,9 @@ class PlatformLoginActivity : ComponentActivity() {
             "plat" to "4",
             "appid" to "1005",
             "srcappid" to "2919",
-            "qrcode" to session.key,
-            "dev" to (session.cookies["KUGOU_API_DEV"] ?: "")
+            "qrcode" to session.key
         )
+        session.cookies["KUGOU_API_DEV"]?.takeIf { it.isNotBlank() }?.let { params["dev"] = it }
         val endpoint = kugouSignedUrl("https://login-user.kugou.com/v2/get_userinfo_qrcode", params)
         val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
             connectTimeout = 10000
