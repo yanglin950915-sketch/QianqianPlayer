@@ -1095,6 +1095,8 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     var artworkTargetTrack by remember { mutableStateOf<Track?>(null) }
     var settingsInfoAction by remember { mutableStateOf("") }
     var cacheBytes by remember { mutableLongStateOf(0L) }
+    var streamCacheBytes by remember { mutableLongStateOf(0L) }
+    var otherCacheBytes by remember { mutableLongStateOf(0L) }
     var openSourceLicensesOpen by remember { mutableStateOf(false) }
     var updateChecking by remember { mutableStateOf(false) }
     var updateStatus by remember { mutableStateOf("尚未检查更新") }
@@ -1103,10 +1105,18 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     var statsRefresh by remember { mutableStateOf(0) }
     LaunchedEffect(settingsInfoOpen, settingsInfoAction) {
         if (settingsInfoOpen && settingsInfoAction == "下载与存储") {
-            cacheBytes = withContext(Dispatchers.IO) {
-                context.cacheDir.walkTopDown().filter { it.isFile }.sumOf { it.length() } +
+            val cacheSizes = withContext(Dispatchers.IO) {
+                val streamDir = java.io.File(context.cacheDir, "stream_audio_cache")
+                val streamBytes = streamDir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
+                val otherBytes = context.cacheDir.listFiles().orEmpty()
+                    .filter { it.name != "stream_audio_cache" }
+                    .sumOf { file -> if (file.isDirectory) file.walkTopDown().filter { it.isFile }.sumOf { it.length() } else file.length() } +
                     (context.externalCacheDir?.walkTopDown()?.filter { it.isFile }?.sumOf { it.length() } ?: 0L)
+                Triple(streamBytes + otherBytes, streamBytes, otherBytes)
             }
+            cacheBytes = cacheSizes.first
+            streamCacheBytes = cacheSizes.second
+            otherCacheBytes = cacheSizes.third
         }
     }
     var historyOpen by remember { mutableStateOf(false) }
@@ -2887,8 +2897,10 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         ) {
                         if (settingsInfoAction == "下载与存储") {
                             Text(settingsMessage, color = glassPalette().textPrimary)
-                            Text("已缓存大小：" + "%.2f".format(cacheBytes / 1024.0 / 1024.0) + " MB", fontWeight = FontWeight.SemiBold, color = glassPalette().textPrimary)
-                            Text("缓存仅包含应用临时文件，不包含你下载保存的歌曲。", color = glassPalette().textSecondary, fontSize = AppTypography.body)
+                            Text("临时缓存总量：" + "%.2f".format(cacheBytes / 1024.0 / 1024.0) + " MB", fontWeight = FontWeight.SemiBold, color = glassPalette().textPrimary)
+                            Text("在线播放音频：" + "%.2f".format(streamCacheBytes / 1024.0 / 1024.0) + " MB", color = glassPalette().textSecondary, fontSize = AppTypography.body)
+                            Text("封面、歌词及其他临时文件：" + "%.2f".format(otherCacheBytes / 1024.0 / 1024.0) + " MB", color = glassPalette().textSecondary, fontSize = AppTypography.body)
+                            Text("缓存仅包含应用临时文件，不包含你下载保存的歌曲。在线播放音频会按最近最少使用策略自动淘汰。", color = glassPalette().textSecondary, fontSize = AppTypography.body)
                             Text("在线播放缓存上限 · ${streamCacheLimitMb} MB", fontWeight = FontWeight.SemiBold, color = glassPalette().textPrimary)
                             Slider(value = streamCacheLimitMb.toFloat(), onValueChange = {
                                 streamCacheLimitMb = it.toInt()
@@ -3079,6 +3091,8 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                         context.externalCacheDir?.deleteRecursively()
                                     }
                                     cacheBytes = 0L
+                                    streamCacheBytes = 0L
+                                    otherCacheBytes = 0L
                                     settingsMessage = "临时缓存已清理，不会删除下载目录中的音乐。"
                                 }, modifier = Modifier.fillMaxWidth()) { Text("清理缓存") }
                             }
@@ -4304,7 +4318,7 @@ private fun CatalogPlaylistSection(
                         }
                         Text(playlist.title, color = glassPalette().textPrimary, fontSize = AppTypography.body,
                             fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, minLines = 2)
-                        Text("${playlist.trackCount} 首 · ${playlist.creator.ifBlank { playlist.source }}",
+                        Text("${playlist.source} · ${playlist.trackCount} 首 · ${playlist.creator.ifBlank { playlist.source }}",
                             color = glassPalette().textSecondary, fontSize = AppTypography.caption,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
