@@ -91,9 +91,9 @@ internal fun PlaylistHomeScreen(
             ) {
                 item {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text("快捷入口", color = text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                        Text("快捷入口", color = text, fontSize = AppTypography.sectionTitle, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.weight(1f))
-                        Text("${allTracks.size} 首本地音乐", color = muted, fontSize = 11.sp)
+                        Text("${allTracks.size} 首本地音乐", color = muted, fontSize = AppTypography.caption)
                     }
                     Spacer(Modifier.height(10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -116,7 +116,7 @@ internal fun PlaylistHomeScreen(
                     val names = localNames.filter { it !in listOf("本地音乐", "我喜欢的音乐") && it.contains(search, true) }
                     if (names.isEmpty()) {
                         Text(if (search.isBlank()) "还没有自建歌单，点击右上角 + 创建。" else "没有找到匹配的歌单",
-                            color = muted, fontSize = 13.sp,
+                            color = muted, fontSize = AppTypography.body,
                             modifier = Modifier.fillMaxWidth().softLightGlass(RoundedCornerShape(16.dp), elevation = 3.dp).padding(16.dp))
                     } else {
                         names.chunked(2).forEach { pair ->
@@ -163,7 +163,7 @@ internal fun PlaylistHomeScreen(
             Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 16.dp, top = 8.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { detail = null }) { Icon(Icons.Default.ArrowBack, "返回歌单", tint = text) }
                 Column(Modifier.weight(1f)) {
-                    Text(detail!!.substringAfter(" · ", detail!!), color = text, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(detail!!.substringAfter(" · ", detail!!), color = text, fontSize = AppTypography.pageTitle, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(if (remotePlaylistLoading) "正在加载歌单…" else "${selectedTracks.size} 首歌曲", color = muted, fontSize = 11.sp)
                 }
                 if (detail?.let { it in localPlaylistNames } == true) {
@@ -191,7 +191,7 @@ internal fun PlaylistHomeScreen(
                             PlaylistTrackArtwork(track, Modifier.size(48.dp), accent)
                             Spacer(Modifier.width(11.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(track.title, color = text, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(track.title, color = text, fontSize = AppTypography.body, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(track.artist, color = muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                             if (track.id == currentTrackId) Icon(Icons.Default.VolumeUp, null, tint = accent, modifier = Modifier.size(18.dp))
@@ -204,21 +204,21 @@ internal fun PlaylistHomeScreen(
             }
         }
     }
-    if (createOpen) AlertDialog(
+    if (createOpen) GlassAlertDialog(
         onDismissRequest = { createOpen = false },
         title = { Text("新建歌单") },
         text = { OutlinedTextField(value = createName, onValueChange = { createName = it }, singleLine = true, placeholder = { Text("输入歌单名称") }) },
         confirmButton = { TextButton(onClick = { val name = createName.trim(); if (name.isNotEmpty()) { onCreatePlaylist(name); createName = ""; createOpen = false } }) { Text("创建") } },
         dismissButton = { TextButton(onClick = { createOpen = false }) { Text("取消") } }
     )
-    if (renameTarget != null) AlertDialog(
+    if (renameTarget != null) GlassAlertDialog(
         onDismissRequest = { renameTarget = null },
         title = { Text("重命名歌单") },
         text = { OutlinedTextField(value = renameValue, onValueChange = { renameValue = it }, singleLine = true) },
         confirmButton = { TextButton(onClick = { val old = renameTarget!!; val next = renameValue.trim(); if (next.isNotEmpty()) { onRenamePlaylist(old, next); detail = next }; renameTarget = null }) { Text("保存") } },
         dismissButton = { TextButton(onClick = { renameTarget = null }) { Text("取消") } }
     )
-    if (menuTarget != null) AlertDialog(
+    if (menuTarget != null) GlassAlertDialog(
         onDismissRequest = { menuTarget = null },
         title = { Text(menuTarget!!) },
         text = {
@@ -247,7 +247,7 @@ private fun PlaylistQuickCard(
         Spacer(Modifier.width(9.dp))
         Column(Modifier.weight(1f)) {
             Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(subtitle, color = Color.White.copy(alpha = .82f), fontSize = 10.sp)
+            Text(subtitle, color = Color.White.copy(alpha = .82f), fontSize = AppTypography.micro)
         }
     }
 }
