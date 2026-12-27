@@ -1005,16 +1005,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
         PlaylistStore.save(context, next)
     }
 
-    fun updateCachedPlaylistCount(playlist: OnlinePlaylist, actualCount: Int) {
-        if (actualCount < 0) return
-        remotePlaylists = remotePlaylists.map { item ->
-            if (item.id == playlist.id && item.source == playlist.source) item.copy(trackCount = actualCount) else item
-        }
-        onlineFeatured = onlineFeatured.map { item ->
-            if (item.id == playlist.id && item.source == playlist.source) item.copy(trackCount = actualCount) else item
-        }
-        playerPrefs.edit().putString("catalog_featured", writeCatalogPlaylists(onlineFeatured)).apply()
-    }
+
     val selectedRemotePlaylist = remotePlaylists.firstOrNull { remotePlaylistLabel(it) == activePlaylist }
     val visiblePlaylistTracks = when {
         selectedRemotePlaylist != null -> remotePlaylistTracks
@@ -1038,6 +1029,17 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     var onlineProvider by remember { mutableStateOf(OnlineMusicRepository.PROVIDER_ALL) }
     var onlineResults by remember { mutableStateOf(emptyList<Track>()) }
     var onlineFeatured by remember { mutableStateOf(readCatalogPlaylists(playerPrefs, "catalog_featured")) }
+
+    fun updateCachedPlaylistCount(playlist: OnlinePlaylist, actualCount: Int) {
+        if (actualCount < 0) return
+        remotePlaylists = remotePlaylists.map { item ->
+            if (item.id == playlist.id && item.source == playlist.source) item.copy(trackCount = actualCount) else item
+        }
+        onlineFeatured = onlineFeatured.map { item ->
+            if (item.id == playlist.id && item.source == playlist.source) item.copy(trackCount = actualCount) else item
+        }
+        playerPrefs.edit().putString("catalog_featured", writeCatalogPlaylists(onlineFeatured)).apply()
+    }
     var onlineRadar by remember { mutableStateOf(readCatalogTracks(playerPrefs, "catalog_radar")) }
     var onlineHotRank by remember { mutableStateOf(readCatalogTracks(playerPrefs, "catalog_hot")) }
     var onlineNewRank by remember { mutableStateOf(readCatalogTracks(playerPrefs, "catalog_new")) }
