@@ -52,9 +52,76 @@ object OnlineMusicRepository {
         withContext(Dispatchers.IO) {
             when (provider) {
                 PROVIDER_NETEASE -> runCatching { NeteaseApi.recommendedPlaylists(cookies) }.getOrDefault(emptyList())
+                PROVIDER_QQ -> runCatching { qqRecommendedPlaylists() }.getOrDefault(emptyList())
+                PROVIDER_KUGOU -> runCatching { kugouRecommendedPlaylists() }.getOrDefault(emptyList())
+                PROVIDER_ALL -> coroutineScope {
+                    listOf(
+                        async { runCatching { NeteaseApi.recommendedPlaylists(cookies) }.getOrDefault(emptyList()) },
+                        async { runCatching { qqRecommendedPlaylists() }.getOrDefault(emptyList()) },
+                        async { runCatching { kugouRecommendedPlaylists() }.getOrDefault(emptyList()) }
+                    ).awaitAll().flatten().distinctBy { it.source + ":" + it.id }.take(60)
+                }
                 else -> emptyList()
             }
         }
+
+    private fun qqRecommendedPlaylists(): List<OnlinePlaylist> {
+        val endpoint = "https://c.y.qq.com/splcloud/fcgi-bin/fcg_get_diss_by_tag.fcg?picmid=1&rnd=0.1&g_tk=5381&loginUin=0&hostUin=0&format=json&inCharset=utf8&outCharset=utf-8&notice=0&platform=yqq.json&needNewCode=0&categoryId=10000000&sortId=5&sin=0&ein=29"
+        val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 10000
+            readTimeout = 15000
+            setRequestProperty("User-Agent", "Mozilla/5.0")
+            setRequestProperty("Referer", "https://y.qq.com/")
+            setRequestProperty("Accept", "application/json")
+        }
+        return try {
+            if (connection.responseCode !in 200..299) return emptyList()
+            val root = JSONObject(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
+            val data = root.optJSONObject("data") ?: return emptyList()
+            val list = data.optJSONArray("list") ?: return emptyList()
+            buildList {
+                for (i in 0 until list.length()) {
+                    val item = list.optJSONObject(i) ?: continue
+                    val id = item.optString("dissid").ifBlank { item.optString("tid") }
+                    val title = item.optString("dissname").ifBlank { item.optString("title") }
+                    if (id.isBlank() || title.isBlank()) continue
+                    val creator = item.optJSONObject("creator")?.optString("name").orEmpty().ifBlank { "QQ音乐推荐" }
+                    val cover = item.optString("imgurl").ifBlank { item.optString("cover") }
+                        .let { if (it.startsWith("//")) "https:$it" else it }
+                    add(OnlinePlaylist(id, title, creator, cover, item.optInt("song_count", item.optInt("songnum", 0)), PROVIDER_QQ))
+                }
+            }
+        } finally { connection.disconnect() }
+    }
+
+    private fun kugouRecommendedPlaylists(): List<OnlinePlaylist> {
+        val endpoint = "https://mobilecdn.kugou.com/api/v3/special/recommend?plat=0&version=9108&page=1&pagesize=30"
+        val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 10000
+            readTimeout = 15000
+            setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/124.0 Mobile Safari/537.36")
+            setRequestProperty("Referer", "https://www.kugou.com/")
+            setRequestProperty("Accept", "application/json")
+        }
+        return try {
+            if (connection.responseCode !in 200..299) return emptyList()
+            val root = JSONObject(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
+            val data = root.optJSONObject("data") ?: return emptyList()
+            val list = data.optJSONArray("info") ?: data.optJSONArray("list") ?: return emptyList()
+            buildList {
+                for (i in 0 until list.length()) {
+                    val item = list.optJSONObject(i) ?: continue
+                    val id = item.optString("specialid").ifBlank { item.optString("id") }
+                    val title = item.optString("specialname").ifBlank { item.optString("name") }
+                    if (id.isBlank() || title.isBlank()) continue
+                    val rawCover = item.optString("imgurl").ifBlank { item.optString("image") }
+                    val cover = rawCover.replace("{size}", "400").let { if (it.startsWith("//")) "https:$it" else it }
+                    add(OnlinePlaylist(id, title, item.optString("nickname").ifBlank { "酷狗音乐推荐" }, cover,
+                        item.optInt("songcount", item.optInt("song_count", 0)), PROVIDER_KUGOU))
+                }
+            }
+        } finally { connection.disconnect() }
+    }
 
     suspend fun userPlaylists(provider: String, cookies: Map<String, String>): List<OnlinePlaylist> =
         withContext(Dispatchers.IO) {
@@ -164,9 +231,79 @@ object OnlineMusicRepository {
             when (playlist.source) {
                 PROVIDER_NETEASE -> NeteaseApi.playlistTracks(playlist.id, cookies)
                 PROVIDER_BILIBILI -> bilibiliFavoriteTracks(playlist, cookies)
+                PROVIDER_QQ -> qqPlaylistTracks(playlist)
+                PROVIDER_KUGOU -> kugouPlaylistTracks(playlist)
                 else -> emptyList()
             }
         }
+
+    private fun qqPlaylistTracks(playlist: OnlinePlaylist): List<Track> {
+        val endpoint = "https://c.y.qq.com/qzone/fcg-bin/fcg_ucc_getcdinfo_byids_cp.fcg?type=1&json=1&utf8=1&onlysong=0&format=json&g_tk=5381&loginUin=0&hostUin=0&inCharset=utf8&outCharset=utf-8&notice=0&platform=yqq&needNewCode=0&disstid=" + enc(playlist.id)
+        val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 10000
+            readTimeout = 15000
+            setRequestProperty("User-Agent", "Mozilla/5.0")
+            setRequestProperty("Referer", "https://y.qq.com/")
+        }
+        return try {
+            if (connection.responseCode !in 200..299) return emptyList()
+            val root = JSONObject(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
+            val cd = root.optJSONArray("cdlist")?.optJSONObject(0) ?: return emptyList()
+            val songs = cd.optJSONArray("songlist") ?: return emptyList()
+            buildList {
+                for (i in 0 until songs.length()) {
+                    val item = songs.optJSONObject(i) ?: continue
+                    val mid = item.optString("songmid").ifBlank { item.optString("mid") }
+                    val title = item.optString("songname").ifBlank { item.optString("name") }
+                    if (mid.isBlank() || title.isBlank()) continue
+                    val singers = item.optJSONArray("singer")
+                    val artist = (0 until (singers?.length() ?: 0)).mapNotNull { singers?.optJSONObject(it)?.optString("name") }
+                        .filter { it.isNotBlank() }.joinToString("/")
+                    val album = item.optJSONObject("album")
+                    val albumMid = album?.optString("mid").orEmpty()
+                    val cover = albumMid.takeIf { it.isNotBlank() }?.let { "https://y.qq.com/music/photo_new/T002R800x800M000$it.jpg" }
+                    add(Track(-3_000_000_000L - (mid.hashCode().toLong() and 0x7fffffffL), title,
+                        artist.ifBlank { "未知歌手" }, album?.optString("name").orEmpty().ifBlank { playlist.title },
+                        "在线歌单 · QQ音乐", item.optLong("interval", 0L) * 1000L,
+                        Uri.parse("https://y.qq.com/n/ryqq/song/$mid"), cover, PROVIDER_QQ, mid))
+                }
+            }
+        } finally { connection.disconnect() }
+    }
+
+    private fun kugouPlaylistTracks(playlist: OnlinePlaylist): List<Track> {
+        val endpoint = "https://mobilecdn.kugou.com/api/v3/special/song?specialid=" + enc(playlist.id) + "&page=1&pagesize=100&version=9108&plat=0"
+        val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 10000
+            readTimeout = 15000
+            setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/124.0 Mobile Safari/537.36")
+            setRequestProperty("Referer", "https://www.kugou.com/")
+        }
+        return try {
+            if (connection.responseCode !in 200..299) return emptyList()
+            val root = JSONObject(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
+            val data = root.optJSONObject("data") ?: return emptyList()
+            val songs = data.optJSONArray("info") ?: data.optJSONArray("list") ?: return emptyList()
+            buildList {
+                for (i in 0 until songs.length()) {
+                    val item = songs.optJSONObject(i) ?: continue
+                    val hash = item.optString("FileHash").ifBlank { item.optString("filehash") }.ifBlank { item.optString("hash") }
+                    if (hash.isBlank()) continue
+                    val title = item.optString("SongName").ifBlank { item.optString("songname") }.ifBlank { item.optString("FileName") }
+                    if (title.isBlank()) continue
+                    val artist = item.optString("SingerName").ifBlank { item.optString("singername") }.ifBlank { "未知歌手" }
+                    val albumId = item.optString("AlbumID").ifBlank { item.optString("album_id") }
+                    val album = item.optString("AlbumName").ifBlank { playlist.title }
+                    val seconds = item.optLong("Duration", item.optLong("duration", 0L))
+                    val image = item.optString("Image").ifBlank { item.optString("img") }.replace("{size}", "400")
+                        .let { if (it.startsWith("//")) "https:$it" else it }
+                    add(Track(-5_000_000_000L - (hash.hashCode().toLong() and 0x7fffffffL), title, artist, album,
+                        "在线歌单 · 酷狗音乐", seconds * 1000L, Uri.parse("https://www.kugou.com/song/#hash=$hash"),
+                        image.takeIf { it.startsWith("http") }, PROVIDER_KUGOU, hash + "|" + albumId))
+                }
+            }
+        } finally { connection.disconnect() }
+    }
 
     /** Resolve stream URLs in batches so an online search queue can play and skip without per-row requests. */
     suspend fun resolveQueue(
