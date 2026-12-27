@@ -221,11 +221,13 @@ class PlatformLoginActivity : ComponentActivity() {
             }
 
             override fun onCloseWindow(window: WebView) {
+                // Keep the authenticated popup WebView alive after its window closes:
+                // some KuGou login flows place token/userid in that origin's web storage.
                 runCatching { root.removeView(window) }
                 window.stopLoading()
-                window.destroy()
-                popupWebView = null
+                popupWebView = window
                 webView.visibility = android.view.View.VISIBLE
+                CookieManager.getInstance().flush()
             }
         }
         webView.webViewClient = object : WebViewClient() {
@@ -416,7 +418,7 @@ class PlatformLoginActivity : ComponentActivity() {
         val urls = when (provider) {
             "bilibili" -> listOf("https://www.bilibili.com", "https://passport.bilibili.com", "https://api.bilibili.com")
             "qq" -> listOf("https://y.qq.com", "https://u.y.qq.com", "https://graph.qq.com", "https://ssl.ptlogin2.qq.com")
-            "kugou" -> listOf("https://www.kugou.com", "https://kugou.com", "https://login.kugou.com", "https://passport.kugou.com", "https://login-user.kugou.com", "https://user.kugou.com", "https://gateway.kugou.com", "https://m.kugou.com", "https://web.kugou.com")
+            "kugou" -> listOf("https://www.kugou.com", "https://kugou.com", "https://login.kugou.com", "https://passport.kugou.com", "https://login-user.kugou.com", "https://user.kugou.com", "https://fanxing.kugou.com", "https://gateway.kugou.com", "https://m.kugou.com", "https://web.kugou.com")
             else -> listOf("https://music.163.com", "https://st.music.163.com", "https://interface.music.163.com")
         }
         val result = linkedMapOf<String, String>()
