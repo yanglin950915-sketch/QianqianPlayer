@@ -22,6 +22,7 @@ object Mp3Id3Writer {
         "mp3", "flac", "ogg", "oga", "opus", "m4a", "mp4", "wav", "aiff", "aif", "wma", "asf", "dsf"
     )
 
+    @Synchronized
     fun write(
         context: Context, uri: Uri, title: String, artist: String, album: String,
         albumArtist: String = "", composer: String = "", year: String = "",
