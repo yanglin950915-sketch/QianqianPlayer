@@ -36,35 +36,52 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 
 /** Semantic type scale shared by the whole app. Compact labels never fall below 10sp. */
 internal object AppTypography {
+    // Shared type scale: all text-bearing surfaces use the same readable hierarchy.
     val micro = 10.sp
-    val caption = 11.sp
-    val secondary = 12.sp
+    val caption = 12.sp
+    val secondary = 13.sp
     val body = 14.sp
-    val cardTitle = 15.sp
+    val cardTitle = 16.sp
     val sectionTitle = 18.sp
-    val pageTitle = 22.sp
-    val lyricActive = 25.sp
-    val lyricSecondary = 18.sp
+    val pageTitle = 23.sp
+    val lyricActive = 26.sp
+    val lyricSecondary = 19.sp
+    private val sans = FontFamily.SansSerif
     val material = Typography(
-        displayLarge = TextStyle(fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold),
-        headlineLarge = TextStyle(fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold),
-        headlineMedium = TextStyle(fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold),
-        titleLarge = TextStyle(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold),
-        titleMedium = TextStyle(fontSize = 15.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold),
-        titleSmall = TextStyle(fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium),
-        bodyLarge = TextStyle(fontSize = 14.sp, lineHeight = 20.sp),
-        bodyMedium = TextStyle(fontSize = 13.sp, lineHeight = 18.sp),
-        bodySmall = TextStyle(fontSize = 12.sp, lineHeight = 17.sp),
-        labelLarge = TextStyle(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium),
-        labelMedium = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium),
-        labelSmall = TextStyle(fontSize = 11.sp, lineHeight = 15.sp, fontWeight = FontWeight.Medium)
+        displayLarge = TextStyle(fontFamily = sans, fontSize = 28.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold),
+        headlineLarge = TextStyle(fontFamily = sans, fontSize = 24.sp, lineHeight = 31.sp, fontWeight = FontWeight.Bold),
+        headlineMedium = TextStyle(fontFamily = sans, fontSize = 20.sp, lineHeight = 27.sp, fontWeight = FontWeight.Bold),
+        titleLarge = TextStyle(fontFamily = sans, fontSize = 18.sp, lineHeight = 25.sp, fontWeight = FontWeight.SemiBold),
+        titleMedium = TextStyle(fontFamily = sans, fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold),
+        titleSmall = TextStyle(fontFamily = sans, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
+        bodyLarge = TextStyle(fontFamily = sans, fontSize = 14.sp, lineHeight = 21.sp),
+        bodyMedium = TextStyle(fontFamily = sans, fontSize = 13.sp, lineHeight = 19.sp),
+        bodySmall = TextStyle(fontFamily = sans, fontSize = 12.sp, lineHeight = 17.sp),
+        labelLarge = TextStyle(fontFamily = sans, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium),
+        labelMedium = TextStyle(fontFamily = sans, fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.Medium),
+        labelSmall = TextStyle(fontFamily = sans, fontSize = 11.sp, lineHeight = 15.sp, fontWeight = FontWeight.Medium)
     )
+}
+
+internal object AppMotion {
+    const val quickMs = 140
+    const val standardMs = 210
+    const val emphasizedMs = 300
+    const val spectrumPulseMs = 560
+}
+
+internal object AppShape {
+    val card = 18.dp
+    val dialog = 26.dp
+    val menu = 16.dp
+    val control = 12.dp
 }
 
 /** Colors are resolved from the active Material theme, not hard-coded at call sites. */
@@ -276,7 +293,7 @@ internal fun GlassAlertDialog(
     icon: (@Composable () -> Unit)? = null,
     title: (@Composable () -> Unit)? = null,
     text: (@Composable () -> Unit)? = null,
-    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(28.dp),
+    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(AppShape.dialog),
     containerColor: Color = Color.Unspecified,
     iconContentColor: Color = Color.Unspecified,
     titleContentColor: Color = Color.Unspecified,
@@ -361,7 +378,7 @@ internal fun GlassDropdownMenu(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val palette = glassPalette()
-    val shape = RoundedCornerShape(18.dp)
+    val shape = RoundedCornerShape(AppShape.menu)
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
