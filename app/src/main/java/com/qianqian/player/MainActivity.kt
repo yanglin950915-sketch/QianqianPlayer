@@ -1345,8 +1345,11 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
         val qqCountsNeedRefresh = onlineFeatured.any {
             it.source == OnlineMusicRepository.PROVIDER_QQ && it.trackCount < 0
         }
+        val kugouCountsNeedRefresh = onlineFeatured.any {
+            it.source == OnlineMusicRepository.PROVIDER_KUGOU && it.trackCount < 0
+        }
         if (mainTab == 2 && onlineProvider !in catalogAutoRefreshAttemptedProviders &&
-            (cacheAge >= 6L * 60L * 60L * 1000L || qqCountsNeedRefresh)) {
+            (cacheAge >= 6L * 60L * 60L * 1000L || qqCountsNeedRefresh || kugouCountsNeedRefresh)) {
             catalogAutoRefreshAttemptedProviders = catalogAutoRefreshAttemptedProviders + onlineProvider
             scope.launch {
             onlineFeaturedLoading = true
