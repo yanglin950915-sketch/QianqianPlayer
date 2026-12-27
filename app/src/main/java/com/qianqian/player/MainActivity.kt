@@ -646,6 +646,26 @@ private fun EqualizerSettingsPanel(
         Triple("LiveHouse", listOf(3, 2, 1, 0, 1, 2, 3, 3, 2, 1), 360 to 720)
     )
     val selectedWhalePreset = remember { mutableStateOf(context.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE).getString("whale_sound_preset", "自定义") ?: "自定义") }
+    FilterChip(
+        selected = selectedWhalePreset.value == "关闭",
+        onClick = {
+            audioEffects?.let { fx ->
+                for (i in 0 until fx.bandCount) fx.setBandLevel(i, 0)
+                fx.setBassStrength(0)
+                fx.setVirtualizerStrength(0)
+                onPersistBands(fx)
+            }
+            onBassStrengthChange(0f)
+            onVirtualizerStrengthChange(0f)
+            selectedWhalePreset.value = "关闭"
+            context.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE)
+                .edit().putString("whale_sound_preset", "关闭").apply()
+            onRefresh()
+        },
+        label = { Text("关闭音效", fontSize = AppTypography.caption) },
+        modifier = Modifier.fillMaxWidth()
+    )
+    Spacer(Modifier.height(6.dp))
     whalePresets.chunked(3).forEach { rowPresets ->
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             rowPresets.forEach { (name, bands, strengths) ->
@@ -1528,8 +1548,17 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     if (currentTrackId == target.id) {
                         currentTitle = updated.title
                         currentArtist = updated.artist
+                        runCatching {
+                            context.startService(android.content.Intent(context, PlaybackService::class.java).apply {
+                                action = PlaybackService.ACTION_UPDATE_CURRENT_METADATA
+                                putExtra(PlaybackService.EXTRA_METADATA_TRACK_ID, target.id)
+                                putExtra(PlaybackService.EXTRA_METADATA_TITLE, updated.title)
+                                putExtra(PlaybackService.EXTRA_METADATA_ARTIST, updated.artist)
+                                putExtra(PlaybackService.EXTRA_METADATA_ALBUM, updated.album)
+                            })
+                        }
                     }
-                    metadataMessage = "MP3 文件标签已写入并校验（歌曲、歌手、专辑及已填写的扩展字段）。"
+                    metadataMessage = "歌曲标签已写入并校验（歌曲、歌手、专辑及已填写的扩展字段）。"
                     android.widget.Toast.makeText(context, metadataMessage, android.widget.Toast.LENGTH_SHORT).show()
                 }.onFailure {
                     android.widget.Toast.makeText(
@@ -4662,7 +4691,7 @@ private fun PlayerExpandedScreen(
         }
         Spacer(Modifier.height(if (compactLayout) 4.dp else 10.dp))
         Box(
-            Modifier.fillMaxWidth().height(if (compactLayout) 42.dp else 54.dp).clip(RoundedCornerShape(9.dp))
+            Modifier.fillMaxWidth().height(if (compactLayout) 58.dp else 72.dp).clip(RoundedCornerShape(9.dp))
                 .clickable {
                     val modes = listOf("spectrum", "scope", "dream")
                     val nextMode = modes[(modes.indexOf(visualizerMode).coerceAtLeast(0) + 1) % modes.size]
@@ -4693,10 +4722,7 @@ private fun PlayerExpandedScreen(
                     Box(Modifier.weight(1f).fillMaxHeight(height).background(Brush.verticalGradient(barColors), RoundedCornerShape(2.dp)))
                 }
             }
-            if (visualizerMode != "dream") {
-                Text(if (visualizerMode == "scope") "SCOPE" else "SPECTRUM",
-                    Modifier.align(Alignment.TopEnd).padding(end = 3.dp), color = Color.White.copy(alpha = .68f), fontSize = AppTypography.micro)
-            }
+            // Keep the visualizer artwork clean: no technical overlay labels.
         }
         Spacer(Modifier.height(if (compactLayout) 2.dp else 4.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
