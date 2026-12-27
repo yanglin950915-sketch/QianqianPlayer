@@ -454,7 +454,7 @@ class PlatformLoginActivity : ComponentActivity() {
             callback(merged)
             return
         }
-        val activeWebView = popupWebView?.takeIf { it.url != null } ?: webView
+        val views = listOfNotNull(webView, popupWebView?.takeIf { it.url != null }).distinct()
         val script = """
             (function() {
               var out = {};
@@ -472,7 +472,8 @@ class PlatformLoginActivity : ComponentActivity() {
               return JSON.stringify(out);
             })();
         """.trimIndent()
-        activeWebView.evaluateJavascript(script) { encoded ->
+
+        fun mergeStorage(encoded: String?) {
             runCatching {
                 val decoded = org.json.JSONTokener(encoded ?: "null").nextValue() as? String
                 val storage = decoded?.let { JSONObject(it) } ?: JSONObject()
@@ -491,12 +492,10 @@ class PlatformLoginActivity : ComponentActivity() {
                         is String -> {
                             val trimmed = value.trim()
                             if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
-                                runCatching {
-                                    val nested = org.json.JSONTokener(trimmed).nextValue()
-                                    if (nested is JSONObject || nested is org.json.JSONArray) {
-                                        flatten(nested, key)
-                                        return
-                                    }
+                                val nested = runCatching { org.json.JSONTokener(trimmed).nextValue() }.getOrNull()
+                                if (nested is JSONObject || nested is org.json.JSONArray) {
+                                    flatten(nested, key)
+                                    return
                                 }
                             }
                             if (key.isNotBlank() && trimmed.isNotBlank()) merged[key] = trimmed
@@ -506,6 +505,9 @@ class PlatformLoginActivity : ComponentActivity() {
                 }
                 flatten(storage, "storage")
             }
+        }
+
+        fun finishCapture() {
             fun find(vararg names: String): String? {
                 for (name in names) {
                     merged.entries.firstOrNull { it.key.equals(name, true) }?.value
@@ -519,6 +521,18 @@ class PlatformLoginActivity : ComponentActivity() {
             find("mid", "KUGOU_API_MID")?.let { merged["KUGOU_API_MID"] = it }
             callback(merged)
         }
+
+        fun readView(index: Int) {
+            if (index >= views.size) {
+                finishCapture()
+                return
+            }
+            views[index].evaluateJavascript(script) { encoded ->
+                mergeStorage(encoded)
+                readView(index + 1)
+            }
+        }
+        readView(0)
     }
 
     private fun hasLoginCookies(cookies: Map<String, String>): Boolean = when (provider) {
