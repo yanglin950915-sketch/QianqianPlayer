@@ -74,11 +74,13 @@ object OnlineMusicRepository {
             setRequestProperty("Referer", "https://y.qq.com/")
             setRequestProperty("Accept", "application/json")
         }
-        return try {
-            if (connection.responseCode !in 200..299) return emptyList()
+        val playlists = try {
+            if (connection.responseCode !in 200..299) {
+                throw IllegalStateException("QQ 音乐推荐歌单 HTTP ${connection.responseCode}")
+            }
             val root = JSONObject(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
-            val data = root.optJSONObject("data") ?: return emptyList()
-            val list = data.optJSONArray("list") ?: return emptyList()
+            val data = root.optJSONObject("data") ?: throw IllegalStateException("QQ 音乐推荐歌单缺少 data")
+            val list = data.optJSONArray("list") ?: throw IllegalStateException("QQ 音乐推荐歌单缺少 list")
             buildList {
                 for (i in 0 until list.length()) {
                     val item = list.optJSONObject(i) ?: continue
@@ -90,16 +92,98 @@ object OnlineMusicRepository {
                     val cover = item.optString("imgurl").ifBlank { item.optString("cover") }
                         .ifBlank { item.optString("diss_cover") }
                         .let { if (it.startsWith("//")) "https:$it" else it }
-                    val countKeys = listOf("song_count", "song_cnt", "songnum", "songCount", "song_num", "songNum", "total_song_num")
-                    val count = countKeys.firstNotNullOfOrNull { key ->
-                        item.optString(key).toIntOrNull()?.takeIf { it > 0 }
-                    } ?: countKeys.firstNotNullOfOrNull { key ->
-                        item.optString(key).toIntOrNull()?.takeIf { it == 0 }
-                    } ?: -1
+                    val count = readQqPlaylistCount(item)
                     add(OnlinePlaylist(id, title, creator, cover, count, PROVIDER_QQ))
                 }
             }
         } finally { connection.disconnect() }
+
+        // The discovery shelf's list endpoint often omits song counts or returns a zero placeholder.
+        // Resolve the authoritative count from the playlist-detail service in one batched musicu call.
+        val missingCounts = playlists.filter { it.trackCount <= 0 }
+        if (missingCounts.isEmpty()) return playlists
+        val resolved = runCatching { qqPlaylistMetadataCounts(missingCounts) }.getOrDefault(emptyMap())
+        return playlists.map { playlist ->
+            val count = resolved[playlist.id]
+            if (count != null && count > 0) playlist.copy(trackCount = count) else playlist
+        }
+    }
+
+    private fun readQqPlaylistCount(value: JSONObject): Int {
+        val keys = listOf("song_cnt", "song_count", "songnum", "song_num", "songCount", "songNum", "total_song_num", "totalNum")
+        for (key in keys) {
+            val count = value.optString(key).toLongOrNull()?.takeIf { it > 0L && it <= Int.MAX_VALUE }?.toInt()
+            if (count != null) return count
+        }
+        for (key in listOf("diss", "playlist", "data", "dirinfo", "dirInfo")) {
+            val nested = value.optJSONObject(key) ?: continue
+            val count = readQqPlaylistCount(nested)
+            if (count > 0) return count
+        }
+        return 0
+    }
+
+    private fun qqPlaylistMetadataCounts(playlists: List<OnlinePlaylist>): Map<String, Int> {
+        val payload = JSONObject().put("comm", JSONObject()
+            .put("ct", 20).put("cv", 4747474).put("uin", "0")
+            .put("format", "json").put("platform", "yqq.json"))
+        playlists.forEachIndexed { index, playlist ->
+            val playlistId = playlist.id.filter { it.isDigit() }.toLongOrNull() ?: return@forEachIndexed
+            val param = JSONObject()
+                .put("disstid", playlistId)
+                .put("enc_host_uin", "")
+                .put("tag", 1)
+                .put("userinfo", 1)
+                .put("song_begin", 0)
+                .put("song_num", 1)
+                .put("onlysonglist", 0)
+                .put("orderlist", 1)
+            payload.put("req_$index", JSONObject()
+                .put("module", "music.srfDissInfo.aiDissInfo")
+                .put("method", "uniform_get_Dissinfo")
+                .put("param", param))
+        }
+        if (payload.length() <= 1) return emptyMap()
+        val connection = (URL("https://u.y.qq.com/cgi-bin/musicu.fcg").openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            doOutput = true
+            connectTimeout = 12000
+            readTimeout = 20000
+            setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/124.0 Mobile Safari/537.36")
+            setRequestProperty("Referer", "https://y.qq.com/")
+            setRequestProperty("Content-Type", "application/json;charset=UTF-8")
+            setRequestProperty("Accept", "application/json")
+        }
+        val root = try {
+            connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+            val code = connection.responseCode
+            val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+            val raw = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            require(code in 200..299) { "QQ 歌单元数据接口 HTTP $code：${raw.take(180)}" }
+            JSONObject(raw)
+        } finally { connection.disconnect() }
+
+        fun countFrom(node: JSONObject?, depth: Int = 0): Int {
+            if (node == null || depth > 5) return 0
+            val direct = readQqPlaylistCount(node)
+            if (direct > 0) return direct
+            for (key in listOf("data", "dirinfo", "dirInfo", "dissInfo", "dissinfo", "basicInfo", "playlistInfo")) {
+                val nested = node.optJSONObject(key) ?: continue
+                val count = countFrom(nested, depth + 1)
+                if (count > 0) return count
+            }
+            return 0
+        }
+
+        return buildMap {
+            playlists.forEachIndexed { index, playlist ->
+                val module = root.optJSONObject("req_$index")
+                    ?: root.optJSONObject("music.srfDissInfo.aiDissInfo")
+                    ?: return@forEachIndexed
+                val count = countFrom(module.optJSONObject("data") ?: module)
+                if (count > 0) put(playlist.id, count)
+            }
+        }
     }
 
     private fun kugouRecommendedPlaylists(cookies: Map<String, String>): List<OnlinePlaylist> {
