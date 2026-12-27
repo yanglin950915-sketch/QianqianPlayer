@@ -1342,7 +1342,11 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
         val cachePrefs = playerPrefs
         val providerCacheKey = "catalog_last_refresh_" + onlineProvider
         val cacheAge = System.currentTimeMillis() - cachePrefs.getLong(providerCacheKey, 0L)
-        if (mainTab == 2 && onlineProvider !in catalogAutoRefreshAttemptedProviders && cacheAge >= 6L * 60L * 60L * 1000L) {
+        val qqCountsNeedRefresh = onlineFeatured.any {
+            it.source == OnlineMusicRepository.PROVIDER_QQ && it.trackCount < 0
+        }
+        if (mainTab == 2 && onlineProvider !in catalogAutoRefreshAttemptedProviders &&
+            (cacheAge >= 6L * 60L * 60L * 1000L || qqCountsNeedRefresh)) {
             catalogAutoRefreshAttemptedProviders = catalogAutoRefreshAttemptedProviders + onlineProvider
             scope.launch {
             onlineFeaturedLoading = true
