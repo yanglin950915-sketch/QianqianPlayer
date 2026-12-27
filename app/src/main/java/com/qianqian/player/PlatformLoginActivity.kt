@@ -52,6 +52,7 @@ class PlatformLoginActivity : ComponentActivity() {
     }
 
     private lateinit var webView: WebView
+    private var popupWebView: WebView? = null
     private lateinit var status: TextView
     private var provider = "netease"
     private var mode = MODE_QR
@@ -179,12 +180,48 @@ class PlatformLoginActivity : ComponentActivity() {
             domStorageEnabled = true
             databaseEnabled = true
             loadsImagesAutomatically = true
-            javaScriptCanOpenWindowsAutomatically = false
-            setSupportMultipleWindows(false)
+            javaScriptCanOpenWindowsAutomatically = true
+            setSupportMultipleWindows(true)
+            if (provider == "qq" || provider == "kugou") {
+                userAgentString = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+            }
         }
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
-        webView.webChromeClient = WebChromeClient()
+        webView.webChromeClient = object : WebChromeClient() {
+            override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean, resultMsg: android.os.Message): Boolean {
+                val popup = WebView(this@PlatformLoginActivity)
+                popup.settings.apply {
+                    javaScriptEnabled = true
+                    domStorageEnabled = true
+                    databaseEnabled = true
+                    javaScriptCanOpenWindowsAutomatically = true
+                    setSupportMultipleWindows(true)
+                    userAgentString = webView.settings.userAgentString
+                }
+                CookieManager.getInstance().setAcceptCookie(true)
+                CookieManager.getInstance().setAcceptThirdPartyCookies(popup, true)
+                popup.webViewClient = webView.webViewClient
+                popup.webChromeClient = WebChromeClient()
+                root.addView(popup, LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
+                ))
+                webView.visibility = android.view.View.GONE
+                popupWebView = popup
+                val transport = resultMsg.obj as WebView.WebViewTransport
+                transport.webView = popup
+                resultMsg.sendToTarget()
+                return true
+            }
+
+            override fun onCloseWindow(window: WebView) {
+                runCatching { root.removeView(window) }
+                window.stopLoading()
+                window.destroy()
+                popupWebView = null
+                webView.visibility = android.view.View.VISIBLE
+            }
+        }
         webView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val uri = request.url
@@ -353,7 +390,7 @@ class PlatformLoginActivity : ComponentActivity() {
 
     private fun loginUrl(): String = when (provider) {
         "bilibili" -> "https://passport.bilibili.com/login"
-        "qq" -> "https://y.qq.com/"
+        "qq" -> "https://y.qq.com/n/ryqq/profile"
         "kugou" -> "https://www.kugou.com/"
         else -> "https://music.163.com/#/login"
     }
@@ -409,6 +446,12 @@ class PlatformLoginActivity : ComponentActivity() {
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
         qrJob?.cancel()
+        popupWebView?.let { popup ->
+            (popup.parent as? ViewGroup)?.removeView(popup)
+            popup.stopLoading()
+            popup.destroy()
+            popupWebView = null
+        }
         if (::webView.isInitialized) {
             (webView.parent as? ViewGroup)?.removeView(webView)
             webView.stopLoading()
