@@ -63,12 +63,15 @@ class PlatformLoginActivity : ComponentActivity() {
         override fun run() {
             if (isFinishing || returned) return
             CookieManager.getInstance().flush()
-            val cookies = readCookies()
-            if (hasLoginCookies(cookies)) {
-                status.text = "已检测到登录凭据，正在读取账号信息…"
-                returnCookies(cookies)
-            } else {
-                handler.postDelayed(this, 1500L)
+            captureCookies { cookies ->
+                if (!isFinishing && !returned) {
+                    if (hasLoginCookies(cookies)) {
+                        status.text = "已检测到登录凭据，正在读取账号信息…"
+                        returnCookies(cookies)
+                    } else {
+                        handler.postDelayed(this, 1500L)
+                    }
+                }
             }
         }
     }
@@ -93,6 +96,9 @@ class PlatformLoginActivity : ComponentActivity() {
         }
         provider = intent.getStringExtra(EXTRA_PROVIDER) ?: "netease"
         mode = intent.getStringExtra(EXTRA_MODE) ?: MODE_QR
+        // KuGou's QR branch was incorrectly routed into the Bilibili QR implementation.
+        // Use the official KuGou web login page until the native KuGou QR protocol is implemented.
+        if (provider == "kugou" && mode == MODE_QR) mode = "web"
         if (provider !in setOf("netease", "bilibili", "qq", "kugou")) {
             finish()
             return
@@ -251,9 +257,10 @@ class PlatformLoginActivity : ComponentActivity() {
             setTextColor(if (dark) Color.BLACK else Color.WHITE)
             setOnClickListener {
                 CookieManager.getInstance().flush()
-                val cookies = readCookies()
-                if (hasLoginCookies(cookies)) returnCookies(cookies)
-                else status.text = "尚未检测到完整登录状态，请确认网页已登录"
+                captureCookies { cookies ->
+                    if (hasLoginCookies(cookies)) returnCookies(cookies)
+                    else status.text = "尚未检测到完整登录状态，请确认网页已登录；酷狗请确认登录后停留在个人主页再读取"
+                }
             }
         }
         root.addView(finishButton)
@@ -437,6 +444,56 @@ class PlatformLoginActivity : ComponentActivity() {
             if (!userId.isNullOrBlank()) result["userid"] = userId
         }
         return result
+    }
+
+    private fun captureCookies(callback: (Map<String, String>) -> Unit) {
+        val merged = readCookies().toMutableMap()
+        if (provider != "kugou") {
+            callback(merged)
+            return
+        }
+        val activeWebView = popupWebView?.takeIf { it.url != null } ?: webView
+        val script = """
+            (function() {
+              var out = {};
+              ['localStorage','sessionStorage'].forEach(function(storeName) {
+                try {
+                  var store = window[storeName];
+                  for (var i = 0; i < store.length; i++) {
+                    var key = store.key(i);
+                    if (!key) continue;
+                    var value = store.getItem(key);
+                    if (value) out[key] = value;
+                  }
+                } catch (e) {}
+              });
+              return JSON.stringify(out);
+            })();
+        """.trimIndent()
+        activeWebView.evaluateJavascript(script) { encoded ->
+            runCatching {
+                val decoded = org.json.JSONTokener(encoded ?: "null").nextValue() as? String
+                val storage = decoded?.let { JSONObject(it) } ?: JSONObject()
+                val keys = storage.keys()
+                while (keys.hasNext()) {
+                    val key = keys.next()
+                    val value = storage.optString(key)
+                    if (key.isNotBlank() && value.isNotBlank()) merged[key] = value
+                }
+            }
+            fun find(vararg names: String): String? {
+                for (name in names) {
+                    merged.entries.firstOrNull { it.key.equals(name, true) }?.value
+                        ?.takeIf { it.isNotBlank() }?.let { return it }
+                }
+                return null
+            }
+            find("token", "access_token", "KUGOU_API_TOKEN", "kg_token")?.let { merged["token"] = it }
+            find("userid", "user_id", "uid", "KUGOU_API_USERID")?.let { merged["userid"] = it }
+            find("dfid", "DFID")?.let { merged["dfid"] = it }
+            find("mid", "KUGOU_API_MID")?.let { merged["KUGOU_API_MID"] = it }
+            callback(merged)
+        }
     }
 
     private fun hasLoginCookies(cookies: Map<String, String>): Boolean = when (provider) {
