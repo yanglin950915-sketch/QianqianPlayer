@@ -36,6 +36,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -76,12 +83,19 @@ internal fun FullScreenLyricsDialog(
         if (activeIndex in lines.indices) listState.animateScrollToItem(activeIndex)
     }
     val coverTint = remember(artwork) { artworkDominantColor(artwork) }
+    var entered by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { entered = true }
+    val entranceScale by animateFloatAsState(
+        targetValue = if (entered) 1f else 0.965f,
+        animationSpec = spring(dampingRatio = 0.82f, stiffness = 420f),
+        label = "lyrics-dialog-entrance"
+    )
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     ) {
         GlassDialogWindowEffect()
-        Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().graphicsLayer { scaleX = entranceScale; scaleY = entranceScale; alpha = entranceScale }) {
             if (artwork != null) {
                 androidx.compose.foundation.Image(
                     bitmap = artwork.asImageBitmap(),
