@@ -4,7 +4,11 @@ import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
 import org.jaudiotagger.audio.AudioFileIO
+import org.jaudiotagger.audio.mp3.MP3File
 import org.jaudiotagger.tag.FieldKey
+import org.jaudiotagger.tag.TagOptionSingleton
+import org.jaudiotagger.tag.id3.ID3v1Tag
+import org.jaudiotagger.tag.id3.valuepair.TextEncoding
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
@@ -34,6 +38,11 @@ object Mp3Id3Writer {
 
         val source = File.createTempFile("qianqian-tag-source-", ".$extension", context.cacheDir)
         val rewritten = File.createTempFile("qianqian-tag-output-", ".$extension", context.cacheDir)
+        val tagOptions = TagOptionSingleton.getInstance()
+        val oldId3v1Save = tagOptions.isId3v1Save()
+        val oldId3v24Default = tagOptions.getId3v24DefaultTextEncoding()
+        val oldId3v24Unicode = tagOptions.getId3v24UnicodeTextEncoding()
+        val oldResetEncoding = tagOptions.isResetTextEncodingForExistingFrames()
         try {
             context.contentResolver.openInputStream(uri).use { input ->
                 requireNotNull(input) { "无法读取原始音频文件" }
@@ -41,7 +50,16 @@ object Mp3Id3Writer {
             }
             source.copyTo(rewritten, overwrite = true)
 
+            if (extension == "mp3") {
+                // ID3v1 is Latin-1 only and cannot represent Chinese metadata.
+                // Remove the stale v1 tag and normalize ID3v2 text frames to UTF-8.
+                tagOptions.setId3v1Save(false)
+                tagOptions.setId3v24DefaultTextEncoding(TextEncoding.UTF_8)
+                tagOptions.setId3v24UnicodeTextEncoding(TextEncoding.UTF_8)
+                tagOptions.setResetTextEncodingForExistingFrames(true)
+            }
             val audio = AudioFileIO.read(rewritten)
+            if (audio is MP3File) audio.setID3v1Tag(null as ID3v1Tag?)
             val tag = audio.tag ?: audio.createDefaultTag().also { audio.tag = it }
             setOrDelete(tag, FieldKey.TITLE, title)
             setOrDelete(tag, FieldKey.ARTIST, artist)
@@ -77,6 +95,10 @@ object Mp3Id3Writer {
                 failure
             )
         } finally {
+            tagOptions.setId3v1Save(oldId3v1Save)
+            tagOptions.setId3v24DefaultTextEncoding(oldId3v24Default)
+            tagOptions.setId3v24UnicodeTextEncoding(oldId3v24Unicode)
+            tagOptions.setResetTextEncodingForExistingFrames(oldResetEncoding)
             source.delete()
             rewritten.delete()
         }
