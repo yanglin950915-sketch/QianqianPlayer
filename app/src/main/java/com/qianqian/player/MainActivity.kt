@@ -84,6 +84,7 @@ import com.google.common.util.concurrent.ListenableFuture
 
 private val Paper = Color(0xFFFFFFFF)
 private const val EXTRA_OPEN_HOME = "open_player_home"
+private const val EXTRA_OPEN_DOWNLOADS = "open_downloads_page"
 
 data class Track(val id: Long, val title: String, val artist: String, val album: String, val folder: String, val duration: Long, val uri: android.net.Uri, val artworkUrl: String? = null, val source: String = "本地音乐", val sourceId: String? = null, val clipStartMs: Long? = null, val clipEndMs: Long? = null)
 
@@ -93,12 +94,20 @@ class MainActivity : ComponentActivity() {
     private var openHomeRequest by mutableIntStateOf(0)
     private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> if (granted) recreate() }
     private val visualizerPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> if (granted) recreate() }
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.getBooleanExtra(EXTRA_OPEN_DOWNLOADS, false)) openHomeRequest = 2
+        else if (intent.getBooleanExtra(EXTRA_OPEN_HOME, false)) openHomeRequest = 1
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val startupSafeMode = getSharedPreferences("qianqian_player", MODE_PRIVATE)
             .getBoolean("startup_safe_mode", false)
         applyEdgeToEdgeSystemBars()
-        if (intent.getBooleanExtra(EXTRA_OPEN_HOME, false)) openHomeRequest = 1
+        if (intent.getBooleanExtra(EXTRA_OPEN_DOWNLOADS, false)) openHomeRequest = 2
+        else if (intent.getBooleanExtra(EXTRA_OPEN_HOME, false)) openHomeRequest = 1
         val p = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE
         // Launch runtime permission only after the Activity has entered STARTED.
         // Starting an Activity Result flow during initial onCreate can race first-frame setup.
@@ -589,6 +598,45 @@ private fun EqualizerSettingsPanel(
             TextButton(onClick = { applyPreset(values) }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text(name, fontSize = AppTypography.caption) }
         }
     }
+    Text("鲸云音效", color = colors.onSurface, fontWeight = FontWeight.SemiBold, fontSize = AppTypography.body)
+    Text("基于 Android 原生音效引擎实时调节；效果受手机音频硬件与耳机影响。", color = colors.onSurfaceVariant, fontSize = AppTypography.secondary)
+    val whalePresets = listOf(
+        Triple("3D 环绕", listOf(0, 0, 1, 1, 0, 0, 1, 2, 2, 1), 220 to 850),
+        Triple("迷幻电音", listOf(5, 4, 2, 0, -2, 1, 3, 5, 6, 5), 820 to 520),
+        Triple("纯净 ACG", listOf(-2, -1, 0, 1, 2, 3, 3, 2, 1, 0), 260 to 180),
+        Triple("清澈人声", listOf(-3, -2, -1, 1, 4, 5, 4, 2, 0, -1), 120 to 120),
+        Triple("LiveHouse", listOf(3, 2, 1, 0, 1, 2, 3, 3, 2, 1), 360 to 720)
+    )
+    val selectedWhalePreset = remember { mutableStateOf(context.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE).getString("whale_sound_preset", "自定义") ?: "自定义") }
+    whalePresets.chunked(3).forEach { rowPresets ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            rowPresets.forEach { (name, bands, strengths) ->
+                FilterChip(
+                    selected = selectedWhalePreset.value == name,
+                    onClick = {
+                        audioEffects?.let { fx ->
+                            for (i in 0 until fx.bandCount) {
+                                val sourceIndex = if (fx.bandCount <= 1) 0 else (i * 9f / (fx.bandCount - 1)).toInt().coerceIn(0, 9)
+                                fx.setBandLevel(i, bands[sourceIndex] * 100)
+                            }
+                            fx.setBassStrength(strengths.first)
+                            fx.setVirtualizerStrength(strengths.second)
+                            onPersistBands(fx)
+                        }
+                        onBassStrengthChange(strengths.first.toFloat())
+                        onVirtualizerStrengthChange(strengths.second.toFloat())
+                        selectedWhalePreset.value = name
+                        context.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE)
+                            .edit().putString("whale_sound_preset", name).apply()
+                        onRefresh()
+                    },
+                    label = { Text(name, fontSize = AppTypography.caption) },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            if (rowPresets.size < 3) Spacer(Modifier.weight((3 - rowPresets.size).toFloat()))
+        }
+    }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         presets.drop(4).forEach { (name, values) ->
             TextButton(onClick = { applyPreset(values) }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text(name, fontSize = AppTypography.caption) }
@@ -987,7 +1035,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     var gaplessPlayback by remember { mutableStateOf(playerPrefs.getBoolean("gapless_playback", true)) }
     var mixWithOtherApps by remember { mutableStateOf(playerPrefs.getBoolean("mix_with_other_apps", false)) }
     var autoSkipFailedTrack by remember { mutableStateOf(playerPrefs.getBoolean("auto_skip_failed_track", true)) }
-    var streamCacheLimitMb by remember { mutableStateOf(playerPrefs.getInt("stream_cache_limit_mb", 512).coerceIn(128, 2048)) }
+    var streamCacheLimitMb by remember { mutableStateOf(playerPrefs.getInt("stream_cache_limit_mb", 256).coerceIn(64, 1024)) }
     var wifiAudioQuality by remember { mutableStateOf(playerPrefs.getString("wifi_audio_quality", "exhigh") ?: "exhigh") }
     var mobileAudioQuality by remember { mutableStateOf(playerPrefs.getString("mobile_audio_quality", "higher") ?: "higher") }
     var downloadOnlyWifi by remember { mutableStateOf(playerPrefs.getBoolean("download_only_wifi", false)) }
@@ -1119,8 +1167,14 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     var sleepDeadlineMs by remember { mutableLongStateOf(context.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE).getLong("sleep_deadline", 0L)) }
     var sleepRemainingMinutes by remember { mutableStateOf(0) }
     LaunchedEffect(openHomeRequest) {
-        if (openHomeRequest > 0) {
-            mainTab = 0
+        when (openHomeRequest) {
+            1 -> mainTab = 0
+            2 -> {
+                mainTab = 2
+                settingsInfoAction = "下载与存储"
+                settingsMessage = "下载通知已打开下载任务列表。"
+                settingsInfoOpen = true
+            }
         }
     }
     LaunchedEffect(Unit) {
@@ -2825,8 +2879,8 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                             Slider(value = streamCacheLimitMb.toFloat(), onValueChange = {
                                 streamCacheLimitMb = it.toInt()
                                 playerPrefs.edit().putInt("stream_cache_limit_mb", streamCacheLimitMb).apply()
-                            }, valueRange = 128f..2048f, steps = 14)
-                            Text("新上限在播放器服务下次启动时生效。", color = glassPalette().textSecondary, fontSize = AppTypography.secondary)
+                            }, valueRange = 64f..1024f, steps = 14)
+                            Text("默认上限已调整为 256 MB；缓存采用最近最少使用淘汰策略。新上限在播放器服务下次启动时生效。", color = glassPalette().textSecondary, fontSize = AppTypography.secondary)
                             HorizontalDivider()
                             Text("下载音质", fontWeight = FontWeight.SemiBold, color = glassPalette().textPrimary)
                             Text("网易云音乐", color = glassPalette().textSecondary, fontSize = AppTypography.body)
