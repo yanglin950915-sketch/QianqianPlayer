@@ -4383,7 +4383,12 @@ private fun CatalogPlaylistSection(
                         }
                         Text(playlist.title, color = glassPalette().textPrimary, fontSize = AppTypography.body,
                             fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, minLines = 2)
-                        Text("${playlist.source} · ${if (playlist.trackCount > 0) playlist.trackCount.toString() + " 首" else "歌曲数待加载"} · ${playlist.creator.ifBlank { playlist.source }}",
+                        val countLabel = when {
+                            playlist.trackCount > 0 -> "${playlist.trackCount} 首"
+                            playlist.trackCount == 0 -> "0 首"
+                            else -> "数量读取失败"
+                        }
+                        Text("${playlist.source} · $countLabel · ${playlist.creator.ifBlank { playlist.source }}",
                             color = glassPalette().textSecondary, fontSize = AppTypography.caption,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
