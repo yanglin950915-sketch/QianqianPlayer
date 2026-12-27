@@ -733,12 +733,12 @@ private fun PersistentTabLayer(
     val selected = selectedTab == route
     val alpha by androidx.compose.animation.core.animateFloatAsState(
         targetValue = if (selected) 1f else 0f,
-        animationSpec = androidx.compose.animation.core.tween(durationMillis = 190),
+        animationSpec = androidx.compose.animation.core.tween(durationMillis = AppMotion.quickMs),
         label = "top-level-tab-alpha-$route"
     )
     val offset by androidx.compose.animation.core.animateFloatAsState(
         targetValue = if (selected) 0f else 1f,
-        animationSpec = androidx.compose.animation.core.tween(durationMillis = 220),
+        animationSpec = androidx.compose.animation.core.tween(durationMillis = AppMotion.standardMs),
         label = "top-level-tab-offset-$route"
     )
     Box(
@@ -3933,7 +3933,7 @@ private fun LocalTrackSearchPage(
                     Spacer(Modifier.width(4.dp))
                     Text(sortMode, fontSize = AppTypography.secondary)
                 }
-                DropdownMenu(expanded = sortMenuOpen, onDismissRequest = { sortMenuOpen = false }) {
+                GlassDropdownMenu(expanded = sortMenuOpen, onDismissRequest = { sortMenuOpen = false }) {
                     sortModes.forEach { mode ->
                         DropdownMenuItem(
                             text = { Text(mode) },
@@ -4378,8 +4378,8 @@ private fun MiniPlayerSurface(
             }
             Spacer(Modifier.width(9.dp))
             Column(Modifier.weight(1f)) {
-                Text(title.ifBlank { "千千静听" }, color = glassPalette().textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(artist.ifBlank { "未知艺术家" }, color = glassPalette().textSecondary, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(title.ifBlank { "千千静听" }, color = glassPalette().textPrimary, fontWeight = FontWeight.SemiBold, fontSize = AppTypography.body, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(artist.ifBlank { "未知艺术家" }, color = glassPalette().textSecondary, fontSize = AppTypography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             IconButton(onClick = { onControl("prev") }, modifier = Modifier.size(34.dp)) { Icon(Icons.Default.SkipPrevious, "上一首", tint = glassPalette().icon, modifier = Modifier.size(20.dp)) }
             IconButton(onClick = { onControl("play") }, modifier = Modifier.size(38.dp)) { Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, "播放/暂停", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(25.dp)) }
@@ -4480,7 +4480,7 @@ private fun PlayerExpandedScreen(
             Spacer(Modifier.weight(1f))
             Box {
                 IconButton(onClick = { overflowOpen = true }) { Icon(Icons.Default.MoreVert, "歌曲操作", tint = Color.White) }
-                DropdownMenu(expanded = overflowOpen, onDismissRequest = { overflowOpen = false }) {
+                GlassDropdownMenu(expanded = overflowOpen, onDismissRequest = { overflowOpen = false }) {
                     Text("歌曲操作", color = Color.White.copy(alpha = .78f), fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp))
                     DropdownMenuItem(
@@ -4543,9 +4543,9 @@ private fun PlayerExpandedScreen(
         Spacer(Modifier.height(if (compactLayout) 4.dp else 9.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(title.ifBlank { "千千静听" }, color = Color.White, fontSize = if (compactLayout) 19.sp else 22.sp,
+                Text(title.ifBlank { "千千静听" }, color = Color.White, fontSize = if (compactLayout) AppTypography.cardTitle else AppTypography.pageTitle,
                     fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(artist.ifBlank { "未知艺术家" }, color = Color.White.copy(alpha = .76f), fontSize = if (compactLayout) 12.sp else 14.sp,
+                Text(artist.ifBlank { "未知艺术家" }, color = Color.White.copy(alpha = .76f), fontSize = if (compactLayout) AppTypography.secondary else AppTypography.body,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
@@ -4599,7 +4599,7 @@ private fun PlayerExpandedScreen(
             }
             if (visualizerMode != "dream") {
                 Text(if (visualizerMode == "scope") "SCOPE" else "SPECTRUM",
-                    Modifier.align(Alignment.TopEnd).padding(end = 3.dp), color = Color.White.copy(alpha = .68f), fontSize = 8.sp)
+                    Modifier.align(Alignment.TopEnd).padding(end = 3.dp), color = Color.White.copy(alpha = .68f), fontSize = AppTypography.micro)
             }
         }
         Spacer(Modifier.height(if (compactLayout) 2.dp else 4.dp))
