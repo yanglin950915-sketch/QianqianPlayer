@@ -95,7 +95,7 @@ object OnlineMusicRepository {
                         item.optString(key).toIntOrNull()?.takeIf { it > 0 }
                     } ?: countKeys.firstNotNullOfOrNull { key ->
                         item.optString(key).toIntOrNull()?.takeIf { it == 0 }
-                    } ?: 0
+                    } ?: -1
                     add(OnlinePlaylist(id, title, creator, cover, count, PROVIDER_QQ))
                 }
             }
