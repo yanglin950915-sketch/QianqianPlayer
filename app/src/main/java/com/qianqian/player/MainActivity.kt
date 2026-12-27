@@ -593,45 +593,6 @@ private fun EqualizerSettingsPanel(
             TextButton(onClick = { applyPreset(values) }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text(name, fontSize = AppTypography.caption) }
         }
     }
-    Text("鲸云音效", color = colors.onSurface, fontWeight = FontWeight.SemiBold, fontSize = AppTypography.body)
-    Text("基于 Android 原生音效引擎实时调节；效果受手机音频硬件与耳机影响。", color = colors.onSurfaceVariant, fontSize = AppTypography.secondary)
-    val whalePresets = listOf(
-        Triple("3D 环绕", listOf(0, 0, 1, 1, 0, 0, 1, 2, 2, 1), 220 to 850),
-        Triple("迷幻电音", listOf(5, 4, 2, 0, -2, 1, 3, 5, 6, 5), 820 to 520),
-        Triple("纯净 ACG", listOf(-2, -1, 0, 1, 2, 3, 3, 2, 1, 0), 260 to 180),
-        Triple("清澈人声", listOf(-3, -2, -1, 1, 4, 5, 4, 2, 0, -1), 120 to 120),
-        Triple("LiveHouse", listOf(3, 2, 1, 0, 1, 2, 3, 3, 2, 1), 360 to 720)
-    )
-    val selectedWhalePreset = remember { mutableStateOf(context.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE).getString("whale_sound_preset", "自定义") ?: "自定义") }
-    whalePresets.chunked(3).forEach { rowPresets ->
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            rowPresets.forEach { (name, bands, strengths) ->
-                FilterChip(
-                    selected = selectedWhalePreset.value == name,
-                    onClick = {
-                        audioEffects?.let { fx ->
-                            for (i in 0 until fx.bandCount) {
-                                val sourceIndex = if (fx.bandCount <= 1) 0 else (i * 9f / (fx.bandCount - 1)).toInt().coerceIn(0, 9)
-                                fx.setBandLevel(i, bands[sourceIndex] * 100)
-                            }
-                            fx.setBassStrength(strengths.first)
-                            fx.setVirtualizerStrength(strengths.second)
-                            onPersistBands(fx)
-                        }
-                        onBassStrengthChange(strengths.first.toFloat())
-                        onVirtualizerStrengthChange(strengths.second.toFloat())
-                        selectedWhalePreset.value = name
-                        context.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE)
-                            .edit().putString("whale_sound_preset", name).apply()
-                        onRefresh()
-                    },
-                    label = { Text(name, fontSize = AppTypography.caption) },
-                    modifier = Modifier.weight(1f)
-                )
-            }
-            if (rowPresets.size < 3) Spacer(Modifier.weight((3 - rowPresets.size).toFloat()))
-        }
-    }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         presets.drop(4).forEach { (name, values) ->
             TextButton(onClick = { applyPreset(values) }, contentPadding = PaddingValues(horizontal = 5.dp)) { Text(name, fontSize = AppTypography.caption) }
@@ -673,6 +634,47 @@ private fun EqualizerSettingsPanel(
     Slider(value = bassStrength, onValueChange = onBassStrengthChange, valueRange = 0f..1000f)
     Text("环绕声", color = colors.onSurface, fontSize = AppTypography.body)
     Slider(value = virtualizerStrength, onValueChange = onVirtualizerStrengthChange, valueRange = 0f..1000f)
+    HorizontalDivider()
+    Spacer(Modifier.height(8.dp))
+    Text("鲸云音效", color = colors.onSurface, fontWeight = FontWeight.SemiBold, fontSize = AppTypography.body)
+    Text("基于 Android 原生音效引擎实时调节；效果受手机音频硬件与耳机影响。", color = colors.onSurfaceVariant, fontSize = AppTypography.secondary)
+    val whalePresets = listOf(
+        Triple("3D 环绕", listOf(0, 0, 1, 1, 0, 0, 1, 2, 2, 1), 220 to 850),
+        Triple("迷幻电音", listOf(5, 4, 2, 0, -2, 1, 3, 5, 6, 5), 820 to 520),
+        Triple("纯净 ACG", listOf(-2, -1, 0, 1, 2, 3, 3, 2, 1, 0), 260 to 180),
+        Triple("清澈人声", listOf(-3, -2, -1, 1, 4, 5, 4, 2, 0, -1), 120 to 120),
+        Triple("LiveHouse", listOf(3, 2, 1, 0, 1, 2, 3, 3, 2, 1), 360 to 720)
+    )
+    val selectedWhalePreset = remember { mutableStateOf(context.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE).getString("whale_sound_preset", "自定义") ?: "自定义") }
+    whalePresets.chunked(3).forEach { rowPresets ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            rowPresets.forEach { (name, bands, strengths) ->
+                FilterChip(
+                    selected = selectedWhalePreset.value == name,
+                    onClick = {
+                        audioEffects?.let { fx ->
+                            for (i in 0 until fx.bandCount) {
+                                val sourceIndex = if (fx.bandCount <= 1) 0 else (i * 9f / (fx.bandCount - 1)).toInt().coerceIn(0, 9)
+                                fx.setBandLevel(i, bands[sourceIndex] * 100)
+                            }
+                            fx.setBassStrength(strengths.first)
+                            fx.setVirtualizerStrength(strengths.second)
+                            onPersistBands(fx)
+                        }
+                        onBassStrengthChange(strengths.first.toFloat())
+                        onVirtualizerStrengthChange(strengths.second.toFloat())
+                        selectedWhalePreset.value = name
+                        context.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE)
+                            .edit().putString("whale_sound_preset", name).apply()
+                        onRefresh()
+                    },
+                    label = { Text(name, fontSize = AppTypography.caption) },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            if (rowPresets.size < 3) Spacer(Modifier.weight((3 - rowPresets.size).toFloat()))
+        }
+    }
     HorizontalDivider()
 }
 
