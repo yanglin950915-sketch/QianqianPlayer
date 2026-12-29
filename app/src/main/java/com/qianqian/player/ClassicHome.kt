@@ -795,9 +795,9 @@ private fun PanelCaption(title: String, detail: String) {
     Row(Modifier.fillMaxWidth().height(28.dp)
         .padding(horizontal = 9.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        Text(title, color = panelText, fontSize = AppTypography.body, fontWeight = FontWeight.Bold)
+        Text(title, color = MaterialTheme.colorScheme.onSurface, fontSize = AppTypography.body, fontWeight = FontWeight.Bold)
         Spacer(Modifier.weight(1f))
-        Text(detail, color = panelMuted, fontSize = AppTypography.micro)
+        Text(detail, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = AppTypography.micro)
     }
 }
 
