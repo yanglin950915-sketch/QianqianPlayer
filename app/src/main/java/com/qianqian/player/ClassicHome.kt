@@ -150,7 +150,7 @@ internal fun ClassicHomeScreen(
     }
     val anim = rememberInfiniteTransition(label = "tt-spectrum")
     val pulse by anim.animateFloat(.7f, 1f, infiniteRepeatable(tween(520), RepeatMode.Reverse), label = "pulse")
-    val accentColor = remember(currentArtwork) { currentArtwork?.let(::extractArtworkAccent) ?: accentColor }
+    val accentColor = remember(currentArtwork) { currentArtwork?.let(::extractArtworkAccent) ?: SkinBlue }
     val shellBrush = if (darkMode) listOf(Color(0xFF15100C), accentColor.copy(alpha = .22f), Color(0xFF15100C)) else listOf(Color(0xFFFFF8F0), accentColor.copy(alpha = .16f), Color(0xFFFFF8F0))
     val topBarBrush = if (darkMode) listOf(Color(0xFF3A2415), Color(0xFF2A1B10), Color(0xFF21160E)) else listOf(Color(0xFFFFFCF7), Color(0xFFFFF5EA), Color(0xFFF5E4D1))
     val panelBrush = if (darkMode) listOf(Color(0xFF211810), Color(0xFF1E160F), Color(0xFF211810)) else listOf(Color(0xFFFFFCF8), Color(0xFFFFFAF4), Color(0xFFFFFCF8))
