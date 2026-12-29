@@ -874,6 +874,7 @@ private fun PlayerTabScene(
                 MiniPlayerSurface(
                     modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = navigationSpace + 5.dp),
                     title = miniTitle, artist = miniArtist, artwork = miniArtwork,
+                    darkTheme = darkTheme,
                     isPlaying = miniIsPlaying, position = miniPosition, duration = miniDuration,
                     onOpen = onMiniOpen, onControl = onMiniControl
                 )
@@ -4589,11 +4590,17 @@ private fun formatExpandedPlayerTime(ms: Long): String {
 @Composable
 private fun MiniPlayerSurface(
     modifier: Modifier, title: String, artist: String, artwork: Bitmap?,
+    darkTheme: Boolean,
     isPlaying: Boolean, position: Long, duration: Long,
     onOpen: () -> Unit, onControl: (String) -> Unit
 ) {
+    val shape = RoundedCornerShape(18.dp)
+    val miniSurface = if (darkTheme) Color(0xFF252B35) else Color(0xFFFCFCFE)
+    val miniOutline = if (darkTheme) Color.White.copy(alpha = 0.30f) else Color(0xFF344054).copy(alpha = 0.24f)
     Column(modifier.fillMaxWidth().padding(horizontal = 18.dp)
-        .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(18.dp))
+        .shadow(8.dp, shape)
+        .background(miniSurface, shape)
+        .border(1.dp, miniOutline, shape)
         .clickable(onClick = onOpen).padding(horizontal = 9.dp, vertical = 6.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(42.dp).clip(RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
