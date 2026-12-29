@@ -1,9 +1,9 @@
 name: Android CI
 on:
   push:
-    branches: [ main, develop ]
+    branches: [ main, develop, v7-full-port-overlay-fixed, feature/standalone-modern-player, rebuild/from-v1.0.4 ]
   pull_request:
-    branches: [ main ]
+    branches: [ main, v7-full-port-overlay-fixed ]
   workflow_dispatch:
 permissions:
   contents: write
@@ -52,22 +52,18 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - name: Publish GitHub Release
-        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[release]') && env.QIANQIAN_KEYSTORE_BASE64 != '' && env.QIANQIAN_STORE_PASSWORD != '' && env.QIANQIAN_KEY_ALIAS != '' && env.QIANQIAN_KEY_PASSWORD != '' }}
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/feature/standalone-modern-player' && contains(github.event.head_commit.message, '[release]') && env.QIANQIAN_KEYSTORE_BASE64 != '' && env.QIANQIAN_STORE_PASSWORD != '' && env.QIANQIAN_KEY_ALIAS != '' && env.QIANQIAN_KEY_PASSWORD != '' }}
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.6
+          tag_name: v1.0.4
           target_commitish: ${{ github.sha }}
-          name: 千千静听 Android 1.0.6
+          name: 千千静听 Android 1.0.4
           body: |
-            千千静听 Android 1.0.6 正式版。
+            千千静听 Android 1.0.4 正式版。
 
-            本次更新：
-            - 播放页背景改为跟随当前歌曲专辑封面的高斯模糊效果。
-            - 播放页主题强调色从当前专辑封面提取，随歌曲切换动态变化。
-            - 保留底部导航胶囊与弹窗的液态玻璃效果，普通内容页面不再使用液态玻璃。
-            - 修正 Android versionCode，确保高于此前 v1.0.4（versionCode 6），支持直接覆盖更新。
+            本版本基于近期稳定性与功能修复版本整理发布，包含在线曲库、平台登录/歌单读取及播放器体验方面的持续改进。
 
-            本版本由 GitHub Actions 自动构建并使用项目固定签名密钥签名。
+            本版本由 GitHub Actions 自动构建，并使用项目固定签名密钥签名。
           draft: false
           prerelease: false
           files: app/build/outputs/apk/release/*.apk

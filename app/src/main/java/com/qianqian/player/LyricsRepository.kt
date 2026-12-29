@@ -36,7 +36,9 @@ object LyricsRepository {
             val netease = async { withTimeoutOrNull(7_000L) { runCatching { searchNetease(title, artist) }.getOrDefault(emptyList()) } ?: emptyList() }
             val amll = async { withTimeoutOrNull(7_000L) { runCatching { searchAmll(title, artist) }.getOrDefault(emptyList()) } ?: emptyList() }
             val kugou = async { withTimeoutOrNull(7_000L) { runCatching { searchKugou(title, artist) }.getOrDefault(emptyList()) } ?: emptyList() }
-            lrclib.await() + netease.await() + amll.await() + kugou.await()
+            val qq = async { withTimeoutOrNull(7_000L) { runCatching { searchQQ(title, artist) }.getOrDefault(emptyList()) } ?: emptyList() }
+            val lyricsOvh = async { withTimeoutOrNull(6_000L) { runCatching { searchLyricsOvh(title, artist) }.getOrDefault(emptyList()) } ?: emptyList() }
+            lrclib.await() + netease.await() + amll.await() + kugou.await() + qq.await() + lyricsOvh.await()
         }
         results.distinctBy { listOf(it.source, it.title, it.artist, it.syncedLyrics ?: it.plainLyrics) }
             .sortedWith(compareBy<OnlineLyric> { item ->
@@ -137,6 +139,57 @@ object LyricsRepository {
         }
     }
 
+    private fun searchQQ(title: String, artist: String): List<OnlineLyric> {
+        val keyword = enc(listOf(title, artist).filter { it.isNotBlank() }.joinToString(" "))
+        val searchUrl = "https://c.y.qq.com/soso/fcgi-bin/client_search_cp?format=json&p=1&n=10&w=$keyword&aggr=1&lossless=1&cr=1&new_json=1"
+        val connection = URL(searchUrl).openConnection() as HttpURLConnection
+        connection.connectTimeout = 4000; connection.readTimeout = 5000
+        connection.setRequestProperty("User-Agent", "Mozilla/5.0 QianqianPlayer/1.0")
+        connection.setRequestProperty("Referer", "https://y.qq.com/")
+        val root = try {
+            if (connection.responseCode !in 200..299) return emptyList()
+            JSONObject(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
+        } finally { connection.disconnect() }
+        val songs = root.optJSONObject("data")?.optJSONObject("song")?.optJSONArray("list") ?: JSONArray()
+        val wantedTitle = normalizeLyricKey(title); val wantedArtist = normalizeLyricKey(artist)
+        val candidates = (0 until minOf(songs.length(), 10)).mapNotNull { index ->
+            val item = songs.optJSONObject(index) ?: return@mapNotNull null
+            val songName = item.optString("songname", item.optString("name"))
+            val songKey = normalizeLyricKey(songName)
+            if (songKey.isBlank() || wantedTitle.isBlank() || (songKey != wantedTitle && !songKey.contains(wantedTitle) && !wantedTitle.contains(songKey))) return@mapNotNull null
+            val singers = item.optJSONArray("singer") ?: JSONArray()
+            val singer = (0 until singers.length()).mapNotNull { singers.optJSONObject(it)?.optString("name") }.filter { it.isNotBlank() }.joinToString("/")
+            val artistKey = normalizeLyricKey(singer); val mid = item.optString("songmid").ifBlank { item.optString("mid") }
+            if (mid.isBlank()) return@mapNotNull null
+            val score = (if (songKey == wantedTitle) 0 else 2) + (if (wantedArtist.isBlank() || artistKey.contains(wantedArtist) || wantedArtist.contains(artistKey)) 0 else 3)
+            Triple(score, mid, Triple(songName, singer, item.optInt("interval", 0)))
+        }.sortedBy { it.first }.take(3)
+        return buildList {
+            for ((_, mid, details) in candidates) {
+                val lyricUrl = "https://c.y.qq.com/lyric/fcgi-bin/fcg_query_lyric_new.fcg?songmid=$mid&format=json&nobase64=1"
+                val payload = runCatching {
+                    val c = URL(lyricUrl).openConnection() as HttpURLConnection
+                    c.connectTimeout = 3500; c.readTimeout = 4500
+                    c.setRequestProperty("User-Agent", "Mozilla/5.0 QianqianPlayer/1.0"); c.setRequestProperty("Referer", "https://y.qq.com/")
+                    try { if (c.responseCode !in 200..299) null else JSONObject(c.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }) }
+                    finally { c.disconnect() }
+                }.getOrNull() ?: continue
+                val raw = payload.optString("lyric").takeIf { it.isNotBlank() && it != "null" }.orEmpty()
+                if (raw.isNotBlank()) add(OnlineLyric(details.first, details.second.ifBlank { artist }, raw, null, details.third.takeIf { it > 0 }?.toDouble(), "QQ音乐"))
+            }
+        }
+    }
+
+    private fun searchLyricsOvh(title: String, artist: String): List<OnlineLyric> {
+        if (title.isBlank() || artist.isBlank()) return emptyList()
+        val url = "https://api.lyrics.ovh/v1/" + encPath(artist) + "/" + encPath(title)
+        val raw = JSONObject(requestText(url)).optString("lyrics").trim()
+        return if (raw.isBlank() || raw == "null") emptyList() else listOf(OnlineLyric(title, artist, null, raw, null, "Lyrics.ovh"))
+    }
+
+    private fun normalizeLyricKey(value: String): String = value.lowercase().replace(Regex("[^\\p{L}\\p{N}]"), "")
+    private fun encPath(value: String): String = URLEncoder.encode(value, "UTF-8").replace("+", "%20")
+
     private fun requestText(url: String): String {
         val connection = URL(url).openConnection() as HttpURLConnection
         connection.requestMethod = "GET"
@@ -189,12 +242,104 @@ object LyricsRepository {
         }
     }
 
-    /** Auto-match prefers timed lyrics and tracks whose duration is closest to the current audio. */
-    suspend fun autoMatch(title: String, artist: String, durationMs: Long? = null): OnlineLyric? =
-        search(title, artist, durationMs).sortedWith(
-            compareByDescending<OnlineLyric> { it.syncedLyrics != null }
-                .thenBy { item -> if (durationMs != null && item.durationSeconds != null) kotlin.math.abs(item.durationSeconds * 1000.0 - durationMs) else Double.MAX_VALUE }
+    /**
+     * Online tracks try their playback provider first, then fall back to all lyric providers
+     * when that provider has no usable lyrics. Local files use autoMatch() directly.
+     */
+    suspend fun forOnlineTrack(track: Track): OnlineLyric? = withContext(Dispatchers.IO) {
+        val platformLyric = when (track.source) {
+            OnlineMusicRepository.PROVIDER_NETEASE -> {
+                val id = track.sourceId?.toLongOrNull()
+                if (id != null && id > 0L) {
+                    val root = runCatching { JSONObject(requestText("https://music.163.com/api/song/lyric?id=$id&lv=1&kv=1&tv=-1")) }.getOrNull()
+                    val lrc = root?.optJSONObject("lrc")?.optString("lyric").orEmpty()
+                    val translated = root?.optJSONObject("tlyric")?.optString("lyric")
+                        ?.takeIf { it.isNotBlank() && it != "null" }
+                    if (lrc.isNotBlank()) {
+                        OnlineLyric(track.title, track.artist, lrc, translated,
+                            track.duration.takeIf { it > 0L }?.div(1000.0), "网易云音乐")
+                    } else searchNetease(track.title, track.artist).firstOrNull()
+                } else searchNetease(track.title, track.artist).firstOrNull()
+            }
+            OnlineMusicRepository.PROVIDER_QQ -> searchQQ(track.title, track.artist).firstOrNull()
+            OnlineMusicRepository.PROVIDER_KUGOU -> searchKugou(track.title, track.artist).firstOrNull()
+            OnlineMusicRepository.PROVIDER_BILIBILI -> searchBilibiliSubtitle(track.sourceId.orEmpty(), track.title, track.artist)
+            else -> null
+        }
+        val hasLyrics = platformLyric?.let { !it.syncedLyrics.isNullOrBlank() || !it.plainLyrics.isNullOrBlank() } == true
+        if (hasLyrics) return@withContext platformLyric
+
+        // The stream provider and lyric provider are independent: if the current
+        // platform has no lyric, search all supported providers as a fallback.
+        val fallback = autoMatch(track.title, track.artist, track.duration.takeIf { it > 0L })
+        fallback?.takeIf { candidate ->
+            val wantedTitle = normalizeLyricKey(track.title)
+            val candidateTitle = normalizeLyricKey(candidate.title)
+            val titleMatches = wantedTitle.isNotBlank() && candidateTitle.isNotBlank() &&
+                (wantedTitle == candidateTitle || wantedTitle.contains(candidateTitle) || candidateTitle.contains(wantedTitle))
+            val wantedArtist = normalizeLyricKey(track.artist)
+            val candidateArtist = normalizeLyricKey(candidate.artist)
+            val artistMatches = wantedArtist.isBlank() || candidateArtist.isBlank() ||
+                wantedArtist.contains(candidateArtist) || candidateArtist.contains(wantedArtist)
+            val durationMatches = track.duration <= 0L || candidate.durationSeconds == null ||
+                kotlin.math.abs(candidate.durationSeconds * 1000.0 - track.duration) <= 8_000.0
+            titleMatches && (artistMatches || durationMatches)
+        }
+    }
+
+    private fun searchBilibiliSubtitle(bvid: String, title: String, artist: String): OnlineLyric? {
+        if (bvid.isBlank()) return null
+        val view = runCatching { JSONObject(requestText("https://api.bilibili.com/x/web-interface/view?bvid=" + enc(bvid))) }.getOrNull() ?: return null
+        val cid = view.optJSONObject("data")?.optLong("cid") ?: return null
+        if (cid <= 0L) return null
+        val player = runCatching { JSONObject(requestText("https://api.bilibili.com/x/player/v2?bvid=" + enc(bvid) + "&cid=" + cid)) }.getOrNull() ?: return null
+        val subtitles = player.optJSONObject("data")?.optJSONObject("subtitle")?.optJSONArray("subtitles") ?: return null
+        val subtitleUrl = (0 until subtitles.length()).mapNotNull { subtitles.optJSONObject(it)?.optString("subtitle_url") }
+            .firstOrNull { it.isNotBlank() } ?: return null
+        val absoluteUrl = if (subtitleUrl.startsWith("//")) "https:$subtitleUrl" else subtitleUrl
+        val body = runCatching { JSONObject(requestText(absoluteUrl)).optJSONArray("body") }.getOrNull() ?: return null
+        val lrc = buildString {
+            for (index in 0 until body.length()) {
+                val line = body.optJSONObject(index) ?: continue
+                val seconds = line.optDouble("from", -1.0)
+                val content = line.optString("content").trim()
+                if (seconds < 0.0 || content.isBlank()) continue
+                val minutes = (seconds / 60.0).toInt()
+                val remainder = seconds - minutes * 60.0
+                append("[%02d:%05.2f]%s\n".format(java.util.Locale.US, minutes, remainder, content))
+            }
+        }.trim()
+        return lrc.takeIf { it.isNotBlank() }?.let { OnlineLyric(title, artist, it, null, null, "哔哩哔哩字幕") }
+    }
+
+    /** Auto-match ranks identity first, then duration and timed-lyric quality. */
+    suspend fun autoMatch(title: String, artist: String, durationMs: Long? = null): OnlineLyric? {
+        val wantedTitle = normalizeLyricKey(title)
+        val wantedArtist = normalizeLyricKey(artist)
+        return search(title, artist, durationMs).sortedWith(
+            compareBy<OnlineLyric> { item ->
+                val candidate = normalizeLyricKey(item.title)
+                when {
+                    candidate == wantedTitle -> 0
+                    candidate.isNotBlank() && wantedTitle.isNotBlank() &&
+                        (candidate.contains(wantedTitle) || wantedTitle.contains(candidate)) -> 1
+                    else -> 3
+                }
+            }.thenBy { item ->
+                val candidate = normalizeLyricKey(item.artist)
+                when {
+                    wantedArtist.isBlank() || candidate == wantedArtist -> 0
+                    candidate.isNotBlank() &&
+                        (candidate.contains(wantedArtist) || wantedArtist.contains(candidate)) -> 1
+                    else -> 2
+                }
+            }.thenBy { item ->
+                if (durationMs != null && item.durationSeconds != null) {
+                    kotlin.math.abs(item.durationSeconds * 1000.0 - durationMs)
+                } else Double.MAX_VALUE
+            }.thenByDescending { it.syncedLyrics != null }
         ).firstOrNull()
+    }
 
     private fun requestArray(url: String, title: String, artist: String): List<OnlineLyric> {
         val connection = URL(url).openConnection() as HttpURLConnection

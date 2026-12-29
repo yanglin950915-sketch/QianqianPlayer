@@ -19,13 +19,13 @@ object PlaylistStore {
         val root = JSONObject(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, "{}") ?: "{}")
         fun ids(name: String): Set<Long> {
             val a = root.optJSONArray(name) ?: JSONArray()
-            return (0 until a.length()).mapNotNull { a.optLong(it).takeIf { id -> id > 0L } }.toSet()
+            return (0 until a.length()).mapNotNull { a.optLong(it).takeIf { id -> id != 0L } }.toSet()
         }
         val source = root.optJSONObject("playlists") ?: JSONObject()
         val lists = linkedMapOf<String, List<Long>>()
         source.keys().forEach { name ->
             val a = source.optJSONArray(name) ?: JSONArray()
-            lists[name] = (0 until a.length()).mapNotNull { a.optLong(it).takeIf { id -> id > 0L } }
+            lists[name] = (0 until a.length()).mapNotNull { a.optLong(it).takeIf { id -> id != 0L } }
         }
         PlaylistSnapshot(ids("favorites"), ids("hidden"), lists)
     }.getOrDefault(PlaylistSnapshot())
@@ -45,13 +45,13 @@ object PlaylistStore {
         val root = JSONObject(raw)
         fun ids(name: String): Set<Long> {
             val a = root.optJSONArray(name) ?: JSONArray()
-            return (0 until a.length()).mapNotNull { a.optLong(it).takeIf { id -> id > 0L } }.toSet()
+            return (0 until a.length()).mapNotNull { a.optLong(it).takeIf { id -> id != 0L } }.toSet()
         }
         val source = root.optJSONObject("playlists") ?: JSONObject()
         val lists = linkedMapOf<String, List<Long>>()
         source.keys().forEach { name ->
             val a = source.optJSONArray(name) ?: JSONArray()
-            lists[name] = (0 until a.length()).mapNotNull { a.optLong(it).takeIf { id -> id > 0L } }
+            lists[name] = (0 until a.length()).mapNotNull { a.optLong(it).takeIf { id -> id != 0L } }
         }
         PlaylistSnapshot(ids("favorites"), ids("hidden"), lists)
     }.getOrDefault(PlaylistSnapshot())

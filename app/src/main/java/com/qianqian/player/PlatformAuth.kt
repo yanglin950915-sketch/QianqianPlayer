@@ -58,6 +58,9 @@ object PlatformAuthStore {
         val validKeys = when (provider) {
             "netease" -> !cookies["MUSIC_U"].isNullOrBlank() || !cookies["MUSIC_A"].isNullOrBlank()
             "bilibili" -> !cookies["SESSDATA"].isNullOrBlank() && !cookies["DedeUserID"].isNullOrBlank()
+            "qq" -> (!cookies["uin"].isNullOrBlank() || !cookies["wxuin"].isNullOrBlank()) &&
+                (!cookies["qm_keyst"].isNullOrBlank() || !cookies["qqmusic_key"].isNullOrBlank() || !cookies["music_key"].isNullOrBlank())
+            "kugou" -> !cookies["token"].isNullOrBlank() && !cookies["userid"].isNullOrBlank()
             else -> false
         }
         return PlatformAccountState(provider, name, validKeys && !name.isNullOrBlank(), if (validKeys) "凭据已保存" else "未登录")
@@ -80,6 +83,21 @@ object PlatformAuthStore {
         }.toMap(LinkedHashMap())
 
     fun validate(provider: String, cookies: Map<String, String>): String {
+        if (provider == "qq") {
+            val uin = cookies["uin"]?.takeIf { it.isNotBlank() } ?: cookies["wxuin"].orEmpty()
+            require(uin.isNotBlank() && (!cookies["qm_keyst"].isNullOrBlank() ||
+                !cookies["qqmusic_key"].isNullOrBlank() || !cookies["music_key"].isNullOrBlank())) {
+                "QQ 音乐登录凭据不完整，需要账号标识和音乐授权 Key。"
+            }
+            return cookies.entries.firstOrNull { it.key.startsWith("ptnick", true) }?.value?.takeIf { it.isNotBlank() }
+                ?: "QQ 音乐用户 $uin"
+        }
+        if (provider == "kugou") {
+            require(!cookies["token"].isNullOrBlank() && !cookies["userid"].isNullOrBlank()) {
+                "酷狗音乐登录凭据不完整，需要 token 和 userid。"
+            }
+            return cookies["nickname"]?.takeIf { it.isNotBlank() } ?: "酷狗音乐用户 ${cookies["userid"]}"
+        }
         val required = when (provider) {
             "netease" -> !cookies["MUSIC_U"].isNullOrBlank() || !cookies["MUSIC_A"].isNullOrBlank()
             "bilibili" -> !cookies["SESSDATA"].isNullOrBlank() && !cookies["DedeUserID"].isNullOrBlank()
