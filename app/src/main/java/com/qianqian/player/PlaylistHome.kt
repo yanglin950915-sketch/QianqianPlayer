@@ -87,17 +87,14 @@ internal fun PlaylistHomeScreen(
     val accent = appColors.primary
     Column(modifier.fillMaxSize().background(pageBackground)) {
         if (detail == null) {
-            OutlinedTextField(
-                value = search, onValueChange = { search = it },
+            AppSearchField(
+                value = search,
+                onValueChange = { search = it },
+                placeholder = "搜索我的歌单",
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                singleLine = true, shape = RoundedCornerShape(16.dp),
-                colors = adaptiveSearchFieldColors(),
-                placeholder = { Text("搜索我的歌单") },
-                leadingIcon = { Icon(Icons.Default.Search, null) },
-                trailingIcon = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (search.isNotBlank()) IconButton(onClick = { search = "" }) { Icon(Icons.Default.Close, "清空") }
-                        IconButton(onClick = { createOpen = true }) { Icon(Icons.Default.Add, "新建歌单", tint = accent) }
+                trailingActions = {
+                    IconButton(onClick = { createOpen = true }, modifier = Modifier.size(40.dp)) {
+                        Icon(Icons.Default.Add, "新建歌单", tint = accent)
                     }
                 }
             )
