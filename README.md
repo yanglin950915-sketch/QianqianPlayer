@@ -17,6 +17,13 @@
 > 当前最新正式版：**v1.0.6**  
 > 最低系统要求：**Android 8.0（API 26）**
 
+## 最近版本更新
+
+### v1.0.6
+- 播放页采用当前歌曲专辑封面的高斯模糊背景与动态封面取色。
+- 仅底部导航胶囊和弹窗保留液态玻璃效果，普通内容页面使用清晰界面层次。
+- 修正 Android 内部版本号，支持从此前正式版直接覆盖更新。
+
 ## 下载与安装
 
 前往 [GitHub Releases 最新版本页面](https://github.com/yanglin950915-sketch/QianqianPlayer/releases/latest)，下载发布附件中的 `app-release.apk` 安装。
