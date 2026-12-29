@@ -1988,29 +1988,61 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     queueTracks = restoredQueue
                     playerPrefs.edit().putBoolean("restore_without_autoplay", true).apply()
                     onPlay(restoreTrack, restoredQueue)
-                    // Online streams must be re-resolved before seeking; a fixed short delay
-                    // races the asynchronous provider request and used to leave playback at 0.
-                    for (attempt in 0 until 180) {
-                        if (player()?.currentMediaItem?.mediaId == restoreTrack.id.toString()) break
+                    // Online sources are resolved asynchronously. Do not seek as soon as the
+                    // MediaItem appears: at that point ExoPlayer may still have an empty
+                    // timeline, and the seek can be discarded (especially for remote streams).
+                    var restoreReady = false
+                    for (attempt in 0 until 300) {
+                        val active = player()
+                        if (active?.currentMediaItem?.mediaId == restoreTrack.id.toString() &&
+                            active.playbackState == Player.STATE_READY) {
+                            restoreReady = true
+                            break
+                        }
                         delay(100)
                     }
                     val restoredPlayer = player()
-                    val safePosition = savedPosition.coerceAtMost((restoreTrack.duration - 1000L).coerceAtLeast(0L))
-                    if (restoredPlayer?.currentMediaItem?.mediaId == restoreTrack.id.toString()) {
+                    if (restoreReady && restoredPlayer?.currentMediaItem?.mediaId == restoreTrack.id.toString()) {
                         restoredPlayer.playWhenReady = false
-                        if (safePosition > 0L) restoredPlayer.seekTo(safePosition)
+                        val actualDuration = restoredPlayer.duration
+                            .takeIf { it > 0L && it != androidx.media3.common.C.TIME_UNSET }
+                        // Some online catalogue entries report duration=0. Prefer the resolved
+                        // stream duration; if neither source knows it, preserve the saved seek
+                        // position instead of incorrectly clamping it back to zero.
+                        val knownDuration = actualDuration ?: restoreTrack.duration.takeIf { it > 0L }
+                        val safePosition = if (knownDuration != null) {
+                            savedPosition.coerceAtMost((knownDuration - 1000L).coerceAtLeast(0L))
+                        } else {
+                            savedPosition.coerceAtLeast(0L)
+                        }
+                        if (safePosition > 0L) {
+                            restoredPlayer.seekTo(safePosition)
+                            // Let Media3 apply the pending seek before the UI/prefs are updated.
+                            for (attempt in 0 until 30) {
+                                if (kotlin.math.abs(restoredPlayer.currentPosition - safePosition) < 1500L) break
+                                delay(100)
+                            }
+                        }
                         restoredPlayer.playWhenReady = false
                         restoredPlayer.pause()
+                        playerPrefs.edit()
+                            .putLong("last_position_ms", safePosition)
+                            .putBoolean("last_was_playing", false)
+                            .remove("restore_without_autoplay")
+                            .apply()
+                        currentTrackId = restoreTrack.id
+                        currentTitle = restoreTrack.title
+                        currentArtist = restoreTrack.artist
+                        position = safePosition
+                    } else {
+                        // Keep the previously saved position if the provider has not finished
+                        // preparing; a later app launch can retry resolution without data loss.
+                        playerPrefs.edit()
+                            .putLong("last_position_ms", savedPosition.coerceAtLeast(0L))
+                            .putBoolean("last_was_playing", false)
+                            .remove("restore_without_autoplay")
+                            .apply()
                     }
-                    playerPrefs.edit()
-                        .putLong("last_position_ms", safePosition)
-                        .putBoolean("last_was_playing", false)
-                        .remove("restore_without_autoplay")
-                        .apply()
-                    currentTrackId = restoreTrack.id
-                    currentTitle = restoreTrack.title
-                    currentArtist = restoreTrack.artist
-                    position = safePosition
                 }
             }
         }
