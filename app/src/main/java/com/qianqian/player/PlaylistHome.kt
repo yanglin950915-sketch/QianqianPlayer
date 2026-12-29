@@ -134,7 +134,7 @@ internal fun PlaylistHomeScreen(
                     if (names.isEmpty()) {
                         Text(if (search.isBlank()) "还没有自建歌单，点击右上角 + 创建。" else "没有找到匹配的歌单",
                             color = muted, fontSize = AppTypography.body,
-                            modifier = Modifier.fillMaxWidth().softLightGlass(RoundedCornerShape(16.dp), elevation = 3.dp).padding(16.dp))
+                            modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp)).padding(16.dp))
                     } else {
                         names.chunked(2).forEach { pair ->
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -159,7 +159,7 @@ internal fun PlaylistHomeScreen(
                     }
                     if (onlinePlaylists.isEmpty()) {
                         Text("登录音乐平台后，你收藏的在线歌单会显示在这里。", color = muted, fontSize = 13.sp,
-                            modifier = Modifier.fillMaxWidth().softLightGlass(RoundedCornerShape(16.dp), elevation = 3.dp).padding(16.dp))
+                            modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp)).padding(16.dp))
                     } else {
                         onlinePlaylists.filter { it.title.contains(search, true) }.chunked(2).forEach { pair ->
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -274,7 +274,7 @@ private fun PlaylistGridCard(
     modifier: Modifier, title: String, subtitle: String, artwork: Bitmap?,
     accent: Color, onClick: () -> Unit, onMore: () -> Unit
 ) {
-    Column(modifier.padding(bottom = 10.dp).softLightGlass(RoundedCornerShape(16.dp), elevation = 4.dp)
+    Column(modifier.padding(bottom = 10.dp).background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp))
         .clickable(onClick = onClick).padding(8.dp)) {
         Box(Modifier.fillMaxWidth().aspectRatio(1.38f).clip(RoundedCornerShape(12.dp))
             .background(Brush.linearGradient(listOf(accent.copy(alpha = .85f), accent.copy(alpha = .35f))))) {
@@ -292,7 +292,7 @@ private fun PlaylistGridCard(
 
 @Composable
 private fun PlaylistRemoteGridCard(modifier: Modifier, playlist: OnlinePlaylist, accent: Color, onClick: () -> Unit) {
-    Column(modifier.padding(bottom = 10.dp).softLightGlass(RoundedCornerShape(16.dp), elevation = 4.dp)
+    Column(modifier.padding(bottom = 10.dp).background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp))
         .clickable(onClick = onClick).padding(8.dp)) {
         PlaylistRemoteCover(playlist.coverUrl, Modifier.fillMaxWidth().aspectRatio(1.38f), accent)
         Spacer(Modifier.height(7.dp))
