@@ -1,6 +1,9 @@
 package com.qianqian.player
 
 import android.graphics.Bitmap
+import android.graphics.RenderEffect
+import android.graphics.Shader
+import android.os.Build
 
 import androidx.compose.animation.core.*
 import androidx.activity.compose.BackHandler
@@ -28,6 +31,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -37,6 +42,34 @@ import androidx.compose.ui.unit.sp
 
 private val SkinEdge = Color(0xFFE2B88D)
 private val SkinBlue = Color(0xFFE87518)
+
+private fun extractArtworkAccent(bitmap: Bitmap): Color {
+    val stepX = (bitmap.width / 36).coerceAtLeast(1)
+    val stepY = (bitmap.height / 36).coerceAtLeast(1)
+    var red = 0.0; var green = 0.0; var blue = 0.0; var total = 0.0
+    for (y in 0 until bitmap.height step stepY) {
+        for (x in 0 until bitmap.width step stepX) {
+            val pixel = bitmap.getPixel(x, y)
+            val r = android.graphics.Color.red(pixel) / 255.0
+            val g = android.graphics.Color.green(pixel) / 255.0
+            val b = android.graphics.Color.blue(pixel) / 255.0
+            val max = maxOf(r, g, b); val min = minOf(r, g, b)
+            val saturation = if (max <= 0.001) 0.0 else (max - min) / max
+            val brightnessWeight = (1.0 - kotlin.math.abs(max - 0.58) * 0.8).coerceIn(0.18, 1.0)
+            val weight = (0.18 + saturation * 1.35) * brightnessWeight
+            red += r * weight; green += g * weight; blue += b * weight; total += weight
+        }
+    }
+    if (total <= 0.0) return SkinBlue
+    val rr = (red / total * 255).toInt().coerceIn(0, 255)
+    val gg = (green / total * 255).toInt().coerceIn(0, 255)
+    val bb = (blue / total * 255).toInt().coerceIn(0, 255)
+    val hsv = FloatArray(3)
+    android.graphics.Color.RGBToHSV(rr, gg, bb, hsv)
+    hsv[1] = hsv[1].coerceIn(0.42f, 0.82f)
+    hsv[2] = hsv[2].coerceIn(0.58f, 0.92f)
+    return Color(android.graphics.Color.HSVToColor(hsv))
+}
 private val ScreenBlack = Color(0xFF1B120B)
 private val ScreenText = Color(0xFF4A2C19)
 
@@ -117,7 +150,8 @@ internal fun ClassicHomeScreen(
     }
     val anim = rememberInfiniteTransition(label = "tt-spectrum")
     val pulse by anim.animateFloat(.7f, 1f, infiniteRepeatable(tween(520), RepeatMode.Reverse), label = "pulse")
-    val shellBrush = if (darkMode) listOf(Color(0xFF15100C), Color(0xFF19130E), Color(0xFF15100C)) else listOf(Color(0xFFFFF8F0), Color(0xFFFFFBF6), Color(0xFFFFF8F0))
+    val accentColor = remember(currentArtwork) { currentArtwork?.let(::extractArtworkAccent) ?: accentColor }
+    val shellBrush = if (darkMode) listOf(Color(0xFF15100C), accentColor.copy(alpha = .22f), Color(0xFF15100C)) else listOf(Color(0xFFFFF8F0), accentColor.copy(alpha = .16f), Color(0xFFFFF8F0))
     val topBarBrush = if (darkMode) listOf(Color(0xFF3A2415), Color(0xFF2A1B10), Color(0xFF21160E)) else listOf(Color(0xFFFFFCF7), Color(0xFFFFF5EA), Color(0xFFF5E4D1))
     val panelBrush = if (darkMode) listOf(Color(0xFF211810), Color(0xFF1E160F), Color(0xFF211810)) else listOf(Color(0xFFFFFCF8), Color(0xFFFFFAF4), Color(0xFFFFFCF8))
     val panelSurface = if (darkMode) Color(0xFF1B140E) else Color(0xFFFFFBF6)
@@ -132,12 +166,28 @@ internal fun ClassicHomeScreen(
     val lyricInactive = if (darkMode) Color(0xFFBDA58E) else Color(0xFF8F725B)
 
     val displaySurface = if (darkMode) Color(0xFF17110C) else Color(0xFFFFF1E2)
-    Column(
-        modifier.fillMaxSize()
-            .background(Brush.verticalGradient(shellBrush))
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(9.dp)
-    ) {
+    Box(modifier.fillMaxSize().background(Brush.verticalGradient(shellBrush))) {
+        if (currentArtwork != null) {
+            Image(
+                bitmap = currentArtwork.asImageBitmap(),
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize().graphicsLayer {
+                    alpha = if (darkMode) .48f else .42f
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        renderEffect = RenderEffect.createBlurEffect(54f, 54f, Shader.TileMode.CLAMP).asComposeRenderEffect()
+                    }
+                },
+                contentScale = ContentScale.Crop
+            )
+        }
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(
+            accentColor.copy(alpha = if (darkMode) .34f else .27f),
+            if (darkMode) Color(0xCC15100C) else Color(0xCCFFF8F0)
+        ))))
+        Column(
+            Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp)
+        ) {
         if (activeSkin != null) {
             V7SkinWindowPreview(
                 skin = activeSkin,
@@ -150,7 +200,7 @@ internal fun ClassicHomeScreen(
                 .padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(Icons.Default.Headphones, contentDescription = "千千静听经典耳机图标", tint = SkinBlue, modifier = Modifier.size(20.dp))
+            Icon(Icons.Default.Headphones, contentDescription = "千千静听经典耳机图标", tint = accentColor, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(5.dp))
             Text("千千静听·复刻版", color = panelText, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         }
@@ -159,7 +209,7 @@ internal fun ClassicHomeScreen(
             Modifier.weight(1.12f).fillMaxWidth()
                 .shadow(5.dp, RoundedCornerShape(20.dp), ambientColor = Color.Black.copy(alpha = .08f), spotColor = Color.Black.copy(alpha = .08f))
                 .clip(RoundedCornerShape(20.dp))
-                .background(panelSurface.copy(alpha = if (darkMode) .94f else .98f))
+                .background(panelSurface)
                 .border(1.dp, borderTone.copy(alpha = .72f), RoundedCornerShape(20.dp))
                 .padding(horizontal = 11.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -174,7 +224,7 @@ internal fun ClassicHomeScreen(
                         Image(bitmap = currentArtwork.asImageBitmap(), contentDescription = "当前歌曲专辑封面", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                     } else {
                         Box(Modifier.fillMaxSize().background(displaySurface), contentAlignment = Alignment.Center) {
-                            Icon(Icons.Default.Album, null, tint = SkinBlue, modifier = Modifier.size(42.dp))
+                            Icon(Icons.Default.Album, null, tint = accentColor, modifier = Modifier.size(42.dp))
                         }
                     }
                 }
@@ -187,7 +237,7 @@ internal fun ClassicHomeScreen(
                             val values = if (spectrum.isEmpty()) List(28) { i -> .10f + ((i * 29 + 13) % 48) / 100f } else List(28) { i -> spectrum.getOrElse(i % spectrum.size) { .15f } }
                             values.forEach { raw ->
                                 Box(Modifier.weight(1f).fillMaxHeight((raw * if (isPlaying) pulse else .38f).coerceIn(.04f, .78f))
-                                    .background(Brush.verticalGradient(if (darkMode) listOf(Color(0x99FFFFC0), Color(0x99E87518)) else listOf(Color(0x99FFC078), Color(0x99E87518)))))
+                                    .background(Brush.verticalGradient(if (darkMode) listOf(accentColor.copy(alpha = .80f), accentColor.copy(alpha = .92f)) else listOf(accentColor.copy(alpha = .72f), Color(0x99E87518)))))
                             }
                         }
                     }
@@ -198,7 +248,7 @@ internal fun ClassicHomeScreen(
                 Slider(value = if (duration > 0L) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f,
                     onValueChange = { if (duration > 0L) onSeek((it * duration).toLong()) }, enabled = duration > 0L,
                     modifier = Modifier.weight(1f).height(18.dp),
-                    colors = SliderDefaults.colors(thumbColor = SkinBlue, activeTrackColor = SkinBlue, inactiveTrackColor = borderTone.copy(alpha = .45f)))
+                    colors = SliderDefaults.colors(thumbColor = accentColor, activeTrackColor = accentColor, inactiveTrackColor = borderTone.copy(alpha = .45f)))
                 Text(formatClassic(duration), color = panelMuted, fontSize = 10.sp, modifier = Modifier.width(40.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
             }
             Row(Modifier.fillMaxWidth().height(54.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -222,7 +272,7 @@ internal fun ClassicHomeScreen(
                             else -> Icons.Default.Repeat
                         },
                         "随机/循环模式",
-                        tint = if (shuffleEnabled || repeatMode != 0) SkinBlue else panelText,
+                        tint = if (shuffleEnabled || repeatMode != 0) accentColor else panelText,
                         modifier = Modifier.size(21.dp)
                     )
                 }
@@ -252,7 +302,7 @@ internal fun ClassicHomeScreen(
                 Modifier.weight(if (lyricsVisible) .95f else 1.5f).fillMaxWidth()
                     .shadow(5.dp, RoundedCornerShape(20.dp), ambientColor = Color.Black.copy(alpha = .07f), spotColor = Color.Black.copy(alpha = .07f))
                     .clip(RoundedCornerShape(20.dp))
-                    .background(panelSurface.copy(alpha = if (darkMode) .96f else .98f), RoundedCornerShape(20.dp))
+                    .background(panelSurface, RoundedCornerShape(20.dp))
                     .border(1.dp, borderTone.copy(alpha = if (darkMode) .82f else .72f), RoundedCornerShape(20.dp))
                     .padding(horizontal = 5.dp, vertical = 5.dp)
             ) {
@@ -294,10 +344,10 @@ internal fun ClassicHomeScreen(
                                             .padding(start = 5.dp, end = 3.dp, top = 7.dp, bottom = 7.dp)
                                     ) {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
-                                            if (selected) Box(Modifier.width(3.dp).height(25.dp).background(SkinBlue, RoundedCornerShape(3.dp)))
+                                            if (selected) Box(Modifier.width(3.dp).height(25.dp).background(accentColor, RoundedCornerShape(3.dp)))
                                             Spacer(Modifier.width(if (selected) 4.dp else 7.dp))
                                             Column(Modifier.weight(1f)) {
-                                                Text(name, color = if (selected) SkinBlue else panelText, fontSize = 9.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                                Text(name, color = if (selected) accentColor else panelText, fontSize = 9.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                                 Text("$count 首", color = panelMuted, fontSize = 8.sp)
                                             }
                                         }
@@ -369,13 +419,13 @@ internal fun ClassicHomeScreen(
                                     } else {
                                         Box(
                                             Modifier.width(3.dp).height(32.dp)
-                                                .background(if (selected) SkinBlue else Color.Transparent, RoundedCornerShape(3.dp))
+                                                .background(if (selected) accentColor else Color.Transparent, RoundedCornerShape(3.dp))
                                         )
                                         Spacer(Modifier.width(6.dp))
                                         Box(
                                             Modifier.size(34.dp)
                                                 .background(
-                                                    if (selected) SkinBlue.copy(alpha = if (darkMode) .25f else .13f)
+                                                    if (selected) accentColor.copy(alpha = if (darkMode) .25f else .13f)
                                                     else if (darkMode) Color(0xFF4A2C19) else Color(0xFFF6E8DA),
                                                     RoundedCornerShape(9.dp)
                                                 ),
@@ -384,7 +434,7 @@ internal fun ClassicHomeScreen(
                                             Icon(
                                                 if (selected && isPlaying) Icons.Default.GraphicEq else Icons.Default.MusicNote,
                                                 contentDescription = null,
-                                                tint = if (selected) SkinBlue else panelMuted,
+                                                tint = if (selected) accentColor else panelMuted,
                                                 modifier = Modifier.size(18.dp)
                                             )
                                         }
@@ -393,7 +443,7 @@ internal fun ClassicHomeScreen(
                                     Column(Modifier.weight(1f)) {
                                         Text(
                                             track.title,
-                                            color = if (selected) SkinBlue else panelText,
+                                            color = if (selected) accentColor else panelText,
                                             fontSize = 11.sp,
                                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                             maxLines = 1,
@@ -412,7 +462,7 @@ internal fun ClassicHomeScreen(
                                         Icon(
                                             if (track.id in favoriteIds) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                                             "收藏",
-                                            tint = if (track.id in favoriteIds) SkinBlue else panelMuted,
+                                            tint = if (track.id in favoriteIds) accentColor else panelMuted,
                                             modifier = Modifier.size(14.dp)
                                         )
                                     }
@@ -474,7 +524,7 @@ internal fun ClassicHomeScreen(
             Column(
                 Modifier.weight(if (playlistVisible) .55f else 1.5f).fillMaxWidth()
                     .clip(RoundedCornerShape(18.dp))
-                    .background(panelSurface.copy(alpha = if (darkMode) .96f else .98f), RoundedCornerShape(18.dp))
+                    .background(panelSurface, RoundedCornerShape(18.dp))
                     .border(1.4.dp, borderTone.copy(alpha = if (darkMode) .95f else .9f), RoundedCornerShape(18.dp))
                     .padding(horizontal = 7.dp, vertical = 6.dp)
             ) {
@@ -485,7 +535,7 @@ internal fun ClassicHomeScreen(
                         .clickable { onLyrics() }.padding(horizontal = 8.dp, vertical = 2.dp)
                 ) {
                     if (lyricLines.isEmpty()) {
-                        Text("正在自动匹配歌词…", modifier = Modifier.align(Alignment.Center), color = SkinBlue, fontSize = 12.sp)
+                        Text("正在自动匹配歌词…", modifier = Modifier.align(Alignment.Center), color = accentColor, fontSize = 12.sp)
                     } else {
                         LazyColumn(
                             state = lyricListState,
@@ -498,7 +548,7 @@ internal fun ClassicHomeScreen(
                                 Text(
                                     text = line,
                                     modifier = Modifier.fillMaxWidth().padding(vertical = (lyricLineSpacingDp / 2).dp),
-                                    color = if (active) SkinBlue else lyricInactive,
+                                    color = if (active) accentColor else lyricInactive,
                                     fontSize = if (active) lyricFontSizeSp.sp else (lyricFontSizeSp - 4).coerceAtLeast(10).sp,
                                     fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
                                     maxLines = 2,
@@ -513,6 +563,7 @@ internal fun ClassicHomeScreen(
         } else {
             // If both panels are hidden, this spacer preserves the lower slot; otherwise it collapses.
             Spacer(Modifier.weight(if (!playlistVisible) 1.5f else 0.0001f).fillMaxWidth())
+        }
         }
     }
 }
