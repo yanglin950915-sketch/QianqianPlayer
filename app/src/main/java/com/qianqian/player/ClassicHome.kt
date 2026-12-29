@@ -3,6 +3,7 @@ package com.qianqian.player
 import android.graphics.Bitmap
 import android.graphics.RenderEffect
 import android.graphics.Shader
+import android.os.Build
 
 import androidx.compose.animation.core.*
 import androidx.activity.compose.BackHandler
@@ -199,7 +200,7 @@ internal fun ClassicHomeScreen(
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize().graphicsLayer {
-                    renderEffect = RenderEffect.createBlurEffect(48f, 48f, Shader.TileMode.CLAMP).asComposeRenderEffect()
+                    renderEffect = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) RenderEffect.createBlurEffect(48f, 48f, Shader.TileMode.CLAMP).asComposeRenderEffect() else null
                     alpha = if (darkMode) 0.30f else 0.22f
                 }
             )
@@ -319,7 +320,7 @@ internal fun ClassicHomeScreen(
                                     val colors = when (visualizerMode) {
                                         "scope" -> listOf(Color(0xAA6FD6D1), Color(0xAA3E9FAE))
                                         "dream" -> listOf(Color(0xBCEB9C45), Color(0xBCEB5E73), Color(0xBC8666D8))
-                                        else -> listOf(appColors.primary.copy(alpha = .92f), appColors.secondary.copy(alpha = .72f))
+                                        else -> listOf(artworkAccent.copy(alpha = .92f), artworkAccent.copy(alpha = .72f))
                                     }
                                     Box(Modifier.weight(1f).fillMaxHeight(height).background(Brush.verticalGradient(colors), RoundedCornerShape(2.dp)))
                                 }
