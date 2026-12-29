@@ -1,5 +1,6 @@
 package com.qianqian.player
 
+import android.content.Context
 import android.media.audiofx.BassBoost
 import android.media.audiofx.Equalizer
 import android.media.audiofx.Virtualizer
@@ -38,6 +39,14 @@ class AudioEffects(sessionId: Int) : AutoCloseable {
         private set
 
     val bandCount: Int get() = equalizer?.numberOfBands?.toInt() ?: 0
+    val presetCount: Int get() = equalizer?.numberOfPresets?.toInt() ?: 0
+    val currentPreset: Int get() = equalizer?.currentPreset?.toInt() ?: -1
+    fun presetName(index: Int): String = equalizer?.getPresetName(index.toShort()).orEmpty()
+    fun usePreset(index: Int) {
+        if (index in 0 until presetCount) equalizer?.usePreset(index.toShort())
+    }
+    val bassStrength: Int get() = bass?.roundedStrength?.toInt() ?: 0
+    val virtualizerStrength: Int get() = virtualizer?.roundedStrength?.toInt() ?: 0
     fun bandLabel(index: Int): String = equalizer?.getCenterFreq(index.toShort())?.div(1000)?.let { "${it} Hz" } ?: ""
     fun bandLevel(index: Int): Int = equalizer?.getBandLevel(index.toShort())?.toInt() ?: 0
     fun bandRange(): IntRange {
@@ -61,4 +70,15 @@ class AudioEffects(sessionId: Int) : AutoCloseable {
         runCatching { bass?.release() }
         runCatching { virtualizer?.release() }
     }
+}
+
+
+internal fun persistEqualizerSettings(context: Context, effects: AudioEffects) {
+    val bands = org.json.JSONArray()
+    for (index in 0 until effects.bandCount) bands.put(effects.bandLevel(index))
+    context.getSharedPreferences("qianqian_player", Context.MODE_PRIVATE).edit()
+        .putString("eq_band_levels", bands.toString())
+        .putInt("bass_strength", effects.bassStrength)
+        .putInt("virtualizer_strength", effects.virtualizerStrength)
+        .apply()
 }
