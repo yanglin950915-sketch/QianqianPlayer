@@ -4211,22 +4211,14 @@ private fun DiscoverMusicPage(
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp), horizontalArrangement = Arrangement.End) {
             IconButton(onClick = onRefresh) { Icon(Icons.Default.Refresh, "刷新", tint = appColors.onSurfaceVariant) }
         }
-        OutlinedTextField(
-            value = query, onValueChange = onQueryChange,
+        AppSearchField(
+            value = query,
+            onValueChange = onQueryChange,
+            placeholder = "搜索歌曲、歌手或专辑",
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            singleLine = true, shape = RoundedCornerShape(18.dp),
-            colors = adaptiveSearchFieldColors(),
-            placeholder = { Text("搜索歌曲、歌手或专辑") }, leadingIcon = { Icon(Icons.Default.Search, null) },
-            trailingIcon = {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(0.dp)) {
-                    if (query.isNotBlank()) {
-                        IconButton(onClick = { onQueryChange("") }, modifier = Modifier.size(40.dp)) {
-                            Icon(Icons.Default.Close, "清空")
-                        }
-                    }
-                    IconButton(enabled = query.isNotBlank() && !loading, onClick = onSearch, modifier = Modifier.size(40.dp)) {
-                        Icon(Icons.Default.Search, "搜索")
-                    }
+            trailingActions = {
+                IconButton(enabled = query.isNotBlank() && !loading, onClick = onSearch, modifier = Modifier.size(40.dp)) {
+                    Icon(Icons.Default.Search, "搜索")
                 }
             }
         )
@@ -4361,20 +4353,11 @@ private fun SettingsHomePage(
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(start = 4.dp, bottom = 18.dp)
             )
-            OutlinedTextField(
+            AppSearchField(
                 value = settingsSearch,
                 onValueChange = { settingsSearch = it },
-                modifier = Modifier.fillMaxWidth().padding(bottom = 18.dp),
-                singleLine = true,
-                shape = RoundedCornerShape(28.dp),
-                colors = adaptiveSearchFieldColors(),
-                placeholder = { Text("搜索设置", color = secondaryText, fontWeight = FontWeight.Medium) },
-                leadingIcon = { Icon(Icons.Default.Search, null, tint = secondaryText, modifier = Modifier.size(23.dp)) },
-                trailingIcon = {
-                    if (settingsSearch.isNotEmpty()) {
-                        IconButton(onClick = { settingsSearch = "" }) { Icon(Icons.Default.Close, "清除") }
-                    }
-                }
+                placeholder = "搜索设置",
+                modifier = Modifier.fillMaxWidth().padding(bottom = 18.dp)
             )
         }
         groups.forEach { (groupTitle, names) ->
