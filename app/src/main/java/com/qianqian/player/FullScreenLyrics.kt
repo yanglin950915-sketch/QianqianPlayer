@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -28,8 +27,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.compose.ui.Alignment
@@ -65,6 +66,11 @@ internal fun FullScreenLyricsDialog(
 ) {
     val listState = rememberLazyListState()
     val dialogView = LocalView.current
+    val density = LocalDensity.current
+    val statusBarTopInset = with(density) {
+        (ViewCompat.getRootWindowInsets(dialogView)
+            ?.getInsets(WindowInsetsCompat.Type.statusBars())?.top ?: 0).toDp()
+    }
     val dialogWindow = (dialogView.parent as? DialogWindowProvider)?.window
     DisposableEffect(dialogWindow) {
         val window = dialogWindow
@@ -139,7 +145,7 @@ internal fun FullScreenLyricsDialog(
                     .clickable(onClick = onDismiss)
                     .padding(horizontal = 20.dp)
                     .padding(
-                        top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 16.dp,
+                        top = statusBarTopInset + 16.dp,
                         bottom = 16.dp
                     )
             ) {
