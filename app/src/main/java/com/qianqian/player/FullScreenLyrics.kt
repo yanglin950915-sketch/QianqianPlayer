@@ -139,30 +139,11 @@ internal fun FullScreenLyricsDialog(
     )
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = true, decorFitsSystemWindows = false)
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     ) {
-        // A Compose Dialog is a separate Window. Match the Activity's actual
-        // window attributes (especially its edge-to-edge flags) and size the
-        // dialog's parent to the Activity decor; setting transparent bar colors
-        // alone leaves the platform's status-bar scrim visible on some devices.
-        val dialogParentView = dialogView.parent as? View
-        SideEffect {
-            val activity = activityWindow
-            val dialog = dialogWindow
-            val parent = dialogParentView
-            if (activity != null && dialog != null && parent != null) {
-                val attributes = WindowManager.LayoutParams()
-                attributes.copyFrom(activity.attributes)
-                attributes.type = dialog.attributes.type
-                attributes.dimAmount = dialog.attributes.dimAmount
-                attributes.flags = dialog.attributes.flags
-                dialog.attributes = attributes
-                parent.layoutParams = ViewGroup.LayoutParams(
-                    activity.decorView.width,
-                    activity.decorView.height
-                )
-            }
-        }
+        // Keep the lyrics dialog as a normal full-screen Compose dialog.
+        // Do not copy Activity window flags or force the dialog parent's size:
+        // those operations can enlarge the platform status-bar protection area.
         Box(Modifier.fillMaxSize().background(Color.Transparent).graphicsLayer { scaleX = entranceScale; scaleY = entranceScale; alpha = entranceScale }) {
             if (artwork != null) {
                 androidx.compose.foundation.Image(
