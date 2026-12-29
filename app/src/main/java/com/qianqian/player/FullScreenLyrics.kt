@@ -25,13 +25,16 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalContext
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
@@ -90,28 +93,6 @@ internal fun FullScreenLyricsDialog(
         val window = dialogWindow
         if (window != null) {
             WindowCompat.setDecorFitsSystemWindows(window, false)
-            // Compose Dialog owns a separate Window: applying edge-to-edge only to
-            // the Activity does not remove the dialog's status-bar protection strip.
-            // Mirror the Activity's layout flags onto this Window as well.
-            @Suppress("DEPRECATION")
-            run {
-                val edgeToEdgeFlags =
-                    android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
-                    android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
-                    android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                window.decorView.systemUiVisibility =
-                    (activityWindow?.decorView?.systemUiVisibility ?: 0) or edgeToEdgeFlags
-            }
-            (dialogView.parent as? ViewGroup)?.let { dialogParent ->
-                dialogParent.layoutParams = dialogParent.layoutParams.apply {
-                    width = android.view.ViewGroup.LayoutParams.MATCH_PARENT
-                    height = android.view.ViewGroup.LayoutParams.MATCH_PARENT
-                }
-            }
-            window.setLayout(
-                android.view.WindowManager.LayoutParams.MATCH_PARENT,
-                android.view.WindowManager.LayoutParams.MATCH_PARENT
-            )
             window.clearFlags(
                 android.view.WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS or
                     android.view.WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION
@@ -158,8 +139,30 @@ internal fun FullScreenLyricsDialog(
     )
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+        properties = DialogProperties(usePlatformDefaultWidth = true, decorFitsSystemWindows = false)
     ) {
+        // A Compose Dialog is a separate Window. Match the Activity's actual
+        // window attributes (especially its edge-to-edge flags) and size the
+        // dialog's parent to the Activity decor; setting transparent bar colors
+        // alone leaves the platform's status-bar scrim visible on some devices.
+        val dialogParentView = dialogView.parent as? View
+        SideEffect {
+            val activity = activityWindow
+            val dialog = dialogWindow
+            val parent = dialogParentView
+            if (activity != null && dialog != null && parent != null) {
+                val attributes = WindowManager.LayoutParams()
+                attributes.copyFrom(activity.attributes)
+                attributes.type = dialog.attributes.type
+                attributes.dimAmount = dialog.attributes.dimAmount
+                attributes.flags = dialog.attributes.flags
+                dialog.attributes = attributes
+                parent.layoutParams = ViewGroup.LayoutParams(
+                    activity.decorView.width,
+                    activity.decorView.height
+                )
+            }
+        }
         Box(Modifier.fillMaxSize().background(Color.Transparent).graphicsLayer { scaleX = entranceScale; scaleY = entranceScale; alpha = entranceScale }) {
             if (artwork != null) {
                 androidx.compose.foundation.Image(
