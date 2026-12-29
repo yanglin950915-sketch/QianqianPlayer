@@ -32,6 +32,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -2950,7 +2951,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             IconButton(onClick = { settingsInfoOpen = false }) {
-                                Text("〈", color = glassPalette().icon, fontSize = 27.sp, fontWeight = FontWeight.Light)
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回", tint = glassPalette().icon, modifier = Modifier.size(21.dp))
                             }
                             Column(Modifier.weight(1f)) {
                                 Text("关于千千静听", fontSize = AppTypography.sectionTitle,
@@ -2961,7 +2962,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         }
                     } else {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp)).padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            IconButton(onClick = { settingsInfoOpen = false }) { Text("〈", color = glassPalette().icon, fontSize = 27.sp, fontWeight = FontWeight.Light) }
+                            IconButton(onClick = { settingsInfoOpen = false }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回", tint = glassPalette().icon, modifier = Modifier.size(21.dp)) }
                             Column(Modifier.weight(1f)) {
                                 Text(settingsInfoAction, fontSize = AppTypography.sectionTitle, fontWeight = FontWeight.Bold, color = glassPalette().textPrimary)
                                 Text("设置详情", fontSize = AppTypography.secondary, color = glassPalette().textSecondary)
@@ -3284,7 +3285,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        IconButton(onClick = { settingsOpen = false }) { Text("〈", color = appColors.onSurface, fontSize = 27.sp, fontWeight = FontWeight.Light) }
+                        IconButton(onClick = { settingsOpen = false }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回", tint = appColors.onSurface, modifier = Modifier.size(21.dp)) }
                         Column(Modifier.weight(1f)) {
                             Text(mapOf(0 to "播放与定时", 1 to "音效与均衡器", 2 to "曲库与音乐来源", 3 to "播放体验", 4 to "歌词与字幕", 5 to "设备与播放")[settingsSection] ?: "设置", fontSize = AppTypography.sectionTitle, fontWeight = FontWeight.Bold, color = appColors.onSurface)
                             Text("设置详情", fontSize = AppTypography.secondary, color = appColors.onSurfaceVariant)
