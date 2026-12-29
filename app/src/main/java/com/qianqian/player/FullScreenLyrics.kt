@@ -1,13 +1,14 @@
 package com.qianqian.player
 
-import android.view.View
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,15 +46,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 
-/** Full-screen lyrics overlay. Its window configuration must be read from inside Dialog content. */
+/** Full-screen lyrics rendered in the Activity Compose window, not a separate Dialog window. */
 @Composable
 internal fun FullScreenLyricsDialog(
     title: String,
@@ -64,48 +62,25 @@ internal fun FullScreenLyricsDialog(
     onLyricsSync: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    BackHandler(enabled = true, onBack = onDismiss)
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false,
-            decorFitsSystemWindows = false
-        )
-    ) {
-        FullScreenLyricsDialogContent(
-            title = title,
-            artist = artist,
-            artwork = artwork,
-            lines = lines,
-            activeIndex = activeIndex,
-            onLyricsSync = onLyricsSync,
-            onDismiss = onDismiss
-        )
+    val view = LocalView.current
+    val activityWindow = remember(view) {
+        var context: Context? = view.context
+        while (context is ContextWrapper) {
+            if (context is Activity) return@remember context.window
+            context = context.baseContext
+        }
+        (context as? Activity)?.window
     }
-}
-
-@Composable
-private fun FullScreenLyricsDialogContent(
-    title: String,
-    artist: String,
-    artwork: android.graphics.Bitmap?,
-    lines: List<String>,
-    activeIndex: Int,
-    onLyricsSync: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    // LocalView is deliberately obtained INSIDE Dialog. Outside the Dialog lambda it
-    // points to the Activity window, which was the previous implementation's bug.
-    val dialogView = LocalView.current
-    val dialogWindow = (dialogView.parent as? DialogWindowProvider)?.window
     val density = LocalDensity.current
     val statusBarTopInset = with(density) {
-        (ViewCompat.getRootWindowInsets(dialogView)
+        (ViewCompat.getRootWindowInsets(view)
             ?.getInsets(WindowInsetsCompat.Type.statusBars())?.top ?: 0).toDp()
     }
 
-    DisposableEffect(dialogWindow) {
-        val window = dialogWindow
+    // This is the same Window that draws the underlying player and system bars.
+    // Drawing the overlay here avoids the white status-bar strip produced by Dialog windows.
+    DisposableEffect(activityWindow) {
+        val window = activityWindow
         if (window != null) {
             WindowCompat.setDecorFitsSystemWindows(window, false)
             window.clearFlags(
@@ -116,18 +91,10 @@ private fun FullScreenLyricsDialogContent(
             window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
             window.statusBarColor = android.graphics.Color.TRANSPARENT
             window.navigationBarColor = android.graphics.Color.TRANSPARENT
-            window.setBackgroundDrawableResource(android.R.color.transparent)
-            window.decorView.setBackgroundColor(android.graphics.Color.TRANSPARENT)
             if (android.os.Build.VERSION.SDK_INT >= 29) {
                 window.isStatusBarContrastEnforced = false
                 window.isNavigationBarContrastEnforced = false
             }
-            // Make the Dialog window itself occupy the whole display. The status bar
-            // remains visible and overlays our own page background; navigation stays hidden.
-            window.setLayout(
-                WindowManager.LayoutParams.MATCH_PARENT,
-                WindowManager.LayoutParams.MATCH_PARENT
-            )
             val bars = WindowCompat.getInsetsController(window, window.decorView)
             bars.isAppearanceLightStatusBars = false
             bars.isAppearanceLightNavigationBars = false
@@ -143,10 +110,13 @@ private fun FullScreenLyricsDialogContent(
                     WindowInsetsCompat.Type.statusBars() or
                         WindowInsetsCompat.Type.navigationBars()
                 )
+                bars.isAppearanceLightStatusBars = true
+                bars.isAppearanceLightNavigationBars = true
             }
         }
     }
 
+    BackHandler(enabled = true, onBack = onDismiss)
     val listState = rememberLazyListState()
     LaunchedEffect(activeIndex, lines.size) {
         if (activeIndex in lines.indices) listState.animateScrollToItem(activeIndex)
@@ -155,9 +125,9 @@ private fun FullScreenLyricsDialogContent(
     var entered by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { entered = true }
     val entranceScale by animateFloatAsState(
-        targetValue = if (entered) 1f else 0.965f,
-        animationSpec = spring(dampingRatio = 0.82f, stiffness = 420f),
-        label = "lyrics-dialog-entrance"
+        targetValue = if (entered) 1f else 0.985f,
+        animationSpec = spring(dampingRatio = 0.9f, stiffness = 420f),
+        label = "lyrics-overlay-entrance"
     )
 
     Box(
@@ -192,7 +162,6 @@ private fun FullScreenLyricsDialogContent(
         )
         Column(
             Modifier.fillMaxSize()
-                .clickable(onClick = onDismiss)
                 .padding(horizontal = 20.dp)
                 .padding(top = statusBarTopInset + 16.dp, bottom = 16.dp)
         ) {
@@ -218,11 +187,7 @@ private fun FullScreenLyricsDialogContent(
                     )
                 }
                 IconButton(onClick = onLyricsSync) {
-                    Icon(
-                        Icons.Default.Tune,
-                        contentDescription = "歌词同步设置",
-                        tint = Color.White
-                    )
+                    Icon(Icons.Default.Tune, contentDescription = "歌词同步设置", tint = Color.White)
                 }
             }
             if (lines.isEmpty()) {
