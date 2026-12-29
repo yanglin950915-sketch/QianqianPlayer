@@ -4333,69 +4333,137 @@ private fun SettingsHomePage(
         Triple("主题与背景", "主题色、界面模式与自定义背景", Icons.Default.Brush),
         Triple("关于千千静听", "版本信息、开源许可与更新", Icons.Default.Info)
     )
+    val iconTints = listOf(
+        Color(0xFFE58A36), Color(0xFF6688D8), Color(0xFF35A6A0),
+        Color(0xFF9A72D6), Color(0xFFDB718B), Color(0xFF4B9BCE)
+    )
     var settingsSearch by remember { mutableStateOf("") }
-    Column(modifier.fillMaxWidth().background(appColors.surface.copy(alpha = 0.01f))) {
-        OutlinedTextField(
-            value = settingsSearch,
-            onValueChange = { settingsSearch = it },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
-            singleLine = true,
-            shape = RoundedCornerShape(20.dp),
-            colors = adaptiveSearchFieldColors(),
-            placeholder = { Text("搜索设置") },
-            leadingIcon = { Icon(Icons.Default.Search, null) },
-            trailingIcon = {
-                if (settingsSearch.isNotEmpty()) {
-                    IconButton(onClick = { settingsSearch = "" }) { Icon(Icons.Default.Close, "清除") }
-                }
-            }
-        )
-        LazyColumn(
-            Modifier.weight(1f).fillMaxWidth(),
-            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 96.dp)
-        ) {
-            val visibleItems = settingsItems.filter {
-                settingsSearch.isBlank() || it.first.contains(settingsSearch, true) || it.second.contains(settingsSearch, true)
-            }
-            val groups = listOf(
-                "播放与音效" to listOf("播放与定时", "播放体验", "设备与播放", "音效与均衡器"),
-                "音乐管理" to listOf("歌词与字幕", "曲库与音乐来源", "下载与存储", "播放统计"),
-                "界面与其他" to listOf("主题与背景", "关于千千静听")
+    val groups = listOf(
+        "播放与音效" to listOf("播放与定时", "播放体验", "设备与播放", "音效与均衡器"),
+        "音乐管理" to listOf("歌词与字幕", "曲库与音乐来源", "下载与存储", "播放统计"),
+        "界面与其他" to listOf("主题与背景", "关于千千静听")
+    )
+    val cardColor = MaterialTheme.colorScheme.surface
+    val primaryText = if (darkTheme) Color(0xFFF5F5F5) else Color(0xFF17191D)
+    val secondaryText = if (darkTheme) Color(0xFF9A9DA5) else Color(0xFF858A93)
+    val sectionText = if (darkTheme) Color(0xFF9AA9BC) else Color(0xFF8999AC)
+
+    LazyColumn(
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 112.dp),
+        verticalArrangement = Arrangement.spacedBy(0.dp)
+    ) {
+        item {
+            Text(
+                "设置",
+                color = primaryText,
+                fontSize = 32.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(start = 4.dp, bottom = 18.dp)
             )
-            groups.forEach { (groupTitle, names) ->
-                val groupItems = visibleItems.filter { it.first in names }
-                if (groupItems.isNotEmpty()) {
-                    item {
-                        Text(groupTitle, color = glassPalette().textSecondary, fontSize = AppTypography.secondary,
-                            fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 5.dp, top = 10.dp, bottom = 4.dp))
-                        Column(
-                            Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(18.dp))
-                                .padding(horizontal = 13.dp, vertical = 2.dp)
-                        ) {
-                            groupItems.forEachIndexed { index, entry ->
-                                Row(
-                                    Modifier.fillMaxWidth().clickable { onSelectItem(entry.first) }
-                                        .padding(vertical = 12.dp),
-                                    verticalAlignment = Alignment.CenterVertically
+            OutlinedTextField(
+                value = settingsSearch,
+                onValueChange = { settingsSearch = it },
+                modifier = Modifier.fillMaxWidth().padding(bottom = 18.dp),
+                singleLine = true,
+                shape = RoundedCornerShape(28.dp),
+                colors = adaptiveSearchFieldColors(),
+                placeholder = { Text("搜索设置", color = secondaryText, fontWeight = FontWeight.Medium) },
+                leadingIcon = { Icon(Icons.Default.Search, null, tint = secondaryText, modifier = Modifier.size(23.dp)) },
+                trailingIcon = {
+                    if (settingsSearch.isNotEmpty()) {
+                        IconButton(onClick = { settingsSearch = "" }) { Icon(Icons.Default.Close, "清除") }
+                    }
+                }
+            )
+        }
+        groups.forEach { (groupTitle, names) ->
+            val groupItems = settingsItems.filter {
+                it.first in names && (settingsSearch.isBlank() ||
+                    it.first.contains(settingsSearch, true) || it.second.contains(settingsSearch, true))
+            }
+            if (groupItems.isNotEmpty()) {
+                item {
+                    Text(
+                        groupTitle,
+                        color = sectionText,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(start = 5.dp, top = 8.dp, bottom = 10.dp)
+                    )
+                    Column(
+                        Modifier.fillMaxWidth()
+                            .background(cardColor, RoundedCornerShape(24.dp))
+                            .padding(horizontal = 16.dp, vertical = 4.dp)
+                    ) {
+                        groupItems.forEachIndexed { index, entry ->
+                            val tint = iconTints[settingsItems.indexOf(entry) % iconTints.size]
+                            Row(
+                                Modifier.fillMaxWidth()
+                                    .heightIn(min = 78.dp)
+                                    .clickable { onSelectItem(entry.first) }
+                                    .padding(vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    Modifier.size(42.dp)
+                                        .background(tint.copy(alpha = if (darkTheme) .22f else .13f), RoundedCornerShape(14.dp)),
+                                    contentAlignment = Alignment.Center
                                 ) {
-                                    Icon(entry.third, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(21.dp))
-                                    Spacer(Modifier.width(13.dp))
-                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                        Text(entry.first, color = glassPalette().textPrimary, fontWeight = FontWeight.SemiBold, fontSize = AppTypography.cardTitle)
-                                        Text(entry.second, color = glassPalette().textSecondary, fontSize = AppTypography.secondary)
-                                    }
-                                    Icon(Icons.Default.ChevronRight, null, tint = glassPalette().subtle, modifier = Modifier.size(19.dp))
+                                    Icon(entry.third, null, tint = tint, modifier = Modifier.size(23.dp))
                                 }
-                                if (index != groupItems.lastIndex) HorizontalDivider(color = glassPalette().divider.copy(alpha = .55f))
+                                Spacer(Modifier.width(14.dp))
+                                Column(
+                                    Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Text(
+                                        entry.first,
+                                        color = primaryText,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 16.sp
+                                    )
+                                    Text(
+                                        entry.second,
+                                        color = secondaryText,
+                                        fontSize = 12.sp,
+                                        lineHeight = 17.sp
+                                    )
+                                }
+                                Icon(
+                                    Icons.Default.ChevronRight,
+                                    null,
+                                    tint = if (darkTheme) Color(0xFF777C85) else Color(0xFFB0B3B9),
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
+                            if (index != groupItems.lastIndex) {
+                                HorizontalDivider(
+                                    modifier = Modifier.padding(start = 56.dp),
+                                    color = if (darkTheme) Color.White.copy(alpha = .08f) else Color(0xFFECEDEF),
+                                    thickness = 0.7.dp
+                                )
                             }
                         }
                     }
+                    Spacer(Modifier.height(12.dp))
                 }
+            }
+        }
+        if (settingsItems.none {
+                settingsSearch.isBlank() || it.first.contains(settingsSearch, true) || it.second.contains(settingsSearch, true)
+            }) {
+            item {
+                Text(
+                    "没有找到相关设置",
+                    color = secondaryText,
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp),
+                    textAlign = TextAlign.Center
+                )
             }
         }
     }
 }
-
 @Composable
 private fun CatalogPlaylistSection(
     playlists: List<OnlinePlaylist>,
