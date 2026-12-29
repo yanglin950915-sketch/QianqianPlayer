@@ -69,12 +69,36 @@ internal fun FullScreenLyricsDialog(
         val window = dialogWindow
         if (window != null) {
             WindowCompat.setDecorFitsSystemWindows(window, false)
-            window.setLayout(android.view.WindowManager.LayoutParams.MATCH_PARENT, android.view.WindowManager.LayoutParams.MATCH_PARENT)
+            window.setLayout(
+                android.view.WindowManager.LayoutParams.MATCH_PARENT,
+                android.view.WindowManager.LayoutParams.MATCH_PARENT
+            )
+            window.clearFlags(
+                android.view.WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS or
+                    android.view.WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION
+            )
+            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
+            window.statusBarColor = android.graphics.Color.TRANSPARENT
+            window.navigationBarColor = android.graphics.Color.TRANSPARENT
+            window.setBackgroundDrawableResource(android.R.color.transparent)
+            if (android.os.Build.VERSION.SDK_INT >= 29) {
+                window.isStatusBarContrastEnforced = false
+                window.isNavigationBarContrastEnforced = false
+            }
             val bars = WindowCompat.getInsetsController(window, window.decorView)
+            bars.isAppearanceLightStatusBars = false
+            bars.isAppearanceLightNavigationBars = false
             bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            bars.hide(WindowInsetsCompat.Type.systemBars())
+            // Keep the status bar visible, but let the artwork background continue behind it.
+            bars.show(WindowInsetsCompat.Type.statusBars())
+            bars.hide(WindowInsetsCompat.Type.navigationBars())
         }
-        onDispose { if (window != null) WindowCompat.getInsetsController(window, window.decorView).show(WindowInsetsCompat.Type.systemBars()) }
+        onDispose {
+            if (window != null) {
+                val bars = WindowCompat.getInsetsController(window, window.decorView)
+                bars.show(WindowInsetsCompat.Type.systemBars())
+            }
+        }
     }
     BackHandler(enabled = true) { onDismiss() }
     LaunchedEffect(activeIndex, lines.size) {
