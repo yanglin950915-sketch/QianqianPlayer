@@ -81,6 +81,7 @@ internal fun FullScreenLyricsDialog(
             window.statusBarColor = android.graphics.Color.TRANSPARENT
             window.navigationBarColor = android.graphics.Color.TRANSPARENT
             window.setBackgroundDrawableResource(android.R.color.transparent)
+            window.decorView.setBackgroundColor(android.graphics.Color.TRANSPARENT)
             if (android.os.Build.VERSION.SDK_INT >= 29) {
                 window.isStatusBarContrastEnforced = false
                 window.isNavigationBarContrastEnforced = false
@@ -116,8 +117,7 @@ internal fun FullScreenLyricsDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     ) {
-        GlassDialogWindowEffect()
-        Box(Modifier.fillMaxSize().graphicsLayer { scaleX = entranceScale; scaleY = entranceScale; alpha = entranceScale }) {
+        Box(Modifier.fillMaxSize().background(Color.Transparent).graphicsLayer { scaleX = entranceScale; scaleY = entranceScale; alpha = entranceScale }) {
             if (artwork != null) {
                 androidx.compose.foundation.Image(
                     bitmap = artwork.asImageBitmap(),
