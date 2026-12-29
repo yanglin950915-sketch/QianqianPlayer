@@ -1,6 +1,8 @@
 package com.qianqian.player
 
 import android.graphics.Bitmap
+import android.graphics.RenderEffect
+import android.graphics.Shader
 
 import androidx.compose.animation.core.*
 import androidx.activity.compose.BackHandler
@@ -34,6 +36,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.input.pointer.pointerInput
@@ -167,26 +171,20 @@ internal fun ClassicHomeScreen(
         }
     }
     val appColors = MaterialTheme.colorScheme
-    val shellBrush = if (darkMode) listOf(Color(0xFF111318), Color(0xFF171A20), Color(0xFF111318)) else listOf(Color.White, Color(0xFFFCFCFD), Color.White)
-    val topBarBrush = listOf(appColors.primary.copy(alpha = if (darkMode) .28f else .14f), appColors.surface.copy(alpha = .92f), appColors.surface.copy(alpha = .84f))
-    val panelBrush = listOf(appColors.surface.copy(alpha = .78f), appColors.surface.copy(alpha = .68f), appColors.surface.copy(alpha = .78f))
-    val playlistTextSurface = glassPalette().contentSurface
-    val panelText = contrastSafeForeground(
-        if (darkMode) Color(0xFFF3F6FA) else glassPalette().textPrimary,
-        playlistTextSurface, Color(0xFF202832), 4.5f
-    )
-    val panelMuted = contrastSafeForeground(
-        if (darkMode) Color(0xFFCBD4DE) else glassPalette().textSecondary,
-        playlistTextSurface, Color(0xFF465565), 3.0f
-    )
-    val glassText = glassPalette().textPrimary
-    val glassMuted = glassPalette().textSecondary
-    val glassAccent = glassPalette().accentText(appColors.primary)
-    val playlistHighlight = appColors.primary
-    val borderTone = appColors.outlineVariant
-    val lyricGlassInactive = glassPalette().textSecondary
-    val lyricGlassActive = glassPalette().accentText(MaterialTheme.colorScheme.primary)
-    val displaySurface = appColors.surfaceVariant
+    val artworkAccent = remember(currentArtwork) { currentArtwork?.let(::extractArtworkAccent) ?: Color(0xFFE87518) }
+    val shellBrush = if (darkMode) listOf(Color(0xFF100D0B), Color(0xFF1B140F), Color(0xFF100D0B)) else listOf(Color(0xFFFFF8F0), Color(0xFFFFF3E7), Color(0xFFFFF8F0))
+    val panelSurface = if (darkMode) Color(0xFF211A15) else Color(0xFFFDF8F2)
+    val panelInnerSurface = if (darkMode) Color(0xFF17120E) else Color(0xFFFFFCF8)
+    val panelText = if (darkMode) Color(0xFFF7EDE4) else Color(0xFF35271D)
+    val panelMuted = if (darkMode) Color(0xFFCBB9A9) else Color(0xFF806D5D)
+    val glassText = panelText
+    val glassMuted = panelMuted
+    val glassAccent = artworkAccent
+    val playlistHighlight = artworkAccent
+    val borderTone = if (darkMode) Color(0xFF594332) else Color(0xFFE1CDB9)
+    val lyricGlassInactive = panelMuted
+    val lyricGlassActive = artworkAccent
+    val displaySurface = panelInnerSurface
     // Measure against the real space granted by the parent, not screenConfiguration:
     // the latter can include space unavailable to this page (system bars, split-screen,
     // navigation mode). The player card + top inset + panel gap together use 20%.
@@ -195,6 +193,22 @@ internal fun ClassicHomeScreen(
         modifier = modifier.fillMaxSize()
             .background(Brush.verticalGradient(if (hasCustomBackground) listOf(Color.Transparent, Color.Transparent, Color.Transparent) else shellBrush))
     ) {
+        if (currentArtwork != null) {
+            Image(
+                bitmap = currentArtwork.asImageBitmap(),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize().graphicsLayer {
+                    renderEffect = RenderEffect.createBlurEffect(48f, 48f, Shader.TileMode.CLAMP).asComposeRenderEffect()
+                    alpha = if (darkMode) 0.30f else 0.22f
+                }
+            )
+            Box(Modifier.fillMaxSize().background(
+                Brush.verticalGradient(if (darkMode)
+                    listOf(Color(0xDD100D0B), Color(0xE61B140F), Color(0xF0100D0B))
+                else listOf(Color(0xDDFEF8F1), Color(0xE6FFF4E8), Color(0xF0FFF8F0)))
+            ))
+        }
         val compactWindow = maxWidth < 420.dp || maxHeight < 560.dp
         val availableWindowWidth = maxWidth
         val availableWindowHeight = maxHeight
@@ -213,14 +227,14 @@ internal fun ClassicHomeScreen(
 
             Row(
                 Modifier.fillMaxWidth().height(brandHeaderHeight)
-                    .softLightGlass(RoundedCornerShape(12.dp), elevation = 8.dp)
+                    
                     .padding(horizontal = 15.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(Icons.Default.Headphones, contentDescription = "千千静听经典耳机图标",
-                    tint = glassPalette().icon, modifier = Modifier.size(18.dp))
+                    tint = panelMuted, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("千千静听·复刻版", color = glassPalette().textPrimary, fontSize = AppTypography.cardTitle * playerContentScale, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text("千千静听·复刻版", color = panelText, fontSize = AppTypography.cardTitle * playerContentScale, fontWeight = FontWeight.Bold, maxLines = 1)
             }
         
 
@@ -230,7 +244,7 @@ internal fun ClassicHomeScreen(
             // a dedicated seek row, then clear primary and secondary transport actions.
             Box(
                 Modifier.fillMaxWidth().height(playerHeaderHeight).clipToBounds()
-                    .softLightGlass(RoundedCornerShape(22.dp), elevation = 8.dp)
+                    .background(panelSurface, RoundedCornerShape(22.dp))
             ) {
                 if (playerHeaderHeight <= 130.dp) {
                     Row(
@@ -362,7 +376,7 @@ internal fun ClassicHomeScreen(
         if (playlistVisible) {
             Column(
                 Modifier.fillMaxWidth().weight(1f)
-                    .softLightGlass(RoundedCornerShape(20.dp), elevation = 6.dp)
+                    .background(panelSurface, RoundedCornerShape(20.dp))
                     .padding(horizontal = 5.dp, vertical = 5.dp)
             ) {
                 PanelCaption(if (activePlaylist == "本地音乐") "音乐列表" else activePlaylist.substringAfter(" · ", activePlaylist), if (remotePlaylistLoading) "正在加载" else "共 ${tracks.size} 首")
@@ -682,7 +696,7 @@ internal fun ClassicHomeScreen(
         if (lyricsVisible) {
             Column(
                 Modifier.fillMaxWidth().weight(1f)
-                    .softLightGlass(RoundedCornerShape(18.dp), elevation = 6.dp)
+                    .background(panelSurface, RoundedCornerShape(18.dp))
                     .padding(horizontal = 7.dp, vertical = 6.dp)
             ) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -690,16 +704,16 @@ internal fun ClassicHomeScreen(
                         PanelCaption("歌词秀", if (activeLyricIndex < 0) "自动匹配中" else "${activeLyricIndex + 1} / ${lyricLines.size}")
                     }
                     IconButton(onClick = onFullScreenLyrics, modifier = Modifier.size(28.dp)) {
-                        Icon(Icons.Default.Fullscreen, contentDescription = "全屏歌词", tint = glassPalette().icon, modifier = Modifier.size(19.dp))
+                        Icon(Icons.Default.Fullscreen, contentDescription = "全屏歌词", tint = panelMuted, modifier = Modifier.size(19.dp))
                     }
                 }
                 Box(
                     Modifier.fillMaxSize().clip(RoundedCornerShape(14.dp))
-                        .background(glassPalette().contentSurface, RoundedCornerShape(14.dp))
+                        .background(panelInnerSurface, RoundedCornerShape(14.dp))
                         .clickable { onLyrics() }.padding(horizontal = 8.dp, vertical = 2.dp)
                 ) {
                     if (lyricLines.isEmpty()) {
-                        Text("正在自动匹配歌词…", modifier = Modifier.align(Alignment.Center), color = glassPalette().accentText(MaterialTheme.colorScheme.primary), fontSize = AppTypography.body)
+                        Text("正在自动匹配歌词…", modifier = Modifier.align(Alignment.Center), color = artworkAccent, fontSize = AppTypography.body)
                     } else {
                         LazyColumn(
                             state = lyricListState,
@@ -751,14 +765,39 @@ private fun WindowToggle(label: String, selected: Boolean = false, onClick: () -
     )
 }
 
+
+private fun extractArtworkAccent(bitmap: Bitmap): Color {
+    val stepX = (bitmap.width / 36).coerceAtLeast(1)
+    val stepY = (bitmap.height / 36).coerceAtLeast(1)
+    var red = 0.0; var green = 0.0; var blue = 0.0; var total = 0.0
+    for (y in 0 until bitmap.height step stepY) for (x in 0 until bitmap.width step stepX) {
+        val pixel = bitmap.getPixel(x, y)
+        val r = android.graphics.Color.red(pixel) / 255.0
+        val g = android.graphics.Color.green(pixel) / 255.0
+        val b = android.graphics.Color.blue(pixel) / 255.0
+        val maximum = maxOf(r, g, b); val minimum = minOf(r, g, b)
+        val saturation = if (maximum <= 0.001) 0.0 else (maximum - minimum) / maximum
+        val brightnessWeight = (1.0 - kotlin.math.abs(maximum - 0.58) * 0.8).coerceIn(0.18, 1.0)
+        val weight = (0.18 + saturation * 1.35) * brightnessWeight
+        red += r * weight; green += g * weight; blue += b * weight; total += weight
+    }
+    if (total <= 0.0) return Color(0xFFE87518)
+    val hsv = FloatArray(3)
+    android.graphics.Color.RGBToHSV((red / total * 255).toInt().coerceIn(0,255),
+        (green / total * 255).toInt().coerceIn(0,255), (blue / total * 255).toInt().coerceIn(0,255), hsv)
+    hsv[1] = hsv[1].coerceIn(0.42f, 0.82f)
+    hsv[2] = hsv[2].coerceIn(0.58f, 0.88f)
+    return Color(android.graphics.Color.HSVToColor(hsv))
+}
+
 @Composable
 private fun PanelCaption(title: String, detail: String) {
     Row(Modifier.fillMaxWidth().height(28.dp)
         .padding(horizontal = 9.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        Text(title, color = glassPalette().textPrimary, fontSize = AppTypography.body, fontWeight = FontWeight.Bold)
+        Text(title, color = panelText, fontSize = AppTypography.body, fontWeight = FontWeight.Bold)
         Spacer(Modifier.weight(1f))
-        Text(detail, color = glassPalette().textSecondary, fontSize = AppTypography.micro)
+        Text(detail, color = panelMuted, fontSize = AppTypography.micro)
     }
 }
 
