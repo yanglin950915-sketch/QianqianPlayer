@@ -12,8 +12,8 @@ android {
         applicationId = "com.qianqian.player"
         minSdk = 26
         targetSdk = 35
-        versionCode = 6
-        versionName = "1.0.4"
+        versionCode = 8
+        versionName = "1.0.7"
     }
     signingConfigs {
         create("qianqianRelease") {
