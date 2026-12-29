@@ -1986,7 +1986,12 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 }
                 if (player() != null && player()?.mediaItemCount == 0) {
                     queueTracks = restoredQueue
-                    playerPrefs.edit().putBoolean("restore_without_autoplay", true).apply()
+                    // Protect the saved seek position while an online provider resolves its stream.
+                    // The progress observer must not persist the temporary zero position.
+                    playerPrefs.edit()
+                        .putBoolean("restore_position_pending", true)
+                        .putBoolean("restore_without_autoplay", true)
+                        .apply()
                     onPlay(restoreTrack, restoredQueue)
                     // Online sources are resolved asynchronously. Do not seek as soon as the
                     // MediaItem appears: at that point ExoPlayer may still have an empty
@@ -2029,6 +2034,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                             .putLong("last_position_ms", safePosition)
                             .putBoolean("last_was_playing", false)
                             .remove("restore_without_autoplay")
+                            .remove("restore_position_pending")
                             .apply()
                         currentTrackId = restoreTrack.id
                         currentTitle = restoreTrack.title
@@ -2041,8 +2047,11 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                             .putLong("last_position_ms", savedPosition.coerceAtLeast(0L))
                             .putBoolean("last_was_playing", false)
                             .remove("restore_without_autoplay")
+                            .remove("restore_position_pending")
                             .apply()
                     }
+                } else {
+                    playerPrefs.edit().remove("restore_position_pending").apply()
                 }
             }
         }
@@ -2062,6 +2071,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 }
                 // Online provider IDs are intentionally negative; only -1 means no active track.
                 if (active.currentMediaItem != null && currentTrackId != -1L &&
+                    !playerPrefs.getBoolean("restore_position_pending", false) &&
                     System.currentTimeMillis() - lastProgressSave >= 1000L) {
                     playerPrefs.edit()
                         .putLong("last_track_id", currentTrackId)
