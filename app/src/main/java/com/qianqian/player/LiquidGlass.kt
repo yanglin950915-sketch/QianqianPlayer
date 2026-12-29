@@ -48,7 +48,7 @@ fun Modifier.liquidGlassBackdropSurface(
     val backdrop = LocalLiquidGlassBackdrop.current
     val density = LocalDensity.current
     // A moderate physical blur preserves recognizable artwork and text movement beneath the lens.
-    val blurRadius = with(density) { 18.dp.toPx() }
+    val blurRadius = with(density) { 26.dp.toPx() }
     val glassShape = remember(shape) { shape }
     val position = remember { mutableStateOf(Offset.Zero) }
     val glassLayer = rememberGraphicsLayer()
@@ -82,16 +82,16 @@ fun Modifier.liquidGlassBackdropSurface(
             // Theme-aware neutral frost: dark mode uses a graphite tint instead of a white wash.
             drawRect(
                 Brush.verticalGradient(
-                    if (darkMode) listOf(Color(0x70404B59), Color(0x68404B59), Color(0x80303A46))
-                    else listOf(Color(0x59FFFFFF), Color(0x36F1F5F8), Color(0x42DCE5EC))
+                    if (darkMode) listOf(Color(0xB8404B59), Color(0xA8404B59), Color(0xC0303A46))
+                    else listOf(Color(0xA6FFFFFF), Color(0x90F1F5F8), Color(0x98DCE5EC))
                 )
             )
             // Restrained specular bloom keeps the glass readable over both photos and dark surfaces.
             drawRect(
                 Brush.radialGradient(
                     colors = if (darkMode)
-                        listOf(Color.White.copy(alpha = 0.14f), Color.White.copy(alpha = 0.035f), Color.Transparent)
-                    else listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.06f), Color.Transparent),
+                        listOf(Color.White.copy(alpha = 0.11f), Color.White.copy(alpha = 0.025f), Color.Transparent)
+                    else listOf(Color.White.copy(alpha = 0.18f), Color.White.copy(alpha = 0.045f), Color.Transparent),
                     center = Offset(size.width * 0.18f, size.height * 0.08f),
                     radius = size.height * 1.35f
                 )
@@ -99,8 +99,8 @@ fun Modifier.liquidGlassBackdropSurface(
             drawRect(
                 Brush.linearGradient(
                     colors = if (darkMode)
-                        listOf(Color.White.copy(alpha = 0.09f), Color.Transparent, Color.White.copy(alpha = 0.025f))
-                    else listOf(Color.White.copy(alpha = 0.12f), Color.Transparent, Color.White.copy(alpha = 0.035f)),
+                        listOf(Color.White.copy(alpha = 0.075f), Color.Transparent, Color.White.copy(alpha = 0.02f))
+                    else listOf(Color.White.copy(alpha = 0.10f), Color.Transparent, Color.White.copy(alpha = 0.025f)),
                     start = Offset(0f, 0f),
                     end = Offset(size.width, size.height)
                 )
