@@ -967,10 +967,10 @@ private fun PlayerBottomNavigation(
                             verticalArrangement = Arrangement.Center
                         ) {
                             Icon(item.second, contentDescription = item.first,
-                                tint = if (selected) glassPalette().accentText(appColors.primary) else Color(0xFF263A4B),
+                                tint = if (selected) appColors.primary else if (darkTheme) Color(0xFFE6E9EF) else Color(0xFF263A4B),
                                 modifier = Modifier.size(if (compact) 18.dp else 21.dp))
                             Text(item.first,
-                                color = if (selected) glassPalette().textPrimary else Color(0xFF263A4B),
+                                color = if (darkTheme) Color(0xFFF8FAFC) else if (selected) glassPalette().textPrimary else Color(0xFF263A4B),
                                 fontSize = if (compact) AppTypography.micro else AppTypography.caption,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
                         }
@@ -2100,7 +2100,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
         secondaryContainer = themeAccentColor.copy(alpha = .20f), onSecondaryContainer = Color(0xFFF7EEE4),
         tertiary = themeAccentColor, onTertiary = readableOn(themeAccentColor),
         tertiaryContainer = themeAccentColor.copy(alpha = .18f), onTertiaryContainer = Color(0xFFF7EEE4),
-        background = Color(0xFF101114), onBackground = Color(0xFFF2F2F2),
+        background = Color.Black, onBackground = Color(0xFFF5F5F5),
         surface = Color(0xFF191B1F), onSurface = Color(0xFFF2F2F2),
         surfaceVariant = Color(0xFF282B30), onSurfaceVariant = Color(0xFFBFC3CA),
         outline = Color(0xFFB0BBC7), outlineVariant = Color(0xFF84919F)
@@ -2117,7 +2117,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
         outline = Color(0xFF65717D), outlineVariant = Color(0xFF8996A4)
     ), typography = AppTypography.material) {
         val appColors = MaterialTheme.colorScheme
-        val pageBackground = if (backgroundBitmap != null) { if (darkTheme) Color(0xC4101318) else Color(0xC4F7F9FC) } else if (darkTheme) Color(0xFF111318) else Color.White
+        val pageBackground = if (backgroundBitmap != null) { if (darkTheme) Color(0xC4000000) else Color(0xC4F7F9FC) } else if (darkTheme) Color.Black else Color.White
 
         val classicTabContent: @Composable (Modifier) -> Unit = { pageModifier ->
             PlaylistHomeScreen(
@@ -2945,7 +2945,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             }
             PlayerOverlaySlot {
             if (settingsInfoOpen) {
-                Column(Modifier.fillMaxSize().background(if (darkTheme) Color(0xFF111318) else Color(0xFFF7F9FC)).statusBarsPadding()) {
+                Column(Modifier.fillMaxSize().background(if (darkTheme) Color.Black else Color(0xFFF7F9FC)).statusBarsPadding()) {
                     if (settingsInfoAction == "关于千千静听") {
                         Row(
                             Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
@@ -3281,7 +3281,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             )
             PlayerOverlaySlot {
             if (settingsOpen) {
-                Column(Modifier.fillMaxSize().background(if (darkTheme) Color(0xFF0F141B) else Color(0xFFF4F7FA)).statusBarsPadding()) {
+                Column(Modifier.fillMaxSize().background(if (darkTheme) Color.Black else Color(0xFFF4F7FA)).statusBarsPadding()) {
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
