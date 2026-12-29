@@ -77,7 +77,12 @@ internal fun FullScreenLyricsDialog(
                 android.view.WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS or
                     android.view.WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION
             )
-            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
+            // This screen is truly edge-to-edge: hide the system status/navigation
+            // bars instead of drawing a translucent status-bar strip over the lyrics.
+            window.addFlags(
+                android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS or
+                    android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN
+            )
             window.statusBarColor = android.graphics.Color.TRANSPARENT
             window.navigationBarColor = android.graphics.Color.TRANSPARENT
             window.setBackgroundDrawableResource(android.R.color.transparent)
@@ -90,12 +95,13 @@ internal fun FullScreenLyricsDialog(
             bars.isAppearanceLightStatusBars = false
             bars.isAppearanceLightNavigationBars = false
             bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            // Keep the status bar visible, but let the artwork background continue behind it.
-            bars.show(WindowInsetsCompat.Type.statusBars())
-            bars.hide(WindowInsetsCompat.Type.navigationBars())
+            // Hiding both system bars removes the persistent highlighted strip some
+            // Android skins draw behind a transparent dialog status bar.
+            bars.hide(WindowInsetsCompat.Type.systemBars())
         }
         onDispose {
             if (window != null) {
+                window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN)
                 val bars = WindowCompat.getInsetsController(window, window.decorView)
                 bars.show(WindowInsetsCompat.Type.systemBars())
             }
