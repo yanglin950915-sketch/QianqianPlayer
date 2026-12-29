@@ -29,6 +29,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -167,6 +168,7 @@ internal fun ClassicHomeScreen(
         }
     }
     val appColors = MaterialTheme.colorScheme
+    val artworkAccent = remember(currentArtwork) { artworkDominantColor(currentArtwork) }
     val shellBrush = if (darkMode) listOf(Color(0xFF111318), Color(0xFF171A20), Color(0xFF111318)) else listOf(Color.White, Color(0xFFFCFCFD), Color.White)
     val topBarBrush = listOf(appColors.primary.copy(alpha = if (darkMode) .28f else .14f), appColors.surface.copy(alpha = .92f), appColors.surface.copy(alpha = .84f))
     val panelBrush = listOf(appColors.surface.copy(alpha = .78f), appColors.surface.copy(alpha = .68f), appColors.surface.copy(alpha = .78f))
@@ -179,13 +181,13 @@ internal fun ClassicHomeScreen(
         if (darkMode) Color(0xFFCBD4DE) else glassPalette().textSecondary,
         playlistTextSurface, Color(0xFF465565), 3.0f
     )
-    val glassText = glassPalette().textPrimary
-    val glassMuted = glassPalette().textSecondary
-    val glassAccent = glassPalette().accentText(appColors.primary)
-    val playlistHighlight = appColors.primary
+    val glassText = Color.White
+    val glassMuted = Color.White.copy(alpha = .78f)
+    val glassAccent = artworkAccent
+    val playlistHighlight = artworkAccent
     val borderTone = appColors.outlineVariant
     val lyricGlassInactive = glassPalette().textSecondary
-    val lyricGlassActive = glassPalette().accentText(MaterialTheme.colorScheme.primary)
+    val lyricGlassActive = artworkAccent
     val displaySurface = appColors.surfaceVariant
     // Measure against the real space granted by the parent, not screenConfiguration:
     // the latter can include space unavailable to this page (system bars, split-screen,
@@ -213,7 +215,7 @@ internal fun ClassicHomeScreen(
 
             Row(
                 Modifier.fillMaxWidth().height(brandHeaderHeight)
-                    .softLightGlass(RoundedCornerShape(12.dp), elevation = 8.dp)
+                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(12.dp))
                     .padding(horizontal = 15.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -230,8 +232,23 @@ internal fun ClassicHomeScreen(
             // a dedicated seek row, then clear primary and secondary transport actions.
             Box(
                 Modifier.fillMaxWidth().height(playerHeaderHeight).clipToBounds()
-                    .softLightGlass(RoundedCornerShape(22.dp), elevation = 8.dp)
+                    .clip(RoundedCornerShape(22.dp)).background(Color(0xFF111720))
             ) {
+                if (currentArtwork != null) {
+                    Image(
+                        currentArtwork.asImageBitmap(),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize().blur(30.dp)
+                    )
+                }
+                Box(
+                    Modifier.fillMaxSize().background(
+                        Brush.verticalGradient(
+                            listOf(artworkAccent.copy(alpha = .68f), Color(0xD9111720), Color(0xF0111720))
+                        )
+                    )
+                )
                 if (playerHeaderHeight <= 130.dp) {
                     Row(
                         Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 4.dp),
@@ -305,7 +322,7 @@ internal fun ClassicHomeScreen(
                                     val colors = when (visualizerMode) {
                                         "scope" -> listOf(Color(0xAA6FD6D1), Color(0xAA3E9FAE))
                                         "dream" -> listOf(Color(0xBCEB9C45), Color(0xBCEB5E73), Color(0xBC8666D8))
-                                        else -> listOf(appColors.primary.copy(alpha = .92f), appColors.secondary.copy(alpha = .72f))
+                                        else -> listOf(artworkAccent.copy(alpha = .98f), artworkAccent.copy(alpha = .62f))
                                     }
                                     Box(Modifier.weight(1f).fillMaxHeight(height).background(Brush.verticalGradient(colors), RoundedCornerShape(2.dp)))
                                 }
@@ -362,7 +379,7 @@ internal fun ClassicHomeScreen(
         if (playlistVisible) {
             Column(
                 Modifier.fillMaxWidth().weight(1f)
-                    .softLightGlass(RoundedCornerShape(20.dp), elevation = 6.dp)
+                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(20.dp))
                     .padding(horizontal = 5.dp, vertical = 5.dp)
             ) {
                 PanelCaption(if (activePlaylist == "本地音乐") "音乐列表" else activePlaylist.substringAfter(" · ", activePlaylist), if (remotePlaylistLoading) "正在加载" else "共 ${tracks.size} 首")
@@ -682,7 +699,7 @@ internal fun ClassicHomeScreen(
         if (lyricsVisible) {
             Column(
                 Modifier.fillMaxWidth().weight(1f)
-                    .softLightGlass(RoundedCornerShape(18.dp), elevation = 6.dp)
+                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(18.dp))
                     .padding(horizontal = 7.dp, vertical = 6.dp)
             ) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
