@@ -27,6 +27,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalContext
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.view.ViewGroup
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
@@ -66,6 +71,15 @@ internal fun FullScreenLyricsDialog(
 ) {
     val listState = rememberLazyListState()
     val dialogView = LocalView.current
+    val context = LocalContext.current
+    val activityWindow = remember(context) {
+        var current: Context? = context
+        while (current is ContextWrapper) {
+            if (current is Activity) return@remember current.window
+            current = current.baseContext
+        }
+        (current as? Activity)?.window
+    }
     val density = LocalDensity.current
     val statusBarTopInset = with(density) {
         (ViewCompat.getRootWindowInsets(dialogView)
@@ -76,6 +90,24 @@ internal fun FullScreenLyricsDialog(
         val window = dialogWindow
         if (window != null) {
             WindowCompat.setDecorFitsSystemWindows(window, false)
+            // Compose Dialog owns a separate Window: applying edge-to-edge only to
+            // the Activity does not remove the dialog's status-bar protection strip.
+            // Mirror the Activity's layout flags onto this Window as well.
+            @Suppress("DEPRECATION")
+            run {
+                val edgeToEdgeFlags =
+                    android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+                    android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+                    android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                window.decorView.systemUiVisibility =
+                    (activityWindow?.decorView?.systemUiVisibility ?: 0) or edgeToEdgeFlags
+            }
+            (dialogView.parent as? ViewGroup)?.let { dialogParent ->
+                dialogParent.layoutParams = dialogParent.layoutParams.apply {
+                    width = android.view.ViewGroup.LayoutParams.MATCH_PARENT
+                    height = android.view.ViewGroup.LayoutParams.MATCH_PARENT
+                }
+            }
             window.setLayout(
                 android.view.WindowManager.LayoutParams.MATCH_PARENT,
                 android.view.WindowManager.LayoutParams.MATCH_PARENT
