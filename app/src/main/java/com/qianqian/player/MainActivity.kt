@@ -2944,7 +2944,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             PlayerOverlaySlot {
             if (settingsInfoOpen) {
                 Column(Modifier.fillMaxSize().background(if (darkTheme) Color(0xFF111318) else Color(0xFFF7F9FC)).statusBarsPadding()) {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).softLightGlass(RoundedCornerShape(16.dp), elevation = 4.dp).padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp)).padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         IconButton(onClick = { settingsInfoOpen = false }) { Icon(Icons.Default.ArrowBack, "返回", tint = glassPalette().icon) }
                         Column(Modifier.weight(1f)) {
                             Text(settingsInfoAction, fontSize = AppTypography.sectionTitle, fontWeight = FontWeight.Bold, color = glassPalette().textPrimary)
@@ -2960,7 +2960,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                 if (darkTheme) Color(0xF51B222B) else Color(0xF5F3F7FA),
                                 RoundedCornerShape(20.dp)
                             )
-                            .softLightGlass(RoundedCornerShape(20.dp), elevation = 3.dp)
+                            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(20.dp))
                             .padding(horizontal = 14.dp, vertical = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
@@ -3085,7 +3085,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                     fontSize = AppTypography.body, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                             }
                             Spacer(Modifier.height(8.dp))
-                            Column(Modifier.fillMaxWidth().softLightGlass(RoundedCornerShape(18.dp), elevation = 2.dp)
+                            Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(18.dp))
                                 .padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Text("应用信息", fontWeight = FontWeight.Bold, color = glassPalette().textPrimary,
                                     fontSize = AppTypography.cardTitle)
@@ -3099,7 +3099,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                     Text("Android", color = glassPalette().textPrimary, fontWeight = FontWeight.Medium)
                                 }
                             }
-                            Column(Modifier.fillMaxWidth().softLightGlass(RoundedCornerShape(18.dp), elevation = 2.dp)
+                            Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(18.dp))
                                 .padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(Icons.Default.SystemUpdate, null, tint = MaterialTheme.colorScheme.primary)
@@ -4117,7 +4117,7 @@ private fun LocalTrackSearchPage(
             items(matches, key = { it.id }) { track ->
                 Row(
                     Modifier.fillMaxWidth().padding(vertical = 4.dp)
-                        .softLightGlass(RoundedCornerShape(14.dp), elevation = 3.dp)
+                        .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(14.dp))
                         .clickable { onTrackClick(track, matches) }
                         .padding(horizontal = 12.dp, vertical = 11.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -4226,9 +4226,9 @@ private fun DiscoverMusicPage(
                         }
                         if (hotTracks.isEmpty()) {
                             Text("播放记录累积后，这里会自动整理常听歌曲。", color = glassPalette().textSecondary, fontSize = AppTypography.body,
-                                modifier = Modifier.fillMaxWidth().softLightGlass(RoundedCornerShape(14.dp), elevation = 3.dp).padding(16.dp))
+                                modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(14.dp)).padding(16.dp))
                         } else hotTracks.forEachIndexed { index, track ->
-                            Row(Modifier.fillMaxWidth().softLightGlass(RoundedCornerShape(14.dp), elevation = 3.dp)
+                            Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(14.dp))
                                 .clickable { onTrackClick(track, hotTracks) }.padding(horizontal = 10.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically) {
                                 Text((index + 1).toString(), color = glassPalette().accentText(appColors.primary), fontSize = AppTypography.body, fontWeight = FontWeight.Bold, modifier = Modifier.width(25.dp))
@@ -4251,7 +4251,7 @@ private fun DiscoverMusicPage(
                     }
                 }
                 items(results, key = { it.id }) { track ->
-                    Row(Modifier.fillMaxWidth().softLightGlass(RoundedCornerShape(14.dp), elevation = 3.dp)
+                    Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(14.dp))
                         .clickable { onTrackClick(track, results) }.padding(horizontal = 12.dp, vertical = 11.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         TrackArtwork(track, Modifier.size(46.dp), appColors.primary)
@@ -4325,7 +4325,7 @@ private fun SettingsHomePage(
                         Text(groupTitle, color = glassPalette().textSecondary, fontSize = AppTypography.secondary,
                             fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 5.dp, top = 10.dp, bottom = 4.dp))
                         Column(
-                            Modifier.fillMaxWidth().softLightGlass(RoundedCornerShape(18.dp), elevation = 4.dp)
+                            Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(18.dp))
                                 .padding(horizontal = 13.dp, vertical = 2.dp)
                         ) {
                             groupItems.forEachIndexed { index, entry ->
@@ -4366,7 +4366,7 @@ private fun CatalogPlaylistSection(
         }
         if (playlists.isEmpty()) {
             Row(
-                Modifier.fillMaxWidth().softLightGlass(RoundedCornerShape(16.dp), elevation = 4.dp).padding(15.dp),
+                Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp)).padding(15.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(Icons.Default.QueueMusic, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(25.dp))
@@ -4377,7 +4377,7 @@ private fun CatalogPlaylistSection(
             LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(end = 4.dp)) {
                 items(playlists, key = { it.source + "_" + it.id }) { playlist ->
                     Column(
-                        Modifier.width(148.dp).softLightGlass(RoundedCornerShape(16.dp), elevation = 4.dp)
+                        Modifier.width(148.dp).background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp))
                             .clickable { onPlaylistClick(playlist) }.padding(8.dp),
                         verticalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
@@ -4476,7 +4476,7 @@ private fun CatalogTrackSection(
             LazyRow(horizontalArrangement = Arrangement.spacedBy(11.dp), contentPadding = PaddingValues(end = 4.dp)) {
                 items(tracks.take(12), key = { it.id }) { track ->
                     Column(
-                        Modifier.width(132.dp).softLightGlass(RoundedCornerShape(15.dp), elevation = 4.dp)
+                        Modifier.width(132.dp).background(MaterialTheme.colorScheme.surface, RoundedCornerShape(15.dp))
                             .clickable { onPlay(track, tracks) }.padding(7.dp),
                         verticalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
@@ -4550,7 +4550,7 @@ private fun MiniPlayerSurface(
     onOpen: () -> Unit, onControl: (String) -> Unit
 ) {
     Column(modifier.fillMaxWidth().padding(horizontal = 18.dp)
-        .softLightGlass(RoundedCornerShape(18.dp), elevation = 12.dp)
+        .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(18.dp))
         .clickable(onClick = onOpen).padding(horizontal = 9.dp, vertical = 6.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(42.dp).clip(RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
@@ -4983,7 +4983,7 @@ private fun SettingsHubTabContent(
 ) {
     Column(modifier.fillMaxWidth().background(pageBackground).verticalScroll(rememberScrollState())
         .padding(start = 14.dp, top = 14.dp, end = 14.dp, bottom = 96.dp)) {
-        Row(Modifier.fillMaxWidth().softLightGlass(RoundedCornerShape(18.dp), elevation = 5.dp).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(18.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Default.Settings, null, tint = glassPalette().icon)
             Spacer(Modifier.width(10.dp))
             Column {
@@ -4993,7 +4993,7 @@ private fun SettingsHubTabContent(
         }
         Spacer(Modifier.height(16.dp))
         listOf("播放与定时", "音效与均衡器", "曲库与音乐来源", "播放体验", "设备与播放", "歌词与字幕").forEachIndexed { index, label ->
-            Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).softLightGlass(RoundedCornerShape(14.dp), elevation = 4.dp)
+            Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).background(MaterialTheme.colorScheme.surface, RoundedCornerShape(14.dp))
                 .clickable { onOpenSection(when (label) { "播放与定时" -> 0; "音效与均衡器" -> 1; "曲库与音乐来源" -> 2; "播放体验" -> 3; "歌词与字幕" -> 4; else -> 5 }) }
                 .padding(horizontal = 8.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(when (index) { 0 -> Icons.Default.Timer; 1 -> Icons.Default.Equalizer; else -> Icons.Default.AccountCircle }, null, tint = appColors.primary, modifier = Modifier.size(26.dp))
@@ -5002,7 +5002,7 @@ private fun SettingsHubTabContent(
                 Icon(Icons.Default.ChevronRight, null, tint = glassPalette().subtle)
             }
         }
-        Row(Modifier.fillMaxWidth().softLightGlass(RoundedCornerShape(14.dp), elevation = 4.dp)
+        Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(14.dp))
             .clickable(onClick = onOpenLyrics).padding(horizontal = 8.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Default.Subtitles, null, tint = appColors.primary)
             Spacer(Modifier.width(14.dp))
