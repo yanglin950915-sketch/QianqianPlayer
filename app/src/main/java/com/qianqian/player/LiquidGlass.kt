@@ -82,7 +82,7 @@ fun Modifier.liquidGlassBackdropSurface(
             // Theme-aware neutral frost: dark mode uses a graphite tint instead of a white wash.
             drawRect(
                 Brush.verticalGradient(
-                    if (darkMode) listOf(Color(0xB8404B59), Color(0xA8404B59), Color(0xC0303A46))
+                    if (darkMode) listOf(Color(0xC51A1A1A), Color(0xB8141414), Color(0xD20A0A0A))
                     else listOf(Color(0xA6FFFFFF), Color(0x90F1F5F8), Color(0x98DCE5EC))
                 )
             )
