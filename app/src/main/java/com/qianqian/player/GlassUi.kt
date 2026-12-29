@@ -399,3 +399,36 @@ internal fun GlassDropdownMenu(
         }
     )
 }
+
+
+/** Shared search field used by playlist, catalog and settings pages. */
+@Composable
+internal fun AppSearchField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+    trailingActions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {}
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier.height(52.dp),
+        singleLine = true,
+        shape = RoundedCornerShape(18.dp),
+        colors = adaptiveSearchFieldColors(),
+        textStyle = androidx.compose.material3.LocalTextStyle.current.copy(fontSize = AppTypography.body),
+        placeholder = { Text(placeholder, fontSize = AppTypography.body) },
+        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(21.dp)) },
+        trailingIcon = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (value.isNotEmpty()) {
+                    IconButton(onClick = { onValueChange("") }, modifier = Modifier.size(40.dp)) {
+                        Icon(Icons.Default.Close, contentDescription = "清除搜索")
+                    }
+                }
+                trailingActions()
+            }
+        }
+    )
+}
