@@ -3102,6 +3102,27 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                             Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(18.dp))
                                 .padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Default.History, null, tint = MaterialTheme.colorScheme.primary)
+                                    Spacer(Modifier.width(8.dp))
+                                    Text("更新内容", fontWeight = FontWeight.Bold, color = glassPalette().textPrimary,
+                                        fontSize = AppTypography.cardTitle)
+                                }
+                                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                    listOf(
+                                        "播放界面支持专辑封面模糊背景与动态主题色",
+                                        "优化歌词全屏显示，顶部背景延伸至状态栏",
+                                        "统一普通页面的实色背景，保留胶囊与弹窗玻璃效果"
+                                    ).forEach { item ->
+                                        Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            Text("•", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                                            Text(item, color = glassPalette().textSecondary, fontSize = AppTypography.body)
+                                        }
+                                    }
+                                }
+                            }
+                            Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(18.dp))
+                                .padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(Icons.Default.SystemUpdate, null, tint = MaterialTheme.colorScheme.primary)
                                     Spacer(Modifier.width(8.dp))
                                     Text("版本更新", fontWeight = FontWeight.Bold, color = glassPalette().textPrimary,
