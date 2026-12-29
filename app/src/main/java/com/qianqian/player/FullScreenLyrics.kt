@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -77,12 +78,10 @@ internal fun FullScreenLyricsDialog(
                 android.view.WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS or
                     android.view.WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION
             )
-            // This screen is truly edge-to-edge: hide the system status/navigation
-            // bars instead of drawing a translucent status-bar strip over the lyrics.
-            window.addFlags(
-                android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS or
-                    android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN
-            )
+            // Keep the status bar visible, but draw the lyric artwork/background
+            // edge-to-edge behind it. Only the navigation bar remains hidden.
+            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
+            window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN)
             window.statusBarColor = android.graphics.Color.TRANSPARENT
             window.navigationBarColor = android.graphics.Color.TRANSPARENT
             window.setBackgroundDrawableResource(android.R.color.transparent)
@@ -95,15 +94,15 @@ internal fun FullScreenLyricsDialog(
             bars.isAppearanceLightStatusBars = false
             bars.isAppearanceLightNavigationBars = false
             bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            // Hiding both system bars removes the persistent highlighted strip some
-            // Android skins draw behind a transparent dialog status bar.
-            bars.hide(WindowInsetsCompat.Type.systemBars())
+            // A transparent status bar lets the page background continue behind
+            // the system icons; do not fullscreen-hide it or Android adds a gap.
+            bars.show(WindowInsetsCompat.Type.statusBars())
+            bars.hide(WindowInsetsCompat.Type.navigationBars())
         }
         onDispose {
             if (window != null) {
-                window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN)
                 val bars = WindowCompat.getInsetsController(window, window.decorView)
-                bars.show(WindowInsetsCompat.Type.systemBars())
+                bars.show(WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.navigationBars())
             }
         }
     }
@@ -135,7 +134,15 @@ internal fun FullScreenLyricsDialog(
             Box(Modifier.fillMaxSize().background(
                 Brush.verticalGradient(listOf(coverTint.copy(alpha = .84f), coverTint.copy(alpha = .92f), Color(0xE610141B)))
             ))
-            Box(Modifier.fillMaxSize().clickable(onClick = onDismiss).padding(horizontal = 20.dp, vertical = 16.dp)) {
+            Box(
+                Modifier.fillMaxSize()
+                    .clickable(onClick = onDismiss)
+                    .padding(horizontal = 20.dp)
+                    .padding(
+                        top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 16.dp,
+                        bottom = 16.dp
+                    )
+            ) {
             Column(Modifier.fillMaxSize()) {
                 Row(
                     Modifier.fillMaxWidth(),
