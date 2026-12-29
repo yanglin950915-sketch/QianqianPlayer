@@ -4458,7 +4458,7 @@ private fun SettingsHomePage(
                     "没有找到相关设置",
                     color = secondaryText,
                     modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp),
-                    textAlign = TextAlign.Center
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
                 )
             }
         }
