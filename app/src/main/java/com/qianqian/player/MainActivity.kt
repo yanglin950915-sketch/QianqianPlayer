@@ -2945,16 +2945,23 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             if (settingsInfoOpen) {
                 Column(Modifier.fillMaxSize().background(if (darkTheme) Color(0xFF111318) else Color(0xFFF7F9FC)).statusBarsPadding()) {
                     if (settingsInfoAction == "关于千千静听") {
-                        Text(
-                            "关于千千静听",
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
-                            fontSize = AppTypography.sectionTitle,
-                            fontWeight = FontWeight.Bold,
-                            color = glassPalette().textPrimary
-                        )
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            IconButton(onClick = { settingsInfoOpen = false }) {
+                                Text("〈", color = glassPalette().icon, fontSize = 27.sp, fontWeight = FontWeight.Light)
+                            }
+                            Column(Modifier.weight(1f)) {
+                                Text("关于千千静听", fontSize = AppTypography.sectionTitle,
+                                    fontWeight = FontWeight.Bold, color = glassPalette().textPrimary)
+                                Text("版本信息与应用更新", fontSize = AppTypography.secondary,
+                                    color = glassPalette().textSecondary)
+                            }
+                        }
                     } else {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp)).padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            IconButton(onClick = { settingsInfoOpen = false }) { Icon(Icons.Default.ArrowBack, "返回", tint = glassPalette().icon) }
+                            IconButton(onClick = { settingsInfoOpen = false }) { Text("〈", color = glassPalette().icon, fontSize = 27.sp, fontWeight = FontWeight.Light) }
                             Column(Modifier.weight(1f)) {
                                 Text(settingsInfoAction, fontSize = AppTypography.sectionTitle, fontWeight = FontWeight.Bold, color = glassPalette().textPrimary)
                                 Text("设置详情", fontSize = AppTypography.secondary, color = glassPalette().textSecondary)
@@ -3077,10 +3084,14 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                             val packageInfo = remember(context) { context.packageManager.getPackageInfo(context.packageName, 0) }
                             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Box(Modifier.size(72.dp).background(
-                                    Brush.linearGradient(listOf(Color(0xFFFFB45C), Color(0xFFE87528))), CircleShape
-                                ), contentAlignment = Alignment.Center) {
-                                    Icon(Icons.Default.Headphones, "千千静听经典耳机图标", tint = Color.White, modifier = Modifier.size(42.dp))
+                                Box(Modifier.size(72.dp).background(Color(0xFFF47732), CircleShape),
+                                    contentAlignment = Alignment.Center) {
+                                    Image(
+                                        painter = androidx.compose.ui.res.painterResource(id = R.drawable.ic_launcher_foreground),
+                                        contentDescription = "千千静听应用图标",
+                                        modifier = Modifier.size(72.dp),
+                                        contentScale = ContentScale.Fit
+                                    )
                                 }
                                 Text("千千静听", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = glassPalette().textPrimary)
                                 Text("ANDROID EDITION", fontSize = AppTypography.caption, fontWeight = FontWeight.SemiBold,
@@ -3273,7 +3284,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        IconButton(onClick = { settingsOpen = false }) { Icon(Icons.Default.ArrowBack, "返回", tint = appColors.onSurface) }
+                        IconButton(onClick = { settingsOpen = false }) { Text("〈", color = appColors.onSurface, fontSize = 27.sp, fontWeight = FontWeight.Light) }
                         Column(Modifier.weight(1f)) {
                             Text(mapOf(0 to "播放与定时", 1 to "音效与均衡器", 2 to "曲库与音乐来源", 3 to "播放体验", 4 to "歌词与字幕", 5 to "设备与播放")[settingsSection] ?: "设置", fontSize = AppTypography.sectionTitle, fontWeight = FontWeight.Bold, color = appColors.onSurface)
                             Text("设置详情", fontSize = AppTypography.secondary, color = appColors.onSurfaceVariant)
