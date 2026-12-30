@@ -4780,6 +4780,7 @@ private fun PlayerExpandedScreen(
     )
     var overflowOpen by remember { mutableStateOf(false) }
     val coverTint = remember(artwork) { artworkDominantColor(artwork) }
+    val songMenuTextColor = if (glassPalette().isDark) Color(0xFFF8FAFC) else Color(0xFF17212B)
     val orientation = androidx.compose.ui.platform.LocalConfiguration.current.orientation
     if (orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) {
         LandscapePlayerScreen(
@@ -4841,45 +4842,45 @@ private fun PlayerExpandedScreen(
                 Box {
                 IconButton(onClick = { overflowOpen = true }) { Icon(Icons.Default.MoreVert, "歌曲操作", tint = Color.White) }
                 GlassDropdownMenu(expanded = overflowOpen, onDismissRequest = { overflowOpen = false }) {
-                    Text("歌曲操作", color = Color.White.copy(alpha = .78f), fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
+                    Text("歌曲操作", color = songMenuTextColor, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp))
                     DropdownMenuItem(
                         leadingIcon = { Icon(Icons.Default.Download, null) },
-                        text = { Text("下载当前歌曲") },
+                        text = { Text("下载当前歌曲", color = songMenuTextColor) },
                         onClick = { overflowOpen = false; onDownload() }
                     )
                     DropdownMenuItem(
                         leadingIcon = { Icon(if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder, null) },
-                        text = { Text(if (isFavorite) "取消喜欢" else "添加到我喜欢的音乐") },
+                        text = { Text(if (isFavorite) "取消喜欢" else "添加到我喜欢的音乐", color = songMenuTextColor) },
                         onClick = { overflowOpen = false; onToggleFavorite() }
                     )
                     DropdownMenuItem(
                         leadingIcon = { Icon(Icons.Default.PlaylistAdd, null) },
-                        text = { Text("收藏到其他歌单") },
+                        text = { Text("收藏到其他歌单", color = songMenuTextColor) },
                         onClick = { overflowOpen = false; onAddToPlaylist() }
                     )
                     HorizontalDivider()
                     DropdownMenuItem(
                         leadingIcon = { Icon(Icons.Default.Edit, null) },
-                        text = { Text("编辑歌曲标签") },
+                        text = { Text("编辑歌曲标签", color = songMenuTextColor) },
                         onClick = { overflowOpen = false; onEditMetadata() }
                     )
                     DropdownMenuItem(
                         leadingIcon = { Icon(Icons.Default.Image, null) },
-                        text = { Text("更换专辑封面") },
+                        text = { Text("更换专辑封面", color = songMenuTextColor) },
                         onClick = { overflowOpen = false; onEditArtwork() }
                     )
                     if (activePlaylist != "本地音乐") {
                         DropdownMenuItem(
                             leadingIcon = { Icon(Icons.Default.RemoveCircleOutline, null) },
-                            text = { Text("从当前歌单移除") },
+                            text = { Text("从当前歌单移除", color = songMenuTextColor) },
                             onClick = { overflowOpen = false; onRemoveFromPlaylist() }
                         )
                     }
                     HorizontalDivider()
                     DropdownMenuItem(
                         leadingIcon = { Icon(Icons.Default.Tune, null) },
-                        text = { Text("歌词同步设置") },
+                        text = { Text("歌词同步设置", color = songMenuTextColor) },
                         onClick = { overflowOpen = false; onLyricsSync() }
                     )
                 }
