@@ -162,17 +162,17 @@ internal fun LandscapePlayerScreen(
         ))
         Row(
             Modifier.fillMaxSize().padding(horizontal = 28.dp, vertical = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(22.dp)
+            horizontalArrangement = Arrangement.spacedBy(22.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            // The left control deck floats above the artwork-derived lyric background.
+            // 封面独立占位，不参与控制区与歌词区的等宽计算。
             Column(
-                Modifier.weight(1f).fillMaxHeight(),
+                Modifier.weight(0.72f).fillMaxHeight(),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.SpaceEvenly
+                verticalArrangement = Arrangement.Center
             ) {
-                BoxWithConstraints(Modifier.fillMaxWidth(0.96f).weight(1f), contentAlignment = Alignment.Center) {
-                    // Landscape mode uses a clean, enlarged album cover without the decorative vinyl.
-                    val coverSize = minOf(maxHeight * .94f, maxWidth * .80f)
+                BoxWithConstraints(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                    val coverSize = minOf(maxHeight * .72f, maxWidth * .96f)
                     if (artwork != null) {
                         Image(
                             artwork.asImageBitmap(),
@@ -191,28 +191,49 @@ internal fun LandscapePlayerScreen(
                         ) { Text("千千静听", color = colors.onSurfaceVariant, fontSize = 20.sp) }
                     }
                 }
-                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(title.ifBlank { "千千静听" }, color = Color.White, fontSize = 17.sp,
-                        fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(artist.ifBlank { "未知艺术家" }, color = Color.White.copy(alpha = .72f), fontSize = 12.sp,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(formatLandscapeTime(position), color = Color.White.copy(alpha = .75f), fontSize = 10.sp)
-                        Slider(
-                            value = position.coerceIn(0L, maxPosition).toFloat(),
-                            onValueChange = { onSeek(it.toLong()) },
-                            valueRange = 0f..maxPosition.toFloat(),
-                            modifier = Modifier.weight(1f).height(20.dp),
-                            track = { sliderState -> SliderDefaults.Track(sliderState = sliderState, modifier = Modifier.height(2.dp)) },
-                            thumb = {},
-                            colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Color.White,
-                                inactiveTrackColor = Color.White.copy(alpha = .32f))
-                        )
-                        Text(formatLandscapeTime(duration), color = Color.White.copy(alpha = .75f), fontSize = 10.sp)
-                    }
+                Text(
+                    title.ifBlank { "千千静听" },
+                    color = Color.White,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    artist.ifBlank { "未知艺术家" },
+                    color = Color.White.copy(alpha = .72f),
+                    fontSize = 11.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            // 进度条、播放控件和可视化频谱组成独立控制区，与右侧歌词区严格等宽。
+            Column(
+                Modifier.weight(1f).fillMaxHeight(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(formatLandscapeTime(position), color = Color.White.copy(alpha = .75f), fontSize = 10.sp)
+                    Slider(
+                        value = position.coerceIn(0L, maxPosition).toFloat(),
+                        onValueChange = { onSeek(it.toLong()) },
+                        valueRange = 0f..maxPosition.toFloat(),
+                        modifier = Modifier.weight(1f).height(20.dp),
+                        track = { sliderState -> SliderDefaults.Track(sliderState = sliderState, modifier = Modifier.height(2.dp)) },
+                        thumb = {},
+                        colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Color.White,
+                            inactiveTrackColor = Color.White.copy(alpha = .32f))
+                    )
+                    Text(formatLandscapeTime(duration), color = Color.White.copy(alpha = .75f), fontSize = 10.sp)
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.CenterVertically) {
+                Spacer(Modifier.height(18.dp))
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     IconButton(onClick = onShuffle) {
                         Icon(Icons.Default.Shuffle, "随机播放", tint = if (shuffleEnabled) Color(0xFFFFC36A) else Color.White.copy(alpha = .82f))
                     }
@@ -236,7 +257,8 @@ internal fun LandscapePlayerScreen(
                             "喜欢", tint = if (isFavorite) Color(0xFFFF6B81) else Color.White)
                     }
                 }
-                Box(Modifier.fillMaxWidth().height(38.dp).clickable {
+                Spacer(Modifier.height(18.dp))
+                Box(Modifier.fillMaxWidth().height(44.dp).clickable {
                     val modes = listOf("spectrum", "scope", "dream")
                     val next = modes[(modes.indexOf(visualizerMode).coerceAtLeast(0) + 1) % modes.size]
                     visualizerMode = next
@@ -261,7 +283,8 @@ internal fun LandscapePlayerScreen(
                     }
                 }
             }
-            // Lyrics remain on the right, with the active line centered in the reading area.
+
+            // 歌词区与上方控制区使用完全相同的 weight。
             Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
                 if (lyricLines.isEmpty()) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
