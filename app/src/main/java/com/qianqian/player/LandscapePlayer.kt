@@ -331,12 +331,12 @@ internal fun LandscapePlayerScreen(
                             }
                         }
                         Box(Modifier.weight(1f).height(42.dp).clickable { onControl("next") }, contentAlignment = Alignment.Center) {
-                            Icon(Icons.Default.SkipNext, "下一首", tint = Color.White, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Default.SkipNext, "下一首", tint = Color.White, modifier = Modifier.size(23.dp))
                         }
                         Box(Modifier.weight(1f).height(42.dp).clickable(onClick = onRepeat), contentAlignment = Alignment.Center) {
                             Icon(if (repeatMode == Player.REPEAT_MODE_ONE) Icons.Default.RepeatOne else Icons.Default.Repeat,
                                 "循环模式", tint = if (repeatMode != Player.REPEAT_MODE_OFF) Color(0xFFFFC36A) else Color.White.copy(alpha = .82f),
-                                modifier = Modifier.size(15.dp))
+                                modifier = Modifier.size(19.dp))
                         }
                         Box(Modifier.weight(1f).height(42.dp).clickable(onClick = onToggleFavorite), contentAlignment = Alignment.Center) {
                             Icon(if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
