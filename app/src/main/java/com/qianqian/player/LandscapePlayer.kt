@@ -139,7 +139,7 @@ internal fun LandscapePlayerScreen(
             )
         ))
         Row(
-            Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 12.dp),
+            Modifier.fillMaxSize().padding(start = 36.dp, end = 22.dp, top = 30.dp, bottom = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(22.dp)
         ) {
             // The left control deck floats above the artwork-derived lyric background.
@@ -149,29 +149,53 @@ internal fun LandscapePlayerScreen(
                 verticalArrangement = Arrangement.SpaceEvenly
             ) {
                 BoxWithConstraints(Modifier.fillMaxWidth(0.96f).weight(1f), contentAlignment = Alignment.Center) {
-                    val coverSize = minOf(maxHeight * .90f, maxWidth * .64f)
-                    // The record is deliberately tucked behind the floating cover.
+                    // Treat the sleeve and vinyl as one centered composition. The record is
+                    // positioned relative to the sleeve, not independently against the parent.
+                    val coverSize = minOf(maxHeight * .82f, maxWidth * .56f)
                     Box(
-                        Modifier.size(coverSize * .94f).align(Alignment.CenterEnd)
-                            .clip(CircleShape).background(
-                                Brush.radialGradient(listOf(Color(0xFF555057), Color(0xFF111115), Color.Black))
-                            ).border(5.dp, Color(0xFF0A0A0A), CircleShape)
-                    )
-                    if (artwork != null) {
-                        Image(
-                            artwork.asImageBitmap(),
-                            contentDescription = "专辑封面",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.size(coverSize).align(Alignment.CenterStart)
-                                .shadow(18.dp, RoundedCornerShape(16.dp))
-                                .clip(RoundedCornerShape(16.dp))
-                        )
-                    } else {
+                        Modifier.width(coverSize * 1.34f).height(coverSize),
+                        contentAlignment = Alignment.Center
+                    ) {
                         Box(
-                            Modifier.size(coverSize).align(Alignment.CenterStart)
-                                .clip(RoundedCornerShape(16.dp)).background(colors.surfaceVariant),
-                            contentAlignment = Alignment.Center
-                        ) { Text("千千静听", color = colors.onSurfaceVariant, fontSize = 20.sp) }
+                            Modifier.size(coverSize * .92f).align(Alignment.CenterEnd)
+                                .offset(x = -(coverSize * .06f))
+                                .shadow(12.dp, CircleShape)
+                                .clip(CircleShape)
+                                .background(
+                                    Brush.radialGradient(
+                                        listOf(Color(0xFF66616A), Color(0xFF29262D), Color(0xFF09090C))
+                                    )
+                                )
+                                .border(5.dp, Color(0xFF08080A), CircleShape)
+                        ) {
+                            Box(
+                                Modifier.size(coverSize * .20f).align(Alignment.Center)
+                                    .clip(CircleShape)
+                                    .background(
+                                        Brush.radialGradient(
+                                            listOf(colors.primary.copy(alpha = .95f), colors.primary.copy(alpha = .48f))
+                                        )
+                                    )
+                                    .border(2.dp, Color.White.copy(alpha = .24f), CircleShape)
+                            )
+                        }
+                        if (artwork != null) {
+                            Image(
+                                artwork.asImageBitmap(),
+                                contentDescription = "专辑封面",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.size(coverSize).align(Alignment.CenterStart)
+                                    .shadow(20.dp, RoundedCornerShape(16.dp))
+                                    .clip(RoundedCornerShape(16.dp))
+                            )
+                        } else {
+                            Box(
+                                Modifier.size(coverSize).align(Alignment.CenterStart)
+                                    .shadow(20.dp, RoundedCornerShape(16.dp))
+                                    .clip(RoundedCornerShape(16.dp)).background(colors.surfaceVariant),
+                                contentAlignment = Alignment.Center
+                            ) { Text("千千静听", color = colors.onSurfaceVariant, fontSize = 20.sp) }
+                        }
                     }
                 }
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
