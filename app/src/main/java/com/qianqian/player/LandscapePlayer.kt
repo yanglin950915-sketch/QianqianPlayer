@@ -177,7 +177,7 @@ internal fun LandscapePlayerScreen(
             BoxWithConstraints(
                 Modifier.width(paneWidth).fillMaxHeight()
             ) {
-                val coverSize = minOf(maxHeight * .40f, maxWidth * .78f)
+                val coverSize = minOf(maxHeight * .46f, maxWidth * .94f)
                 Column(
                     Modifier.fillMaxSize(),
                     horizontalAlignment = Alignment.CenterHorizontally
@@ -210,7 +210,7 @@ internal fun LandscapePlayerScreen(
                             Text(
                                 title.ifBlank { "千千静听" },
                                 color = Color.White,
-                                fontSize = 14.sp,
+                                fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -219,7 +219,7 @@ internal fun LandscapePlayerScreen(
                             Text(
                                 artist.ifBlank { "未知艺术家" },
                                 color = Color.White.copy(alpha = .72f),
-                                fontSize = 10.sp,
+                                fontSize = 12.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -262,8 +262,8 @@ internal fun LandscapePlayerScreen(
 
                     val smallControlSize = ((paneWidth - 52.dp) / 6).coerceIn(18.dp, 28.dp)
                     Row(
-                        Modifier.fillMaxWidth(.94f),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        Modifier.fillMaxWidth(.78f),
+                        horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(Modifier.size(smallControlSize).clickable(onClick = onShuffle), contentAlignment = Alignment.Center) {
@@ -294,7 +294,7 @@ internal fun LandscapePlayerScreen(
                     Spacer(Modifier.height(9.dp))
 
                     // 频谱扩大到播放区的 96%，保留 68dp 高度，避免视觉上退化成细装饰条。
-                    Box(Modifier.fillMaxWidth(.96f).height(76.dp).clickable {
+                    Box(Modifier.fillMaxWidth(.88f).height(68.dp).clickable {
                         val modes = listOf("spectrum", "scope", "dream")
                         val next = modes[(modes.indexOf(visualizerMode).coerceAtLeast(0) + 1) % modes.size]
                         visualizerMode = next
@@ -331,15 +331,15 @@ internal fun LandscapePlayerScreen(
                     LazyColumn(
                         state = listState,
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(vertical = 28.dp, horizontal = 0.dp),
+                        contentPadding = PaddingValues(vertical = 28.dp, horizontal = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(18.dp),
-                        horizontalAlignment = Alignment.End
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         itemsIndexed(lyricLines) { index, line ->
                             Text(
                                 line,
                                 modifier = Modifier.fillMaxWidth(),
-                                textAlign = TextAlign.End,
+                                textAlign = TextAlign.Center,
                                 color = if (index == activeLyricIndex) colors.primary else Color.White.copy(alpha = .58f),
                                 fontSize = if (index == activeLyricIndex) 29.sp else 20.sp,
                                 lineHeight = if (index == activeLyricIndex) 40.sp else 30.sp,
