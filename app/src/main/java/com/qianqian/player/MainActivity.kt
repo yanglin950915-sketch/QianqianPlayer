@@ -4756,10 +4756,11 @@ private fun PlayerExpandedScreen(
     val total = duration.coerceAtLeast(1L)
     val context = androidx.compose.ui.platform.LocalContext.current
     val hostActivity = remember(context) { context.findHostActivity() }
+    // Always open the expanded player in portrait. Sensor following is activated
+    // only after the user explicitly taps the landscape button.
     DisposableEffect(hostActivity) {
-        val stopWatchingRotation = hostActivity?.let(::watchLandscapeRotationPolicy)
+        hostActivity?.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         onDispose {
-            stopWatchingRotation?.invoke()
             hostActivity?.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         }
     }
