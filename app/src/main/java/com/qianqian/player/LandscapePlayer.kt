@@ -165,14 +165,18 @@ internal fun LandscapePlayerScreen(
             horizontalArrangement = Arrangement.spacedBy(22.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // 封面独立占位，不参与控制区与歌词区的等宽计算。
+            // 左侧为完整播放区：封面在上，歌曲信息、进度、控件和频谱依次向下排列。
+            // 右侧歌词区与整个左侧播放区等宽；封面不单独占列。
             Column(
-                Modifier.weight(0.72f).fillMaxHeight(),
+                Modifier.weight(1f).fillMaxHeight(),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                BoxWithConstraints(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                    val coverSize = minOf(maxHeight * .72f, maxWidth * .96f)
+                BoxWithConstraints(
+                    Modifier.fillMaxWidth().weight(1f),
+                    contentAlignment = Alignment.Center
+                ) {
+                    val coverSize = minOf(maxHeight * .68f, maxWidth * .52f)
                     if (artwork != null) {
                         Image(
                             artwork.asImageBitmap(),
@@ -206,14 +210,7 @@ internal fun LandscapePlayerScreen(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-            }
-
-            // 进度条、播放控件和可视化频谱组成独立控制区，与右侧歌词区严格等宽。
-            Column(
-                Modifier.weight(1f).fillMaxHeight(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
+                Spacer(Modifier.height(8.dp))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(formatLandscapeTime(position), color = Color.White.copy(alpha = .75f), fontSize = 10.sp)
                     Slider(
@@ -228,7 +225,7 @@ internal fun LandscapePlayerScreen(
                     )
                     Text(formatLandscapeTime(duration), color = Color.White.copy(alpha = .75f), fontSize = 10.sp)
                 }
-                Spacer(Modifier.height(18.dp))
+                Spacer(Modifier.height(8.dp))
                 Row(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceEvenly,
@@ -257,7 +254,7 @@ internal fun LandscapePlayerScreen(
                             "喜欢", tint = if (isFavorite) Color(0xFFFF6B81) else Color.White)
                     }
                 }
-                Spacer(Modifier.height(18.dp))
+                Spacer(Modifier.height(8.dp))
                 Box(Modifier.fillMaxWidth().height(44.dp).clickable {
                     val modes = listOf("spectrum", "scope", "dream")
                     val next = modes[(modes.indexOf(visualizerMode).coerceAtLeast(0) + 1) % modes.size]
@@ -284,7 +281,7 @@ internal fun LandscapePlayerScreen(
                 }
             }
 
-            // 歌词区与上方控制区使用完全相同的 weight。
+            // 右侧歌词与左侧完整播放区严格等宽。
             Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
                 if (lyricLines.isEmpty()) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
