@@ -17,7 +17,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Repeat
@@ -182,7 +181,7 @@ internal fun LandscapePlayerScreen(
                     Text(artist.ifBlank { "未知艺术家" }, color = Color.White.copy(alpha = .72f), fontSize = 12.sp,
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(formatExpandedPlayerTime(position), color = Color.White.copy(alpha = .75f), fontSize = 10.sp)
+                        Text(formatLandscapeTime(position), color = Color.White.copy(alpha = .75f), fontSize = 10.sp)
                         Slider(
                             value = position.coerceIn(0L, maxPosition).toFloat(),
                             onValueChange = { onSeek(it.toLong()) },
@@ -191,7 +190,7 @@ internal fun LandscapePlayerScreen(
                             colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Color.White,
                                 inactiveTrackColor = Color.White.copy(alpha = .30f))
                         )
-                        Text(formatExpandedPlayerTime(duration), color = Color.White.copy(alpha = .75f), fontSize = 10.sp)
+                        Text(formatLandscapeTime(duration), color = Color.White.copy(alpha = .75f), fontSize = 10.sp)
                     }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly,
@@ -272,4 +271,9 @@ internal fun LandscapePlayerScreen(
             }
         }
     }
+}
+
+private fun formatLandscapeTime(ms: Long): String {
+    val seconds = (ms.coerceAtLeast(0L) / 1000L)
+    return "%d:%02d".format(seconds / 60L, seconds % 60L)
 }
