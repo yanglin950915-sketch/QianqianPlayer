@@ -2,6 +2,13 @@ package com.qianqian.player
 
 import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -86,7 +93,20 @@ internal fun PlaylistHomeScreen(
     val muted = glassPalette().textSecondary
     val accent = appColors.primary
     Column(modifier.fillMaxSize().background(pageBackground)) {
-        if (detail == null) {
+        AnimatedContent(
+            targetState = detail,
+            transitionSpec = {
+                if (targetState == null) {
+                    (slideInHorizontally(tween(AppMotion.navigationMs)) { -it / 7 } + fadeIn(tween(AppMotion.dialogMs))) togetherWith
+                        (slideOutHorizontally(tween(AppMotion.navigationMs)) { it / 5 } + fadeOut(tween(AppMotion.quickMs)))
+                } else {
+                    (slideInHorizontally(tween(AppMotion.navigationMs)) { it } + fadeIn(tween(AppMotion.dialogMs))) togetherWith
+                        (slideOutHorizontally(tween(AppMotion.navigationMs)) { -it / 7 } + fadeOut(tween(AppMotion.quickMs)))
+                }
+            },
+            label = "playlist-source-navigation"
+        ) { visibleDetail ->
+        if (visibleDetail == null) {
             AppSearchField(
                 value = search,
                 onValueChange = { search = it },
@@ -177,12 +197,12 @@ internal fun PlaylistHomeScreen(
             Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 16.dp, top = 8.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { detail = null }) { Icon(Icons.Default.ArrowBack, "返回歌单", tint = text) }
                 Column(Modifier.weight(1f)) {
-                    Text(detail!!.substringAfter(" · ", detail!!), color = text, fontSize = AppTypography.pageTitle, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(visibleDetail!!.substringAfter(" · ", visibleDetail), color = text, fontSize = AppTypography.pageTitle, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(if (remotePlaylistLoading) "正在加载歌单…" else "${selectedTracks.size} 首歌曲", color = muted, fontSize = 11.sp)
                 }
-                if (detail?.let { it in localPlaylistNames } == true) {
+                if (visibleDetail?.let { it in localPlaylistNames } == true) {
                     Box {
-                        IconButton(onClick = { menuTarget = detail }) { Icon(Icons.Default.MoreVert, "歌单操作", tint = muted) }
+                        IconButton(onClick = { menuTarget = visibleDetail }) { Icon(Icons.Default.MoreVert, "歌单操作", tint = muted) }
                     }
                 }
             }
@@ -216,6 +236,7 @@ internal fun PlaylistHomeScreen(
                     }
                 }
             }
+        }
         }
     }
     if (createOpen) GlassAlertDialog(
