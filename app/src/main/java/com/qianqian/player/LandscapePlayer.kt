@@ -144,10 +144,11 @@ internal fun LandscapePlayerScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.SpaceEvenly
             ) {
-                Box(Modifier.fillMaxWidth(0.92f).weight(1f), contentAlignment = Alignment.Center) {
-                    // Vinyl disc peeks out from behind the floating album cover.
+                BoxWithConstraints(Modifier.fillMaxWidth(0.96f).weight(1f), contentAlignment = Alignment.Center) {
+                    val coverSize = minOf(maxHeight * .90f, maxWidth * .64f)
+                    // The record is deliberately tucked behind the floating cover.
                     Box(
-                        Modifier.fillMaxHeight(.82f).aspectRatio(1f).align(Alignment.CenterEnd)
+                        Modifier.size(coverSize * .94f).align(Alignment.CenterEnd)
                             .clip(CircleShape).background(
                                 Brush.radialGradient(listOf(Color(0xFF555057), Color(0xFF111115), Color.Black))
                             ).border(5.dp, Color(0xFF0A0A0A), CircleShape)
@@ -157,16 +158,16 @@ internal fun LandscapePlayerScreen(
                             artwork.asImageBitmap(),
                             contentDescription = "专辑封面",
                             contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxHeight(.92f).aspectRatio(1f)
-                                .align(Alignment.CenterStart).shadow(18.dp, RoundedCornerShape(16.dp))
+                            modifier = Modifier.size(coverSize).align(Alignment.CenterStart)
+                                .shadow(18.dp, RoundedCornerShape(16.dp))
                                 .clip(RoundedCornerShape(16.dp))
                         )
                     } else {
                         Box(
-                            Modifier.fillMaxHeight(.92f).aspectRatio(1f).align(Alignment.CenterStart)
-                                .clip(RoundedCornerShape(16.dp)).background(Color(0xFF39343A)),
+                            Modifier.size(coverSize).align(Alignment.CenterStart)
+                                .clip(RoundedCornerShape(16.dp)).background(colors.surfaceVariant),
                             contentAlignment = Alignment.Center
-                        ) { Text("千千静听", color = Color.White, fontSize = 20.sp) }
+                        ) { Text("千千静听", color = colors.onSurfaceVariant, fontSize = 20.sp) }
                     }
                 }
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
