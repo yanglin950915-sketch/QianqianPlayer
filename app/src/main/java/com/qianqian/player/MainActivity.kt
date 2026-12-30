@@ -4947,9 +4947,9 @@ private fun PlayerExpandedScreen(
         val compactLayout = maxHeight < 520.dp
         val idleLayout = !isPlaying
         val targetCoverSize = minOf(
-            maxWidth * if (compactLayout) (if (idleLayout) 0.45f else 0.42f) else (if (idleLayout) 0.62f else 0.58f),
-            maxHeight * if (compactLayout) (if (idleLayout) 0.22f else 0.20f) else (if (idleLayout) 0.30f else 0.27f),
-            if (compactLayout) 158.dp else if (idleLayout) 224.dp else 210.dp
+            maxWidth * if (compactLayout) (if (idleLayout) 0.49f else 0.46f) else (if (idleLayout) 0.66f else 0.62f),
+            maxHeight * if (compactLayout) (if (idleLayout) 0.24f else 0.22f) else (if (idleLayout) 0.33f else 0.30f),
+            if (compactLayout) 176.dp else if (idleLayout) 236.dp else 226.dp
         )
         val coverSize by androidx.compose.animation.core.animateDpAsState(
             targetValue = targetCoverSize,
@@ -4957,7 +4957,7 @@ private fun PlayerExpandedScreen(
             label = "portrait-cover-size"
         )
         val idleContentDrop by androidx.compose.animation.core.animateDpAsState(
-            targetValue = if (idleLayout) 8.dp else 0.dp,
+            targetValue = if (idleLayout) 14.dp else 10.dp,
             animationSpec = androidx.compose.animation.core.tween(durationMillis = 520, easing = androidx.compose.animation.core.FastOutSlowInEasing),
             label = "portrait-idle-content-drop"
         )
