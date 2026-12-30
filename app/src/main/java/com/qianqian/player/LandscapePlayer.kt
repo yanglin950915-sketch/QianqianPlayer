@@ -179,9 +179,9 @@ internal fun LandscapePlayerScreen(
         // 竖屏播放器仍使用原有频谱样式与切换逻辑。
         if (isPlaying) {
             Box(
-                Modifier.fillMaxWidth(.96f).fillMaxHeight(.46f)
-                    .align(Alignment.Center)
-                    .graphicsLayer(alpha = .34f)
+                Modifier.fillMaxWidth(.98f).fillMaxHeight(.36f)
+                    .align(Alignment.BottomCenter)
+                    .graphicsLayer(alpha = .32f)
             ) {
                 val backgroundBars = if (spectrum.isEmpty()) {
                     List(72) { i -> .12f + ((i * 29 + 13) % 48) / 100f }
@@ -211,7 +211,7 @@ internal fun LandscapePlayerScreen(
                 }
             }
         }
-        val paneGap = 18.dp
+        val paneGap = 24.dp
         val horizontalInset = 20.dp
         // The elapsed-time label occupies a fixed 30dp before the seek track.
         // Match that exact inset on the far right of the lyric pane so the
@@ -219,7 +219,7 @@ internal fun LandscapePlayerScreen(
         val seekEdgeInset = 30.dp
         val paneWidth = (maxWidth - horizontalInset * 2 - paneGap) / 2
         Row(
-            Modifier.fillMaxSize().padding(horizontal = horizontalInset, vertical = 12.dp).offset(x = 32.dp),
+            Modifier.fillMaxSize().padding(horizontal = horizontalInset, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(paneGap),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -228,7 +228,7 @@ internal fun LandscapePlayerScreen(
             BoxWithConstraints(
                 Modifier.width(paneWidth).fillMaxHeight()
             ) {
-                val coverSize = minOf(maxHeight * .54f, maxWidth * .98f)
+                val coverSize = minOf(maxHeight * .58f, maxWidth * .98f)
                 Column(
                     Modifier.fillMaxSize(),
                     horizontalAlignment = Alignment.CenterHorizontally
@@ -282,7 +282,7 @@ internal fun LandscapePlayerScreen(
                     Spacer(Modifier.weight(1f))
 
                     // 进度轨道起点距左边缘 30dp；歌词区右边缘使用同样的 30dp 对称留白。
-                    Row(Modifier.fillMaxWidth(.78f).align(Alignment.CenterHorizontally).offset(y = (-10).dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth(.88f).align(Alignment.CenterHorizontally).offset(y = (-8).dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             formatLandscapeTime(position),
                             color = Color.White.copy(alpha = .75f),
@@ -315,33 +315,33 @@ internal fun LandscapePlayerScreen(
                     // 六个操作位等宽分布在播放栏内，统一触控中心线；主播放键仅略大，
                     // 不再按窄栏宽度压缩所有按钮，也不让按钮彼此挤成一团。
                     Row(
-                        Modifier.fillMaxWidth(.78f).align(Alignment.CenterHorizontally).offset(y = (-10).dp),
+                        Modifier.fillMaxWidth(.90f).align(Alignment.CenterHorizontally).offset(y = (-8).dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Box(Modifier.weight(1f).height(34.dp).clickable(onClick = onShuffle), contentAlignment = Alignment.Center) {
-                            Icon(Icons.Default.Shuffle, "随机播放", tint = if (shuffleEnabled) Color(0xFFFFC36A) else Color.White.copy(alpha = .82f), modifier = Modifier.size(15.dp))
+                        Box(Modifier.weight(1f).height(42.dp).clickable(onClick = onShuffle), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Default.Shuffle, "随机播放", tint = if (shuffleEnabled) Color(0xFFFFC36A) else Color.White.copy(alpha = .82f), modifier = Modifier.size(19.dp))
                         }
-                        Box(Modifier.weight(1f).height(34.dp).clickable { onControl("prev") }, contentAlignment = Alignment.Center) {
-                            Icon(Icons.Default.SkipPrevious, "上一首", tint = Color.White, modifier = Modifier.size(18.dp))
+                        Box(Modifier.weight(1f).height(42.dp).clickable { onControl("prev") }, contentAlignment = Alignment.Center) {
+                            Icon(Icons.Default.SkipPrevious, "上一首", tint = Color.White, modifier = Modifier.size(23.dp))
                         }
-                        Box(Modifier.weight(1f).height(34.dp).clickable { onControl("play") }, contentAlignment = Alignment.Center) {
-                            Box(Modifier.size(24.dp).clip(CircleShape).background(colors.primary), contentAlignment = Alignment.Center) {
+                        Box(Modifier.weight(1f).height(42.dp).clickable { onControl("play") }, contentAlignment = Alignment.Center) {
+                            Box(Modifier.size(32.dp).clip(CircleShape).background(colors.primary), contentAlignment = Alignment.Center) {
                                 Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                    "播放/暂停", tint = Color.White, modifier = Modifier.size(17.dp))
+                                    "播放/暂停", tint = Color.White, modifier = Modifier.size(23.dp))
                             }
                         }
-                        Box(Modifier.weight(1f).height(34.dp).clickable { onControl("next") }, contentAlignment = Alignment.Center) {
+                        Box(Modifier.weight(1f).height(42.dp).clickable { onControl("next") }, contentAlignment = Alignment.Center) {
                             Icon(Icons.Default.SkipNext, "下一首", tint = Color.White, modifier = Modifier.size(18.dp))
                         }
-                        Box(Modifier.weight(1f).height(34.dp).clickable(onClick = onRepeat), contentAlignment = Alignment.Center) {
+                        Box(Modifier.weight(1f).height(42.dp).clickable(onClick = onRepeat), contentAlignment = Alignment.Center) {
                             Icon(if (repeatMode == Player.REPEAT_MODE_ONE) Icons.Default.RepeatOne else Icons.Default.Repeat,
                                 "循环模式", tint = if (repeatMode != Player.REPEAT_MODE_OFF) Color(0xFFFFC36A) else Color.White.copy(alpha = .82f),
                                 modifier = Modifier.size(15.dp))
                         }
-                        Box(Modifier.weight(1f).height(34.dp).clickable(onClick = onToggleFavorite), contentAlignment = Alignment.Center) {
+                        Box(Modifier.weight(1f).height(42.dp).clickable(onClick = onToggleFavorite), contentAlignment = Alignment.Center) {
                             Icon(if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                                 "喜欢", tint = if (isFavorite) Color(0xFFFF6B81) else Color.White,
-                                modifier = Modifier.size(15.dp))
+                                modifier = Modifier.size(19.dp))
                         }
                     }
                     // 横屏频谱已移至背景层，这里不再占用独立控件区域。
@@ -349,7 +349,7 @@ internal fun LandscapePlayerScreen(
                 }
 
             // 歌词区右边缘向内收 seekEdgeInset，与进度条轨道左边缘形成镜像留白。
-            Column(Modifier.width(paneWidth - seekEdgeInset).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
+            Column(Modifier.width(paneWidth).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
                 if (lyricLines.isEmpty()) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Text("暂无可显示的歌词", color = Color.White.copy(alpha = .75f), fontSize = 16.sp)
