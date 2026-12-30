@@ -6,6 +6,7 @@ import android.content.ContextWrapper
 import android.content.pm.ActivityInfo
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -143,7 +144,15 @@ internal fun LandscapePlayerScreen(
     BackHandler { activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_USER }
     val listState = rememberLazyListState()
     LaunchedEffect(activeLyricIndex, lyricLines.size) {
-        if (activeLyricIndex in lyricLines.indices) listState.animateScrollToItem(activeLyricIndex)
+        if (activeLyricIndex in lyricLines.indices) {
+            listState.animateScrollToItem(activeLyricIndex)
+            val layout = listState.layoutInfo
+            val activeItem = layout.visibleItemsInfo.firstOrNull { it.index == activeLyricIndex }
+            if (activeItem != null) {
+                val centeredOffset = (layout.viewportSize.height - activeItem.size) / 2
+                listState.animateScrollBy(activeItem.offset - centeredOffset.toFloat())
+            }
+        }
     }
     val maxPosition = duration.coerceAtLeast(1L)
     BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFF17151A))) {
@@ -329,24 +338,38 @@ internal fun LandscapePlayerScreen(
                         Text("暂无可显示的歌词", color = Color.White.copy(alpha = .75f), fontSize = 16.sp)
                     }
                 } else {
-                    LazyColumn(
-                        state = listState,
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(vertical = 28.dp, horizontal = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(18.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        itemsIndexed(lyricLines) { index, line ->
-                            Text(
-                                line,
-                                modifier = Modifier.fillMaxWidth(),
-                                textAlign = TextAlign.Center,
-                                color = if (index == activeLyricIndex) colors.primary else Color.White.copy(alpha = .58f),
-                                fontSize = if (index == activeLyricIndex) 29.sp else 20.sp,
-                                lineHeight = if (index == activeLyricIndex) 40.sp else 30.sp,
-                                fontWeight = if (index == activeLyricIndex) FontWeight.Bold else FontWeight.Medium
-                            )
+                    BoxWithConstraints(Modifier.fillMaxSize()) {
+                        LazyColumn(
+                            state = listState,
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(
+                                vertical = (maxHeight / 2 - 24.dp).coerceAtLeast(40.dp),
+                                horizontal = 12.dp
+                            ),
+                            verticalArrangement = Arrangement.spacedBy(18.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            itemsIndexed(lyricLines) { index, line ->
+                                Text(
+                                    line,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    textAlign = TextAlign.Center,
+                                    color = if (index == activeLyricIndex) colors.primary else Color.White.copy(alpha = .58f),
+                                    fontSize = if (index == activeLyricIndex) 29.sp else 20.sp,
+                                    lineHeight = if (index == activeLyricIndex) 40.sp else 30.sp,
+                                    fontWeight = if (index == activeLyricIndex) FontWeight.Bold else FontWeight.Medium
+                                )
+                            }
                         }
+                        // 让歌词从画面上下缘自然淡出，不再像被硬边裁掉。
+                        Box(
+                            Modifier.align(Alignment.TopCenter).fillMaxWidth().height(58.dp)
+                                .background(Brush.verticalGradient(listOf(Color(0xFF17151A).copy(alpha = .38f), Color.Transparent)))
+                        )
+                        Box(
+                            Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(58.dp)
+                                .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xFF17151A).copy(alpha = .48f))))
+                        )
                     }
                 }
             }
