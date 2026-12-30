@@ -69,11 +69,9 @@ internal fun watchLandscapeRotationPolicy(activity: Activity): () -> Unit {
             android.provider.Settings.System.ACCELEROMETER_ROTATION,
             1
         ) == 1
-        activity.requestedOrientation = if (rotationEnabled) {
-            ActivityInfo.SCREEN_ORIENTATION_SENSOR
-        } else {
-            ActivityInfo.SCREEN_ORIENTATION_LOCKED
-        }
+        // USER follows the device sensor only when the system's auto-rotate
+        // preference allows it. Unlike SENSOR, it respects the user's rotation lock.
+        activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_USER
     }
     applyPolicy()
     val observer = object : android.database.ContentObserver(android.os.Handler(android.os.Looper.getMainLooper())) {
@@ -145,7 +143,9 @@ internal fun LandscapePlayerScreen(
     var visualizerMode by remember(context) { mutableStateOf(visualizerPrefs.getString("visualizer_mode", "spectrum") ?: "spectrum") }
     val spectrumAnimation = androidx.compose.animation.core.rememberInfiniteTransition(label = "landscape-spectrum")
     val pulse by spectrumAnimation.animateFloat(initialValue = .7f, targetValue = 1f, animationSpec = androidx.compose.animation.core.infiniteRepeatable<Float>(animation = androidx.compose.animation.core.tween<Float>(520), repeatMode = androidx.compose.animation.core.RepeatMode.Reverse), label = "landscape-spectrum-pulse")
-    BackHandler { activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR }
+    // Returning from the landscape presentation restores the system's own
+    // rotation policy; never force sensor rotation when the user has locked it.
+    BackHandler { activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_USER }
     val listState = rememberLazyListState()
     LaunchedEffect(activeLyricIndex, lyricLines.size) {
         if (activeLyricIndex in lyricLines.indices) listState.animateScrollToItem(activeLyricIndex)
@@ -171,7 +171,7 @@ internal fun LandscapePlayerScreen(
         ) {
             // The left control deck floats above the artwork-derived lyric background.
             Column(
-                Modifier.weight(0.88f).fillMaxHeight(),
+                Modifier.weight(1f).fillMaxHeight(),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.SpaceEvenly
             ) {
@@ -267,7 +267,7 @@ internal fun LandscapePlayerScreen(
                 }
             }
             // Lyrics remain on the right, with the active line centered in the reading area.
-            Column(Modifier.weight(1.12f).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
+            Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
                 if (lyricLines.isEmpty()) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Text("暂无可显示的歌词", color = Color.White.copy(alpha = .75f), fontSize = 16.sp)
