@@ -160,15 +160,18 @@ internal fun LandscapePlayerScreen(
                 listOf(Color(0xC91B1518), Color(0x9E251A20), Color(0xB8141720))
             )
         ))
+        val paneGap = 18.dp
+        val horizontalInset = 20.dp
+        val paneWidth = (maxWidth - horizontalInset * 2 - paneGap) / 2
         Row(
-            Modifier.fillMaxSize().padding(horizontal = 28.dp, vertical = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(22.dp),
+            Modifier.fillMaxSize().padding(horizontal = horizontalInset, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(paneGap),
             verticalAlignment = Alignment.CenterVertically
         ) {
             // 左侧为完整播放区：封面在上，歌曲信息、进度、控件和频谱依次向下排列。
             // 右侧歌词区与整个左侧播放区等宽；封面不单独占列。
             Column(
-                Modifier.weight(1f).fillMaxHeight(),
+                Modifier.width(paneWidth).fillMaxHeight(),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
@@ -176,7 +179,7 @@ internal fun LandscapePlayerScreen(
                     Modifier.fillMaxWidth().weight(1f),
                     contentAlignment = Alignment.Center
                 ) {
-                    val coverSize = minOf(maxHeight * .68f, maxWidth * .52f)
+                    val coverSize = minOf(maxHeight * .94f, maxWidth * .84f)
                     if (artwork != null) {
                         Image(
                             artwork.asImageBitmap(),
@@ -210,14 +213,14 @@ internal fun LandscapePlayerScreen(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(4.dp))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(formatLandscapeTime(position), color = Color.White.copy(alpha = .75f), fontSize = 10.sp)
                     Slider(
                         value = position.coerceIn(0L, maxPosition).toFloat(),
                         onValueChange = { onSeek(it.toLong()) },
                         valueRange = 0f..maxPosition.toFloat(),
-                        modifier = Modifier.weight(1f).height(20.dp),
+                        modifier = Modifier.weight(1f).height(16.dp),
                         track = { sliderState -> SliderDefaults.Track(sliderState = sliderState, modifier = Modifier.height(2.dp)) },
                         thumb = {},
                         colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Color.White,
@@ -225,37 +228,37 @@ internal fun LandscapePlayerScreen(
                     )
                     Text(formatLandscapeTime(duration), color = Color.White.copy(alpha = .75f), fontSize = 10.sp)
                 }
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(4.dp))
                 Row(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IconButton(onClick = onShuffle) {
+                    IconButton(onClick = onShuffle, modifier = Modifier.size(40.dp)) {
                         Icon(Icons.Default.Shuffle, "随机播放", tint = if (shuffleEnabled) Color(0xFFFFC36A) else Color.White.copy(alpha = .82f))
                     }
-                    IconButton(onClick = { onControl("prev") }) {
+                    IconButton(onClick = { onControl("prev") }, modifier = Modifier.size(40.dp)) {
                         Icon(Icons.Default.SkipPrevious, "上一首", tint = Color.White, modifier = Modifier.size(34.dp))
                     }
-                    Box(Modifier.size(58.dp).clip(CircleShape).background(colors.primary)
+                    Box(Modifier.size(50.dp).clip(CircleShape).background(colors.primary)
                         .clickable { onControl("play") }, contentAlignment = Alignment.Center) {
                         Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                            "播放/暂停", tint = Color.White, modifier = Modifier.size(38.dp))
+                            "播放/暂停", tint = Color.White, modifier = Modifier.size(34.dp))
                     }
-                    IconButton(onClick = { onControl("next") }) {
+                    IconButton(onClick = { onControl("next") }, modifier = Modifier.size(40.dp)) {
                         Icon(Icons.Default.SkipNext, "下一首", tint = Color.White, modifier = Modifier.size(34.dp))
                     }
-                    IconButton(onClick = onRepeat) {
+                    IconButton(onClick = onRepeat, modifier = Modifier.size(40.dp)) {
                         Icon(if (repeatMode == Player.REPEAT_MODE_ONE) Icons.Default.RepeatOne else Icons.Default.Repeat,
                             "循环模式", tint = if (repeatMode != Player.REPEAT_MODE_OFF) Color(0xFFFFC36A) else Color.White.copy(alpha = .82f))
                     }
-                    IconButton(onClick = onToggleFavorite) {
+                    IconButton(onClick = onToggleFavorite, modifier = Modifier.size(40.dp)) {
                         Icon(if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                             "喜欢", tint = if (isFavorite) Color(0xFFFF6B81) else Color.White)
                     }
                 }
-                Spacer(Modifier.height(8.dp))
-                Box(Modifier.fillMaxWidth().height(44.dp).clickable {
+                Spacer(Modifier.height(4.dp))
+                Box(Modifier.fillMaxWidth().height(30.dp).clickable {
                     val modes = listOf("spectrum", "scope", "dream")
                     val next = modes[(modes.indexOf(visualizerMode).coerceAtLeast(0) + 1) % modes.size]
                     visualizerMode = next
@@ -282,7 +285,7 @@ internal fun LandscapePlayerScreen(
             }
 
             // 右侧歌词与左侧完整播放区严格等宽。
-            Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
+            Column(Modifier.width(paneWidth).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
                 if (lyricLines.isEmpty()) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Text("暂无可显示的歌词", color = Color.White.copy(alpha = .75f), fontSize = 16.sp)
