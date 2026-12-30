@@ -3381,7 +3381,11 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 }
             )
             PlayerOverlaySlot {
-            if (settingsOpen) {
+            AnimatedVisibility(
+                visible = settingsOpen,
+                enter = slideInHorizontally(tween(360)) { it } + fadeIn(tween(220)),
+                exit = slideOutHorizontally(tween(300)) { it } + fadeOut(tween(180))
+            ) {
                 Column(
                     Modifier.fillMaxSize()
                         .background(pageBackground)
