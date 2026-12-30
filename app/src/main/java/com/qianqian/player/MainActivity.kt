@@ -1032,12 +1032,13 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     var expandedPlayerOpen by remember { mutableStateOf(false) }
     var playerRotationActive by remember { mutableStateOf(false) }
     var manualLandscapeMode by remember { mutableStateOf(false) }
-    // Keep the current orientation until the expanded-player exit animation finishes.
+    // Start returning to portrait at the same time as the expanded player
+    // exit transition. Delaying this until after the shrink made landscape
+    // dismissal look like two separate actions.
     LaunchedEffect(expandedPlayerOpen) {
         if (expandedPlayerOpen) {
             playerRotationActive = true
         } else {
-            delay(460)
             playerRotationActive = false
             manualLandscapeMode = false
         }
