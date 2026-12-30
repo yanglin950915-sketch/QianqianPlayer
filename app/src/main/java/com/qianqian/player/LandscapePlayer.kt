@@ -120,18 +120,23 @@ internal fun LandscapePlayerScreen(
     onEqualizer: () -> Unit,
     systemAutoRotateEnabled: Boolean,
     manualLandscapeMode: Boolean,
+    keepScreenOnLandscape: Boolean,
     onExitManualLandscape: () -> Unit,
     onCloseLandscape: () -> Unit
 ) {
     val context = LocalContext.current
     val activity = remember(context) { context.findHostActivity() }
-    DisposableEffect(activity) {
+    DisposableEffect(activity, keepScreenOnLandscape) {
         val window = activity?.window
         val hadKeepScreenOn = window != null &&
             (window.attributes.flags and android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) != 0
         if (window != null) {
             WindowCompat.setDecorFitsSystemWindows(window, false)
-            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            if (keepScreenOnLandscape) {
+                window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            } else {
+                window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            }
             WindowCompat.getInsetsController(window, window.decorView).apply {
                 systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
                 hide(WindowInsetsCompat.Type.systemBars())
