@@ -16,6 +16,8 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
@@ -3044,23 +3046,21 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             }
             }
             PlayerOverlaySlot {
-            if (settingsInfoOpen) {
+            AnimatedVisibility(
+                visible = settingsInfoOpen,
+                enter = slideInHorizontally(tween(360)) { it } + fadeIn(tween(220)),
+                exit = slideOutHorizontally(tween(300)) { it } + fadeOut(tween(180))
+            ) {
                 Column(Modifier.fillMaxSize().background(pageBackground).statusBarsPadding()) {
                     Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)
-                            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(18.dp))
-                            .padding(horizontal = 6.dp, vertical = 4.dp),
+                        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         IconButton(onClick = { settingsInfoOpen = false }) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回", tint = glassPalette().icon, modifier = Modifier.size(21.dp))
                         }
-                        Column(Modifier.weight(1f)) {
-                            Text(settingsInfoAction, fontSize = AppTypography.sectionTitle,
-                                fontWeight = FontWeight.Bold, color = glassPalette().textPrimary)
-                            Text(if (settingsInfoAction == "关于千千静听") "版本信息与应用更新" else "设置详情",
-                                fontSize = AppTypography.secondary, color = glassPalette().textSecondary)
-                        }
+                        Text(settingsInfoAction, modifier = Modifier.weight(1f), fontSize = AppTypography.sectionTitle,
+                            fontWeight = FontWeight.Bold, color = glassPalette().textPrimary)
                     }
                     Column(
                         Modifier.fillMaxWidth()
@@ -3244,12 +3244,14 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         }
                         }
                     }
-                    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp)) {
                         when (settingsInfoAction) {
                             "关于千千静听" -> {
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    OutlinedButton(onClick = { openSourceLicensesOpen = true }, modifier = Modifier.weight(1f)) { Text("开源许可") }
-                                    Button(enabled = !updateChecking, onClick = {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    TextButton(onClick = { openSourceLicensesOpen = true }, modifier = Modifier.weight(1f)) {
+                                        Icon(Icons.Default.Info, null, modifier = Modifier.size(17.dp)); Spacer(Modifier.width(5.dp)); Text("开源许可", maxLines = 1)
+                                    }
+                                    TextButton(enabled = !updateChecking, onClick = {
                                         updateChecking = true
                                         updateStatus = "正在检查更新…"
                                         scope.launch {
@@ -3280,24 +3282,36 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                                 }
                                             }.onFailure { updateStatus = "检查更新失败：" + (it.message ?: "网络连接异常") }
                                         }
-                                    }, modifier = Modifier.weight(1f)) { Text(if (updateChecking) "检查中" else "检查更新") }
+                                    }, modifier = Modifier.weight(1f)) {
+                                        Icon(Icons.Default.SystemUpdate, null, modifier = Modifier.size(17.dp)); Spacer(Modifier.width(5.dp)); Text(if (updateChecking) "检查中" else "检查更新", maxLines = 1)
+                                    }
+                                    if (updateAvailable) TextButton(onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(updatePageUrl))) } }, modifier = Modifier.weight(1f)) {
+                                        Icon(Icons.Default.Download, null, modifier = Modifier.size(17.dp)); Spacer(Modifier.width(5.dp)); Text("前往下载", maxLines = 1)
+                                    }
                                 }
-                                if (updateAvailable) Button(onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(updatePageUrl))) } }, modifier = Modifier.fillMaxWidth()) { Text("前往下载") }
                             }
                             "下载与存储" -> {
-                                OutlinedButton(onClick = { downloadTreePicker.launch(null) }, modifier = Modifier.fillMaxWidth()) { Text("选择下载目录") }
-                                OutlinedButton(onClick = { playerPrefs.edit().remove("download_tree_uri").apply(); settingsMessage = "已清除下载目录设置" }, modifier = Modifier.fillMaxWidth()) { Text("清除下载目录") }
-                                Button(onClick = {
-                                    PlayerMediaCache.clear()
-                                    runCatching {
-                                        context.cacheDir.listFiles()?.filter { it.name != "stream_audio_cache" }?.forEach { it.deleteRecursively() }
-                                        context.externalCacheDir?.deleteRecursively()
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    TextButton(onClick = { downloadTreePicker.launch(null) }, modifier = Modifier.weight(1f)) {
+                                        Icon(Icons.Default.FolderOpen, null, modifier = Modifier.size(17.dp)); Spacer(Modifier.width(4.dp)); Text("选择目录", maxLines = 1)
                                     }
-                                    cacheBytes = 0L
-                                    streamCacheBytes = 0L
-                                    otherCacheBytes = 0L
-                                    settingsMessage = "临时缓存已清理，不会删除下载目录中的音乐。"
-                                }, modifier = Modifier.fillMaxWidth()) { Text("清理缓存") }
+                                    TextButton(onClick = { playerPrefs.edit().remove("download_tree_uri").apply(); settingsMessage = "已清除下载目录设置" }, modifier = Modifier.weight(1f)) {
+                                        Icon(Icons.Default.Clear, null, modifier = Modifier.size(17.dp)); Spacer(Modifier.width(4.dp)); Text("清除目录", maxLines = 1)
+                                    }
+                                    TextButton(onClick = {
+                                        PlayerMediaCache.clear()
+                                        runCatching {
+                                            context.cacheDir.listFiles()?.filter { it.name != "stream_audio_cache" }?.forEach { it.deleteRecursively() }
+                                            context.externalCacheDir?.deleteRecursively()
+                                        }
+                                        cacheBytes = 0L
+                                        streamCacheBytes = 0L
+                                        otherCacheBytes = 0L
+                                        settingsMessage = "临时缓存已清理，不会删除下载目录中的音乐。"
+                                    }, modifier = Modifier.weight(1f)) {
+                                        Icon(Icons.Default.DeleteSweep, null, modifier = Modifier.size(17.dp)); Spacer(Modifier.width(4.dp)); Text("清理缓存", maxLines = 1)
+                                    }
+                                }
                             }
                             "备份与恢复" -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedButton(onClick = { backupLauncher.launch("QianqianPlayer-backup.json") }, modifier = Modifier.weight(1f)) { Text("导出备份") }
