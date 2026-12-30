@@ -4774,9 +4774,10 @@ private fun PlayerExpandedScreen(
         LandscapePlayerScreen(
             title = title, artist = artist, artwork = artwork,
             isPlaying = isPlaying, position = position, duration = duration,
-            spectrum = spectrum, lyricLines = lyricLines, activeLyricIndex = activeLyricIndex,
+            spectrum = spectrum, waveform = waveform,
+            lyricLines = lyricLines, activeLyricIndex = activeLyricIndex,
             shuffleEnabled = shuffleEnabled, repeatMode = repeatMode, isFavorite = isFavorite,
-            onClose = onClose, onControl = onControl, onSeek = onSeek,
+            onControl = onControl, onSeek = onSeek,
             onShuffle = onShuffle, onRepeat = onRepeat, onToggleFavorite = onToggleFavorite,
             onLyricsSync = onLyricsSync, onEqualizer = onEqualizer
         )
