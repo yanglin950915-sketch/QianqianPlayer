@@ -1195,8 +1195,35 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     var updateStatus by remember { mutableStateOf("尚未检查更新") }
     var updateAvailable by remember { mutableStateOf(false) }
     var updatePageUrl by remember { mutableStateOf("https://github.com/yanglin950915-sketch/QianqianPlayer/releases") }
+    var releaseNotes by remember { mutableStateOf("") }
+    var releaseNotesVersion by remember { mutableStateOf("") }
+    var releaseNotesLoading by remember { mutableStateOf(false) }
     var statsRefresh by remember { mutableStateOf(0) }
     LaunchedEffect(settingsInfoOpen, settingsInfoAction) {
+        if (settingsInfoOpen && settingsInfoAction == "关于千千静听") {
+            releaseNotesLoading = true
+            val releaseResult = withContext(Dispatchers.IO) {
+                runCatching {
+                    val connection = java.net.URL("https://api.github.com/repos/yanglin950915-sketch/QianqianPlayer/releases/latest").openConnection() as java.net.HttpURLConnection
+                    connection.connectTimeout = 10000
+                    connection.readTimeout = 10000
+                    connection.setRequestProperty("Accept", "application/vnd.github+json")
+                    connection.setRequestProperty("User-Agent", "QianqianPlayer-Android")
+                    try {
+                        if (connection.responseCode == 404) null
+                        else org.json.JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+                    } finally { connection.disconnect() }
+                }
+            }
+            releaseResult.onSuccess { release ->
+                releaseNotes = release?.optString("body").orEmpty().ifBlank { "该版本暂未提供更新说明，请前往 GitHub Releases 查看。" }
+                releaseNotesVersion = release?.optString("tag_name").orEmpty()
+                if (release != null) updatePageUrl = release.optString("html_url", updatePageUrl)
+            }.onFailure {
+                releaseNotes = "获取更新内容失败，请检查网络后重试，或前往 GitHub Releases 查看。"
+            }
+            releaseNotesLoading = false
+        }
         if (settingsInfoOpen && settingsInfoAction == "下载与存储") {
             val cacheSizes = withContext(Dispatchers.IO) {
                 val streamDir = java.io.File(context.cacheDir, "stream_audio_cache")
@@ -3223,14 +3250,19 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                         fontSize = AppTypography.cardTitle)
                                 }
                                 Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                                    listOf(
-                                        "播放界面支持专辑封面模糊背景与动态主题色",
-                                        "优化歌词全屏显示，顶部背景延伸至状态栏",
-                                        "统一普通页面的实色背景，保留胶囊与弹窗玻璃效果"
-                                    ).forEach { item ->
-                                        Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            Text("•", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                                            Text(item, color = glassPalette().textSecondary, fontSize = AppTypography.body)
+                                    if (releaseNotesLoading) {
+                                        Text("正在从 GitHub 获取最新版本更新内容…", color = glassPalette().textSecondary, fontSize = AppTypography.body)
+                                    } else {
+                                        if (releaseNotesVersion.isNotBlank()) {
+                                            Text(releaseNotesVersion, color = MaterialTheme.colorScheme.primary, fontSize = AppTypography.secondary, fontWeight = FontWeight.SemiBold)
+                                        }
+                                        releaseNotes.lines().filter { it.isNotBlank() }.forEach { rawLine ->
+                                            val line = rawLine.trim()
+                                            val displayLine = line.trimStart('#').trim().removePrefix("- ").removePrefix("* ").removePrefix("+ ")
+                                            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                Text(if (line.startsWith("- ") || line.startsWith("* ") || line.startsWith("+ ")) "•" else "", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                                                Text(displayLine, color = glassPalette().textSecondary, fontSize = AppTypography.body)
+                                            }
                                         }
                                     }
                                 }
