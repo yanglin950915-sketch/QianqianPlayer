@@ -6,6 +6,7 @@ import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.os.Handler
+import android.os.HandlerThread
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.Player
@@ -25,25 +26,43 @@ class PlaybackService : MediaSessionService() {
     private var audioManager: AudioManager? = null
     private var exoPlayer: ExoPlayer? = null
     private val lyricSyncHandler = Handler(android.os.Looper.getMainLooper())
+    private var stateWriterThread: HandlerThread? = null
+    private var stateWriterHandler: Handler? = null
+    private var lastPlayerStateWriteAt = 0L
     private val lyricSync = object : Runnable {
         override fun run() {
+            // Read Media3 player state on its application thread, then persist the
+            // immutable snapshot off the main thread to avoid periodic UI jank.
             val active = mediaSession?.player
             if (active != null) {
-                val metadata = active.mediaMetadata
                 val position = active.currentPosition.coerceAtLeast(0L)
-                getSharedPreferences("qianqian_lyrics", MODE_PRIVATE).edit()
-                    .putLong("display_position", position)
-                    .putString("display_title", metadata.title?.toString().orEmpty().ifBlank { "千千静听" })
-                    .apply()
-                if (active.currentMediaItem != null) {
-                    getSharedPreferences("qianqian_player", MODE_PRIVATE).edit()
-                        .putLong("last_track_id", active.currentMediaItem?.mediaId?.toLongOrNull() ?: -1L)
-                        .putLong("last_position_ms", position)
-                        .putInt("last_queue_index", active.currentMediaItemIndex.coerceAtLeast(0))
-                        .putBoolean("last_was_playing", active.isPlaying || active.playWhenReady)
-                        .putBoolean("shuffle_enabled", active.shuffleModeEnabled)
-                        .putInt("repeat_mode", active.repeatMode)
-                        .putFloat("player_volume", active.volume).apply()
+                val title = active.mediaMetadata.title?.toString().orEmpty().ifBlank { "千千静听" }
+                val currentItem = active.currentMediaItem
+                val shouldPersistPlayer = currentItem != null &&
+                    android.os.SystemClock.elapsedRealtime() - lastPlayerStateWriteAt >= 2_000L
+                if (shouldPersistPlayer) lastPlayerStateWriteAt = android.os.SystemClock.elapsedRealtime()
+                val trackId = currentItem?.mediaId?.toLongOrNull() ?: -1L
+                val queueIndex = active.currentMediaItemIndex.coerceAtLeast(0)
+                val wasPlaying = active.isPlaying || active.playWhenReady
+                val shuffle = active.shuffleModeEnabled
+                val repeat = active.repeatMode
+                val volume = active.volume
+                stateWriterHandler?.post {
+                    getSharedPreferences("qianqian_lyrics", MODE_PRIVATE).edit()
+                        .putLong("display_position", position)
+                        .putString("display_title", title)
+                        .apply()
+                    if (shouldPersistPlayer) {
+                        getSharedPreferences("qianqian_player", MODE_PRIVATE).edit()
+                            .putLong("last_track_id", trackId)
+                            .putLong("last_position_ms", position)
+                            .putInt("last_queue_index", queueIndex)
+                            .putBoolean("last_was_playing", wasPlaying)
+                            .putBoolean("shuffle_enabled", shuffle)
+                            .putInt("repeat_mode", repeat)
+                            .putFloat("player_volume", volume)
+                            .apply()
+                    }
                 }
             }
             lyricSyncHandler.postDelayed(this, 500L)
@@ -174,6 +193,8 @@ class PlaybackService : MediaSessionService() {
         mediaSession = MediaSession.Builder(this, player)
             .setSessionActivity(sessionActivity)
             .build()
+        stateWriterThread = HandlerThread("qianqian-state-writer").also { it.start() }
+        stateWriterHandler = Handler(stateWriterThread!!.looper)
         lyricSyncHandler.post(lyricSync)
         audioManager = getSystemService(AUDIO_SERVICE) as AudioManager
         runCatching { audioManager?.registerAudioDeviceCallback(bluetoothOutputCallback, Handler(mainLooper)) }
@@ -230,6 +251,10 @@ class PlaybackService : MediaSessionService() {
     }
     override fun onDestroy() {
         lyricSyncHandler.removeCallbacks(lyricSync)
+        stateWriterHandler?.removeCallbacksAndMessages(null)
+        stateWriterThread?.quitSafely()
+        stateWriterHandler = null
+        stateWriterThread = null
         runCatching { audioManager?.unregisterAudioDeviceCallback(bluetoothOutputCallback) }
         audioManager = null
         mediaSession?.run { player.release(); release() }

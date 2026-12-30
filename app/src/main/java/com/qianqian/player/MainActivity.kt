@@ -12,7 +12,18 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import java.io.File
 import androidx.activity.ComponentActivity
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.tween
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -1020,8 +1031,58 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     var currentArtwork by remember { mutableStateOf<Bitmap?>(null) }
     var selectedTab by remember { mutableStateOf(0) }
     var mainTab by remember { mutableStateOf(2) }
+    var tabBeforeExpandedPlayer by remember { mutableStateOf(2) }
     var expandedPlayerOpen by remember { mutableStateOf(false) }
-    BackHandler(enabled = expandedPlayerOpen) { expandedPlayerOpen = false }
+    val closeExpandedPlayer = {
+        mainTab = tabBeforeExpandedPlayer
+        expandedPlayerOpen = false
+    }
+    var playerRotationActive by remember { mutableStateOf(false) }
+    var manualLandscapeMode by remember { mutableStateOf(false) }
+    // Start returning to portrait at the same time as the expanded player
+    // exit transition. Delaying this until after the shrink made landscape
+    // dismissal look like two separate actions.
+    LaunchedEffect(expandedPlayerOpen) {
+        if (expandedPlayerOpen) {
+            playerRotationActive = true
+        } else {
+            playerRotationActive = false
+            manualLandscapeMode = false
+        }
+    }
+    var systemAutoRotateEnabled by remember {
+        mutableStateOf(runCatching {
+            android.provider.Settings.System.getInt(context.contentResolver, android.provider.Settings.System.ACCELEROMETER_ROTATION, 0) == 1
+        }.getOrDefault(false))
+    }
+    val hostActivity = remember(context) { context.findHostActivity() }
+    // Keep ordinary app pages portrait; rotation is enabled only while the player is expanded.
+    DisposableEffect(hostActivity, playerRotationActive, manualLandscapeMode) {
+        if (hostActivity != null) {
+            fun applyPlayerRotationPolicy() {
+                val autoRotate = runCatching {
+                    android.provider.Settings.System.getInt(context.contentResolver, android.provider.Settings.System.ACCELEROMETER_ROTATION, 0) == 1
+                }.getOrDefault(false)
+                systemAutoRotateEnabled = autoRotate
+                hostActivity.requestedOrientation = when {
+                    !playerRotationActive -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                    manualLandscapeMode -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                    autoRotate -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_USER
+                    else -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                }
+            }
+            val observer = object : android.database.ContentObserver(android.os.Handler(android.os.Looper.getMainLooper())) {
+                override fun onChange(selfChange: Boolean) = applyPlayerRotationPolicy()
+            }
+            context.contentResolver.registerContentObserver(
+                android.provider.Settings.System.getUriFor(android.provider.Settings.System.ACCELEROMETER_ROTATION),
+                false, observer
+            )
+            applyPlayerRotationPolicy()
+            onDispose { context.contentResolver.unregisterContentObserver(observer) }
+        } else onDispose { }
+    }
+    BackHandler(enabled = expandedPlayerOpen) { closeExpandedPlayer() }
     // Compose a destination the first time it is visited, then keep it alive off-screen.
     var visitedTabs by remember { mutableStateOf(setOf(2)) }
     LaunchedEffect(mainTab) { visitedTabs = visitedTabs + mainTab }
@@ -2453,13 +2514,17 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 miniPlayerVisible = currentTrackId != -1L,
                 miniTitle = currentTitle, miniArtist = currentArtist, miniArtwork = currentArtwork,
                 miniIsPlaying = isPlaying(), miniPosition = position, miniDuration = duration,
-                onMiniOpen = { expandedPlayerOpen = true }, onMiniControl = onControl,
+                onMiniOpen = { tabBeforeExpandedPlayer = mainTab; manualLandscapeMode = false; expandedPlayerOpen = true }, onMiniControl = onControl,
                 onMainTabChange = { mainTab = it }
             )
             val activeTrackForActions = queueTracks.firstOrNull { it.id == currentTrackId }
                 ?: tracks.firstOrNull { it.id == currentTrackId }
             ExpandedPlayerLayer(
                 visible = expandedPlayerOpen,
+                systemAutoRotateEnabled = systemAutoRotateEnabled,
+                manualLandscapeMode = manualLandscapeMode,
+                onRequestManualLandscape = { manualLandscapeMode = true },
+                onExitManualLandscape = { manualLandscapeMode = false },
                 title = currentTitle, artist = currentArtist, artwork = currentArtwork,
                 isPlaying = isPlaying(), position = position, duration = duration,
                 spectrum = spectrumBars, waveform = waveformBars, lyricLines = lyrics.map { it.text },
@@ -2467,7 +2532,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 shuffleEnabled = shuffleEnabled, repeatMode = repeatMode,
                 isFavorite = activeTrackForActions?.let { it.id in playlistSnapshot.favorites } == true,
                 activePlaylist = activePlaylist,
-                onClose = { expandedPlayerOpen = false }, onControl = onControl,
+                onClose = { closeExpandedPlayer() }, onControl = onControl,
                 onSeek = { position = it; player()?.seekTo(it) },
                 onShuffle = { val next = !shuffleEnabled; player()?.shuffleModeEnabled = next; playerPrefs.edit().putBoolean("shuffle_enabled", next).apply() },
                 onRepeat = { val next = when (repeatMode) { Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL; Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE; else -> Player.REPEAT_MODE_OFF }; player()?.repeatMode = next; playerPrefs.edit().putInt("repeat_mode", next).apply() },
@@ -2986,43 +3051,28 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             }
             }
             PlayerOverlaySlot {
-            if (settingsInfoOpen) {
-                Column(Modifier.fillMaxSize().background(if (darkTheme) Color.Black else Color(0xFFF7F9FC)).statusBarsPadding()) {
-                    if (settingsInfoAction == "关于千千静听") {
-                        Row(
-                            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            IconButton(onClick = { settingsInfoOpen = false }) {
-                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回", tint = glassPalette().icon, modifier = Modifier.size(21.dp))
-                            }
-                            Column(Modifier.weight(1f)) {
-                                Text("关于千千静听", fontSize = AppTypography.sectionTitle,
-                                    fontWeight = FontWeight.Bold, color = glassPalette().textPrimary)
-                                Text("版本信息与应用更新", fontSize = AppTypography.secondary,
-                                    color = glassPalette().textSecondary)
-                            }
+            AnimatedVisibility(
+                visible = settingsInfoOpen,
+                enter = slideInHorizontally(tween(360)) { it } + fadeIn(tween(220)),
+                exit = slideOutHorizontally(tween(300)) { it } + fadeOut(tween(180))
+            ) {
+                Column(Modifier.fillMaxSize().background(pageBackground).statusBarsPadding()) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(onClick = { settingsInfoOpen = false }) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回", tint = glassPalette().icon, modifier = Modifier.size(21.dp))
                         }
-                    } else {
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp)).padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            IconButton(onClick = { settingsInfoOpen = false }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回", tint = glassPalette().icon, modifier = Modifier.size(21.dp)) }
-                            Column(Modifier.weight(1f)) {
-                                Text(settingsInfoAction, fontSize = AppTypography.sectionTitle, fontWeight = FontWeight.Bold, color = glassPalette().textPrimary)
-                                Text("设置详情", fontSize = AppTypography.secondary, color = glassPalette().textSecondary)
-                            }
-                        }
+                        Text(settingsInfoAction, modifier = Modifier.weight(1f), fontSize = AppTypography.sectionTitle,
+                            fontWeight = FontWeight.Bold, color = glassPalette().textPrimary)
                     }
-                    HorizontalDivider(color = appColors.outlineVariant)
                     Column(
                         Modifier.fillMaxWidth()
                             .weight(1f)
                             .verticalScroll(rememberScrollState())
-                            .background(
-                                if (darkTheme) Color(0xF51B222B) else Color(0xF5F3F7FA),
-                                RoundedCornerShape(20.dp)
-                            )
                             .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(20.dp))
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         CompositionLocalProvider(
@@ -3199,12 +3249,14 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         }
                         }
                     }
-                    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp)) {
                         when (settingsInfoAction) {
                             "关于千千静听" -> {
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    OutlinedButton(onClick = { openSourceLicensesOpen = true }, modifier = Modifier.weight(1f)) { Text("开源许可") }
-                                    Button(enabled = !updateChecking, onClick = {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    TextButton(onClick = { openSourceLicensesOpen = true }, modifier = Modifier.weight(1f)) {
+                                        Icon(Icons.Default.Info, null, modifier = Modifier.size(17.dp)); Spacer(Modifier.width(5.dp)); Text("开源许可", maxLines = 1)
+                                    }
+                                    TextButton(enabled = !updateChecking, onClick = {
                                         updateChecking = true
                                         updateStatus = "正在检查更新…"
                                         scope.launch {
@@ -3235,24 +3287,36 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                                 }
                                             }.onFailure { updateStatus = "检查更新失败：" + (it.message ?: "网络连接异常") }
                                         }
-                                    }, modifier = Modifier.weight(1f)) { Text(if (updateChecking) "检查中" else "检查更新") }
+                                    }, modifier = Modifier.weight(1f)) {
+                                        Icon(Icons.Default.SystemUpdate, null, modifier = Modifier.size(17.dp)); Spacer(Modifier.width(5.dp)); Text(if (updateChecking) "检查中" else "检查更新", maxLines = 1)
+                                    }
+                                    if (updateAvailable) TextButton(onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(updatePageUrl))) } }, modifier = Modifier.weight(1f)) {
+                                        Icon(Icons.Default.Download, null, modifier = Modifier.size(17.dp)); Spacer(Modifier.width(5.dp)); Text("前往下载", maxLines = 1)
+                                    }
                                 }
-                                if (updateAvailable) Button(onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(updatePageUrl))) } }, modifier = Modifier.fillMaxWidth()) { Text("前往下载") }
                             }
                             "下载与存储" -> {
-                                OutlinedButton(onClick = { downloadTreePicker.launch(null) }, modifier = Modifier.fillMaxWidth()) { Text("选择下载目录") }
-                                OutlinedButton(onClick = { playerPrefs.edit().remove("download_tree_uri").apply(); settingsMessage = "已清除下载目录设置" }, modifier = Modifier.fillMaxWidth()) { Text("清除下载目录") }
-                                Button(onClick = {
-                                    PlayerMediaCache.clear()
-                                    runCatching {
-                                        context.cacheDir.listFiles()?.filter { it.name != "stream_audio_cache" }?.forEach { it.deleteRecursively() }
-                                        context.externalCacheDir?.deleteRecursively()
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    TextButton(onClick = { downloadTreePicker.launch(null) }, modifier = Modifier.weight(1f)) {
+                                        Icon(Icons.Default.FolderOpen, null, modifier = Modifier.size(17.dp)); Spacer(Modifier.width(4.dp)); Text("选择目录", maxLines = 1)
                                     }
-                                    cacheBytes = 0L
-                                    streamCacheBytes = 0L
-                                    otherCacheBytes = 0L
-                                    settingsMessage = "临时缓存已清理，不会删除下载目录中的音乐。"
-                                }, modifier = Modifier.fillMaxWidth()) { Text("清理缓存") }
+                                    TextButton(onClick = { playerPrefs.edit().remove("download_tree_uri").apply(); settingsMessage = "已清除下载目录设置" }, modifier = Modifier.weight(1f)) {
+                                        Icon(Icons.Default.Clear, null, modifier = Modifier.size(17.dp)); Spacer(Modifier.width(4.dp)); Text("清除目录", maxLines = 1)
+                                    }
+                                    TextButton(onClick = {
+                                        PlayerMediaCache.clear()
+                                        runCatching {
+                                            context.cacheDir.listFiles()?.filter { it.name != "stream_audio_cache" }?.forEach { it.deleteRecursively() }
+                                            context.externalCacheDir?.deleteRecursively()
+                                        }
+                                        cacheBytes = 0L
+                                        streamCacheBytes = 0L
+                                        otherCacheBytes = 0L
+                                        settingsMessage = "临时缓存已清理，不会删除下载目录中的音乐。"
+                                    }, modifier = Modifier.weight(1f)) {
+                                        Icon(Icons.Default.DeleteSweep, null, modifier = Modifier.size(17.dp)); Spacer(Modifier.width(4.dp)); Text("清理缓存", maxLines = 1)
+                                    }
+                                }
                             }
                             "备份与恢复" -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedButton(onClick = { backupLauncher.launch("QianqianPlayer-backup.json") }, modifier = Modifier.weight(1f)) { Text("导出备份") }
@@ -3322,21 +3386,59 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 }
             )
             PlayerOverlaySlot {
-            if (settingsOpen) {
-                Column(Modifier.fillMaxSize().background(if (darkTheme) Color.Black else Color(0xFFF4F7FA)).statusBarsPadding()) {
+            AnimatedVisibility(
+                visible = settingsOpen,
+                enter = slideInHorizontally(tween(360)) { it } + fadeIn(tween(220)),
+                exit = slideOutHorizontally(tween(300)) { it } + fadeOut(tween(180))
+            ) {
+                Column(
+                    Modifier.fillMaxSize()
+                        .background(pageBackground)
+                        .statusBarsPadding()
+                ) {
+                    // HyperOS-style detail-page navigation: transparent app bar,
+                    // consistent back affordance and a clear, large page title.
                     Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                        Modifier.fillMaxWidth()
+                            .heightIn(min = 60.dp)
+                            .padding(start = 8.dp, end = 20.dp, top = 4.dp, bottom = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        IconButton(onClick = { settingsOpen = false }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回", tint = appColors.onSurface, modifier = Modifier.size(21.dp)) }
-                        Column(Modifier.weight(1f)) {
-                            Text(mapOf(0 to "播放与定时", 1 to "音效与均衡器", 2 to "曲库与音乐来源", 3 to "播放体验", 4 to "歌词与字幕", 5 to "设备与播放")[settingsSection] ?: "设置", fontSize = AppTypography.sectionTitle, fontWeight = FontWeight.Bold, color = appColors.onSurface)
-                            Text("设置详情", fontSize = AppTypography.secondary, color = appColors.onSurfaceVariant)
+                        IconButton(onClick = { settingsOpen = false }) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "返回",
+                                tint = appColors.onSurface,
+                                modifier = Modifier.size(22.dp)
+                            )
                         }
+                        Text(
+                            mapOf(
+                                0 to "播放与定时",
+                                1 to "音效与均衡器",
+                                2 to "曲库与音乐来源",
+                                3 to "播放体验",
+                                4 to "歌词与字幕",
+                                5 to "设备与播放"
+                            )[settingsSection] ?: "设置",
+                            fontSize = 26.sp,
+                            lineHeight = 32.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = appColors.onSurface,
+                            modifier = Modifier.padding(start = 8.dp)
+                        )
                     }
-                    HorizontalDivider(color = appColors.outlineVariant)
-                    Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp)) {
-                        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+                    Box(
+                        Modifier.weight(1f).fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                    ) {
+                        Column(
+                            Modifier.fillMaxWidth()
+                                .clip(RoundedCornerShape(24.dp))
+                                .background(MaterialTheme.colorScheme.surface)
+                                .verticalScroll(rememberScrollState())
+                                .padding(horizontal = 18.dp, vertical = 18.dp)
+                        ) {
                             if (settingsSection == 0) {
                             Text("播放辅助", fontWeight = FontWeight.Bold, color = appColors.onSurface)
                             Text("播放速度 · ${"%.2f".format(playbackSpeed)}×", color = appColors.onSurfaceVariant, fontSize = AppTypography.body)
@@ -3738,9 +3840,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         }
 
                     }
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.End) {
-                        TextButton(onClick = { settingsOpen = false }) { Text("完成") }
-                    }
+                    Spacer(Modifier.height(8.dp))
                 }
             }
             }
@@ -4742,6 +4842,10 @@ internal fun artworkDominantColor(bitmap: Bitmap?): Color {
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 private fun PlayerExpandedScreen(
+    systemAutoRotateEnabled: Boolean,
+    manualLandscapeMode: Boolean,
+    onRequestManualLandscape: () -> Unit,
+    onExitManualLandscape: () -> Unit,
     title: String, artist: String, artwork: Bitmap?, isPlaying: Boolean,
     position: Long, duration: Long, spectrum: List<Float>, waveform: List<Float>,
     lyricLines: List<String>, activeLyricIndex: Int, shuffleEnabled: Boolean, repeatMode: Int,
@@ -4755,6 +4859,7 @@ private fun PlayerExpandedScreen(
     val colors = MaterialTheme.colorScheme
     val total = duration.coerceAtLeast(1L)
     val context = androidx.compose.ui.platform.LocalContext.current
+    val hostActivity = remember(context) { context.findHostActivity() }
     val visualizerPrefs = remember(context) { context.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE) }
     var visualizerMode by remember(context) {
         mutableStateOf(visualizerPrefs.getString("visualizer_mode", "spectrum") ?: "spectrum")
@@ -4769,6 +4874,25 @@ private fun PlayerExpandedScreen(
     )
     var overflowOpen by remember { mutableStateOf(false) }
     val coverTint = remember(artwork) { artworkDominantColor(artwork) }
+    val songMenuTextColor = if (glassPalette().isDark) Color(0xFFF8FAFC) else Color(0xFF17212B)
+    val orientation = androidx.compose.ui.platform.LocalConfiguration.current.orientation
+    if (orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) {
+        LandscapePlayerScreen(
+            title = title, artist = artist, artwork = artwork,
+            isPlaying = isPlaying, position = position, duration = duration,
+            spectrum = spectrum, waveform = waveform,
+            lyricLines = lyricLines, activeLyricIndex = activeLyricIndex,
+            shuffleEnabled = shuffleEnabled, repeatMode = repeatMode, isFavorite = isFavorite,
+            onControl = onControl, onSeek = onSeek,
+            onShuffle = onShuffle, onRepeat = onRepeat, onToggleFavorite = onToggleFavorite,
+            onLyricsSync = onLyricsSync, onEqualizer = onEqualizer,
+            systemAutoRotateEnabled = systemAutoRotateEnabled,
+            manualLandscapeMode = manualLandscapeMode,
+            onExitManualLandscape = onExitManualLandscape,
+            onCloseLandscape = onClose
+        )
+        return
+    }
     // Consume taps on unused player space so they cannot fall through to the mini-player underneath.
     BoxWithConstraints(Modifier.fillMaxSize().clickable { }) {
         // Compact mode preserves room for the spectrum and playback controls on short screens.
@@ -4797,56 +4921,66 @@ private fun PlayerExpandedScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-        Row(Modifier.fillMaxWidth().height(if (compactLayout) 36.dp else 42.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onClose) { Icon(Icons.Default.KeyboardArrowDown, "收起播放页", tint = Color.White, modifier = Modifier.size(30.dp)) }
-            Spacer(Modifier.weight(1f))
-            Text("正在播放", color = Color.White, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.weight(1f))
-            Box {
+        Box(Modifier.fillMaxWidth().height(if (compactLayout) 36.dp else 42.dp)) {
+            // 标题独立居中，不受左右操作区宽度影响；两侧按钮向屏幕边缘收紧。
+            Text("正在播放", modifier = Modifier.align(Alignment.Center),
+                color = Color.White, fontWeight = FontWeight.SemiBold)
+            IconButton(onClick = onClose, modifier = Modifier.align(Alignment.CenterStart).offset(x = (-10).dp)) {
+                Icon(Icons.Default.KeyboardArrowDown, "收起播放页", tint = Color.White, modifier = Modifier.size(30.dp))
+            }
+            Row(Modifier.align(Alignment.CenterEnd).offset(x = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "横屏",
+                    modifier = Modifier.clickable(onClick = onRequestManualLandscape)
+                        .padding(horizontal = 9.dp, vertical = 10.dp),
+                    color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold
+                )
+                Box {
                 IconButton(onClick = { overflowOpen = true }) { Icon(Icons.Default.MoreVert, "歌曲操作", tint = Color.White) }
                 GlassDropdownMenu(expanded = overflowOpen, onDismissRequest = { overflowOpen = false }) {
-                    Text("歌曲操作", color = Color.White.copy(alpha = .78f), fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
+                    Text("歌曲操作", color = songMenuTextColor, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp))
                     DropdownMenuItem(
                         leadingIcon = { Icon(Icons.Default.Download, null) },
-                        text = { Text("下载当前歌曲") },
+                        text = { Text("下载当前歌曲", color = songMenuTextColor) },
                         onClick = { overflowOpen = false; onDownload() }
                     )
                     DropdownMenuItem(
                         leadingIcon = { Icon(if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder, null) },
-                        text = { Text(if (isFavorite) "取消喜欢" else "添加到我喜欢的音乐") },
+                        text = { Text(if (isFavorite) "取消喜欢" else "添加到我喜欢的音乐", color = songMenuTextColor) },
                         onClick = { overflowOpen = false; onToggleFavorite() }
                     )
                     DropdownMenuItem(
                         leadingIcon = { Icon(Icons.Default.PlaylistAdd, null) },
-                        text = { Text("收藏到其他歌单") },
+                        text = { Text("收藏到其他歌单", color = songMenuTextColor) },
                         onClick = { overflowOpen = false; onAddToPlaylist() }
                     )
                     HorizontalDivider()
                     DropdownMenuItem(
                         leadingIcon = { Icon(Icons.Default.Edit, null) },
-                        text = { Text("编辑歌曲标签") },
+                        text = { Text("编辑歌曲标签", color = songMenuTextColor) },
                         onClick = { overflowOpen = false; onEditMetadata() }
                     )
                     DropdownMenuItem(
                         leadingIcon = { Icon(Icons.Default.Image, null) },
-                        text = { Text("更换专辑封面") },
+                        text = { Text("更换专辑封面", color = songMenuTextColor) },
                         onClick = { overflowOpen = false; onEditArtwork() }
                     )
                     if (activePlaylist != "本地音乐") {
                         DropdownMenuItem(
                             leadingIcon = { Icon(Icons.Default.RemoveCircleOutline, null) },
-                            text = { Text("从当前歌单移除") },
+                            text = { Text("从当前歌单移除", color = songMenuTextColor) },
                             onClick = { overflowOpen = false; onRemoveFromPlaylist() }
                         )
                     }
                     HorizontalDivider()
                     DropdownMenuItem(
                         leadingIcon = { Icon(Icons.Default.Tune, null) },
-                        text = { Text("歌词同步设置") },
+                        text = { Text("歌词同步设置", color = songMenuTextColor) },
                         onClick = { overflowOpen = false; onLyricsSync() }
                     )
                 }
+            }
             }
         }
         Spacer(Modifier.height(if (compactLayout) 3.dp else 6.dp))
@@ -5068,6 +5202,10 @@ private fun ClassicHomeContent(pageModifier: Modifier, state: ClassicHomeRenderS
 @Composable
 private fun ExpandedPlayerLayer(
     visible: Boolean,
+    systemAutoRotateEnabled: Boolean,
+    manualLandscapeMode: Boolean,
+    onRequestManualLandscape: () -> Unit,
+    onExitManualLandscape: () -> Unit,
     title: String,
     artist: String,
     artwork: Bitmap?,
@@ -5098,8 +5236,25 @@ private fun ExpandedPlayerLayer(
     onEditArtwork: () -> Unit,
     onRemoveFromPlaylist: () -> Unit
 ) {
-    if (!visible) return
+    // Keep the expanded surface visually connected to the mini-player beneath it.
+    // Scaling toward the bottom edge makes both portrait and landscape dismissal feel
+    // like the player is returning to its dock, instead of disappearing as a full page.
+    val dockTransformOrigin = TransformOrigin(0.5f, 1f)
+    AnimatedVisibility(
+        visible = visible,
+        modifier = Modifier.fillMaxSize(),
+        enter = fadeIn(tween(300)) +
+            scaleIn(animationSpec = tween(380), initialScale = 0.94f, transformOrigin = dockTransformOrigin) +
+            slideInVertically(tween(380)) { it / 5 },
+        exit = fadeOut(tween(360)) +
+            scaleOut(animationSpec = tween(420), targetScale = 0.84f, transformOrigin = dockTransformOrigin) +
+            slideOutVertically(tween(420)) { it / 4 }
+    ) {
     PlayerExpandedScreen(
+        systemAutoRotateEnabled = systemAutoRotateEnabled,
+        manualLandscapeMode = manualLandscapeMode,
+        onRequestManualLandscape = onRequestManualLandscape,
+        onExitManualLandscape = onExitManualLandscape,
         title = title, artist = artist, artwork = artwork,
         isPlaying = isPlaying, position = position, duration = duration,
         spectrum = spectrum, waveform = waveform, lyricLines = lyricLines,
@@ -5113,6 +5268,7 @@ private fun ExpandedPlayerLayer(
         onAddToPlaylist = onAddToPlaylist, onEditMetadata = onEditMetadata,
         onEditArtwork = onEditArtwork, onRemoveFromPlaylist = onRemoveFromPlaylist
     )
+    }
 }
 
 

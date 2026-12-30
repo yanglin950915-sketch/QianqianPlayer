@@ -55,11 +55,11 @@ jobs:
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && env.QIANQIAN_KEYSTORE_BASE64 != '' && env.QIANQIAN_STORE_PASSWORD != '' && env.QIANQIAN_KEY_ALIAS != '' && env.QIANQIAN_KEY_PASSWORD != '' }}
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.7
+          tag_name: v1.0.8
           target_commitish: ${{ github.sha }}
-          name: 千千静听 Android 1.0.7 正式版
+          name: 千千静听 Android 1.0.8 正式版
           body: |
-            千千静听 Android 1.0.7 正式版。
+            千千静听 Android 1.0.8 正式版。
 
             本版本以最新稳定功能分支为基线，整合近期播放器、曲库、歌词、主题与设置界面优化，并适配 Android 端交互体验。
 

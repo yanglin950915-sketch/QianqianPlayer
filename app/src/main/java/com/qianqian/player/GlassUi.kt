@@ -86,6 +86,9 @@ internal object AppTypography {
 internal object AppMotion {
     const val quickMs = 140
     const val standardMs = 210
+    const val dialogMs = 260
+    const val navigationMs = 340
+    const val menuMs = 190
     const val emphasizedMs = 300
     const val spectrumPulseMs = 560
 }
@@ -328,7 +331,7 @@ internal fun GlassAlertDialog(
         AlertDialog(
             onDismissRequest = onDismissRequest,
             confirmButton = confirmButton,
-            modifier = modifier.animateContentSize(animationSpec = tween(AppMotion.standardMs)).softLightGlass(shape, elevation = 18.dp),
+            modifier = modifier.animateContentSize(animationSpec = tween(AppMotion.dialogMs)).softLightGlass(shape, elevation = 18.dp),
             dismissButton = dismissButton,
             icon = icon,
             title = if (title == null) null else dialogTitle,
@@ -395,7 +398,7 @@ internal fun GlassDropdownMenu(
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
-        modifier = modifier.animateContentSize(animationSpec = tween(AppMotion.standardMs)).softLightGlass(shape, elevation = 16.dp),
+        modifier = modifier.animateContentSize(animationSpec = tween(AppMotion.menuMs)).softLightGlass(shape, elevation = 16.dp),
         shape = shape,
         containerColor = Color.Transparent,
         tonalElevation = 0.dp,
