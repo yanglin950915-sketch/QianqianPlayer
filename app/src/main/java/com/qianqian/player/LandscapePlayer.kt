@@ -44,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
@@ -118,6 +119,17 @@ internal fun LandscapePlayerScreen(
     var visualizerMode by remember(context) { mutableStateOf(visualizerPrefs.getString("visualizer_mode", "spectrum") ?: "spectrum") }
     val spectrumAnimation = androidx.compose.animation.core.rememberInfiniteTransition(label = "landscape-spectrum")
     val pulse by spectrumAnimation.animateFloat(initialValue = .7f, targetValue = 1f, animationSpec = androidx.compose.animation.core.infiniteRepeatable<Float>(animation = androidx.compose.animation.core.tween<Float>(520), repeatMode = androidx.compose.animation.core.RepeatMode.Reverse), label = "landscape-spectrum-pulse")
+    val vinylRotation by spectrumAnimation.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            animation = androidx.compose.animation.core.tween(
+                durationMillis = 9000,
+                easing = androidx.compose.animation.core.LinearEasing
+            )
+        ),
+        label = "landscape-vinyl-rotation"
+    )
     BackHandler { activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
     val listState = rememberLazyListState()
     LaunchedEffect(activeLyricIndex, lyricLines.size) {
@@ -151,13 +163,13 @@ internal fun LandscapePlayerScreen(
                 BoxWithConstraints(Modifier.fillMaxWidth(0.96f).weight(1f), contentAlignment = Alignment.Center) {
                     // Treat the sleeve and vinyl as one centered composition. The record is
                     // positioned relative to the sleeve, not independently against the parent.
-                    val coverSize = minOf(maxHeight * .82f, maxWidth * .56f)
+                    val coverSize = minOf(maxHeight * .90f, maxWidth * .62f)
                     Box(
-                        Modifier.width(coverSize * 1.34f).height(coverSize),
+                        Modifier.width(coverSize * 1.38f).height(coverSize),
                         contentAlignment = Alignment.Center
                     ) {
                         Box(
-                            Modifier.size(coverSize * .92f).align(Alignment.CenterEnd)
+                            Modifier.size(coverSize * .92f).graphicsLayer { rotationZ = vinylRotation }.align(Alignment.CenterEnd)
                                 .offset(x = -(coverSize * .06f))
                                 .shadow(12.dp, CircleShape)
                                 .clip(CircleShape)
@@ -279,7 +291,7 @@ internal fun LandscapePlayerScreen(
                         state = listState,
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(vertical = 28.dp, horizontal = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(15.dp),
+                        verticalArrangement = Arrangement.spacedBy(18.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         itemsIndexed(lyricLines) { index, line ->
@@ -288,8 +300,8 @@ internal fun LandscapePlayerScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 textAlign = TextAlign.Center,
                                 color = if (index == activeLyricIndex) accent else Color.White.copy(alpha = .58f),
-                                fontSize = if (index == activeLyricIndex) 21.sp else 15.sp,
-                                lineHeight = if (index == activeLyricIndex) 29.sp else 22.sp,
+                                fontSize = if (index == activeLyricIndex) 25.sp else 18.sp,
+                                lineHeight = if (index == activeLyricIndex) 35.sp else 27.sp,
                                 fontWeight = if (index == activeLyricIndex) FontWeight.Bold else FontWeight.Medium
                             )
                         }
