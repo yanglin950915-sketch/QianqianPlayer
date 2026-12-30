@@ -17,7 +17,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Repeat
@@ -25,10 +24,7 @@ import androidx.compose.material.icons.filled.RepeatOne
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
-import androidx.compose.material.icons.filled.ScreenRotation
-import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -37,6 +33,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
@@ -52,6 +51,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.activity.compose.BackHandler
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -76,12 +76,12 @@ internal fun LandscapePlayerScreen(
     position: Long,
     duration: Long,
     spectrum: List<Float>,
+    waveform: List<Float>,
     lyricLines: List<String>,
     activeLyricIndex: Int,
     shuffleEnabled: Boolean,
     repeatMode: Int,
     isFavorite: Boolean,
-    onClose: () -> Unit,
     onControl: (String) -> Unit,
     onSeek: (Long) -> Unit,
     onShuffle: () -> Unit,
@@ -108,6 +108,13 @@ internal fun LandscapePlayerScreen(
             }
         }
     }
+    val colors = MaterialTheme.colorScheme
+    val accent = colors.primary
+    val visualizerPrefs = remember(context) { context.getSharedPreferences("qianqian_player", Context.MODE_PRIVATE) }
+    var visualizerMode by remember(context) { mutableStateOf(visualizerPrefs.getString("visualizer_mode", "spectrum") ?: "spectrum") }
+    val spectrumAnimation = androidx.compose.animation.core.rememberInfiniteTransition(label = "landscape-spectrum")
+    val pulse by spectrumAnimation.animateFloat(initialValue = .7f, targetValue = 1f, animationSpec = androidx.compose.animation.core.infiniteRepeatable(animation = androidx.compose.animation.core.tween(520), repeatMode = androidx.compose.animation.core.RepeatMode.Reverse), label = "landscape-spectrum-pulse")
+    BackHandler { activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
     val listState = rememberLazyListState()
     LaunchedEffect(activeLyricIndex, lyricLines.size) {
         if (activeLyricIndex in lyricLines.indices) listState.animateScrollToItem(activeLyricIndex)
@@ -137,20 +144,6 @@ internal fun LandscapePlayerScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.SpaceEvenly
             ) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onClose) {
-                        Icon(Icons.Default.KeyboardArrowDown, "收起播放页", tint = Color.White)
-                    }
-                    Column(Modifier.weight(1f)) {
-                        Text("千千静听", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                        Text("正在播放", color = Color.White.copy(alpha = .68f), fontSize = 11.sp)
-                    }
-                    IconButton(onClick = {
-                        activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-                    }) {
-                        Icon(Icons.Default.ScreenRotation, "退出横屏模式", tint = Color.White)
-                    }
-                }
                 Box(Modifier.fillMaxWidth(0.92f).weight(1f), contentAlignment = Alignment.Center) {
                     // Vinyl disc peeks out from behind the floating album cover.
                     Box(
@@ -187,8 +180,10 @@ internal fun LandscapePlayerScreen(
                             value = position.coerceIn(0L, maxPosition).toFloat(),
                             onValueChange = { onSeek(it.toLong()) },
                             valueRange = 0f..maxPosition.toFloat(),
-                            modifier = Modifier.weight(1f).height(28.dp),
-                            colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Color.White,
+                            modifier = Modifier.weight(1f).height(20.dp),
+                            track = { sliderState -> SliderDefaults.Track(sliderState = sliderState, modifier = Modifier.height(2.dp)) },
+                            thumb = {},
+                            colors = SliderDefaults.colors(thumbColor = accent, activeTrackColor = accent,
                                 inactiveTrackColor = Color.White.copy(alpha = .30f))
                         )
                         Text(formatLandscapeTime(duration), color = Color.White.copy(alpha = .75f), fontSize = 10.sp)
@@ -197,53 +192,55 @@ internal fun LandscapePlayerScreen(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onShuffle) {
-                        Icon(Icons.Default.Shuffle, "随机播放", tint = if (shuffleEnabled) Color(0xFFFFC16B) else Color.White)
+                        Icon(Icons.Default.Shuffle, "随机播放", tint = if (shuffleEnabled) accent else Color.White)
                     }
                     IconButton(onClick = { onControl("prev") }) {
                         Icon(Icons.Default.SkipPrevious, "上一首", tint = Color.White, modifier = Modifier.size(34.dp))
                     }
-                    Box(Modifier.size(58.dp).clip(CircleShape).background(Color(0xFFF3E8D8))
+                    Box(Modifier.size(58.dp).clip(CircleShape).background(accent)
                         .clickable { onControl("play") }, contentAlignment = Alignment.Center) {
                         Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                            "播放/暂停", tint = Color(0xFF9B4E32), modifier = Modifier.size(38.dp))
+                            "播放/暂停", tint = colors.onPrimary, modifier = Modifier.size(38.dp))
                     }
                     IconButton(onClick = { onControl("next") }) {
                         Icon(Icons.Default.SkipNext, "下一首", tint = Color.White, modifier = Modifier.size(34.dp))
                     }
                     IconButton(onClick = onRepeat) {
                         Icon(if (repeatMode == Player.REPEAT_MODE_ONE) Icons.Default.RepeatOne else Icons.Default.Repeat,
-                            "循环模式", tint = if (repeatMode != Player.REPEAT_MODE_OFF) Color(0xFFFFC16B) else Color.White)
+                            "循环模式", tint = if (repeatMode != Player.REPEAT_MODE_OFF) accent else Color.White)
                     }
                     IconButton(onClick = onToggleFavorite) {
                         Icon(if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                            "喜欢", tint = if (isFavorite) Color(0xFFFF8B86) else Color.White)
+                            "喜欢", tint = if (isFavorite) accent else Color.White)
                     }
                 }
-                Row(Modifier.fillMaxWidth().height(34.dp), horizontalArrangement = Arrangement.spacedBy(2.dp),
-                    verticalAlignment = Alignment.Bottom) {
-                    val bars = if (spectrum.isEmpty()) List(48) { i -> .12f + ((i * 19) % 55) / 100f } else spectrum
-                    bars.take(64).forEachIndexed { index, raw ->
-                        Box(Modifier.weight(1f).fillMaxHeight(raw.coerceIn(.08f, 1f))
-                            .clip(RoundedCornerShape(topStart = 2.dp, topEnd = 2.dp))
-                            .background(if (index % 3 == 0) Color(0xFFF3B16D) else Color(0xFFE8D6C4)))
+                Box(Modifier.fillMaxWidth().height(38.dp).clickable {
+                    val modes = listOf("spectrum", "scope", "dream")
+                    val next = modes[(modes.indexOf(visualizerMode).coerceAtLeast(0) + 1) % modes.size]
+                    visualizerMode = next
+                    visualizerPrefs.edit().putString("visualizer_mode", next).apply()
+                }.padding(horizontal = 2.dp, vertical = 1.dp)) {
+                    val isScope = visualizerMode == "scope"
+                    val values = when (visualizerMode) {
+                        "scope" -> if (waveform.isEmpty()) List(64) { .08f } else List(64) { i -> kotlin.math.abs(waveform[(i * waveform.size / 64).coerceIn(0, waveform.lastIndex)]) }
+                        "dream" -> if (spectrum.isEmpty()) List(64) { i -> .12f + ((i * 17 + 9) % 50) / 100f } else List(64) { i -> (spectrum[i % spectrum.size] * (0.72f + (i % 5) * .07f)).coerceIn(0f, 1f) }
+                        else -> if (spectrum.isEmpty()) List(64) { i -> .10f + ((i * 29 + 13) % 48) / 100f } else List(64) { i -> spectrum.getOrElse(i % spectrum.size) { .15f } }
+                    }
+                    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(1.dp), verticalAlignment = if (isScope) Alignment.CenterVertically else Alignment.Bottom) {
+                        values.forEach { raw ->
+                            val height = (raw * if (isPlaying) pulse else .48f).coerceIn(.06f, .96f)
+                            val brush = when (visualizerMode) {
+                                "scope" -> Brush.verticalGradient(listOf(accent.copy(alpha = .72f), accent.copy(alpha = .42f)))
+                                "dream" -> Brush.verticalGradient(listOf(accent, colors.secondary, accent.copy(alpha = .48f)))
+                                else -> Brush.verticalGradient(listOf(accent.copy(alpha = .95f), colors.secondary.copy(alpha = .72f)))
+                            }
+                            Box(Modifier.weight(1f).fillMaxHeight(height).background(brush, RoundedCornerShape(topStart = 2.dp, topEnd = 2.dp)))
+                        }
                     }
                 }
             }
             // Lyrics remain on the right, with the active line centered in the reading area.
             Column(Modifier.weight(1.12f).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("歌词", color = Color.White.copy(alpha = .9f), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                        Text(title, color = Color.White.copy(alpha = .62f), fontSize = 11.sp,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    IconButton(onClick = onLyricsSync) {
-                        Icon(Icons.Default.Tune, "歌词同步设置", tint = Color.White)
-                    }
-                    IconButton(onClick = onEqualizer) {
-                        Icon(Icons.Default.Tune, "均衡器", tint = Color.White)
-                    }
-                }
                 if (lyricLines.isEmpty()) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Text("暂无可显示的歌词", color = Color.White.copy(alpha = .75f), fontSize = 16.sp)
@@ -261,7 +258,7 @@ internal fun LandscapePlayerScreen(
                                 line,
                                 modifier = Modifier.fillMaxWidth(),
                                 textAlign = TextAlign.Center,
-                                color = if (index == activeLyricIndex) Color(0xFFFFE6C6) else Color.White.copy(alpha = .58f),
+                                color = if (index == activeLyricIndex) accent else Color.White.copy(alpha = .58f),
                                 fontSize = if (index == activeLyricIndex) 21.sp else 15.sp,
                                 lineHeight = if (index == activeLyricIndex) 29.sp else 22.sp,
                                 fontWeight = if (index == activeLyricIndex) FontWeight.Bold else FontWeight.Medium
