@@ -4947,19 +4947,14 @@ private fun PlayerExpandedScreen(
         val compactLayout = maxHeight < 520.dp
         val idleLayout = !isPlaying
         val targetCoverSize = minOf(
-            maxWidth * if (compactLayout) (if (idleLayout) 0.49f else 0.46f) else (if (idleLayout) 0.66f else 0.62f),
-            maxHeight * if (compactLayout) (if (idleLayout) 0.24f else 0.22f) else (if (idleLayout) 0.33f else 0.30f),
-            if (compactLayout) 176.dp else if (idleLayout) 236.dp else 226.dp
+            maxWidth * if (compactLayout) (if (idleLayout) 0.56f else 0.54f) else (if (idleLayout) 0.70f else 0.68f),
+            maxHeight * if (compactLayout) 0.29f else 0.36f,
+            if (compactLayout) 194.dp else 258.dp
         )
         val coverSize by androidx.compose.animation.core.animateDpAsState(
             targetValue = targetCoverSize,
             animationSpec = androidx.compose.animation.core.tween(durationMillis = 520, easing = androidx.compose.animation.core.FastOutSlowInEasing),
             label = "portrait-cover-size"
-        )
-        val idleContentDrop by androidx.compose.animation.core.animateDpAsState(
-            targetValue = if (idleLayout) 14.dp else 10.dp,
-            animationSpec = androidx.compose.animation.core.tween(durationMillis = 520, easing = androidx.compose.animation.core.FastOutSlowInEasing),
-            label = "portrait-idle-content-drop"
         )
         // Always paint an opaque base first. Tracks without artwork must never reveal
         // the screen behind the expanded player through the tinted gradient.
@@ -4978,9 +4973,9 @@ private fun PlayerExpandedScreen(
         Column(
             Modifier.fillMaxSize().statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 2.dp, bottom = 30.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceBetween
+            verticalArrangement = Arrangement.SpaceEvenly
         ) {
-        Box(Modifier.fillMaxWidth().height(if (compactLayout) 36.dp else 42.dp)) {
+        Box(Modifier.fillMaxWidth().height(if (compactLayout) 34.dp else 38.dp)) {
             // 标题独立居中，不受左右操作区宽度影响；两侧按钮向屏幕边缘收紧。
             Text("正在播放", modifier = Modifier.align(Alignment.Center),
                 color = Color.White, fontWeight = FontWeight.SemiBold)
@@ -5042,7 +5037,7 @@ private fun PlayerExpandedScreen(
             }
             }
         }
-        Spacer(Modifier.height(if (compactLayout) 3.dp else 6.dp))
+        Spacer(Modifier.height(if (compactLayout) 2.dp else 3.dp))
         Box(
             Modifier.size(coverSize),
             contentAlignment = Alignment.Center
@@ -5057,16 +5052,22 @@ private fun PlayerExpandedScreen(
                 }
             }
         }
-        Spacer(Modifier.height(if (compactLayout) 4.dp else 9.dp))
-        Row(Modifier.fillMaxWidth().offset(y = idleContentDrop), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(title.ifBlank { "千千静听" }, color = Color.White, fontSize = if (compactLayout) AppTypography.cardTitle else AppTypography.pageTitle,
-                    fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(artist.ifBlank { "未知艺术家" }, color = Color.White.copy(alpha = .76f), fontSize = if (compactLayout) AppTypography.secondary else AppTypography.body,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
+        Spacer(Modifier.height(if (compactLayout) 3.dp else 5.dp))
+        Column(
+            Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(title.ifBlank { "千千静听" }, color = Color.White,
+                fontSize = if (compactLayout) AppTypography.cardTitle else AppTypography.pageTitle,
+                fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            Text(artist.ifBlank { "未知艺术家" }, color = Color.White.copy(alpha = .76f),
+                fontSize = if (compactLayout) AppTypography.secondary else AppTypography.body,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         }
-        Row(Modifier.fillMaxWidth().offset(y = idleContentDrop), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth(.94f).align(Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
             Text(formatExpandedPlayerTime(position), color = Color.White.copy(alpha = .82f), fontSize = 11.sp)
             Slider(value = position.coerceIn(0L, total).toFloat(), onValueChange = { onSeek(it.toLong()) },
                 valueRange = 0f..total.toFloat(), modifier = Modifier.weight(1f),
@@ -5081,11 +5082,11 @@ private fun PlayerExpandedScreen(
                 thumb = {})
             Text(formatExpandedPlayerTime(duration), color = Color.White.copy(alpha = .82f), fontSize = 11.sp)
         }
-        Spacer(Modifier.height(if (compactLayout) 4.dp else 10.dp))
+        Spacer(Modifier.height(if (compactLayout) 1.dp else 2.dp))
         // 无论播放与否都保留频谱槽位，避免隐藏频谱后 SpaceBetween 重新分配整页间距。
         // 频谱只做淡入淡出，不再改变周围封面、进度条和播放控件的位置。
         Box(
-            Modifier.fillMaxWidth().height(if (compactLayout) 58.dp else 72.dp),
+            Modifier.fillMaxWidth(.94f).align(Alignment.CenterHorizontally).height(if (compactLayout) 48.dp else 58.dp),
             contentAlignment = Alignment.Center
         ) {
         val spectrumAlpha by androidx.compose.animation.core.animateFloatAsState(
@@ -5130,7 +5131,7 @@ private fun PlayerExpandedScreen(
         }
         }
         Spacer(Modifier.height(if (compactLayout) 2.dp else 4.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth(.88f).align(Alignment.CenterHorizontally), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onShuffle) { Icon(Icons.Default.Shuffle, "随机播放", tint = if (shuffleEnabled) Color(0xFFFFC36A) else Color.White.copy(alpha = .82f)) }
             IconButton(onClick = { onControl("prev") }, modifier = Modifier.size(if (compactLayout) 44.dp else 50.dp)) { Icon(Icons.Default.SkipPrevious, "上一首", tint = Color.White, modifier = Modifier.size(32.dp)) }
             Box(Modifier.size(if (compactLayout) 56.dp else 64.dp).clip(CircleShape).background(colors.primary).clickable { onControl("play") }, contentAlignment = Alignment.Center) {
@@ -5142,7 +5143,7 @@ private fun PlayerExpandedScreen(
                     "循环模式", tint = if (repeatMode != Player.REPEAT_MODE_OFF) Color(0xFFFFC36A) else Color.White.copy(alpha = .82f))
             }
         }
-        Row(Modifier.fillMaxWidth().height(if (compactLayout) 38.dp else 48.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth(.94f).align(Alignment.CenterHorizontally).height(if (compactLayout) 38.dp else 44.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onLyrics, colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Color.White)) { Icon(Icons.Default.Lyrics, null, tint = Color.White); Spacer(Modifier.width(4.dp)); Text("歌词秀", color = Color.White) }
             TextButton(onClick = onQueue, colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Color.White)) { Icon(Icons.Default.QueueMusic, null, tint = Color.White); Spacer(Modifier.width(4.dp)); Text("播放列表", color = Color.White) }
             TextButton(onClick = onEqualizer, colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Color.White)) { Icon(Icons.Default.Equalizer, null, tint = Color.White); Spacer(Modifier.width(4.dp)); Text("均衡器", color = Color.White) }
