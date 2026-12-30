@@ -172,19 +172,17 @@ internal fun LandscapePlayerScreen(
             horizontalArrangement = Arrangement.spacedBy(paneGap),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // 左侧为完整播放区：封面在上，歌曲信息、进度、控件和频谱依次向下排列。
-            // 右侧歌词区与整个左侧播放区等宽；封面不单独占列。
-            Column(
-                Modifier.width(paneWidth).fillMaxHeight(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
+            // 左侧播放区：以整栏高度统一分配封面、进度、控件和频谱的垂直间距。
+            // 不再让封面占满剩余权重空间，避免歌曲信息和控制区紧贴封面。
+            BoxWithConstraints(
+                Modifier.width(paneWidth).fillMaxHeight()
             ) {
-                BoxWithConstraints(
-                    Modifier.fillMaxWidth().weight(1f),
-                    contentAlignment = Alignment.TopCenter
+                val coverSize = minOf(maxHeight * .44f, maxWidth * .94f)
+                Column(
+                    Modifier.fillMaxSize(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.SpaceBetween
                 ) {
-                    // 封面在播放区上方居中，为下方频谱留出视觉空间。
-                    val coverSize = minOf(maxHeight * .98f, maxWidth * .94f)
                     if (artwork != null) {
                         Image(
                             artwork.asImageBitmap(),
@@ -202,113 +200,111 @@ internal fun LandscapePlayerScreen(
                             contentAlignment = Alignment.Center
                         ) { Text("千千静听", color = colors.onSurfaceVariant, fontSize = 20.sp) }
                     }
-                }
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        title.ifBlank { "千千静听" },
-                        color = Color.White,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        artist.ifBlank { "未知艺术家" },
-                        color = Color.White.copy(alpha = .72f),
-                        fontSize = 10.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                Spacer(Modifier.height(2.dp))
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        formatLandscapeTime(position),
-                        color = Color.White.copy(alpha = .75f),
-                        fontSize = 10.sp,
-                        modifier = Modifier.width(seekEdgeInset),
-                        textAlign = TextAlign.Start,
-                        maxLines = 1
-                    )
-                    Slider(
-                        value = position.coerceIn(0L, maxPosition).toFloat(),
-                        onValueChange = { onSeek(it.toLong()) },
-                        valueRange = 0f..maxPosition.toFloat(),
-                        modifier = Modifier.weight(1f).height(14.dp),
-                        track = { sliderState -> SliderDefaults.Track(sliderState = sliderState, modifier = Modifier.height(2.dp)) },
-                        thumb = {},
-                        colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Color.White,
-                            inactiveTrackColor = Color.White.copy(alpha = .32f))
-                    )
-                    Text(
-                        formatLandscapeTime(duration),
-                        color = Color.White.copy(alpha = .75f),
-                        fontSize = 10.sp,
-                        modifier = Modifier.width(seekEdgeInset),
-                        textAlign = TextAlign.End,
-                        maxLines = 1
-                    )
-                }
-                Spacer(Modifier.height(2.dp))
-                val smallControlSize = ((paneWidth - 44.dp) / 5).coerceIn(18.dp, 28.dp)
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(Modifier.size(smallControlSize).clickable(onClick = onShuffle), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.Shuffle, "随机播放", tint = if (shuffleEnabled) Color(0xFFFFC36A) else Color.White.copy(alpha = .82f), modifier = Modifier.size(smallControlSize * .72f))
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            title.ifBlank { "千千静听" },
+                            color = Color.White,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            artist.ifBlank { "未知艺术家" },
+                            color = Color.White.copy(alpha = .72f),
+                            fontSize = 10.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
-                    Box(Modifier.size(smallControlSize).clickable { onControl("prev") }, contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.SkipPrevious, "上一首", tint = Color.White, modifier = Modifier.size(smallControlSize * .9f))
+                    // 进度条保持整栏宽度，轨道起点与歌词区右边缘留白镜像对齐。
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            formatLandscapeTime(position),
+                            color = Color.White.copy(alpha = .75f),
+                            fontSize = 10.sp,
+                            modifier = Modifier.width(seekEdgeInset),
+                            textAlign = TextAlign.Start,
+                            maxLines = 1
+                        )
+                        Slider(
+                            value = position.coerceIn(0L, maxPosition).toFloat(),
+                            onValueChange = { onSeek(it.toLong()) },
+                            valueRange = 0f..maxPosition.toFloat(),
+                            modifier = Modifier.weight(1f).height(14.dp),
+                            track = { sliderState -> SliderDefaults.Track(sliderState = sliderState, modifier = Modifier.height(2.dp)) },
+                            thumb = {},
+                            colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Color.White,
+                                inactiveTrackColor = Color.White.copy(alpha = .32f))
+                        )
+                        Text(
+                            formatLandscapeTime(duration),
+                            color = Color.White.copy(alpha = .75f),
+                            fontSize = 10.sp,
+                            modifier = Modifier.width(seekEdgeInset),
+                            textAlign = TextAlign.End,
+                            maxLines = 1
+                        )
                     }
-                    Box(Modifier.size(38.dp).clip(CircleShape).background(colors.primary)
-                        .clickable { onControl("play") }, contentAlignment = Alignment.Center) {
-                        Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                            "播放/暂停", tint = Color.White, modifier = Modifier.size(28.dp))
+                    val smallControlSize = ((paneWidth - 44.dp) / 5).coerceIn(18.dp, 28.dp)
+                    Row(
+                        Modifier.fillMaxWidth(.88f),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(Modifier.size(smallControlSize).clickable(onClick = onShuffle), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Default.Shuffle, "随机播放", tint = if (shuffleEnabled) Color(0xFFFFC36A) else Color.White.copy(alpha = .82f), modifier = Modifier.size(smallControlSize * .72f))
+                        }
+                        Box(Modifier.size(smallControlSize).clickable { onControl("prev") }, contentAlignment = Alignment.Center) {
+                            Icon(Icons.Default.SkipPrevious, "上一首", tint = Color.White, modifier = Modifier.size(smallControlSize * .9f))
+                        }
+                        Box(Modifier.size(38.dp).clip(CircleShape).background(colors.primary)
+                            .clickable { onControl("play") }, contentAlignment = Alignment.Center) {
+                            Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                "播放/暂停", tint = Color.White, modifier = Modifier.size(28.dp))
+                        }
+                        Box(Modifier.size(smallControlSize).clickable { onControl("next") }, contentAlignment = Alignment.Center) {
+                            Icon(Icons.Default.SkipNext, "下一首", tint = Color.White, modifier = Modifier.size(smallControlSize * .9f))
+                        }
+                        Box(Modifier.size(smallControlSize).clickable(onClick = onRepeat), contentAlignment = Alignment.Center) {
+                            Icon(if (repeatMode == Player.REPEAT_MODE_ONE) Icons.Default.RepeatOne else Icons.Default.Repeat,
+                                "循环模式", tint = if (repeatMode != Player.REPEAT_MODE_OFF) Color(0xFFFFC36A) else Color.White.copy(alpha = .82f),
+                                modifier = Modifier.size(smallControlSize * .72f))
+                        }
+                        Box(Modifier.size(smallControlSize).clickable(onClick = onToggleFavorite), contentAlignment = Alignment.Center) {
+                            Icon(if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                                "喜欢", tint = if (isFavorite) Color(0xFFFF6B81) else Color.White,
+                                modifier = Modifier.size(smallControlSize * .72f))
+                        }
                     }
-                    Box(Modifier.size(smallControlSize).clickable { onControl("next") }, contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.SkipNext, "下一首", tint = Color.White, modifier = Modifier.size(smallControlSize * .9f))
-                    }
-                    Box(Modifier.size(smallControlSize).clickable(onClick = onRepeat), contentAlignment = Alignment.Center) {
-                        Icon(if (repeatMode == Player.REPEAT_MODE_ONE) Icons.Default.RepeatOne else Icons.Default.Repeat,
-                            "循环模式", tint = if (repeatMode != Player.REPEAT_MODE_OFF) Color(0xFFFFC36A) else Color.White.copy(alpha = .82f),
-                            modifier = Modifier.size(smallControlSize * .72f))
-                    }
-                    Box(Modifier.size(smallControlSize).clickable(onClick = onToggleFavorite), contentAlignment = Alignment.Center) {
-                        Icon(if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                            "喜欢", tint = if (isFavorite) Color(0xFFFF6B81) else Color.White,
-                            modifier = Modifier.size(smallControlSize * .72f))
-                    }
-                }
-                Spacer(Modifier.height(2.dp))
-                // 频谱是播放页的第二视觉重点，扩大显示高度并保持在播放区正中。
-                Box(Modifier.fillMaxWidth().height(64.dp).clickable {
-                    val modes = listOf("spectrum", "scope", "dream")
-                    val next = modes[(modes.indexOf(visualizerMode).coerceAtLeast(0) + 1) % modes.size]
-                    visualizerMode = next
-                    visualizerPrefs.edit().putString("visualizer_mode", next).apply()
-                }.padding(horizontal = 2.dp, vertical = 1.dp)) {
-                    val isScope = visualizerMode == "scope"
-                    val values = when (visualizerMode) {
-                        "scope" -> if (waveform.isEmpty()) List(64) { .08f } else List(64) { i -> kotlin.math.abs(waveform[(i * waveform.size / 64).coerceIn(0, waveform.lastIndex)]) }
-                        "dream" -> if (spectrum.isEmpty()) List(64) { i -> .12f + ((i * 17 + 9) % 50) / 100f } else List(64) { i -> (spectrum[i % spectrum.size] * (0.72f + (i % 5) * .07f)).coerceIn(0f, 1f) }
-                        else -> if (spectrum.isEmpty()) List(64) { i -> .10f + ((i * 29 + 13) % 48) / 100f } else List(64) { i -> spectrum.getOrElse(i % spectrum.size) { .15f } }
-                    }
-                    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(1.dp), verticalAlignment = if (isScope) Alignment.CenterVertically else Alignment.Bottom) {
-                        values.forEach { raw ->
-                            val height = (raw * if (isPlaying) pulse else .48f).coerceIn(.06f, .96f)
-                            val brush = when (visualizerMode) {
-                                "scope" -> Brush.verticalGradient(listOf(Color(0xAA6FD6D1), Color(0xAA3E9FAE)))
-                                "dream" -> Brush.verticalGradient(listOf(Color(0xBCEB9C45), Color(0xBCEB5E73), Color(0xBC8666D8)))
-                                else -> Brush.verticalGradient(listOf(colors.primary.copy(alpha = .92f), colors.secondary.copy(alpha = .72f)))
+                    // 频谱保持 64dp 高度，但收窄到播放区内部，避免左侧视觉横向过重。
+                    Box(Modifier.fillMaxWidth(.90f).height(64.dp).clickable {
+                        val modes = listOf("spectrum", "scope", "dream")
+                        val next = modes[(modes.indexOf(visualizerMode).coerceAtLeast(0) + 1) % modes.size]
+                        visualizerMode = next
+                        visualizerPrefs.edit().putString("visualizer_mode", next).apply()
+                    }.padding(horizontal = 2.dp, vertical = 1.dp)) {
+                        val isScope = visualizerMode == "scope"
+                        val values = when (visualizerMode) {
+                            "scope" -> if (waveform.isEmpty()) List(64) { .08f } else List(64) { i -> kotlin.math.abs(waveform[(i * waveform.size / 64).coerceIn(0, waveform.lastIndex)]) }
+                            "dream" -> if (spectrum.isEmpty()) List(64) { i -> .12f + ((i * 17 + 9) % 50) / 100f } else List(64) { i -> (spectrum[i % spectrum.size] * (0.72f + (i % 5) * .07f)).coerceIn(0f, 1f) }
+                            else -> if (spectrum.isEmpty()) List(64) { i -> .10f + ((i * 29 + 13) % 48) / 100f } else List(64) { i -> spectrum.getOrElse(i % spectrum.size) { .15f } }
+                        }
+                        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(1.dp), verticalAlignment = if (isScope) Alignment.CenterVertically else Alignment.Bottom) {
+                            values.forEach { raw ->
+                                val height = (raw * if (isPlaying) pulse else .48f).coerceIn(.06f, .96f)
+                                val brush = when (visualizerMode) {
+                                    "scope" -> Brush.verticalGradient(listOf(Color(0xAA6FD6D1), Color(0xAA3E9FAE)))
+                                    "dream" -> Brush.verticalGradient(listOf(Color(0xBCEB9C45), Color(0xBCEB5E73), Color(0xBC8666D8)))
+                                    else -> Brush.verticalGradient(listOf(colors.primary.copy(alpha = .92f), colors.secondary.copy(alpha = .72f)))
+                                }
+                                Box(Modifier.weight(1f).fillMaxHeight(height).background(brush, RoundedCornerShape(topStart = 2.dp, topEnd = 2.dp)))
                             }
-                            Box(Modifier.weight(1f).fillMaxHeight(height).background(brush, RoundedCornerShape(topStart = 2.dp, topEnd = 2.dp)))
                         }
                     }
                 }
