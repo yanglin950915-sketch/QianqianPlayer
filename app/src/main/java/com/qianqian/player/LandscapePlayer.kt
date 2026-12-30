@@ -162,6 +162,10 @@ internal fun LandscapePlayerScreen(
         ))
         val paneGap = 18.dp
         val horizontalInset = 20.dp
+        // The elapsed-time label occupies a fixed 30dp before the seek track.
+        // Match that exact inset on the far right of the lyric pane so the
+        // seek-track start and lyric-pane end are mirror edges.
+        val seekEdgeInset = 30.dp
         val paneWidth = (maxWidth - horizontalInset * 2 - paneGap) / 2
         Row(
             Modifier.fillMaxSize().padding(horizontal = horizontalInset, vertical = 12.dp),
@@ -180,7 +184,7 @@ internal fun LandscapePlayerScreen(
                     contentAlignment = Alignment.TopCenter
                 ) {
                     // 封面在播放区上方居中，为下方频谱留出视觉空间。
-                    val coverSize = minOf(maxHeight * .78f, maxWidth * .78f)
+                    val coverSize = minOf(maxHeight * .98f, maxWidth * .94f)
                     if (artwork != null) {
                         Image(
                             artwork.asImageBitmap(),
@@ -223,7 +227,14 @@ internal fun LandscapePlayerScreen(
                 }
                 Spacer(Modifier.height(2.dp))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(formatLandscapeTime(position), color = Color.White.copy(alpha = .75f), fontSize = 10.sp)
+                    Text(
+                        formatLandscapeTime(position),
+                        color = Color.White.copy(alpha = .75f),
+                        fontSize = 10.sp,
+                        modifier = Modifier.width(seekEdgeInset),
+                        textAlign = TextAlign.Start,
+                        maxLines = 1
+                    )
                     Slider(
                         value = position.coerceIn(0L, maxPosition).toFloat(),
                         onValueChange = { onSeek(it.toLong()) },
@@ -234,7 +245,14 @@ internal fun LandscapePlayerScreen(
                         colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Color.White,
                             inactiveTrackColor = Color.White.copy(alpha = .32f))
                     )
-                    Text(formatLandscapeTime(duration), color = Color.White.copy(alpha = .75f), fontSize = 10.sp)
+                    Text(
+                        formatLandscapeTime(duration),
+                        color = Color.White.copy(alpha = .75f),
+                        fontSize = 10.sp,
+                        modifier = Modifier.width(seekEdgeInset),
+                        textAlign = TextAlign.End,
+                        maxLines = 1
+                    )
                 }
                 Spacer(Modifier.height(2.dp))
                 val smallControlSize = ((paneWidth - 44.dp) / 5).coerceIn(18.dp, 28.dp)
@@ -296,8 +314,8 @@ internal fun LandscapePlayerScreen(
                 }
             }
 
-            // 右侧歌词与左侧完整播放区严格等宽。
-            Column(Modifier.width(paneWidth).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
+            // 歌词区右边缘向内收 seekEdgeInset，与进度条轨道左边缘形成镜像留白。
+            Column(Modifier.width(paneWidth - seekEdgeInset).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
                 if (lyricLines.isEmpty()) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Text("暂无可显示的歌词", color = Color.White.copy(alpha = .75f), fontSize = 16.sp)
