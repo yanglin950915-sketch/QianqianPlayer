@@ -1027,7 +1027,18 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     var selectedTab by remember { mutableStateOf(0) }
     var mainTab by remember { mutableStateOf(2) }
     var expandedPlayerOpen by remember { mutableStateOf(false) }
+    var playerRotationActive by remember { mutableStateOf(false) }
     var manualLandscapeMode by remember { mutableStateOf(false) }
+    // Keep the current orientation until the expanded-player exit animation finishes.
+    LaunchedEffect(expandedPlayerOpen) {
+        if (expandedPlayerOpen) {
+            playerRotationActive = true
+        } else {
+            delay(320)
+            playerRotationActive = false
+            manualLandscapeMode = false
+        }
+    }
     var systemAutoRotateEnabled by remember {
         mutableStateOf(runCatching {
             android.provider.Settings.System.getInt(context.contentResolver, android.provider.Settings.System.ACCELEROMETER_ROTATION, 0) == 1
@@ -1035,7 +1046,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     }
     val hostActivity = remember(context) { context.findHostActivity() }
     // Keep ordinary app pages portrait; rotation is enabled only while the player is expanded.
-    DisposableEffect(hostActivity, expandedPlayerOpen, manualLandscapeMode) {
+    DisposableEffect(hostActivity, playerRotationActive, manualLandscapeMode) {
         if (hostActivity != null) {
             fun applyPlayerRotationPolicy() {
                 val autoRotate = runCatching {
@@ -1043,7 +1054,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 }.getOrDefault(false)
                 systemAutoRotateEnabled = autoRotate
                 hostActivity.requestedOrientation = when {
-                    !expandedPlayerOpen -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                    !playerRotationActive -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
                     manualLandscapeMode -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
                     autoRotate -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_USER
                     else -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
@@ -2510,7 +2521,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 shuffleEnabled = shuffleEnabled, repeatMode = repeatMode,
                 isFavorite = activeTrackForActions?.let { it.id in playlistSnapshot.favorites } == true,
                 activePlaylist = activePlaylist,
-                onClose = { manualLandscapeMode = false; expandedPlayerOpen = false }, onControl = onControl,
+                onClose = { expandedPlayerOpen = false }, onControl = onControl,
                 onSeek = { position = it; player()?.seekTo(it) },
                 onShuffle = { val next = !shuffleEnabled; player()?.shuffleModeEnabled = next; playerPrefs.edit().putBoolean("shuffle_enabled", next).apply() },
                 onRepeat = { val next = when (repeatMode) { Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL; Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE; else -> Player.REPEAT_MODE_OFF }; player()?.repeatMode = next; playerPrefs.edit().putInt("repeat_mode", next).apply() },
@@ -5177,7 +5188,7 @@ private fun ExpandedPlayerLayer(
         visible = visible,
         modifier = Modifier.fillMaxSize(),
         enter = fadeIn(tween(220)) + slideInVertically(tween(280)) { it },
-        exit = fadeOut(tween(180)) + slideOutVertically(tween(240)) { it }
+        exit = fadeOut(tween(240)) + slideOutVertically(tween(280)) { it }
     ) {
     PlayerExpandedScreen(
         systemAutoRotateEnabled = systemAutoRotateEnabled,
