@@ -263,7 +263,7 @@ internal fun LandscapePlayerScreen(
                     // 六个操作位等宽分布在播放栏内，统一触控中心线；主播放键仅略大，
                     // 不再按窄栏宽度压缩所有按钮，也不让按钮彼此挤成一团。
                     Row(
-                        Modifier.fillMaxWidth(.96f).align(Alignment.CenterHorizontally).offset(y = 20.dp),
+                        Modifier.fillMaxWidth(.78f).align(Alignment.CenterHorizontally).offset(y = 20.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(Modifier.weight(1f).height(34.dp).clickable(onClick = onShuffle), contentAlignment = Alignment.Center) {
