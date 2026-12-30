@@ -4951,6 +4951,9 @@ private fun PlayerExpandedScreen(
         // Use one measured width for the cover and every control row.
         val contentWidth = 0.92f
         val playerContentWidth = (maxWidth - 40.dp).coerceAtLeast(0.dp) * contentWidth
+        // Keep all metadata and control rows at the paused-layout width.
+        // Only the artwork changes size between paused and playing states.
+        val contentLayoutWidth = minOf(playerContentWidth, if (compactLayout) 230.dp else 300.dp)
         val targetCoverSize = minOf(
             playerContentWidth,
             maxHeight * if (idleLayout) (if (compactLayout) 0.36f else 0.43f) else (if (compactLayout) 0.29f else 0.36f),
@@ -4976,7 +4979,7 @@ private fun PlayerExpandedScreen(
             Brush.verticalGradient(listOf(coverTint.copy(alpha = .82f), coverTint.copy(alpha = .90f), Color(0xE610141B)))
         ))
         Column(
-            Modifier.fillMaxSize().statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 2.dp, bottom = 8.dp),
+            Modifier.fillMaxSize().statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 2.dp, bottom = 28.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween
         ) {
@@ -5057,7 +5060,7 @@ private fun PlayerExpandedScreen(
             }
         }
         Column(
-            Modifier.width(coverSize),
+            Modifier.width(contentLayoutWidth),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
@@ -5070,7 +5073,7 @@ private fun PlayerExpandedScreen(
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         }
-        Row(Modifier.width(coverSize).align(Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.width(contentLayoutWidth).align(Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
             Text(formatExpandedPlayerTime(position), color = Color.White.copy(alpha = .82f), fontSize = 11.sp)
             Slider(value = position.coerceIn(0L, total).toFloat(), onValueChange = { onSeek(it.toLong()) },
                 valueRange = 0f..total.toFloat(), modifier = Modifier.weight(1f),
@@ -5089,7 +5092,7 @@ private fun PlayerExpandedScreen(
         // Spectrum and its surrounding spacing exist only while playing. Paused mode
         // gets one consistent gap from progress to controls, never a hidden empty slot.
         Box(
-            Modifier.width(coverSize).align(Alignment.CenterHorizontally)
+            Modifier.width(contentLayoutWidth).align(Alignment.CenterHorizontally)
                 .height(if (compactLayout) 48.dp else 58.dp),
             contentAlignment = Alignment.Center
         ) {
@@ -5135,7 +5138,7 @@ private fun PlayerExpandedScreen(
         }
         }
         }
-        Row(Modifier.width(coverSize).align(Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.width(contentLayoutWidth).align(Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 IconButton(onClick = onShuffle) { Icon(Icons.Default.Shuffle, "随机播放", tint = if (shuffleEnabled) Color(0xFFFFC36A) else Color.White.copy(alpha = .82f)) }
             }
@@ -5157,7 +5160,7 @@ private fun PlayerExpandedScreen(
                 }
             }
         }
-        Row(Modifier.width(coverSize).align(Alignment.CenterHorizontally).height(if (compactLayout) 38.dp else 44.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.width(contentLayoutWidth).align(Alignment.CenterHorizontally).height(if (compactLayout) 38.dp else 44.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 TextButton(onClick = onLyrics, colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Color.White)) { Icon(Icons.Default.Lyrics, null, tint = Color.White); Spacer(Modifier.width(4.dp)); Text("歌词秀", color = Color.White) }
             }
