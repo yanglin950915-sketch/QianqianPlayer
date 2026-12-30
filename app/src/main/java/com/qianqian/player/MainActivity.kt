@@ -4769,6 +4769,19 @@ private fun PlayerExpandedScreen(
     )
     var overflowOpen by remember { mutableStateOf(false) }
     val coverTint = remember(artwork) { artworkDominantColor(artwork) }
+    val orientation = androidx.compose.ui.platform.LocalConfiguration.current.orientation
+    if (orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) {
+        LandscapePlayerScreen(
+            title = title, artist = artist, artwork = artwork,
+            isPlaying = isPlaying, position = position, duration = duration,
+            spectrum = spectrum, lyricLines = lyricLines, activeLyricIndex = activeLyricIndex,
+            shuffleEnabled = shuffleEnabled, repeatMode = repeatMode, isFavorite = isFavorite,
+            onClose = onClose, onControl = onControl, onSeek = onSeek,
+            onShuffle = onShuffle, onRepeat = onRepeat, onToggleFavorite = onToggleFavorite,
+            onLyricsSync = onLyricsSync, onEqualizer = onEqualizer
+        )
+        return
+    }
     // Consume taps on unused player space so they cannot fall through to the mini-player underneath.
     BoxWithConstraints(Modifier.fillMaxSize().clickable { }) {
         // Compact mode preserves room for the spectrum and playback controls on short screens.
@@ -4802,6 +4815,12 @@ private fun PlayerExpandedScreen(
             Spacer(Modifier.weight(1f))
             Text("正在播放", color = Color.White, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.weight(1f))
+            IconButton(onClick = {
+                context.findHostActivity()?.requestedOrientation =
+                    android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+            }) {
+                Icon(Icons.Default.ScreenRotation, "横屏播放", tint = Color.White)
+            }
             Box {
                 IconButton(onClick = { overflowOpen = true }) { Icon(Icons.Default.MoreVert, "歌曲操作", tint = Color.White) }
                 GlassDropdownMenu(expanded = overflowOpen, onDismissRequest = { overflowOpen = false }) {
