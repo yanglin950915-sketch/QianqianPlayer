@@ -4948,14 +4948,14 @@ private fun PlayerExpandedScreen(
         val compactLayout = maxHeight < 520.dp
         val idleLayout = !isPlaying
         // Pause: deliberately larger cover. Playing: preserve the current cover size.
+        // Use one measured width for the cover and every control row.
+        val contentWidth = 0.92f
+        val playerContentWidth = (maxWidth - 40.dp).coerceAtLeast(0.dp) * contentWidth
         val targetCoverSize = minOf(
-            maxWidth * if (idleLayout) (if (compactLayout) 0.78f else 0.82f) else (if (compactLayout) 0.54f else 0.68f),
+            playerContentWidth,
             maxHeight * if (idleLayout) (if (compactLayout) 0.36f else 0.43f) else (if (compactLayout) 0.29f else 0.36f),
             if (idleLayout) (if (compactLayout) 230.dp else 300.dp) else (if (compactLayout) 194.dp else 258.dp)
         )
-        val sectionGap = if (compactLayout) 7.dp else 12.dp
-        // Shared horizontal guide: every player content row has identical left/right margins.
-        val contentWidth = 0.92f
         val coverSize by androidx.compose.animation.core.animateDpAsState(
             targetValue = targetCoverSize,
             animationSpec = androidx.compose.animation.core.tween(durationMillis = 520, easing = androidx.compose.animation.core.FastOutSlowInEasing),
@@ -4976,9 +4976,9 @@ private fun PlayerExpandedScreen(
             Brush.verticalGradient(listOf(coverTint.copy(alpha = .82f), coverTint.copy(alpha = .90f), Color(0xE610141B)))
         ))
         Column(
-            Modifier.fillMaxSize().statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 2.dp, bottom = 30.dp),
+            Modifier.fillMaxSize().statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 2.dp, bottom = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Top
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
         Box(Modifier.fillMaxWidth().height(if (compactLayout) 34.dp else 38.dp)) {
             // 标题独立居中，不受左右操作区宽度影响；两侧按钮向屏幕边缘收紧。
@@ -5042,7 +5042,6 @@ private fun PlayerExpandedScreen(
             }
             }
         }
-        Spacer(Modifier.height(sectionGap))
         Box(
             Modifier.size(coverSize),
             contentAlignment = Alignment.Center
@@ -5057,9 +5056,8 @@ private fun PlayerExpandedScreen(
                 }
             }
         }
-        Spacer(Modifier.height(sectionGap))
         Column(
-            Modifier.fillMaxWidth(contentWidth),
+            Modifier.width(coverSize),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
@@ -5072,8 +5070,7 @@ private fun PlayerExpandedScreen(
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         }
-        Spacer(Modifier.height(sectionGap))
-        Row(Modifier.fillMaxWidth(contentWidth).align(Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.width(coverSize).align(Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
             Text(formatExpandedPlayerTime(position), color = Color.White.copy(alpha = .82f), fontSize = 11.sp)
             Slider(value = position.coerceIn(0L, total).toFloat(), onValueChange = { onSeek(it.toLong()) },
                 valueRange = 0f..total.toFloat(), modifier = Modifier.weight(1f),
@@ -5089,11 +5086,10 @@ private fun PlayerExpandedScreen(
             Text(formatExpandedPlayerTime(duration), color = Color.White.copy(alpha = .82f), fontSize = 11.sp)
         }
         if (isPlaying) {
-        Spacer(Modifier.height(sectionGap))
         // Spectrum and its surrounding spacing exist only while playing. Paused mode
         // gets one consistent gap from progress to controls, never a hidden empty slot.
         Box(
-            Modifier.fillMaxWidth(contentWidth).align(Alignment.CenterHorizontally)
+            Modifier.width(coverSize).align(Alignment.CenterHorizontally)
                 .height(if (compactLayout) 48.dp else 58.dp),
             contentAlignment = Alignment.Center
         ) {
@@ -5139,8 +5135,7 @@ private fun PlayerExpandedScreen(
         }
         }
         }
-        Spacer(Modifier.height(sectionGap))
-        Row(Modifier.fillMaxWidth(contentWidth).align(Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.width(coverSize).align(Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 IconButton(onClick = onShuffle) { Icon(Icons.Default.Shuffle, "随机播放", tint = if (shuffleEnabled) Color(0xFFFFC36A) else Color.White.copy(alpha = .82f)) }
             }
@@ -5162,8 +5157,7 @@ private fun PlayerExpandedScreen(
                 }
             }
         }
-        Spacer(Modifier.height(sectionGap))
-        Row(Modifier.fillMaxWidth(contentWidth).align(Alignment.CenterHorizontally).height(if (compactLayout) 38.dp else 44.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.width(coverSize).align(Alignment.CenterHorizontally).height(if (compactLayout) 38.dp else 44.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 TextButton(onClick = onLyrics, colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Color.White)) { Icon(Icons.Default.Lyrics, null, tint = Color.White); Spacer(Modifier.width(4.dp)); Text("歌词秀", color = Color.White) }
             }
