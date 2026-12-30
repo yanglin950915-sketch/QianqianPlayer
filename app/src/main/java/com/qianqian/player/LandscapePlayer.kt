@@ -168,7 +168,7 @@ internal fun LandscapePlayerScreen(
         val seekEdgeInset = 30.dp
         val paneWidth = (maxWidth - horizontalInset * 2 - paneGap) / 2
         Row(
-            Modifier.fillMaxSize().padding(horizontal = horizontalInset, vertical = 12.dp).offset(x = 16.dp),
+            Modifier.fillMaxSize().padding(horizontal = horizontalInset, vertical = 12.dp).offset(x = 32.dp),
             horizontalArrangement = Arrangement.spacedBy(paneGap),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -262,7 +262,7 @@ internal fun LandscapePlayerScreen(
 
                     val smallControlSize = ((paneWidth - 52.dp) / 6).coerceIn(18.dp, 28.dp)
                     Row(
-                        Modifier.fillMaxWidth(.78f).offset(y = 20.dp),
+                        Modifier.fillMaxWidth(.78f).align(Alignment.CenterHorizontally).offset(y = 20.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -294,7 +294,7 @@ internal fun LandscapePlayerScreen(
                     Spacer(Modifier.height(9.dp))
 
                     // 频谱扩大到播放区的 96%，保留 68dp 高度，避免视觉上退化成细装饰条。
-                    Box(Modifier.fillMaxWidth(.88f).height(68.dp).clickable {
+                    Box(Modifier.fillMaxWidth(.88f).align(Alignment.CenterHorizontally).height(68.dp).clickable {
                         val modes = listOf("spectrum", "scope", "dream")
                         val next = modes[(modes.indexOf(visualizerMode).coerceAtLeast(0) + 1) % modes.size]
                         visualizerMode = next
