@@ -4947,9 +4947,9 @@ private fun PlayerExpandedScreen(
         val compactLayout = maxHeight < 520.dp
         val idleLayout = !isPlaying
         val targetCoverSize = minOf(
-            maxWidth * if (compactLayout) (if (idleLayout) 0.48f else 0.42f) else (if (idleLayout) 0.68f else 0.58f),
-            maxHeight * if (compactLayout) (if (idleLayout) 0.25f else 0.20f) else (if (idleLayout) 0.34f else 0.27f),
-            if (compactLayout) 170.dp else if (idleLayout) 238.dp else 210.dp
+            maxWidth * if (compactLayout) (if (idleLayout) 0.45f else 0.42f) else (if (idleLayout) 0.62f else 0.58f),
+            maxHeight * if (compactLayout) (if (idleLayout) 0.22f else 0.20f) else (if (idleLayout) 0.30f else 0.27f),
+            if (compactLayout) 158.dp else if (idleLayout) 224.dp else 210.dp
         )
         val coverSize by androidx.compose.animation.core.animateDpAsState(
             targetValue = targetCoverSize,
@@ -4957,7 +4957,7 @@ private fun PlayerExpandedScreen(
             label = "portrait-cover-size"
         )
         val idleContentDrop by androidx.compose.animation.core.animateDpAsState(
-            targetValue = if (idleLayout) 18.dp else 0.dp,
+            targetValue = if (idleLayout) 8.dp else 0.dp,
             animationSpec = androidx.compose.animation.core.tween(durationMillis = 520, easing = androidx.compose.animation.core.FastOutSlowInEasing),
             label = "portrait-idle-content-drop"
         )
@@ -5082,15 +5082,20 @@ private fun PlayerExpandedScreen(
             Text(formatExpandedPlayerTime(duration), color = Color.White.copy(alpha = .82f), fontSize = 11.sp)
         }
         Spacer(Modifier.height(if (compactLayout) 4.dp else 10.dp))
+        // 无论播放与否都保留频谱槽位，避免隐藏频谱后 SpaceBetween 重新分配整页间距。
+        // 频谱只做淡入淡出，不再改变周围封面、进度条和播放控件的位置。
+        Box(
+            Modifier.fillMaxWidth().height(if (compactLayout) 58.dp else 72.dp),
+            contentAlignment = Alignment.Center
+        ) {
         AnimatedVisibility(
             visible = isPlaying,
-            enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(420)) +
-                androidx.compose.animation.expandVertically(androidx.compose.animation.core.tween(420)),
-            exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(260)) +
-                androidx.compose.animation.shrinkVertically(androidx.compose.animation.core.tween(260))
+            modifier = Modifier.fillMaxSize(),
+            enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(420)),
+            exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(260))
         ) {
         Box(
-            Modifier.fillMaxWidth().height(if (compactLayout) 58.dp else 72.dp).clip(RoundedCornerShape(9.dp))
+            Modifier.fillMaxSize().clip(RoundedCornerShape(9.dp))
                 .clickable {
                     val modes = listOf("spectrum", "scope", "dream")
                     val nextMode = modes[(modes.indexOf(visualizerMode).coerceAtLeast(0) + 1) % modes.size]
@@ -5122,6 +5127,7 @@ private fun PlayerExpandedScreen(
                 }
             }
             // Keep the visualizer artwork clean: no technical overlay labels.
+        }
         }
         }
         Spacer(Modifier.height(if (compactLayout) 2.dp else 4.dp))
