@@ -4954,6 +4954,8 @@ private fun PlayerExpandedScreen(
             if (idleLayout) (if (compactLayout) 230.dp else 300.dp) else (if (compactLayout) 194.dp else 258.dp)
         )
         val sectionGap = if (compactLayout) 7.dp else 12.dp
+        // Shared horizontal guide: every player content row has identical left/right margins.
+        val contentWidth = 0.92f
         val coverSize by androidx.compose.animation.core.animateDpAsState(
             targetValue = targetCoverSize,
             animationSpec = androidx.compose.animation.core.tween(durationMillis = 520, easing = androidx.compose.animation.core.FastOutSlowInEasing),
@@ -5057,11 +5059,11 @@ private fun PlayerExpandedScreen(
         }
         Spacer(Modifier.height(sectionGap))
         Column(
-            Modifier.fillMaxWidth(),
+            Modifier.fillMaxWidth(contentWidth),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            Text(title.ifBlank { "千千静听" }, color = Color.White,
+            Text(title.ifBlank { "千千静听"}, color = Color.White,
                 fontSize = if (compactLayout) AppTypography.cardTitle else AppTypography.pageTitle,
                 fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
@@ -5070,7 +5072,7 @@ private fun PlayerExpandedScreen(
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         }
-        Row(Modifier.fillMaxWidth(.94f).align(Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth(contentWidth).align(Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
             Text(formatExpandedPlayerTime(position), color = Color.White.copy(alpha = .82f), fontSize = 11.sp)
             Slider(value = position.coerceIn(0L, total).toFloat(), onValueChange = { onSeek(it.toLong()) },
                 valueRange = 0f..total.toFloat(), modifier = Modifier.weight(1f),
@@ -5089,7 +5091,7 @@ private fun PlayerExpandedScreen(
         // 无论播放与否都保留频谱槽位，避免隐藏频谱后 SpaceBetween 重新分配整页间距。
         // 频谱只做淡入淡出，不再改变周围封面、进度条和播放控件的位置。
         Box(
-            Modifier.fillMaxWidth(.94f).align(Alignment.CenterHorizontally)
+            Modifier.fillMaxWidth(contentWidth).align(Alignment.CenterHorizontally)
                 .height(if (isPlaying) { if (compactLayout) 48.dp else 58.dp } else 0.dp),
             contentAlignment = Alignment.Center
         ) {
@@ -5135,7 +5137,7 @@ private fun PlayerExpandedScreen(
         }
         }
         Spacer(Modifier.height(sectionGap))
-        Row(Modifier.fillMaxWidth(.88f).align(Alignment.CenterHorizontally), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth(contentWidth).align(Alignment.CenterHorizontally), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onShuffle) { Icon(Icons.Default.Shuffle, "随机播放", tint = if (shuffleEnabled) Color(0xFFFFC36A) else Color.White.copy(alpha = .82f)) }
             IconButton(onClick = { onControl("prev") }, modifier = Modifier.size(if (compactLayout) 44.dp else 50.dp)) { Icon(Icons.Default.SkipPrevious, "上一首", tint = Color.White, modifier = Modifier.size(32.dp)) }
             Box(Modifier.size(if (compactLayout) 56.dp else 64.dp).clip(CircleShape).background(colors.primary).clickable { onControl("play") }, contentAlignment = Alignment.Center) {
@@ -5148,7 +5150,7 @@ private fun PlayerExpandedScreen(
             }
         }
         Spacer(Modifier.height(sectionGap))
-        Row(Modifier.fillMaxWidth(.94f).align(Alignment.CenterHorizontally).height(if (compactLayout) 38.dp else 44.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth(contentWidth).align(Alignment.CenterHorizontally).height(if (compactLayout) 38.dp else 44.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onLyrics, colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Color.White)) { Icon(Icons.Default.Lyrics, null, tint = Color.White); Spacer(Modifier.width(4.dp)); Text("歌词秀", color = Color.White) }
             TextButton(onClick = onQueue, colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Color.White)) { Icon(Icons.Default.QueueMusic, null, tint = Color.White); Spacer(Modifier.width(4.dp)); Text("播放列表", color = Color.White) }
             TextButton(onClick = onEqualizer, colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Color.White)) { Icon(Icons.Default.Equalizer, null, tint = Color.White); Spacer(Modifier.width(4.dp)); Text("均衡器", color = Color.White) }
