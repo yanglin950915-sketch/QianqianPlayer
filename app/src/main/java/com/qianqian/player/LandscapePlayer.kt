@@ -175,7 +175,7 @@ internal fun LandscapePlayerScreen(
             // 左侧播放区：以整栏高度统一分配封面、进度、控件和频谱的垂直间距。
             // 不再让封面占满剩余权重空间，避免歌曲信息和控制区紧贴封面。
             BoxWithConstraints(
-                Modifier.width(paneWidth).fillMaxHeight()
+                Modifier.width(paneWidth).fillMaxHeight().offset(x = 8.dp)
             ) {
                 val coverSize = minOf(maxHeight * .50f, maxWidth * .98f)
                 Column(
