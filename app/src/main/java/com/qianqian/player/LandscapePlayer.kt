@@ -177,9 +177,10 @@ internal fun LandscapePlayerScreen(
             ) {
                 BoxWithConstraints(
                     Modifier.fillMaxWidth().weight(1f),
-                    contentAlignment = Alignment.Center
+                    contentAlignment = Alignment.TopCenter
                 ) {
-                    val coverSize = minOf(maxHeight * .94f, maxWidth * .84f)
+                    // 封面在播放区上方居中，为下方频谱留出视觉空间。
+                    val coverSize = minOf(maxHeight * .78f, maxWidth * .78f)
                     if (artwork != null) {
                         Image(
                             artwork.asImageBitmap(),
@@ -268,7 +269,8 @@ internal fun LandscapePlayerScreen(
                     }
                 }
                 Spacer(Modifier.height(2.dp))
-                Box(Modifier.fillMaxWidth().height(18.dp).clickable {
+                // 频谱是播放页的第二视觉重点，扩大显示高度并保持在播放区正中。
+                Box(Modifier.fillMaxWidth().height(64.dp).clickable {
                     val modes = listOf("spectrum", "scope", "dream")
                     val next = modes[(modes.indexOf(visualizerMode).coerceAtLeast(0) + 1) % modes.size]
                     visualizerMode = next
