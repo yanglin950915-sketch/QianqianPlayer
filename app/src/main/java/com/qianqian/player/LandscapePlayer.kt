@@ -97,6 +97,7 @@ internal fun LandscapePlayerScreen(
     val context = LocalContext.current
     val activity = remember(context) { context.findHostActivity() }
     DisposableEffect(activity) {
+        activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR
         val window = activity?.window
         if (window != null) {
             WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -210,7 +211,7 @@ internal fun LandscapePlayerScreen(
                     }
                     IconButton(onClick = onToggleFavorite) {
                         Icon(if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                            "喜欢", tint = if (isFavorite) accent else Color.White)
+                            "喜欢", tint = if (isFavorite) Color(0xFFFF6B81) else Color.White)
                     }
                 }
                 Box(Modifier.fillMaxWidth().height(38.dp).clickable {
@@ -257,7 +258,7 @@ internal fun LandscapePlayerScreen(
                                 line,
                                 modifier = Modifier.fillMaxWidth(),
                                 textAlign = TextAlign.Center,
-                                color = if (index == activeLyricIndex) accent else Color.White.copy(alpha = .58f),
+                                color = if (index == activeLyricIndex) colors.primary else Color.White.copy(alpha = .58f),
                                 fontSize = if (index == activeLyricIndex) 29.sp else 20.sp,
                                 lineHeight = if (index == activeLyricIndex) 40.sp else 30.sp,
                                 fontWeight = if (index == activeLyricIndex) FontWeight.Bold else FontWeight.Medium
