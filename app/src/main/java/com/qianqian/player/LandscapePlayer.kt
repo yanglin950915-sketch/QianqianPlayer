@@ -142,8 +142,6 @@ internal fun LandscapePlayerScreen(
         }
     }
     val colors = MaterialTheme.colorScheme
-    val visualizerPrefs = remember(context) { context.getSharedPreferences("qianqian_player", Context.MODE_PRIVATE) }
-    var visualizerMode by remember(context) { mutableStateOf(visualizerPrefs.getString("visualizer_mode", "spectrum") ?: "spectrum") }
     val spectrumAnimation = androidx.compose.animation.core.rememberInfiniteTransition(label = "landscape-spectrum")
     val pulse by spectrumAnimation.animateFloat(initialValue = .7f, targetValue = 1f, animationSpec = androidx.compose.animation.core.infiniteRepeatable<Float>(animation = androidx.compose.animation.core.tween<Float>(520), repeatMode = androidx.compose.animation.core.RepeatMode.Reverse), label = "landscape-spectrum-pulse")
     // Sensor-driven landscape exits to the mini-player. A manually requested
@@ -171,6 +169,40 @@ internal fun LandscapePlayerScreen(
                 listOf(Color(0xC91B1518), Color(0x9E251A20), Color(0xB8141720))
             )
         ))
+        // 横屏只保留固定频谱样式，将其铺在内容后方作为低对比度氛围背景。
+        // 竖屏播放器仍使用原有频谱样式与切换逻辑。
+        Box(
+            Modifier.fillMaxWidth(.96f).fillMaxHeight(.46f)
+                .align(Alignment.Center)
+                .graphicsLayer(alpha = if (isPlaying) .34f else .18f)
+        ) {
+            val backgroundBars = if (spectrum.isEmpty()) {
+                List(72) { i -> .12f + ((i * 29 + 13) % 48) / 100f }
+            } else {
+                List(72) { i -> spectrum.getOrElse(i % spectrum.size) { .15f } }
+            }
+            Row(
+                Modifier.fillMaxSize(),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                verticalAlignment = Alignment.Bottom
+            ) {
+                backgroundBars.forEach { raw ->
+                    val barHeight = (raw * if (isPlaying) pulse else .42f).coerceIn(.05f, .88f)
+                    Box(
+                        Modifier.weight(1f).fillMaxHeight(barHeight)
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(
+                                        colors.primary.copy(alpha = .52f),
+                                        colors.secondary.copy(alpha = .20f)
+                                    )
+                                ),
+                                RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp)
+                            )
+                    )
+                }
+            }
+        }
         val paneGap = 18.dp
         val horizontalInset = 20.dp
         // The elapsed-time label occupies a fixed 30dp before the seek track.
@@ -303,32 +335,7 @@ internal fun LandscapePlayerScreen(
                                 modifier = Modifier.size(15.dp))
                         }
                     }
-                    Spacer(Modifier.height(9.dp))
-
-                    // 频谱扩大到播放区的 96%，保留 68dp 高度，避免视觉上退化成细装饰条。
-                    Box(Modifier.fillMaxWidth(.88f).align(Alignment.CenterHorizontally).height(68.dp).clickable {
-                        val modes = listOf("spectrum", "scope", "dream")
-                        val next = modes[(modes.indexOf(visualizerMode).coerceAtLeast(0) + 1) % modes.size]
-                        visualizerMode = next
-                        visualizerPrefs.edit().putString("visualizer_mode", next).apply()
-                    }.padding(horizontal = 2.dp, vertical = 1.dp)) {
-                        val isScope = visualizerMode == "scope"
-                        val values = when (visualizerMode) {
-                            "scope" -> if (waveform.isEmpty()) List(64) { .08f } else List(64) { i -> kotlin.math.abs(waveform[(i * waveform.size / 64).coerceIn(0, waveform.lastIndex)]) }
-                            "dream" -> if (spectrum.isEmpty()) List(64) { i -> .12f + ((i * 17 + 9) % 50) / 100f } else List(64) { i -> (spectrum[i % spectrum.size] * (0.72f + (i % 5) * .07f)).coerceIn(0f, 1f) }
-                            else -> if (spectrum.isEmpty()) List(64) { i -> .10f + ((i * 29 + 13) % 48) / 100f } else List(64) { i -> spectrum.getOrElse(i % spectrum.size) { .15f } }
-                        }
-                        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(1.dp), verticalAlignment = if (isScope) Alignment.CenterVertically else Alignment.Bottom) {
-                            values.forEach { raw ->
-                                val height = (raw * if (isPlaying) pulse else .48f).coerceIn(.06f, .96f)
-                                val brush = when (visualizerMode) {
-                                    "scope" -> Brush.verticalGradient(listOf(Color(0xAA6FD6D1), Color(0xAA3E9FAE)))
-                                    "dream" -> Brush.verticalGradient(listOf(Color(0xBCEB9C45), Color(0xBCEB5E73), Color(0xBC8666D8)))
-                                    else -> Brush.verticalGradient(listOf(colors.primary.copy(alpha = .92f), colors.secondary.copy(alpha = .72f)))
-                                }
-                                Box(Modifier.weight(1f).fillMaxHeight(height).background(brush, RoundedCornerShape(topStart = 2.dp, topEnd = 2.dp)))
-                            }
-                        }
+                    // 横屏频谱已移至背景层，这里不再占用独立控件区域。
                     }
                 }
             }
