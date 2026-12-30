@@ -107,6 +107,7 @@ internal fun PlaylistHomeScreen(
             label = "playlist-source-navigation"
         ) { visibleDetail ->
         if (visibleDetail == null) {
+            Column(Modifier.fillMaxSize()) {
             AppSearchField(
                 value = search,
                 onValueChange = { search = it },
@@ -119,7 +120,7 @@ internal fun PlaylistHomeScreen(
                 }
             )
             LazyColumn(
-                Modifier.fillMaxSize(),
+                Modifier.weight(1f).fillMaxWidth(),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 112.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
@@ -192,6 +193,7 @@ internal fun PlaylistHomeScreen(
                         }
                     }
                 }
+            }
             }
         } else {
             Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 16.dp, top = 8.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
