@@ -117,7 +117,11 @@ internal fun LandscapePlayerScreen(
     onRepeat: () -> Unit,
     onToggleFavorite: () -> Unit,
     onLyricsSync: () -> Unit,
-    onEqualizer: () -> Unit
+    onEqualizer: () -> Unit,
+    systemAutoRotateEnabled: Boolean,
+    manualLandscapeMode: Boolean,
+    onExitManualLandscape: () -> Unit,
+    onCloseLandscape: () -> Unit
 ) {
     val context = LocalContext.current
     val activity = remember(context) { context.findHostActivity() }
@@ -142,9 +146,12 @@ internal fun LandscapePlayerScreen(
     var visualizerMode by remember(context) { mutableStateOf(visualizerPrefs.getString("visualizer_mode", "spectrum") ?: "spectrum") }
     val spectrumAnimation = androidx.compose.animation.core.rememberInfiniteTransition(label = "landscape-spectrum")
     val pulse by spectrumAnimation.animateFloat(initialValue = .7f, targetValue = 1f, animationSpec = androidx.compose.animation.core.infiniteRepeatable<Float>(animation = androidx.compose.animation.core.tween<Float>(520), repeatMode = androidx.compose.animation.core.RepeatMode.Reverse), label = "landscape-spectrum-pulse")
-    // Returning from the landscape presentation restores the system's own
-    // rotation policy; never force sensor rotation when the user has locked it.
-    BackHandler { activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_USER }
+    // Sensor-driven landscape exits to the mini-player. A manually requested
+    // landscape (system rotation locked) returns to the portrait expanded player.
+    BackHandler {
+        if (manualLandscapeMode || !systemAutoRotateEnabled) onExitManualLandscape()
+        else onCloseLandscape()
+    }
     val listState = rememberLazyListState()
     LaunchedEffect(activeLyricIndex, lyricLines.size) {
         if (activeLyricIndex in lyricLines.indices) listState.animateScrollToItem(activeLyricIndex)
