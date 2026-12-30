@@ -168,12 +168,12 @@ internal fun LandscapePlayerScreen(
             )
         ))
         Row(
-            Modifier.fillMaxSize().padding(start = 36.dp, end = 22.dp, top = 30.dp, bottom = 16.dp),
+            Modifier.fillMaxSize().padding(horizontal = 28.dp, vertical = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(22.dp)
         ) {
             // The left control deck floats above the artwork-derived lyric background.
             Column(
-                Modifier.weight(0.88f).fillMaxHeight().offset(x = 18.dp),
+                Modifier.weight(0.88f).fillMaxHeight(),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.SpaceEvenly
             ) {
