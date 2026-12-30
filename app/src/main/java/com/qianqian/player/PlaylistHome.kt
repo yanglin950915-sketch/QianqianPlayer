@@ -94,6 +94,7 @@ internal fun PlaylistHomeScreen(
     val accent = appColors.primary
     Column(modifier.fillMaxSize().background(pageBackground)) {
         AnimatedContent(
+            modifier = Modifier.fillMaxSize(),
             targetState = detail,
             transitionSpec = {
                 if (targetState == null) {
@@ -196,27 +197,28 @@ internal fun PlaylistHomeScreen(
             }
             }
         } else {
-            Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 16.dp, top = 8.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { detail = null }) { Icon(Icons.Default.ArrowBack, "返回歌单", tint = text) }
-                Column(Modifier.weight(1f)) {
-                    Text(visibleDetail!!.substringAfter(" · ", visibleDetail), color = text, fontSize = AppTypography.pageTitle, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(if (remotePlaylistLoading) "正在加载歌单…" else "${selectedTracks.size} 首歌曲", color = muted, fontSize = 11.sp)
-                }
-                if (visibleDetail?.let { it in localPlaylistNames } == true) {
-                    Box {
-                        IconButton(onClick = { menuTarget = visibleDetail }) { Icon(Icons.Default.MoreVert, "歌单操作", tint = muted) }
+            Column(Modifier.fillMaxSize()) {
+                Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 16.dp, top = 8.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = { detail = null }) { Icon(Icons.Default.ArrowBack, "返回歌单", tint = text) }
+                    Column(Modifier.weight(1f)) {
+                        Text(visibleDetail!!.substringAfter(" · ", visibleDetail), color = text, fontSize = AppTypography.pageTitle, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(if (remotePlaylistLoading) "正在加载歌单…" else "${selectedTracks.size} 首歌曲", color = muted, fontSize = 11.sp)
+                    }
+                    if (visibleDetail?.let { it in localPlaylistNames } == true) {
+                        Box {
+                            IconButton(onClick = { menuTarget = visibleDetail }) { Icon(Icons.Default.MoreVert, "歌单操作", tint = muted) }
+                        }
                     }
                 }
-            }
-            if (selectedTracks.isEmpty()) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Icon(if (remotePlaylistLoading) Icons.Default.Sync else Icons.Default.QueueMusic, null, tint = muted, modifier = Modifier.size(42.dp))
-                        Text(if (remotePlaylistLoading) "正在读取歌曲" else "这个歌单还没有歌曲", color = muted)
+                if (selectedTracks.isEmpty()) {
+                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Icon(if (remotePlaylistLoading) Icons.Default.Sync else Icons.Default.QueueMusic, null, tint = muted, modifier = Modifier.size(42.dp))
+                            Text(if (remotePlaylistLoading) "正在读取歌曲" else "这个歌单还没有歌曲", color = muted)
+                        }
                     }
-                }
-            } else {
-                LazyColumn(state = detailListState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 112.dp)) {
+                } else {
+                    LazyColumn(state = detailListState, modifier = Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 112.dp)) {
                     items(selectedTracks, key = { it.id }) { track ->
                         Row(
                             Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
@@ -239,6 +241,7 @@ internal fun PlaylistHomeScreen(
                 }
             }
         }
+            }
         }
     }
     if (createOpen) GlassAlertDialog(
