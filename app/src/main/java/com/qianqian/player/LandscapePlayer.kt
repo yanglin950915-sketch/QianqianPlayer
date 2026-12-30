@@ -44,7 +44,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
@@ -119,17 +118,6 @@ internal fun LandscapePlayerScreen(
     var visualizerMode by remember(context) { mutableStateOf(visualizerPrefs.getString("visualizer_mode", "spectrum") ?: "spectrum") }
     val spectrumAnimation = androidx.compose.animation.core.rememberInfiniteTransition(label = "landscape-spectrum")
     val pulse by spectrumAnimation.animateFloat(initialValue = .7f, targetValue = 1f, animationSpec = androidx.compose.animation.core.infiniteRepeatable<Float>(animation = androidx.compose.animation.core.tween<Float>(520), repeatMode = androidx.compose.animation.core.RepeatMode.Reverse), label = "landscape-spectrum-pulse")
-    val vinylRotation by spectrumAnimation.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
-            animation = androidx.compose.animation.core.tween(
-                durationMillis = 9000,
-                easing = androidx.compose.animation.core.LinearEasing
-            )
-        ),
-        label = "landscape-vinyl-rotation"
-    )
     BackHandler { activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
     val listState = rememberLazyListState()
     LaunchedEffect(activeLyricIndex, lyricLines.size) {
@@ -156,58 +144,29 @@ internal fun LandscapePlayerScreen(
         ) {
             // The left control deck floats above the artwork-derived lyric background.
             Column(
-                Modifier.weight(0.88f).fillMaxHeight(),
+                Modifier.weight(0.88f).fillMaxHeight().offset(x = 18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.SpaceEvenly
             ) {
                 BoxWithConstraints(Modifier.fillMaxWidth(0.96f).weight(1f), contentAlignment = Alignment.Center) {
-                    // Treat the sleeve and vinyl as one centered composition. The record is
-                    // positioned relative to the sleeve, not independently against the parent.
-                    val coverSize = minOf(maxHeight * .90f, maxWidth * .62f)
-                    Box(
-                        Modifier.width(coverSize * 1.38f).height(coverSize),
-                        contentAlignment = Alignment.Center
-                    ) {
+                    // Landscape mode uses a clean, enlarged album cover without the decorative vinyl.
+                    val coverSize = minOf(maxHeight * .94f, maxWidth * .80f)
+                    if (artwork != null) {
+                        Image(
+                            artwork.asImageBitmap(),
+                            contentDescription = "专辑封面",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.size(coverSize)
+                                .shadow(20.dp, RoundedCornerShape(18.dp))
+                                .clip(RoundedCornerShape(18.dp))
+                        )
+                    } else {
                         Box(
-                            Modifier.size(coverSize * .92f).graphicsLayer { rotationZ = vinylRotation }.align(Alignment.CenterEnd)
-                                .offset(x = -(coverSize * .06f))
-                                .shadow(12.dp, CircleShape)
-                                .clip(CircleShape)
-                                .background(
-                                    Brush.radialGradient(
-                                        listOf(Color(0xFF66616A), Color(0xFF29262D), Color(0xFF09090C))
-                                    )
-                                )
-                                .border(5.dp, Color(0xFF08080A), CircleShape)
-                        ) {
-                            Box(
-                                Modifier.size(coverSize * .20f).align(Alignment.Center)
-                                    .clip(CircleShape)
-                                    .background(
-                                        Brush.radialGradient(
-                                            listOf(colors.primary.copy(alpha = .95f), colors.primary.copy(alpha = .48f))
-                                        )
-                                    )
-                                    .border(2.dp, Color.White.copy(alpha = .24f), CircleShape)
-                            )
-                        }
-                        if (artwork != null) {
-                            Image(
-                                artwork.asImageBitmap(),
-                                contentDescription = "专辑封面",
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.size(coverSize).align(Alignment.CenterStart)
-                                    .shadow(20.dp, RoundedCornerShape(16.dp))
-                                    .clip(RoundedCornerShape(16.dp))
-                            )
-                        } else {
-                            Box(
-                                Modifier.size(coverSize).align(Alignment.CenterStart)
-                                    .shadow(20.dp, RoundedCornerShape(16.dp))
-                                    .clip(RoundedCornerShape(16.dp)).background(colors.surfaceVariant),
-                                contentAlignment = Alignment.Center
-                            ) { Text("千千静听", color = colors.onSurfaceVariant, fontSize = 20.sp) }
-                        }
+                            Modifier.size(coverSize)
+                                .shadow(20.dp, RoundedCornerShape(18.dp))
+                                .clip(RoundedCornerShape(18.dp)).background(colors.surfaceVariant),
+                            contentAlignment = Alignment.Center
+                        ) { Text("千千静听", color = colors.onSurfaceVariant, fontSize = 20.sp) }
                     }
                 }
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
