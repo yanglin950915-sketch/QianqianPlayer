@@ -4944,10 +4944,21 @@ private fun PlayerExpandedScreen(
     BoxWithConstraints(Modifier.fillMaxSize().clickable { }) {
         // Compact mode preserves room for the spectrum and playback controls on short screens.
         val compactLayout = maxHeight < 520.dp
-        val coverSize = minOf(
-            maxWidth * if (compactLayout) 0.42f else 0.58f,
-            maxHeight * if (compactLayout) 0.20f else 0.27f,
-            if (compactLayout) 150.dp else 210.dp
+        val idleLayout = !isPlaying
+        val targetCoverSize = minOf(
+            maxWidth * if (compactLayout) (if (idleLayout) 0.48f else 0.42f) else (if (idleLayout) 0.68f else 0.58f),
+            maxHeight * if (compactLayout) (if (idleLayout) 0.25f else 0.20f) else (if (idleLayout) 0.34f else 0.27f),
+            if (compactLayout) 170.dp else if (idleLayout) 238.dp else 210.dp
+        )
+        val coverSize by androidx.compose.animation.core.animateDpAsState(
+            targetValue = targetCoverSize,
+            animationSpec = androidx.compose.animation.core.tween(durationMillis = 520, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+            label = "portrait-cover-size"
+        )
+        val idleContentDrop by androidx.compose.animation.core.animateDpAsState(
+            targetValue = if (idleLayout) 18.dp else 0.dp,
+            animationSpec = androidx.compose.animation.core.tween(durationMillis = 520, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+            label = "portrait-idle-content-drop"
         )
         // Always paint an opaque base first. Tracks without artwork must never reveal
         // the screen behind the expanded player through the tinted gradient.
@@ -5046,7 +5057,7 @@ private fun PlayerExpandedScreen(
             }
         }
         Spacer(Modifier.height(if (compactLayout) 4.dp else 9.dp))
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().offset(y = idleContentDrop), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(title.ifBlank { "千千静听" }, color = Color.White, fontSize = if (compactLayout) AppTypography.cardTitle else AppTypography.pageTitle,
                     fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -5054,7 +5065,7 @@ private fun PlayerExpandedScreen(
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().offset(y = idleContentDrop), verticalAlignment = Alignment.CenterVertically) {
             Text(formatExpandedPlayerTime(position), color = Color.White.copy(alpha = .82f), fontSize = 11.sp)
             Slider(value = position.coerceIn(0L, total).toFloat(), onValueChange = { onSeek(it.toLong()) },
                 valueRange = 0f..total.toFloat(), modifier = Modifier.weight(1f),
@@ -5070,6 +5081,13 @@ private fun PlayerExpandedScreen(
             Text(formatExpandedPlayerTime(duration), color = Color.White.copy(alpha = .82f), fontSize = 11.sp)
         }
         Spacer(Modifier.height(if (compactLayout) 4.dp else 10.dp))
+        AnimatedVisibility(
+            visible = isPlaying,
+            enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(420)) +
+                androidx.compose.animation.expandVertically(androidx.compose.animation.core.tween(420)),
+            exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(260)) +
+                androidx.compose.animation.shrinkVertically(androidx.compose.animation.core.tween(260))
+        ) {
         Box(
             Modifier.fillMaxWidth().height(if (compactLayout) 58.dp else 72.dp).clip(RoundedCornerShape(9.dp))
                 .clickable {
@@ -5103,6 +5121,7 @@ private fun PlayerExpandedScreen(
                 }
             }
             // Keep the visualizer artwork clean: no technical overlay labels.
+        }
         }
         Spacer(Modifier.height(if (compactLayout) 2.dp else 4.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
