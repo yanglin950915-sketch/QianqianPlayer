@@ -4935,6 +4935,7 @@ private fun PlayerExpandedScreen(
             onLyricsSync = onLyricsSync, onEqualizer = onEqualizer,
             systemAutoRotateEnabled = systemAutoRotateEnabled,
             manualLandscapeMode = manualLandscapeMode,
+            keepScreenOnLandscape = keepScreenOnLandscape,
             onExitManualLandscape = onExitManualLandscape,
             onCloseLandscape = onClose
         )
