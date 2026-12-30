@@ -64,11 +64,6 @@ import androidx.media3.common.Player
 
 internal fun watchLandscapeRotationPolicy(activity: Activity): () -> Unit {
     fun applyPolicy() {
-        val rotationEnabled = android.provider.Settings.System.getInt(
-            activity.contentResolver,
-            android.provider.Settings.System.ACCELEROMETER_ROTATION,
-            1
-        ) == 1
         // USER follows the device sensor only when the system's auto-rotate
         // preference allows it. Unlike SENSOR, it respects the user's rotation lock.
         activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_USER
