@@ -260,35 +260,36 @@ internal fun LandscapePlayerScreen(
                     }
                     Spacer(Modifier.height(11.dp))
 
-                    val smallControlSize = ((paneWidth - 52.dp) / 6).coerceIn(18.dp, 28.dp)
+                    // 六个操作收拢为居中的固定宽度控制组，避免 SpaceBetween 把按钮拉散。
+                    val smallControlSize = 34.dp
                     Row(
-                        Modifier.fillMaxWidth(.78f).align(Alignment.CenterHorizontally).offset(y = 20.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        Modifier.align(Alignment.CenterHorizontally).offset(y = 20.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(Modifier.size(smallControlSize).clickable(onClick = onShuffle), contentAlignment = Alignment.Center) {
-                            Icon(Icons.Default.Shuffle, "随机播放", tint = if (shuffleEnabled) Color(0xFFFFC36A) else Color.White.copy(alpha = .82f), modifier = Modifier.size(smallControlSize * .72f))
+                            Icon(Icons.Default.Shuffle, "随机播放", tint = if (shuffleEnabled) Color(0xFFFFC36A) else Color.White.copy(alpha = .82f), modifier = Modifier.size(22.dp))
                         }
                         Box(Modifier.size(smallControlSize).clickable { onControl("prev") }, contentAlignment = Alignment.Center) {
-                            Icon(Icons.Default.SkipPrevious, "上一首", tint = Color.White, modifier = Modifier.size(smallControlSize * .9f))
+                            Icon(Icons.Default.SkipPrevious, "上一首", tint = Color.White, modifier = Modifier.size(25.dp))
                         }
-                        Box(Modifier.size(40.dp).clip(CircleShape).background(colors.primary)
+                        Box(Modifier.size(44.dp).clip(CircleShape).background(colors.primary)
                             .clickable { onControl("play") }, contentAlignment = Alignment.Center) {
                             Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                "播放/暂停", tint = Color.White, modifier = Modifier.size(29.dp))
+                                "播放/暂停", tint = Color.White, modifier = Modifier.size(30.dp))
                         }
                         Box(Modifier.size(smallControlSize).clickable { onControl("next") }, contentAlignment = Alignment.Center) {
-                            Icon(Icons.Default.SkipNext, "下一首", tint = Color.White, modifier = Modifier.size(smallControlSize * .9f))
+                            Icon(Icons.Default.SkipNext, "下一首", tint = Color.White, modifier = Modifier.size(25.dp))
                         }
                         Box(Modifier.size(smallControlSize).clickable(onClick = onRepeat), contentAlignment = Alignment.Center) {
                             Icon(if (repeatMode == Player.REPEAT_MODE_ONE) Icons.Default.RepeatOne else Icons.Default.Repeat,
                                 "循环模式", tint = if (repeatMode != Player.REPEAT_MODE_OFF) Color(0xFFFFC36A) else Color.White.copy(alpha = .82f),
-                                modifier = Modifier.size(smallControlSize * .72f))
+                                modifier = Modifier.size(22.dp))
                         }
                         Box(Modifier.size(smallControlSize).clickable(onClick = onToggleFavorite), contentAlignment = Alignment.Center) {
                             Icon(if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                                 "喜欢", tint = if (isFavorite) Color(0xFFFF6B81) else Color.White,
-                                modifier = Modifier.size(smallControlSize * .72f))
+                                modifier = Modifier.size(22.dp))
                         }
                     }
                     Spacer(Modifier.height(9.dp))
