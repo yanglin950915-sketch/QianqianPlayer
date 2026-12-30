@@ -17,7 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.Lyrics
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Repeat
@@ -34,6 +34,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -51,6 +52,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import android.graphics.Bitmap
 import androidx.media3.common.Player
 
@@ -88,6 +92,22 @@ internal fun LandscapePlayerScreen(
 ) {
     val context = LocalContext.current
     val activity = remember(context) { context.findHostActivity() }
+    DisposableEffect(activity) {
+        val window = activity?.window
+        if (window != null) {
+            WindowCompat.setDecorFitsSystemWindows(window, false)
+            WindowCompat.getInsetsController(window, window.decorView).apply {
+                systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                hide(WindowInsetsCompat.Type.systemBars())
+            }
+        }
+        onDispose {
+            if (window != null) {
+                WindowCompat.getInsetsController(window, window.decorView)
+                    .show(WindowInsetsCompat.Type.systemBars())
+            }
+        }
+    }
     val listState = rememberLazyListState()
     LaunchedEffect(activeLyricIndex, lyricLines.size) {
         if (activeLyricIndex in lyricLines.indices) listState.animateScrollToItem(activeLyricIndex)
@@ -108,7 +128,7 @@ internal fun LandscapePlayerScreen(
             )
         ))
         Row(
-            Modifier.fillMaxSize().navigationBarsPadding().padding(horizontal = 22.dp, vertical = 12.dp),
+            Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(22.dp)
         ) {
             // The left control deck floats above the artwork-derived lyric background.
@@ -126,7 +146,7 @@ internal fun LandscapePlayerScreen(
                         Text("正在播放", color = Color.White.copy(alpha = .68f), fontSize = 11.sp)
                     }
                     IconButton(onClick = {
-                        activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                        activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
                     }) {
                         Icon(Icons.Default.ScreenRotation, "退出横屏模式", tint = Color.White)
                     }
@@ -221,7 +241,7 @@ internal fun LandscapePlayerScreen(
                         Icon(Icons.Default.Tune, "歌词同步设置", tint = Color.White)
                     }
                     IconButton(onClick = onEqualizer) {
-                        Icon(Icons.Default.Lyrics, "歌词与音效", tint = Color.White)
+                        Icon(Icons.Default.Tune, "均衡器", tint = Color.White)
                     }
                 }
                 if (lyricLines.isEmpty()) {
