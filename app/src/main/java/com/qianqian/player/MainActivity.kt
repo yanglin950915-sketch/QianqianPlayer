@@ -3368,26 +3368,53 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             )
             PlayerOverlaySlot {
             if (settingsOpen) {
-                Column(Modifier.fillMaxSize().background(pageBackground).statusBarsPadding()) {
+                Column(
+                    Modifier.fillMaxSize()
+                        .background(pageBackground)
+                        .statusBarsPadding()
+                ) {
+                    // HyperOS-style detail-page navigation: transparent app bar,
+                    // consistent back affordance and a clear, large page title.
                     Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)
-                            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(18.dp))
-                            .padding(horizontal = 6.dp, vertical = 4.dp),
+                        Modifier.fillMaxWidth()
+                            .heightIn(min = 60.dp)
+                            .padding(start = 8.dp, end = 20.dp, top = 4.dp, bottom = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        IconButton(onClick = { settingsOpen = false }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回", tint = appColors.onSurface, modifier = Modifier.size(21.dp)) }
-                        Column(Modifier.weight(1f)) {
-                            Text(mapOf(0 to "播放与定时", 1 to "音效与均衡器", 2 to "曲库与音乐来源", 3 to "播放体验", 4 to "歌词与字幕", 5 to "设备与播放")[settingsSection] ?: "设置", fontSize = AppTypography.sectionTitle, fontWeight = FontWeight.Bold, color = appColors.onSurface)
-                            Text("设置详情", fontSize = AppTypography.secondary, color = appColors.onSurfaceVariant)
+                        IconButton(onClick = { settingsOpen = false }) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "返回",
+                                tint = appColors.onSurface,
+                                modifier = Modifier.size(22.dp)
+                            )
                         }
+                        Text(
+                            mapOf(
+                                0 to "播放与定时",
+                                1 to "音效与均衡器",
+                                2 to "曲库与音乐来源",
+                                3 to "播放体验",
+                                4 to "歌词与字幕",
+                                5 to "设备与播放"
+                            )[settingsSection] ?: "设置",
+                            fontSize = 26.sp,
+                            lineHeight = 32.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = appColors.onSurface,
+                            modifier = Modifier.padding(start = 8.dp)
+                        )
                     }
-                    Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
+                    Box(
+                        Modifier.weight(1f).fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                    ) {
                         Column(
                             Modifier.fillMaxWidth()
-                                .clip(RoundedCornerShape(20.dp))
+                                .clip(RoundedCornerShape(24.dp))
                                 .background(MaterialTheme.colorScheme.surface)
                                 .verticalScroll(rememberScrollState())
-                                .padding(horizontal = 16.dp, vertical = 16.dp)
+                                .padding(horizontal = 18.dp, vertical = 18.dp)
                         ) {
                             if (settingsSection == 0) {
                             Text("播放辅助", fontWeight = FontWeight.Bold, color = appColors.onSurface)
@@ -3790,9 +3817,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         }
 
                     }
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.End) {
-                        TextButton(onClick = { settingsOpen = false }) { Text("完成") }
-                    }
+                    Spacer(Modifier.height(8.dp))
                 }
             }
             }
