@@ -17,6 +17,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
 import androidx.activity.compose.BackHandler
@@ -1034,7 +1037,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
         if (expandedPlayerOpen) {
             playerRotationActive = true
         } else {
-            delay(320)
+            delay(460)
             playerRotationActive = false
             manualLandscapeMode = false
         }
@@ -5184,11 +5187,19 @@ private fun ExpandedPlayerLayer(
     onEditArtwork: () -> Unit,
     onRemoveFromPlaylist: () -> Unit
 ) {
+    // Keep the expanded surface visually connected to the mini-player beneath it.
+    // Scaling toward the bottom edge makes both portrait and landscape dismissal feel
+    // like the player is returning to its dock, instead of disappearing as a full page.
+    val dockTransformOrigin = TransformOrigin(0.5f, 1f)
     AnimatedVisibility(
         visible = visible,
         modifier = Modifier.fillMaxSize(),
-        enter = fadeIn(tween(220)) + slideInVertically(tween(280)) { it },
-        exit = fadeOut(tween(240)) + slideOutVertically(tween(280)) { it }
+        enter = fadeIn(tween(300)) +
+            scaleIn(animationSpec = tween(380), initialScale = 0.94f, transformOrigin = dockTransformOrigin) +
+            slideInVertically(tween(380)) { it / 5 },
+        exit = fadeOut(tween(360)) +
+            scaleOut(animationSpec = tween(420), targetScale = 0.84f, transformOrigin = dockTransformOrigin) +
+            slideOutVertically(tween(420)) { it / 4 }
     ) {
     PlayerExpandedScreen(
         systemAutoRotateEnabled = systemAutoRotateEnabled,
