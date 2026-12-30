@@ -4757,8 +4757,9 @@ private fun PlayerExpandedScreen(
     val context = androidx.compose.ui.platform.LocalContext.current
     val hostActivity = remember(context) { context.findHostActivity() }
     DisposableEffect(hostActivity) {
-        hostActivity?.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR
+        val stopWatchingRotation = hostActivity?.let(::watchLandscapeRotationPolicy)
         onDispose {
+            stopWatchingRotation?.invoke()
             hostActivity?.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         }
     }
