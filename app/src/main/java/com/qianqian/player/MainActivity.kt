@@ -5138,7 +5138,6 @@ private fun PlayerExpandedScreen(
             // Keep the visualizer artwork clean: no technical overlay labels.
         }
         }
-        Spacer(Modifier.height(sectionGap))
         }
         Spacer(Modifier.height(sectionGap))
         Row(Modifier.fillMaxWidth(contentWidth).align(Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
