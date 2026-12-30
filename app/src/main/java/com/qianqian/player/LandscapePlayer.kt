@@ -72,7 +72,7 @@ internal fun watchLandscapeRotationPolicy(activity: Activity): () -> Unit {
         activity.requestedOrientation = if (rotationEnabled) {
             ActivityInfo.SCREEN_ORIENTATION_SENSOR
         } else {
-            ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+            ActivityInfo.SCREEN_ORIENTATION_LOCKED
         }
     }
     applyPolicy()
@@ -125,7 +125,6 @@ internal fun LandscapePlayerScreen(
     val context = LocalContext.current
     val activity = remember(context) { context.findHostActivity() }
     DisposableEffect(activity) {
-        val stopWatchingRotation = activity?.let(::watchLandscapeRotationPolicy)
         val window = activity?.window
         if (window != null) {
             WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -135,7 +134,6 @@ internal fun LandscapePlayerScreen(
             }
         }
         onDispose {
-            stopWatchingRotation?.invoke()
             if (window != null) {
                 WindowCompat.getInsetsController(window, window.decorView)
                     .show(WindowInsetsCompat.Type.systemBars())
@@ -147,7 +145,7 @@ internal fun LandscapePlayerScreen(
     var visualizerMode by remember(context) { mutableStateOf(visualizerPrefs.getString("visualizer_mode", "spectrum") ?: "spectrum") }
     val spectrumAnimation = androidx.compose.animation.core.rememberInfiniteTransition(label = "landscape-spectrum")
     val pulse by spectrumAnimation.animateFloat(initialValue = .7f, targetValue = 1f, animationSpec = androidx.compose.animation.core.infiniteRepeatable<Float>(animation = androidx.compose.animation.core.tween<Float>(520), repeatMode = androidx.compose.animation.core.RepeatMode.Reverse), label = "landscape-spectrum-pulse")
-    BackHandler { activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
+    BackHandler { activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR }
     val listState = rememberLazyListState()
     LaunchedEffect(activeLyricIndex, lyricLines.size) {
         if (activeLyricIndex in lyricLines.indices) listState.animateScrollToItem(activeLyricIndex)
