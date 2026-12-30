@@ -331,15 +331,15 @@ internal fun LandscapePlayerScreen(
                     LazyColumn(
                         state = listState,
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(vertical = 28.dp, horizontal = 12.dp),
+                        contentPadding = PaddingValues(vertical = 28.dp, horizontal = 0.dp),
                         verticalArrangement = Arrangement.spacedBy(18.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                        horizontalAlignment = Alignment.End
                     ) {
                         itemsIndexed(lyricLines) { index, line ->
                             Text(
                                 line,
                                 modifier = Modifier.fillMaxWidth(),
-                                textAlign = TextAlign.Center,
+                                textAlign = TextAlign.End,
                                 color = if (index == activeLyricIndex) colors.primary else Color.White.copy(alpha = .58f),
                                 fontSize = if (index == activeLyricIndex) 29.sp else 20.sp,
                                 lineHeight = if (index == activeLyricIndex) 40.sp else 30.sp,
