@@ -8,16 +8,13 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -38,11 +35,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.zIndex
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -74,6 +74,12 @@ internal fun FullScreenLyricsDialog(
         }
         (context as? Activity)?.window
     }
+    val density = LocalDensity.current
+    val statusBarTopInset = with(density) {
+        (ViewCompat.getRootWindowInsets(view)
+            ?.getInsets(WindowInsetsCompat.Type.statusBars())?.top ?: 0).toDp()
+    }
+
     // This is the same Window that draws the underlying player and system bars.
     // Drawing the overlay here avoids the white status-bar strip produced by Dialog windows.
     DisposableEffect(activityWindow) {
@@ -97,10 +103,8 @@ internal fun FullScreenLyricsDialog(
             bars.isAppearanceLightNavigationBars = false
             bars.systemBarsBehavior =
                 WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            bars.hide(
-                WindowInsetsCompat.Type.statusBars() or
-                    WindowInsetsCompat.Type.navigationBars()
-            )
+            bars.show(WindowInsetsCompat.Type.statusBars())
+            bars.hide(WindowInsetsCompat.Type.navigationBars())
         }
         onDispose {
             if (window != null) {
@@ -118,15 +122,7 @@ internal fun FullScreenLyricsDialog(
     BackHandler(enabled = true, onBack = onDismiss)
     val listState = rememberLazyListState()
     LaunchedEffect(activeIndex, lines.size) {
-        if (activeIndex in lines.indices) {
-            listState.animateScrollToItem(activeIndex)
-            val layout = listState.layoutInfo
-            val activeItem = layout.visibleItemsInfo.firstOrNull { it.index == activeIndex }
-            if (activeItem != null) {
-                val centeredOffset = (layout.viewportSize.height - activeItem.size) / 2
-                listState.animateScrollBy(activeItem.offset - centeredOffset.toFloat())
-            }
-        }
+        if (activeIndex in lines.indices) listState.animateScrollToItem(activeIndex)
     }
     val coverTint = remember(artwork) { artworkDominantColor(artwork) }
     var entered by remember { mutableStateOf(false) }
@@ -145,7 +141,6 @@ internal fun FullScreenLyricsDialog(
                 scaleY = entranceScale
                 alpha = entranceScale
             }
-            .zIndex(100f)
     ) {
         if (artwork != null) {
             Image(
@@ -171,7 +166,7 @@ internal fun FullScreenLyricsDialog(
         Column(
             Modifier.fillMaxSize()
                 .padding(horizontal = 20.dp)
-                .padding(top = 16.dp, bottom = 16.dp)
+                .padding(top = statusBarTopInset + 16.dp, bottom = 16.dp)
         ) {
             Row(
                 Modifier.fillMaxWidth(),
@@ -203,41 +198,45 @@ internal fun FullScreenLyricsDialog(
                     Text("暂无可显示的歌词", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             } else {
-                BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        state = listState,
-                        verticalArrangement = Arrangement.spacedBy(18.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                            vertical = (maxHeight / 2 - 22.dp).coerceAtLeast(40.dp),
-                            horizontal = 12.dp
-                        )
-                    ) {
-                        itemsIndexed(lines) { index, line ->
-                            Text(
-                                line,
-                                modifier = Modifier.fillMaxWidth(),
-                                color = if (index == activeIndex) MaterialTheme.colorScheme.primary
-                                    else Color.White.copy(alpha = .76f),
-                                fontSize = if (index == activeIndex) AppTypography.lyricActive
-                                    else AppTypography.lyricSecondary,
-                                lineHeight = if (index == activeIndex) 34.sp else 27.sp,
-                                fontWeight = if (index == activeIndex) FontWeight.Bold
-                                    else FontWeight.Medium,
-                                textAlign = TextAlign.Center
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize()
+                        .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+                        .drawWithContent {
+                            drawContent()
+                            drawRect(
+                                brush = Brush.verticalGradient(
+                                    colorStops = arrayOf(
+                                        0.00f to Color.Transparent,
+                                        0.14f to Color.Black,
+                                        0.86f to Color.Black,
+                                        1.00f to Color.Transparent
+                                    )
+                                ),
+                                blendMode = BlendMode.DstIn
                             )
-                        }
+                        },
+                    state = listState,
+                    verticalArrangement = Arrangement.spacedBy(18.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                        vertical = 36.dp,
+                        horizontal = 12.dp
+                    )
+                ) {
+                    itemsIndexed(lines) { index, line ->
+                        Text(
+                            line,
+                            modifier = Modifier.fillMaxWidth(),
+                            color = if (index == activeIndex) MaterialTheme.colorScheme.primary
+                                else Color.White.copy(alpha = .76f),
+                            fontSize = if (index == activeIndex) AppTypography.lyricActive
+                                else AppTypography.lyricSecondary,
+                            lineHeight = if (index == activeIndex) 34.sp else 27.sp,
+                            fontWeight = if (index == activeIndex) FontWeight.Bold
+                                else FontWeight.Medium,
+                            textAlign = TextAlign.Center
+                        )
                     }
-                    // 只在歌词可视区域边缘做柔和渐隐；背景仍完整铺到系统状态栏下方。
-                    Box(
-                        Modifier.align(Alignment.TopCenter).fillMaxWidth().height(64.dp)
-                            .background(Brush.verticalGradient(listOf(coverTint.copy(alpha = .34f), Color.Transparent)))
-                    )
-                    Box(
-                        Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(64.dp)
-                            .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xE610141B).copy(alpha = .42f))))
-                    )
                 }
             }
         }
