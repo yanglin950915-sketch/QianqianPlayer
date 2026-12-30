@@ -1039,6 +1039,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     }
     var playerRotationActive by remember { mutableStateOf(false) }
     var manualLandscapeMode by remember { mutableStateOf(false) }
+    var keepScreenOnLandscape by remember { mutableStateOf(playerPrefs.getBoolean("keep_screen_on_landscape", true)) }
     // Start returning to portrait at the same time as the expanded player
     // exit transition. Delaying this until after the shrink made landscape
     // dismissal look like two separate actions.
@@ -2550,6 +2551,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 visible = expandedPlayerOpen,
                 systemAutoRotateEnabled = systemAutoRotateEnabled,
                 manualLandscapeMode = manualLandscapeMode,
+                keepScreenOnLandscape = keepScreenOnLandscape,
                 onRequestManualLandscape = { manualLandscapeMode = true },
                 onExitManualLandscape = { manualLandscapeMode = false },
                 title = currentTitle, artist = currentArtist, artwork = currentArtwork,
@@ -3621,6 +3623,18 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                 HorizontalDivider()
                             }
                             if (settingsSection == 5) {
+                                Text("屏幕与显示", fontWeight = FontWeight.Bold, color = appColors.onSurface)
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text("横屏播放时保持屏幕常亮", color = appColors.onSurface)
+                                        Text("进入横屏播放界面时防止屏幕自动熄灭；关闭后遵循系统的自动锁屏设置。", color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary)
+                                    }
+                                    Switch(checked = keepScreenOnLandscape, onCheckedChange = { enabled ->
+                                        keepScreenOnLandscape = enabled
+                                        playerPrefs.edit().putBoolean("keep_screen_on_landscape", enabled).apply()
+                                    })
+                                }
+                                HorizontalDivider()
                                 Text("后台播放", fontWeight = FontWeight.Bold, color = appColors.onSurface)
                                 Text("退出应用或切换到其他应用后，音乐继续通过系统媒体通知和锁屏控件播放。", color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary)
                                 HorizontalDivider()
@@ -4876,6 +4890,7 @@ internal fun artworkDominantColor(bitmap: Bitmap?): Color {
 private fun PlayerExpandedScreen(
     systemAutoRotateEnabled: Boolean,
     manualLandscapeMode: Boolean,
+    keepScreenOnLandscape: Boolean,
     onRequestManualLandscape: () -> Unit,
     onExitManualLandscape: () -> Unit,
     title: String, artist: String, artwork: Bitmap?, isPlaying: Boolean,
@@ -5236,6 +5251,7 @@ private fun ExpandedPlayerLayer(
     visible: Boolean,
     systemAutoRotateEnabled: Boolean,
     manualLandscapeMode: Boolean,
+    keepScreenOnLandscape: Boolean,
     onRequestManualLandscape: () -> Unit,
     onExitManualLandscape: () -> Unit,
     title: String,
@@ -5285,6 +5301,7 @@ private fun ExpandedPlayerLayer(
     PlayerExpandedScreen(
         systemAutoRotateEnabled = systemAutoRotateEnabled,
         manualLandscapeMode = manualLandscapeMode,
+        keepScreenOnLandscape = keepScreenOnLandscape,
         onRequestManualLandscape = onRequestManualLandscape,
         onExitManualLandscape = onExitManualLandscape,
         title = title, artist = artist, artwork = artwork,
