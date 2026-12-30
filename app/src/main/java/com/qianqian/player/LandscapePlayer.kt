@@ -177,35 +177,37 @@ internal fun LandscapePlayerScreen(
         ))
         // 横屏只保留固定频谱样式，将其铺在内容后方作为低对比度氛围背景。
         // 竖屏播放器仍使用原有频谱样式与切换逻辑。
-        Box(
-            Modifier.fillMaxWidth(.96f).fillMaxHeight(.46f)
-                .align(Alignment.Center)
-                .graphicsLayer(alpha = if (isPlaying) .34f else .18f)
-        ) {
-            val backgroundBars = if (spectrum.isEmpty()) {
-                List(72) { i -> .12f + ((i * 29 + 13) % 48) / 100f }
-            } else {
-                List(72) { i -> spectrum.getOrElse(i % spectrum.size) { .15f } }
-            }
-            Row(
-                Modifier.fillMaxSize(),
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
-                verticalAlignment = Alignment.Bottom
+        if (isPlaying) {
+            Box(
+                Modifier.fillMaxWidth(.96f).fillMaxHeight(.46f)
+                    .align(Alignment.Center)
+                    .graphicsLayer(alpha = .34f)
             ) {
-                backgroundBars.forEach { raw ->
-                    val barHeight = (raw * if (isPlaying) pulse else .42f).coerceIn(.05f, .88f)
-                    Box(
-                        Modifier.weight(1f).fillMaxHeight(barHeight)
-                            .background(
-                                Brush.verticalGradient(
-                                    listOf(
-                                        colors.primary.copy(alpha = .52f),
-                                        colors.secondary.copy(alpha = .20f)
-                                    )
-                                ),
-                                RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp)
-                            )
-                    )
+                val backgroundBars = if (spectrum.isEmpty()) {
+                    List(72) { i -> .12f + ((i * 29 + 13) % 48) / 100f }
+                } else {
+                    List(72) { i -> spectrum.getOrElse(i % spectrum.size) { .15f } }
+                }
+                Row(
+                    Modifier.fillMaxSize(),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    verticalAlignment = Alignment.Bottom
+                ) {
+                    backgroundBars.forEach { raw ->
+                        val barHeight = (raw * pulse).coerceIn(.05f, .88f)
+                        Box(
+                            Modifier.weight(1f).fillMaxHeight(barHeight)
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(
+                                            colors.primary.copy(alpha = .52f),
+                                            colors.secondary.copy(alpha = .20f)
+                                        )
+                                    ),
+                                    RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp)
+                                )
+                        )
+                    }
                 }
             }
         }
@@ -226,7 +228,7 @@ internal fun LandscapePlayerScreen(
             BoxWithConstraints(
                 Modifier.width(paneWidth).fillMaxHeight()
             ) {
-                val coverSize = minOf(maxHeight * .50f, maxWidth * .98f)
+                val coverSize = minOf(maxHeight * .54f, maxWidth * .98f)
                 Column(
                     Modifier.fillMaxSize(),
                     horizontalAlignment = Alignment.CenterHorizontally
@@ -251,10 +253,10 @@ internal fun LandscapePlayerScreen(
                             ) { Text("千千静听", color = colors.onSurfaceVariant, fontSize = 20.sp) }
                         }
                         Spacer(Modifier.height(12.dp))
-                        Row(
+                        Column(
                             Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
                             Text(
                                 title.ifBlank { "千千静听" },
@@ -262,15 +264,16 @@ internal fun LandscapePlayerScreen(
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center
                             )
-                            Spacer(Modifier.width(6.dp))
                             Text(
                                 artist.ifBlank { "未知艺术家" },
                                 color = Color.White.copy(alpha = .72f),
                                 fontSize = 12.sp,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center
                             )
                         }
                     }
@@ -279,7 +282,7 @@ internal fun LandscapePlayerScreen(
                     Spacer(Modifier.weight(1f))
 
                     // 进度轨道起点距左边缘 30dp；歌词区右边缘使用同样的 30dp 对称留白。
-                    Row(Modifier.fillMaxWidth(.78f).align(Alignment.CenterHorizontally).offset(y = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth(.78f).align(Alignment.CenterHorizontally).offset(y = (-10).dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             formatLandscapeTime(position),
                             color = Color.White.copy(alpha = .75f),
@@ -312,7 +315,7 @@ internal fun LandscapePlayerScreen(
                     // 六个操作位等宽分布在播放栏内，统一触控中心线；主播放键仅略大，
                     // 不再按窄栏宽度压缩所有按钮，也不让按钮彼此挤成一团。
                     Row(
-                        Modifier.fillMaxWidth(.78f).align(Alignment.CenterHorizontally).offset(y = 20.dp),
+                        Modifier.fillMaxWidth(.78f).align(Alignment.CenterHorizontally).offset(y = (-10).dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(Modifier.weight(1f).height(34.dp).clickable(onClick = onShuffle), contentAlignment = Alignment.Center) {
