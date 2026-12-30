@@ -4755,6 +4755,13 @@ private fun PlayerExpandedScreen(
     val colors = MaterialTheme.colorScheme
     val total = duration.coerceAtLeast(1L)
     val context = androidx.compose.ui.platform.LocalContext.current
+    val hostActivity = remember(context) { context.findHostActivity() }
+    DisposableEffect(hostActivity) {
+        hostActivity?.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR
+        onDispose {
+            hostActivity?.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
+    }
     val visualizerPrefs = remember(context) { context.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE) }
     var visualizerMode by remember(context) {
         mutableStateOf(visualizerPrefs.getString("visualizer_mode", "spectrum") ?: "spectrum")
@@ -4816,11 +4823,21 @@ private fun PlayerExpandedScreen(
             Spacer(Modifier.weight(1f))
             Text("正在播放", color = Color.White, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.weight(1f))
-            IconButton(onClick = {
-                context.findHostActivity()?.requestedOrientation =
-                    android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-            }) {
-                Icon(Icons.Default.ScreenRotation, "横屏播放", tint = Color.White)
+            Box(
+                Modifier.clip(RoundedCornerShape(50))
+                    .background(Color.White.copy(alpha = .14f))
+                    .border(1.dp, Color.White.copy(alpha = .24f), RoundedCornerShape(50))
+                    .clickable {
+                        context.findHostActivity()?.requestedOrientation =
+                            android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                    }
+                    .padding(horizontal = 11.dp, vertical = 7.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.ScreenRotation, null, tint = Color.White, modifier = Modifier.size(17.dp))
+                    Spacer(Modifier.width(5.dp))
+                    Text("横屏", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                }
             }
             Box {
                 IconButton(onClick = { overflowOpen = true }) { Icon(Icons.Default.MoreVert, "歌曲操作", tint = Color.White) }
