@@ -113,7 +113,6 @@ internal fun LandscapePlayerScreen(
         }
     }
     val colors = MaterialTheme.colorScheme
-    val accent = colors.primary
     val visualizerPrefs = remember(context) { context.getSharedPreferences("qianqian_player", Context.MODE_PRIVATE) }
     var visualizerMode by remember(context) { mutableStateOf(visualizerPrefs.getString("visualizer_mode", "spectrum") ?: "spectrum") }
     val spectrumAnimation = androidx.compose.animation.core.rememberInfiniteTransition(label = "landscape-spectrum")
