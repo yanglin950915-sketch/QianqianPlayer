@@ -344,7 +344,6 @@ internal fun LandscapePlayerScreen(
                     // 横屏频谱已移至背景层，这里不再占用独立控件区域。
                     }
                 }
-            }
 
             // 歌词区右边缘向内收 seekEdgeInset，与进度条轨道左边缘形成镜像留白。
             Column(Modifier.width(paneWidth - seekEdgeInset).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
