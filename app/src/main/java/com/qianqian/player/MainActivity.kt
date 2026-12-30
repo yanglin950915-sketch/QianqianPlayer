@@ -4822,28 +4822,23 @@ private fun PlayerExpandedScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-        Row(Modifier.fillMaxWidth().height(if (compactLayout) 36.dp else 42.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onClose) { Icon(Icons.Default.KeyboardArrowDown, "收起播放页", tint = Color.White, modifier = Modifier.size(30.dp)) }
-            Spacer(Modifier.weight(1f))
-            Text("正在播放", color = Color.White, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.weight(1f))
-            Box(
-                Modifier.clip(RoundedCornerShape(50))
-                    .background(Color.White.copy(alpha = .14f))
-                    .border(1.dp, Color.White.copy(alpha = .24f), RoundedCornerShape(50))
-                    .clickable {
+        Box(Modifier.fillMaxWidth().height(if (compactLayout) 36.dp else 42.dp)) {
+            // 标题独立居中，不受左右操作区宽度影响；两侧按钮向屏幕边缘收紧。
+            Text("正在播放", modifier = Modifier.align(Alignment.Center),
+                color = Color.White, fontWeight = FontWeight.SemiBold)
+            IconButton(onClick = onClose, modifier = Modifier.align(Alignment.CenterStart).offset(x = (-10).dp)) {
+                Icon(Icons.Default.KeyboardArrowDown, "收起播放页", tint = Color.White, modifier = Modifier.size(30.dp))
+            }
+            Row(Modifier.align(Alignment.CenterEnd).offset(x = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "横屏",
+                    modifier = Modifier.clickable {
                         context.findHostActivity()?.requestedOrientation =
                             android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-                    }
-                    .padding(horizontal = 11.dp, vertical = 7.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.ScreenRotation, null, tint = Color.White, modifier = Modifier.size(17.dp))
-                    Spacer(Modifier.width(5.dp))
-                    Text("横屏", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                }
-            }
-            Box {
+                    }.padding(horizontal = 9.dp, vertical = 10.dp),
+                    color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold
+                )
+                Box {
                 IconButton(onClick = { overflowOpen = true }) { Icon(Icons.Default.MoreVert, "歌曲操作", tint = Color.White) }
                 GlassDropdownMenu(expanded = overflowOpen, onDismissRequest = { overflowOpen = false }) {
                     Text("歌曲操作", color = Color.White.copy(alpha = .78f), fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
@@ -4888,6 +4883,7 @@ private fun PlayerExpandedScreen(
                         onClick = { overflowOpen = false; onLyricsSync() }
                     )
                 }
+            }
             }
         }
         Spacer(Modifier.height(if (compactLayout) 3.dp else 6.dp))
