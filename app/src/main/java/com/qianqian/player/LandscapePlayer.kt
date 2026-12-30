@@ -168,7 +168,7 @@ internal fun LandscapePlayerScreen(
         val seekEdgeInset = 30.dp
         val paneWidth = (maxWidth - horizontalInset * 2 - paneGap) / 2
         Row(
-            Modifier.fillMaxSize().padding(horizontal = horizontalInset, vertical = 12.dp).offset(x = 8.dp),
+            Modifier.fillMaxSize().padding(horizontal = horizontalInset, vertical = 12.dp).offset(x = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(paneGap),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -230,7 +230,7 @@ internal fun LandscapePlayerScreen(
                     Spacer(Modifier.weight(1f))
 
                     // 进度轨道起点距左边缘 30dp；歌词区右边缘使用同样的 30dp 对称留白。
-                    Row(Modifier.fillMaxWidth(.78f).align(Alignment.CenterHorizontally).offset(y = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth(.78f).align(Alignment.CenterHorizontally).offset(y = 20.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             formatLandscapeTime(position),
                             color = Color.White.copy(alpha = .75f),
@@ -262,7 +262,7 @@ internal fun LandscapePlayerScreen(
 
                     val smallControlSize = ((paneWidth - 52.dp) / 6).coerceIn(18.dp, 28.dp)
                     Row(
-                        Modifier.fillMaxWidth(.78f).offset(y = 10.dp),
+                        Modifier.fillMaxWidth(.78f).offset(y = 20.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
