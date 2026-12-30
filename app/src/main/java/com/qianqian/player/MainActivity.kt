@@ -5063,7 +5063,7 @@ private fun PlayerExpandedScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            Text(title.ifBlank { "千千静听"}, color = Color.White,
+            Text(title.ifBlank { "千千静听" }, color = Color.White,
                 fontSize = if (compactLayout) AppTypography.cardTitle else AppTypography.pageTitle,
                 fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
@@ -5072,6 +5072,7 @@ private fun PlayerExpandedScreen(
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         }
+        Spacer(Modifier.height(sectionGap))
         Row(Modifier.fillMaxWidth(contentWidth).align(Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
             Text(formatExpandedPlayerTime(position), color = Color.White.copy(alpha = .82f), fontSize = 11.sp)
             Slider(value = position.coerceIn(0L, total).toFloat(), onValueChange = { onSeek(it.toLong()) },
@@ -5087,12 +5088,13 @@ private fun PlayerExpandedScreen(
                 thumb = {})
             Text(formatExpandedPlayerTime(duration), color = Color.White.copy(alpha = .82f), fontSize = 11.sp)
         }
+        if (isPlaying) {
         Spacer(Modifier.height(sectionGap))
-        // 无论播放与否都保留频谱槽位，避免隐藏频谱后 SpaceBetween 重新分配整页间距。
-        // 频谱只做淡入淡出，不再改变周围封面、进度条和播放控件的位置。
+        // Spectrum and its surrounding spacing exist only while playing. Paused mode
+        // gets one consistent gap from progress to controls, never a hidden empty slot.
         Box(
             Modifier.fillMaxWidth(contentWidth).align(Alignment.CenterHorizontally)
-                .height(if (isPlaying) { if (compactLayout) 48.dp else 58.dp } else 0.dp),
+                .height(if (compactLayout) 48.dp else 58.dp),
             contentAlignment = Alignment.Center
         ) {
         val spectrumAlpha by androidx.compose.animation.core.animateFloatAsState(
@@ -5137,23 +5139,41 @@ private fun PlayerExpandedScreen(
         }
         }
         Spacer(Modifier.height(sectionGap))
-        Row(Modifier.fillMaxWidth(contentWidth).align(Alignment.CenterHorizontally), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onShuffle) { Icon(Icons.Default.Shuffle, "随机播放", tint = if (shuffleEnabled) Color(0xFFFFC36A) else Color.White.copy(alpha = .82f)) }
-            IconButton(onClick = { onControl("prev") }, modifier = Modifier.size(if (compactLayout) 44.dp else 50.dp)) { Icon(Icons.Default.SkipPrevious, "上一首", tint = Color.White, modifier = Modifier.size(32.dp)) }
-            Box(Modifier.size(if (compactLayout) 56.dp else 64.dp).clip(CircleShape).background(colors.primary).clickable { onControl("play") }, contentAlignment = Alignment.Center) {
-                Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, "播放/暂停", tint = Color.White, modifier = Modifier.size(37.dp))
+        }
+        Spacer(Modifier.height(sectionGap))
+        Row(Modifier.fillMaxWidth(contentWidth).align(Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                IconButton(onClick = onShuffle) { Icon(Icons.Default.Shuffle, "随机播放", tint = if (shuffleEnabled) Color(0xFFFFC36A) else Color.White.copy(alpha = .82f)) }
             }
-            IconButton(onClick = { onControl("next") }, modifier = Modifier.size(if (compactLayout) 44.dp else 50.dp)) { Icon(Icons.Default.SkipNext, "下一首", tint = Color.White, modifier = Modifier.size(32.dp)) }
-            IconButton(onClick = onRepeat) {
-                Icon(if (repeatMode == Player.REPEAT_MODE_ONE) Icons.Default.RepeatOne else Icons.Default.Repeat,
-                    "循环模式", tint = if (repeatMode != Player.REPEAT_MODE_OFF) Color(0xFFFFC36A) else Color.White.copy(alpha = .82f))
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                IconButton(onClick = { onControl("prev") }, modifier = Modifier.size(if (compactLayout) 44.dp else 50.dp)) { Icon(Icons.Default.SkipPrevious, "上一首", tint = Color.White, modifier = Modifier.size(32.dp)) }
+            }
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(if (compactLayout) 56.dp else 64.dp).clip(CircleShape).background(colors.primary).clickable { onControl("play") }, contentAlignment = Alignment.Center) {
+                    Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, "播放/暂停", tint = Color.White, modifier = Modifier.size(37.dp))
+                }
+            }
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                IconButton(onClick = { onControl("next") }, modifier = Modifier.size(if (compactLayout) 44.dp else 50.dp)) { Icon(Icons.Default.SkipNext, "下一首", tint = Color.White, modifier = Modifier.size(32.dp)) }
+            }
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                IconButton(onClick = onRepeat) {
+                    Icon(if (repeatMode == Player.REPEAT_MODE_ONE) Icons.Default.RepeatOne else Icons.Default.Repeat,
+                        "循环模式", tint = if (repeatMode != Player.REPEAT_MODE_OFF) Color(0xFFFFC36A) else Color.White.copy(alpha = .82f))
+                }
             }
         }
         Spacer(Modifier.height(sectionGap))
-        Row(Modifier.fillMaxWidth(contentWidth).align(Alignment.CenterHorizontally).height(if (compactLayout) 38.dp else 44.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onLyrics, colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Color.White)) { Icon(Icons.Default.Lyrics, null, tint = Color.White); Spacer(Modifier.width(4.dp)); Text("歌词秀", color = Color.White) }
-            TextButton(onClick = onQueue, colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Color.White)) { Icon(Icons.Default.QueueMusic, null, tint = Color.White); Spacer(Modifier.width(4.dp)); Text("播放列表", color = Color.White) }
-            TextButton(onClick = onEqualizer, colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Color.White)) { Icon(Icons.Default.Equalizer, null, tint = Color.White); Spacer(Modifier.width(4.dp)); Text("均衡器", color = Color.White) }
+        Row(Modifier.fillMaxWidth(contentWidth).align(Alignment.CenterHorizontally).height(if (compactLayout) 38.dp else 44.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                TextButton(onClick = onLyrics, colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Color.White)) { Icon(Icons.Default.Lyrics, null, tint = Color.White); Spacer(Modifier.width(4.dp)); Text("歌词秀", color = Color.White) }
+            }
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                TextButton(onClick = onQueue, colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Color.White)) { Icon(Icons.Default.QueueMusic, null, tint = Color.White); Spacer(Modifier.width(4.dp)); Text("播放列表", color = Color.White) }
+            }
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                TextButton(onClick = onEqualizer, colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Color.White)) { Icon(Icons.Default.Equalizer, null, tint = Color.White); Spacer(Modifier.width(4.dp)); Text("均衡器", color = Color.White) }
+            }
         }
         }
     }
