@@ -198,29 +198,36 @@ internal fun LandscapePlayerScreen(
                         ) { Text("千千静听", color = colors.onSurfaceVariant, fontSize = 20.sp) }
                     }
                 }
-                Text(
-                    title.ifBlank { "千千静听" },
-                    color = Color.White,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    artist.ifBlank { "未知艺术家" },
-                    color = Color.White.copy(alpha = .72f),
-                    fontSize = 11.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(Modifier.height(4.dp))
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        title.ifBlank { "千千静听" },
+                        color = Color.White,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        artist.ifBlank { "未知艺术家" },
+                        color = Color.White.copy(alpha = .72f),
+                        fontSize = 10.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Spacer(Modifier.height(2.dp))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(formatLandscapeTime(position), color = Color.White.copy(alpha = .75f), fontSize = 10.sp)
                     Slider(
                         value = position.coerceIn(0L, maxPosition).toFloat(),
                         onValueChange = { onSeek(it.toLong()) },
                         valueRange = 0f..maxPosition.toFloat(),
-                        modifier = Modifier.weight(1f).height(16.dp),
+                        modifier = Modifier.weight(1f).height(14.dp),
                         track = { sliderState -> SliderDefaults.Track(sliderState = sliderState, modifier = Modifier.height(2.dp)) },
                         thumb = {},
                         colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Color.White,
@@ -228,37 +235,40 @@ internal fun LandscapePlayerScreen(
                     )
                     Text(formatLandscapeTime(duration), color = Color.White.copy(alpha = .75f), fontSize = 10.sp)
                 }
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(2.dp))
+                val smallControlSize = ((paneWidth - 44.dp) / 5).coerceIn(18.dp, 28.dp)
                 Row(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IconButton(onClick = onShuffle, modifier = Modifier.size(40.dp)) {
-                        Icon(Icons.Default.Shuffle, "随机播放", tint = if (shuffleEnabled) Color(0xFFFFC36A) else Color.White.copy(alpha = .82f))
+                    Box(Modifier.size(smallControlSize).clickable(onClick = onShuffle), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Default.Shuffle, "随机播放", tint = if (shuffleEnabled) Color(0xFFFFC36A) else Color.White.copy(alpha = .82f), modifier = Modifier.size(smallControlSize * .72f))
                     }
-                    IconButton(onClick = { onControl("prev") }, modifier = Modifier.size(40.dp)) {
-                        Icon(Icons.Default.SkipPrevious, "上一首", tint = Color.White, modifier = Modifier.size(34.dp))
+                    Box(Modifier.size(smallControlSize).clickable { onControl("prev") }, contentAlignment = Alignment.Center) {
+                        Icon(Icons.Default.SkipPrevious, "上一首", tint = Color.White, modifier = Modifier.size(smallControlSize * .9f))
                     }
-                    Box(Modifier.size(50.dp).clip(CircleShape).background(colors.primary)
+                    Box(Modifier.size(38.dp).clip(CircleShape).background(colors.primary)
                         .clickable { onControl("play") }, contentAlignment = Alignment.Center) {
                         Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                            "播放/暂停", tint = Color.White, modifier = Modifier.size(34.dp))
+                            "播放/暂停", tint = Color.White, modifier = Modifier.size(28.dp))
                     }
-                    IconButton(onClick = { onControl("next") }, modifier = Modifier.size(40.dp)) {
-                        Icon(Icons.Default.SkipNext, "下一首", tint = Color.White, modifier = Modifier.size(34.dp))
+                    Box(Modifier.size(smallControlSize).clickable { onControl("next") }, contentAlignment = Alignment.Center) {
+                        Icon(Icons.Default.SkipNext, "下一首", tint = Color.White, modifier = Modifier.size(smallControlSize * .9f))
                     }
-                    IconButton(onClick = onRepeat, modifier = Modifier.size(40.dp)) {
+                    Box(Modifier.size(smallControlSize).clickable(onClick = onRepeat), contentAlignment = Alignment.Center) {
                         Icon(if (repeatMode == Player.REPEAT_MODE_ONE) Icons.Default.RepeatOne else Icons.Default.Repeat,
-                            "循环模式", tint = if (repeatMode != Player.REPEAT_MODE_OFF) Color(0xFFFFC36A) else Color.White.copy(alpha = .82f))
+                            "循环模式", tint = if (repeatMode != Player.REPEAT_MODE_OFF) Color(0xFFFFC36A) else Color.White.copy(alpha = .82f),
+                            modifier = Modifier.size(smallControlSize * .72f))
                     }
-                    IconButton(onClick = onToggleFavorite, modifier = Modifier.size(40.dp)) {
+                    Box(Modifier.size(smallControlSize).clickable(onClick = onToggleFavorite), contentAlignment = Alignment.Center) {
                         Icon(if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                            "喜欢", tint = if (isFavorite) Color(0xFFFF6B81) else Color.White)
+                            "喜欢", tint = if (isFavorite) Color(0xFFFF6B81) else Color.White,
+                            modifier = Modifier.size(smallControlSize * .72f))
                     }
                 }
-                Spacer(Modifier.height(4.dp))
-                Box(Modifier.fillMaxWidth().height(30.dp).clickable {
+                Spacer(Modifier.height(2.dp))
+                Box(Modifier.fillMaxWidth().height(18.dp).clickable {
                     val modes = listOf("spectrum", "scope", "dream")
                     val next = modes[(modes.indexOf(visualizerMode).coerceAtLeast(0) + 1) % modes.size]
                     visualizerMode = next
