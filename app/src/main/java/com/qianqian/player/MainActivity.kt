@@ -5160,15 +5160,26 @@ private fun PlayerExpandedScreen(
                 }
             }
         }
-        Row(Modifier.width(contentLayoutWidth).align(Alignment.CenterHorizontally).height(if (compactLayout) 38.dp else 44.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                TextButton(onClick = onLyrics, colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Color.White)) { Icon(Icons.Default.Lyrics, null, tint = Color.White); Spacer(Modifier.width(4.dp)); Text("歌词秀", color = Color.White) }
+        Row(
+            Modifier.width(contentLayoutWidth).align(Alignment.CenterHorizontally)
+                .height(if (compactLayout) 38.dp else 44.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TextButton(onClick = onLyrics, colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Color.White)) {
+                Icon(Icons.Default.Lyrics, null, tint = Color.White)
+                Spacer(Modifier.width(4.dp))
+                Text("歌词秀", color = Color.White)
             }
-            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                TextButton(onClick = onQueue, colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Color.White)) { Icon(Icons.Default.QueueMusic, null, tint = Color.White); Spacer(Modifier.width(4.dp)); Text("播放列表", color = Color.White) }
+            TextButton(onClick = onQueue, colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Color.White)) {
+                Icon(Icons.Default.QueueMusic, null, tint = Color.White)
+                Spacer(Modifier.width(4.dp))
+                Text("播放列表", color = Color.White)
             }
-            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                TextButton(onClick = onEqualizer, colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Color.White)) { Icon(Icons.Default.Equalizer, null, tint = Color.White); Spacer(Modifier.width(4.dp)); Text("均衡器", color = Color.White) }
+            TextButton(onClick = onEqualizer, colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Color.White)) {
+                Icon(Icons.Default.Equalizer, null, tint = Color.White)
+                Spacer(Modifier.width(4.dp))
+                Text("均衡器", color = Color.White)
             }
         }
         }
