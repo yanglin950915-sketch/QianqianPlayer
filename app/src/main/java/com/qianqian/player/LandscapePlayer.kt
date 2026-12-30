@@ -183,8 +183,8 @@ internal fun LandscapePlayerScreen(
                             modifier = Modifier.weight(1f).height(20.dp),
                             track = { sliderState -> SliderDefaults.Track(sliderState = sliderState, modifier = Modifier.height(2.dp)) },
                             thumb = {},
-                            colors = SliderDefaults.colors(thumbColor = accent, activeTrackColor = accent,
-                                inactiveTrackColor = Color.White.copy(alpha = .30f))
+                            colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Color.White,
+                                inactiveTrackColor = Color.White.copy(alpha = .32f))
                         )
                         Text(formatLandscapeTime(duration), color = Color.White.copy(alpha = .75f), fontSize = 10.sp)
                     }
@@ -192,22 +192,22 @@ internal fun LandscapePlayerScreen(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onShuffle) {
-                        Icon(Icons.Default.Shuffle, "随机播放", tint = if (shuffleEnabled) accent else Color.White)
+                        Icon(Icons.Default.Shuffle, "随机播放", tint = if (shuffleEnabled) Color(0xFFFFC36A) else Color.White.copy(alpha = .82f))
                     }
                     IconButton(onClick = { onControl("prev") }) {
                         Icon(Icons.Default.SkipPrevious, "上一首", tint = Color.White, modifier = Modifier.size(34.dp))
                     }
-                    Box(Modifier.size(58.dp).clip(CircleShape).background(accent)
+                    Box(Modifier.size(58.dp).clip(CircleShape).background(colors.primary)
                         .clickable { onControl("play") }, contentAlignment = Alignment.Center) {
                         Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                            "播放/暂停", tint = colors.onPrimary, modifier = Modifier.size(38.dp))
+                            "播放/暂停", tint = Color.White, modifier = Modifier.size(38.dp))
                     }
                     IconButton(onClick = { onControl("next") }) {
                         Icon(Icons.Default.SkipNext, "下一首", tint = Color.White, modifier = Modifier.size(34.dp))
                     }
                     IconButton(onClick = onRepeat) {
                         Icon(if (repeatMode == Player.REPEAT_MODE_ONE) Icons.Default.RepeatOne else Icons.Default.Repeat,
-                            "循环模式", tint = if (repeatMode != Player.REPEAT_MODE_OFF) accent else Color.White)
+                            "循环模式", tint = if (repeatMode != Player.REPEAT_MODE_OFF) Color(0xFFFFC36A) else Color.White.copy(alpha = .82f))
                     }
                     IconButton(onClick = onToggleFavorite) {
                         Icon(if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
@@ -230,9 +230,9 @@ internal fun LandscapePlayerScreen(
                         values.forEach { raw ->
                             val height = (raw * if (isPlaying) pulse else .48f).coerceIn(.06f, .96f)
                             val brush = when (visualizerMode) {
-                                "scope" -> Brush.verticalGradient(listOf(accent.copy(alpha = .72f), accent.copy(alpha = .42f)))
-                                "dream" -> Brush.verticalGradient(listOf(accent, colors.secondary, accent.copy(alpha = .48f)))
-                                else -> Brush.verticalGradient(listOf(accent.copy(alpha = .95f), colors.secondary.copy(alpha = .72f)))
+                                "scope" -> Brush.verticalGradient(listOf(Color(0xAA6FD6D1), Color(0xAA3E9FAE)))
+                                "dream" -> Brush.verticalGradient(listOf(Color(0xBCEB9C45), Color(0xBCEB5E73), Color(0xBC8666D8)))
+                                else -> Brush.verticalGradient(listOf(colors.primary.copy(alpha = .92f), colors.secondary.copy(alpha = .72f)))
                             }
                             Box(Modifier.weight(1f).fillMaxHeight(height).background(brush, RoundedCornerShape(topStart = 2.dp, topEnd = 2.dp)))
                         }
@@ -259,8 +259,8 @@ internal fun LandscapePlayerScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 textAlign = TextAlign.Center,
                                 color = if (index == activeLyricIndex) accent else Color.White.copy(alpha = .58f),
-                                fontSize = if (index == activeLyricIndex) 25.sp else 18.sp,
-                                lineHeight = if (index == activeLyricIndex) 35.sp else 27.sp,
+                                fontSize = if (index == activeLyricIndex) 29.sp else 20.sp,
+                                lineHeight = if (index == activeLyricIndex) 40.sp else 30.sp,
                                 fontWeight = if (index == activeLyricIndex) FontWeight.Bold else FontWeight.Medium
                             )
                         }
