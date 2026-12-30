@@ -177,52 +177,59 @@ internal fun LandscapePlayerScreen(
             BoxWithConstraints(
                 Modifier.width(paneWidth).fillMaxHeight()
             ) {
-                val coverSize = minOf(maxHeight * .44f, maxWidth * .94f)
+                val coverSize = minOf(maxHeight * .46f, maxWidth * .94f)
                 Column(
                     Modifier.fillMaxSize(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.SpaceBetween
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    if (artwork != null) {
-                        Image(
-                            artwork.asImageBitmap(),
-                            contentDescription = "专辑封面",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.size(coverSize)
-                                .shadow(20.dp, RoundedCornerShape(18.dp))
-                                .clip(RoundedCornerShape(18.dp))
-                        )
-                    } else {
-                        Box(
-                            Modifier.size(coverSize)
-                                .shadow(20.dp, RoundedCornerShape(18.dp))
-                                .clip(RoundedCornerShape(18.dp)).background(colors.surfaceVariant),
-                            contentAlignment = Alignment.Center
-                        ) { Text("千千静听", color = colors.onSurfaceVariant, fontSize = 20.sp) }
+                    // 上半区只放封面和歌曲信息，避免播放控件紧贴封面。
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        if (artwork != null) {
+                            Image(
+                                artwork.asImageBitmap(),
+                                contentDescription = "专辑封面",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.size(coverSize)
+                                    .shadow(20.dp, RoundedCornerShape(18.dp))
+                                    .clip(RoundedCornerShape(18.dp))
+                            )
+                        } else {
+                            Box(
+                                Modifier.size(coverSize)
+                                    .shadow(20.dp, RoundedCornerShape(18.dp))
+                                    .clip(RoundedCornerShape(18.dp)).background(colors.surfaceVariant),
+                                contentAlignment = Alignment.Center
+                            ) { Text("千千静听", color = colors.onSurfaceVariant, fontSize = 20.sp) }
+                        }
+                        Spacer(Modifier.height(9.dp))
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                title.ifBlank { "千千静听" },
+                                color = Color.White,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                artist.ifBlank { "未知艺术家" },
+                                color = Color.White.copy(alpha = .72f),
+                                fontSize = 10.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            title.ifBlank { "千千静听" },
-                            color = Color.White,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            artist.ifBlank { "未知艺术家" },
-                            color = Color.White.copy(alpha = .72f),
-                            fontSize = 10.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    // 进度条保持整栏宽度，轨道起点与歌词区右边缘留白镜像对齐。
+
+                    // 在歌曲信息与进度条之间保留独立呼吸区，不再平均挤压所有控件。
+                    Spacer(Modifier.weight(1f))
+
+                    // 进度轨道起点距左边缘 30dp；歌词区右边缘使用同样的 30dp 对称留白。
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             formatLandscapeTime(position),
@@ -251,9 +258,11 @@ internal fun LandscapePlayerScreen(
                             maxLines = 1
                         )
                     }
+                    Spacer(Modifier.height(11.dp))
+
                     val smallControlSize = ((paneWidth - 44.dp) / 5).coerceIn(18.dp, 28.dp)
                     Row(
-                        Modifier.fillMaxWidth(.88f),
+                        Modifier.fillMaxWidth(.92f),
                         horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -263,10 +272,10 @@ internal fun LandscapePlayerScreen(
                         Box(Modifier.size(smallControlSize).clickable { onControl("prev") }, contentAlignment = Alignment.Center) {
                             Icon(Icons.Default.SkipPrevious, "上一首", tint = Color.White, modifier = Modifier.size(smallControlSize * .9f))
                         }
-                        Box(Modifier.size(38.dp).clip(CircleShape).background(colors.primary)
+                        Box(Modifier.size(40.dp).clip(CircleShape).background(colors.primary)
                             .clickable { onControl("play") }, contentAlignment = Alignment.Center) {
                             Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                "播放/暂停", tint = Color.White, modifier = Modifier.size(28.dp))
+                                "播放/暂停", tint = Color.White, modifier = Modifier.size(29.dp))
                         }
                         Box(Modifier.size(smallControlSize).clickable { onControl("next") }, contentAlignment = Alignment.Center) {
                             Icon(Icons.Default.SkipNext, "下一首", tint = Color.White, modifier = Modifier.size(smallControlSize * .9f))
@@ -282,8 +291,10 @@ internal fun LandscapePlayerScreen(
                                 modifier = Modifier.size(smallControlSize * .72f))
                         }
                     }
-                    // 频谱保持 64dp 高度，但收窄到播放区内部，避免左侧视觉横向过重。
-                    Box(Modifier.fillMaxWidth(.90f).height(64.dp).clickable {
+                    Spacer(Modifier.height(9.dp))
+
+                    // 频谱扩大到播放区的 96%，保留 68dp 高度，避免视觉上退化成细装饰条。
+                    Box(Modifier.fillMaxWidth(.96f).height(68.dp).clickable {
                         val modes = listOf("spectrum", "scope", "dream")
                         val next = modes[(modes.indexOf(visualizerMode).coerceAtLeast(0) + 1) % modes.size]
                         visualizerMode = next
