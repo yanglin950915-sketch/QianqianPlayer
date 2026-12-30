@@ -61,6 +61,34 @@ import androidx.core.view.WindowInsetsControllerCompat
 import android.graphics.Bitmap
 import androidx.media3.common.Player
 
+
+internal fun watchLandscapeRotationPolicy(activity: Activity): () -> Unit {
+    fun applyPolicy() {
+        val rotationEnabled = android.provider.Settings.System.getInt(
+            activity.contentResolver,
+            android.provider.Settings.System.ACCELEROMETER_ROTATION,
+            1
+        ) == 1
+        activity.requestedOrientation = if (rotationEnabled) {
+            ActivityInfo.SCREEN_ORIENTATION_SENSOR
+        } else {
+            ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        }
+    }
+    applyPolicy()
+    val observer = object : android.database.ContentObserver(android.os.Handler(android.os.Looper.getMainLooper())) {
+        override fun onChange(selfChange: Boolean) {
+            applyPolicy()
+        }
+    }
+    activity.contentResolver.registerContentObserver(
+        android.provider.Settings.System.getUriFor(android.provider.Settings.System.ACCELEROMETER_ROTATION),
+        false,
+        observer
+    )
+    return { activity.contentResolver.unregisterContentObserver(observer) }
+}
+
 internal fun Context.findHostActivity(): Activity? {
     var current: Context? = this
     while (current is ContextWrapper) {
@@ -97,7 +125,7 @@ internal fun LandscapePlayerScreen(
     val context = LocalContext.current
     val activity = remember(context) { context.findHostActivity() }
     DisposableEffect(activity) {
-        activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR
+        val stopWatchingRotation = activity?.let(::watchLandscapeRotationPolicy)
         val window = activity?.window
         if (window != null) {
             WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -107,6 +135,7 @@ internal fun LandscapePlayerScreen(
             }
         }
         onDispose {
+            stopWatchingRotation?.invoke()
             if (window != null) {
                 WindowCompat.getInsetsController(window, window.decorView)
                     .show(WindowInsetsCompat.Type.systemBars())
