@@ -1031,7 +1031,12 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     var currentArtwork by remember { mutableStateOf<Bitmap?>(null) }
     var selectedTab by remember { mutableStateOf(0) }
     var mainTab by remember { mutableStateOf(2) }
+    var tabBeforeExpandedPlayer by remember { mutableStateOf(2) }
     var expandedPlayerOpen by remember { mutableStateOf(false) }
+    val closeExpandedPlayer = {
+        mainTab = tabBeforeExpandedPlayer
+        expandedPlayerOpen = false
+    }
     var playerRotationActive by remember { mutableStateOf(false) }
     var manualLandscapeMode by remember { mutableStateOf(false) }
     // Start returning to portrait at the same time as the expanded player
@@ -1077,7 +1082,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             onDispose { context.contentResolver.unregisterContentObserver(observer) }
         } else onDispose { }
     }
-    BackHandler(enabled = expandedPlayerOpen) { expandedPlayerOpen = false }
+    BackHandler(enabled = expandedPlayerOpen) { closeExpandedPlayer() }
     // Compose a destination the first time it is visited, then keep it alive off-screen.
     var visitedTabs by remember { mutableStateOf(setOf(2)) }
     LaunchedEffect(mainTab) { visitedTabs = visitedTabs + mainTab }
@@ -2509,7 +2514,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 miniPlayerVisible = currentTrackId != -1L,
                 miniTitle = currentTitle, miniArtist = currentArtist, miniArtwork = currentArtwork,
                 miniIsPlaying = isPlaying(), miniPosition = position, miniDuration = duration,
-                onMiniOpen = { manualLandscapeMode = false; expandedPlayerOpen = true }, onMiniControl = onControl,
+                onMiniOpen = { tabBeforeExpandedPlayer = mainTab; manualLandscapeMode = false; expandedPlayerOpen = true }, onMiniControl = onControl,
                 onMainTabChange = { mainTab = it }
             )
             val activeTrackForActions = queueTracks.firstOrNull { it.id == currentTrackId }
@@ -2527,7 +2532,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 shuffleEnabled = shuffleEnabled, repeatMode = repeatMode,
                 isFavorite = activeTrackForActions?.let { it.id in playlistSnapshot.favorites } == true,
                 activePlaylist = activePlaylist,
-                onClose = { expandedPlayerOpen = false }, onControl = onControl,
+                onClose = { closeExpandedPlayer() }, onControl = onControl,
                 onSeek = { position = it; player()?.seekTo(it) },
                 onShuffle = { val next = !shuffleEnabled; player()?.shuffleModeEnabled = next; playerPrefs.edit().putBoolean("shuffle_enabled", next).apply() },
                 onRepeat = { val next = when (repeatMode) { Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL; Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE; else -> Player.REPEAT_MODE_OFF }; player()?.repeatMode = next; playerPrefs.edit().putInt("repeat_mode", next).apply() },
