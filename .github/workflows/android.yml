@@ -61,7 +61,12 @@ jobs:
           body: |
             千千静听 Android 1.0.9 正式版。
 
-            修复我的歌单页面中本地音乐和在线歌单详情列表与顶部返回按钮、标题栏重叠的问题。
+            本次补丁更新：
+            - 优化竖屏播放页布局，调整封面、歌曲信息、进度条与播放控件的空间关系。
+            - 底部功能按钮与进度条左右对齐，按钮间距均匀。
+            - 横屏频谱改为固定样式的背景氛围显示，并支持横屏播放时保持屏幕常亮。
+
+            同时包含此前修复的我的歌单页面列表与顶部返回按钮、标题栏重叠问题。
 
             本版本由 GitHub Actions 自动构建，并使用项目固定签名密钥签名。
           draft: false
@@ -73,4 +78,3 @@ jobs:
           name: QianqianPlayer-debug
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
-          retention-days: 14

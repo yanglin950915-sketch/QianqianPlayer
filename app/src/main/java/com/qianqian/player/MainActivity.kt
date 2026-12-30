@@ -73,6 +73,7 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -1039,6 +1040,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     }
     var playerRotationActive by remember { mutableStateOf(false) }
     var manualLandscapeMode by remember { mutableStateOf(false) }
+    var keepScreenOnLandscape by remember { mutableStateOf(playerPrefs.getBoolean("keep_screen_on_landscape", true)) }
     // Start returning to portrait at the same time as the expanded player
     // exit transition. Delaying this until after the shrink made landscape
     // dismissal look like two separate actions.
@@ -2550,6 +2552,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 visible = expandedPlayerOpen,
                 systemAutoRotateEnabled = systemAutoRotateEnabled,
                 manualLandscapeMode = manualLandscapeMode,
+                keepScreenOnLandscape = keepScreenOnLandscape,
                 onRequestManualLandscape = { manualLandscapeMode = true },
                 onExitManualLandscape = { manualLandscapeMode = false },
                 title = currentTitle, artist = currentArtist, artwork = currentArtwork,
@@ -3621,6 +3624,18 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                 HorizontalDivider()
                             }
                             if (settingsSection == 5) {
+                                Text("屏幕与显示", fontWeight = FontWeight.Bold, color = appColors.onSurface)
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text("横屏播放时保持屏幕常亮", color = appColors.onSurface)
+                                        Text("进入横屏播放界面时防止屏幕自动熄灭；关闭后遵循系统的自动锁屏设置。", color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary)
+                                    }
+                                    Switch(checked = keepScreenOnLandscape, onCheckedChange = { enabled ->
+                                        keepScreenOnLandscape = enabled
+                                        playerPrefs.edit().putBoolean("keep_screen_on_landscape", enabled).apply()
+                                    })
+                                }
+                                HorizontalDivider()
                                 Text("后台播放", fontWeight = FontWeight.Bold, color = appColors.onSurface)
                                 Text("退出应用或切换到其他应用后，音乐继续通过系统媒体通知和锁屏控件播放。", color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary)
                                 HorizontalDivider()
@@ -4876,6 +4891,7 @@ internal fun artworkDominantColor(bitmap: Bitmap?): Color {
 private fun PlayerExpandedScreen(
     systemAutoRotateEnabled: Boolean,
     manualLandscapeMode: Boolean,
+    keepScreenOnLandscape: Boolean,
     onRequestManualLandscape: () -> Unit,
     onExitManualLandscape: () -> Unit,
     title: String, artist: String, artwork: Bitmap?, isPlaying: Boolean,
@@ -4920,6 +4936,7 @@ private fun PlayerExpandedScreen(
             onLyricsSync = onLyricsSync, onEqualizer = onEqualizer,
             systemAutoRotateEnabled = systemAutoRotateEnabled,
             manualLandscapeMode = manualLandscapeMode,
+            keepScreenOnLandscape = keepScreenOnLandscape,
             onExitManualLandscape = onExitManualLandscape,
             onCloseLandscape = onClose
         )
@@ -4929,10 +4946,23 @@ private fun PlayerExpandedScreen(
     BoxWithConstraints(Modifier.fillMaxSize().clickable { }) {
         // Compact mode preserves room for the spectrum and playback controls on short screens.
         val compactLayout = maxHeight < 520.dp
-        val coverSize = minOf(
-            maxWidth * if (compactLayout) 0.42f else 0.58f,
-            maxHeight * if (compactLayout) 0.20f else 0.27f,
-            if (compactLayout) 150.dp else 210.dp
+        val idleLayout = !isPlaying
+        // Pause: deliberately larger cover. Playing: preserve the current cover size.
+        // Use one measured width for the cover and every control row.
+        val contentWidth = 0.92f
+        val playerContentWidth = (maxWidth - 40.dp).coerceAtLeast(0.dp) * contentWidth
+        // Keep all metadata and control rows at the paused-layout width.
+        // Only the artwork changes size between paused and playing states.
+        val contentLayoutWidth = minOf(playerContentWidth, if (compactLayout) 230.dp else 300.dp)
+        val targetCoverSize = minOf(
+            playerContentWidth,
+            maxHeight * if (idleLayout) (if (compactLayout) 0.36f else 0.43f) else (if (compactLayout) 0.29f else 0.36f),
+            if (idleLayout) (if (compactLayout) 230.dp else 300.dp) else (if (compactLayout) 194.dp else 258.dp)
+        )
+        val coverSize by androidx.compose.animation.core.animateDpAsState(
+            targetValue = targetCoverSize,
+            animationSpec = androidx.compose.animation.core.tween(durationMillis = 520, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+            label = "portrait-cover-size"
         )
         // Always paint an opaque base first. Tracks without artwork must never reveal
         // the screen behind the expanded player through the tinted gradient.
@@ -4949,11 +4979,11 @@ private fun PlayerExpandedScreen(
             Brush.verticalGradient(listOf(coverTint.copy(alpha = .82f), coverTint.copy(alpha = .90f), Color(0xE610141B)))
         ))
         Column(
-            Modifier.fillMaxSize().statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 2.dp, bottom = 30.dp),
+            Modifier.fillMaxSize().statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 2.dp, bottom = 28.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-        Box(Modifier.fillMaxWidth().height(if (compactLayout) 36.dp else 42.dp)) {
+        Box(Modifier.fillMaxWidth().height(if (compactLayout) 34.dp else 38.dp)) {
             // 标题独立居中，不受左右操作区宽度影响；两侧按钮向屏幕边缘收紧。
             Text("正在播放", modifier = Modifier.align(Alignment.Center),
                 color = Color.White, fontWeight = FontWeight.SemiBold)
@@ -5015,7 +5045,6 @@ private fun PlayerExpandedScreen(
             }
             }
         }
-        Spacer(Modifier.height(if (compactLayout) 3.dp else 6.dp))
         Box(
             Modifier.size(coverSize),
             contentAlignment = Alignment.Center
@@ -5030,16 +5059,21 @@ private fun PlayerExpandedScreen(
                 }
             }
         }
-        Spacer(Modifier.height(if (compactLayout) 4.dp else 9.dp))
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(title.ifBlank { "千千静听" }, color = Color.White, fontSize = if (compactLayout) AppTypography.cardTitle else AppTypography.pageTitle,
-                    fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(artist.ifBlank { "未知艺术家" }, color = Color.White.copy(alpha = .76f), fontSize = if (compactLayout) AppTypography.secondary else AppTypography.body,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
+        Column(
+            Modifier.width(contentLayoutWidth),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(title.ifBlank { "千千静听" }, color = Color.White,
+                fontSize = if (compactLayout) AppTypography.cardTitle else AppTypography.pageTitle,
+                fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            Text(artist.ifBlank { "未知艺术家" }, color = Color.White.copy(alpha = .76f),
+                fontSize = if (compactLayout) AppTypography.secondary else AppTypography.body,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.width(contentLayoutWidth).align(Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
             Text(formatExpandedPlayerTime(position), color = Color.White.copy(alpha = .82f), fontSize = 11.sp)
             Slider(value = position.coerceIn(0L, total).toFloat(), onValueChange = { onSeek(it.toLong()) },
                 valueRange = 0f..total.toFloat(), modifier = Modifier.weight(1f),
@@ -5054,10 +5088,23 @@ private fun PlayerExpandedScreen(
                 thumb = {})
             Text(formatExpandedPlayerTime(duration), color = Color.White.copy(alpha = .82f), fontSize = 11.sp)
         }
-        Spacer(Modifier.height(if (compactLayout) 4.dp else 10.dp))
+        if (isPlaying) {
+        // Spectrum and its surrounding spacing exist only while playing. Paused mode
+        // gets one consistent gap from progress to controls, never a hidden empty slot.
         Box(
-            Modifier.fillMaxWidth().height(if (compactLayout) 58.dp else 72.dp).clip(RoundedCornerShape(9.dp))
-                .clickable {
+            Modifier.width(contentLayoutWidth).align(Alignment.CenterHorizontally)
+                .height(if (compactLayout) 48.dp else 58.dp),
+            contentAlignment = Alignment.Center
+        ) {
+        val spectrumAlpha by androidx.compose.animation.core.animateFloatAsState(
+            targetValue = if (isPlaying) 1f else 0f,
+            animationSpec = androidx.compose.animation.core.tween(if (isPlaying) 420 else 260),
+            label = "portraitSpectrumAlpha"
+        )
+        Box(
+            Modifier.fillMaxSize().graphicsLayer { alpha = spectrumAlpha }
+                .clip(RoundedCornerShape(9.dp))
+                .clickable(enabled = isPlaying) {
                     val modes = listOf("spectrum", "scope", "dream")
                     val nextMode = modes[(modes.indexOf(visualizerMode).coerceAtLeast(0) + 1) % modes.size]
                     visualizerMode = nextMode
@@ -5089,23 +5136,51 @@ private fun PlayerExpandedScreen(
             }
             // Keep the visualizer artwork clean: no technical overlay labels.
         }
-        Spacer(Modifier.height(if (compactLayout) 2.dp else 4.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onShuffle) { Icon(Icons.Default.Shuffle, "随机播放", tint = if (shuffleEnabled) Color(0xFFFFC36A) else Color.White.copy(alpha = .82f)) }
-            IconButton(onClick = { onControl("prev") }, modifier = Modifier.size(if (compactLayout) 44.dp else 50.dp)) { Icon(Icons.Default.SkipPrevious, "上一首", tint = Color.White, modifier = Modifier.size(32.dp)) }
-            Box(Modifier.size(if (compactLayout) 56.dp else 64.dp).clip(CircleShape).background(colors.primary).clickable { onControl("play") }, contentAlignment = Alignment.Center) {
-                Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, "播放/暂停", tint = Color.White, modifier = Modifier.size(37.dp))
+        }
+        }
+        Row(Modifier.width(contentLayoutWidth).align(Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                IconButton(onClick = onShuffle) { Icon(Icons.Default.Shuffle, "随机播放", tint = if (shuffleEnabled) Color(0xFFFFC36A) else Color.White.copy(alpha = .82f)) }
             }
-            IconButton(onClick = { onControl("next") }, modifier = Modifier.size(if (compactLayout) 44.dp else 50.dp)) { Icon(Icons.Default.SkipNext, "下一首", tint = Color.White, modifier = Modifier.size(32.dp)) }
-            IconButton(onClick = onRepeat) {
-                Icon(if (repeatMode == Player.REPEAT_MODE_ONE) Icons.Default.RepeatOne else Icons.Default.Repeat,
-                    "循环模式", tint = if (repeatMode != Player.REPEAT_MODE_OFF) Color(0xFFFFC36A) else Color.White.copy(alpha = .82f))
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                IconButton(onClick = { onControl("prev") }, modifier = Modifier.size(if (compactLayout) 44.dp else 50.dp)) { Icon(Icons.Default.SkipPrevious, "上一首", tint = Color.White, modifier = Modifier.size(32.dp)) }
+            }
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(if (compactLayout) 56.dp else 64.dp).clip(CircleShape).background(colors.primary).clickable { onControl("play") }, contentAlignment = Alignment.Center) {
+                    Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, "播放/暂停", tint = Color.White, modifier = Modifier.size(37.dp))
+                }
+            }
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                IconButton(onClick = { onControl("next") }, modifier = Modifier.size(if (compactLayout) 44.dp else 50.dp)) { Icon(Icons.Default.SkipNext, "下一首", tint = Color.White, modifier = Modifier.size(32.dp)) }
+            }
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                IconButton(onClick = onRepeat) {
+                    Icon(if (repeatMode == Player.REPEAT_MODE_ONE) Icons.Default.RepeatOne else Icons.Default.Repeat,
+                        "循环模式", tint = if (repeatMode != Player.REPEAT_MODE_OFF) Color(0xFFFFC36A) else Color.White.copy(alpha = .82f))
+                }
             }
         }
-        Row(Modifier.fillMaxWidth().height(if (compactLayout) 38.dp else 48.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onLyrics, colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Color.White)) { Icon(Icons.Default.Lyrics, null, tint = Color.White); Spacer(Modifier.width(4.dp)); Text("歌词秀", color = Color.White) }
-            TextButton(onClick = onQueue, colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Color.White)) { Icon(Icons.Default.QueueMusic, null, tint = Color.White); Spacer(Modifier.width(4.dp)); Text("播放列表", color = Color.White) }
-            TextButton(onClick = onEqualizer, colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Color.White)) { Icon(Icons.Default.Equalizer, null, tint = Color.White); Spacer(Modifier.width(4.dp)); Text("均衡器", color = Color.White) }
+        Row(
+            Modifier.width(contentLayoutWidth).align(Alignment.CenterHorizontally)
+                .height(if (compactLayout) 38.dp else 44.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TextButton(onClick = onLyrics, colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Color.White)) {
+                Icon(Icons.Default.Lyrics, null, tint = Color.White)
+                Spacer(Modifier.width(4.dp))
+                Text("歌词秀", color = Color.White)
+            }
+            TextButton(onClick = onQueue, colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Color.White)) {
+                Icon(Icons.Default.QueueMusic, null, tint = Color.White)
+                Spacer(Modifier.width(4.dp))
+                Text("播放列表", color = Color.White)
+            }
+            TextButton(onClick = onEqualizer, colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Color.White)) {
+                Icon(Icons.Default.Equalizer, null, tint = Color.White)
+                Spacer(Modifier.width(4.dp))
+                Text("均衡器", color = Color.White)
+            }
         }
         }
     }
@@ -5236,6 +5311,7 @@ private fun ExpandedPlayerLayer(
     visible: Boolean,
     systemAutoRotateEnabled: Boolean,
     manualLandscapeMode: Boolean,
+    keepScreenOnLandscape: Boolean,
     onRequestManualLandscape: () -> Unit,
     onExitManualLandscape: () -> Unit,
     title: String,
@@ -5285,6 +5361,7 @@ private fun ExpandedPlayerLayer(
     PlayerExpandedScreen(
         systemAutoRotateEnabled = systemAutoRotateEnabled,
         manualLandscapeMode = manualLandscapeMode,
+        keepScreenOnLandscape = keepScreenOnLandscape,
         onRequestManualLandscape = onRequestManualLandscape,
         onExitManualLandscape = onExitManualLandscape,
         title = title, artist = artist, artwork = artwork,
