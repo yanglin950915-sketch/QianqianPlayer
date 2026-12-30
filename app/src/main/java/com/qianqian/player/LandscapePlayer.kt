@@ -177,7 +177,7 @@ internal fun LandscapePlayerScreen(
             BoxWithConstraints(
                 Modifier.width(paneWidth).fillMaxHeight()
             ) {
-                val coverSize = minOf(maxHeight * .46f, maxWidth * .94f)
+                val coverSize = minOf(maxHeight * .50f, maxWidth * .98f)
                 Column(
                     Modifier.fillMaxSize(),
                     horizontalAlignment = Alignment.CenterHorizontally
@@ -230,7 +230,7 @@ internal fun LandscapePlayerScreen(
                     Spacer(Modifier.weight(1f))
 
                     // 进度轨道起点距左边缘 30dp；歌词区右边缘使用同样的 30dp 对称留白。
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth(.78f).align(Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             formatLandscapeTime(position),
                             color = Color.White.copy(alpha = .75f),
