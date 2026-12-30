@@ -12,6 +12,7 @@ import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -40,7 +41,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -72,12 +73,6 @@ internal fun FullScreenLyricsDialog(
         }
         (context as? Activity)?.window
     }
-    val density = LocalDensity.current
-    val statusBarTopInset = with(density) {
-        (ViewCompat.getRootWindowInsets(view)
-            ?.getInsets(WindowInsetsCompat.Type.statusBars())?.top ?: 0).toDp()
-    }
-
     // This is the same Window that draws the underlying player and system bars.
     // Drawing the overlay here avoids the white status-bar strip produced by Dialog windows.
     DisposableEffect(activityWindow) {
@@ -101,8 +96,10 @@ internal fun FullScreenLyricsDialog(
             bars.isAppearanceLightNavigationBars = false
             bars.systemBarsBehavior =
                 WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            bars.show(WindowInsetsCompat.Type.statusBars())
-            bars.hide(WindowInsetsCompat.Type.navigationBars())
+            bars.hide(
+                WindowInsetsCompat.Type.statusBars() or
+                    WindowInsetsCompat.Type.navigationBars()
+            )
         }
         onDispose {
             if (window != null) {
@@ -147,6 +144,7 @@ internal fun FullScreenLyricsDialog(
                 scaleY = entranceScale
                 alpha = entranceScale
             }
+            .zIndex(100f)
     ) {
         if (artwork != null) {
             Image(
@@ -172,7 +170,7 @@ internal fun FullScreenLyricsDialog(
         Column(
             Modifier.fillMaxSize()
                 .padding(horizontal = 20.dp)
-                .padding(top = statusBarTopInset + 16.dp, bottom = 16.dp)
+                .padding(top = 16.dp, bottom = 16.dp)
         ) {
             Row(
                 Modifier.fillMaxWidth(),
