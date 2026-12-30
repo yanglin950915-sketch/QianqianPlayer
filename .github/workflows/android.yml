@@ -55,13 +55,13 @@ jobs:
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && env.QIANQIAN_KEYSTORE_BASE64 != '' && env.QIANQIAN_STORE_PASSWORD != '' && env.QIANQIAN_KEY_ALIAS != '' && env.QIANQIAN_KEY_PASSWORD != '' }}
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.8
+          tag_name: v1.0.9
           target_commitish: ${{ github.sha }}
-          name: 千千静听 Android 1.0.8 正式版
+          name: 千千静听 Android 1.0.9 正式版
           body: |
-            千千静听 Android 1.0.8 正式版。
+            千千静听 Android 1.0.9 正式版。
 
-            本版本以最新稳定功能分支为基线，整合近期播放器、曲库、歌词、主题与设置界面优化，并适配 Android 端交互体验。
+            修复我的歌单页面中本地音乐和在线歌单详情列表与顶部返回按钮、标题栏重叠的问题。
 
             本版本由 GitHub Actions 自动构建，并使用项目固定签名密钥签名。
           draft: false
