@@ -5088,15 +5088,15 @@ private fun PlayerExpandedScreen(
             Modifier.fillMaxWidth().height(if (compactLayout) 58.dp else 72.dp),
             contentAlignment = Alignment.Center
         ) {
-        AnimatedVisibility(
-            visible = isPlaying,
-            modifier = Modifier.fillMaxSize(),
-            enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(420)),
-            exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(260))
-        ) {
+        val spectrumAlpha by androidx.compose.animation.core.animateFloatAsState(
+            targetValue = if (isPlaying) 1f else 0f,
+            animationSpec = androidx.compose.animation.core.tween(if (isPlaying) 420 else 260),
+            label = "portraitSpectrumAlpha"
+        )
         Box(
-            Modifier.fillMaxSize().clip(RoundedCornerShape(9.dp))
-                .clickable {
+            Modifier.fillMaxSize().graphicsLayer { alpha = spectrumAlpha }
+                .clip(RoundedCornerShape(9.dp))
+                .clickable(enabled = isPlaying) {
                     val modes = listOf("spectrum", "scope", "dream")
                     val nextMode = modes[(modes.indexOf(visualizerMode).coerceAtLeast(0) + 1) % modes.size]
                     visualizerMode = nextMode
@@ -5127,7 +5127,6 @@ private fun PlayerExpandedScreen(
                 }
             }
             // Keep the visualizer artwork clean: no technical overlay labels.
-        }
         }
         }
         Spacer(Modifier.height(if (compactLayout) 2.dp else 4.dp))
