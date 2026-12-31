@@ -227,7 +227,7 @@ internal fun LandscapePlayerScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             // 左侧播放区：以整栏高度统一分配封面、进度、控件和频谱的垂直间距。
-            // 不再让封面占满剩余权重空间，避免歌曲信息和控制区紧贴封面。
+            // 不再让封面占满剩余权重空间，避免音乐信息和控制区紧贴封面。
             BoxWithConstraints(
                 Modifier.width(paneWidth).fillMaxHeight()
             ) {
@@ -236,7 +236,7 @@ internal fun LandscapePlayerScreen(
                     Modifier.fillMaxSize(),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    // 上半区只放封面和歌曲信息，避免播放控件紧贴封面。
+                    // 上半区只放封面和音乐信息，避免播放控件紧贴封面。
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         if (artwork != null) {
                             Image(
@@ -281,7 +281,7 @@ internal fun LandscapePlayerScreen(
                         }
                     }
 
-                    // 在歌曲信息与进度条之间保留独立呼吸区，不再平均挤压所有控件。
+                    // 在音乐信息与进度条之间保留独立呼吸区，不再平均挤压所有控件。
                     Spacer(Modifier.weight(1f))
 
                     // 进度轨道起点距左边缘 30dp；歌词区右边缘使用同样的 30dp 对称留白。
