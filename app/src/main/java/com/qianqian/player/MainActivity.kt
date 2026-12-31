@@ -116,22 +116,33 @@ class MainActivity : ComponentActivity() {
     private var openHomeRequest by mutableIntStateOf(0)
     private var statusBarDoubleTapRequest by mutableIntStateOf(0)
     private var lastStatusBarTapUptimeMs = 0L
+    private var statusBarTouchDownX = 0f
+    private var statusBarTouchDownY = 0f
 
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
-        if (event.actionMasked == MotionEvent.ACTION_UP) {
-            val rootInsets = ViewCompat.getRootWindowInsets(window.decorView)
-            val statusBarHeight = rootInsets?.getInsets(WindowInsetsCompat.Type.statusBars())?.top
-                ?: runCatching {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                statusBarTouchDownX = event.rawX
+                statusBarTouchDownY = event.rawY
+            }
+            MotionEvent.ACTION_UP -> {
+                val rootInsets = ViewCompat.getRootWindowInsets(window.decorView)
+                val statusBarHeight = rootInsets?.getInsets(WindowInsetsCompat.Type.statusBars())?.top
+                    ?.takeIf { it > 0 } ?: runCatching {
                     val resourceId = resources.getIdentifier("status_bar_height", "dimen", "android")
                     if (resourceId != 0) resources.getDimensionPixelSize(resourceId) else 0
                 }.getOrDefault(0)
-            if (statusBarHeight > 0 && event.rawY <= statusBarHeight.toFloat()) {
-                val now = SystemClock.uptimeMillis()
-                if (now - lastStatusBarTapUptimeMs in 50L..450L) {
-                    statusBarDoubleTapRequest++
-                    lastStatusBarTapUptimeMs = 0L
-                } else {
-                    lastStatusBarTapUptimeMs = now
+                val touchSlop = android.view.ViewConfiguration.get(this).scaledTouchSlop.toFloat()
+                val isTap = kotlin.math.abs(event.rawX - statusBarTouchDownX) <= touchSlop &&
+                    kotlin.math.abs(event.rawY - statusBarTouchDownY) <= touchSlop
+                if (isTap && statusBarHeight > 0 && statusBarTouchDownY <= statusBarHeight.toFloat()) {
+                    val now = SystemClock.uptimeMillis()
+                    if (now - lastStatusBarTapUptimeMs in 50L..450L) {
+                        statusBarDoubleTapRequest++
+                        lastStatusBarTapUptimeMs = 0L
+                    } else {
+                        lastStatusBarTapUptimeMs = now
+                    }
                 }
             }
         }
