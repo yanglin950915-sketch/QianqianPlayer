@@ -4419,6 +4419,8 @@ private fun DiscoverMusicPage(
     onPlaylistClick: (OnlinePlaylist) -> Unit,
     onTrackClick: (Track, List<Track>) -> Unit
 ) {
+    // Handle Back before the app-level tab handler so catalog details return to the catalog.
+    BackHandler(enabled = selectedPlaylist != null) { onPlaylistBack() }
     if (selectedPlaylist != null) {
         Column(modifier.fillMaxSize().background(pageBackground)) {
             AnimatedContent(
@@ -4805,10 +4807,11 @@ private fun TrackArtwork(track: Track, modifier: Modifier = Modifier, fallbackTi
 
 @Composable
 private fun OnlinePlaylistCover(url: String, modifier: Modifier = Modifier, fallbackTint: Color) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     var bitmap by remember(url) { mutableStateOf(PlaylistArtworkMemoryCache.get(url)) }
     LaunchedEffect(url) {
         if (bitmap == null && url.isNotBlank()) {
-            bitmap = PlaylistArtworkMemoryCache.load(url)
+            bitmap = PlaylistArtworkMemoryCache.load(context, url)
         }
     }
     Box(modifier.clip(RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
