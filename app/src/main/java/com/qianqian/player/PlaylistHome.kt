@@ -133,8 +133,9 @@ internal fun PlaylistHomeScreen(
     val homeListState = rememberLazyListState()
     val detailListState = rememberLazyListState()
     val statusBarScrollRequest = LocalStatusBarScrollRequest.current
-    LaunchedEffect(statusBarScrollRequest, detail) {
-        if (statusBarScrollRequest > 0) {
+    val statusBarScrollTab = LocalStatusBarScrollTab.current
+    LaunchedEffect(statusBarScrollRequest, detail, statusBarScrollTab) {
+        if (statusBarScrollRequest > 0 && statusBarScrollTab == 0) {
             if (detail == null) homeListState.animateScrollToItem(0)
             else detailListState.animateScrollToItem(0)
         }
