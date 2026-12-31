@@ -1104,7 +1104,6 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     val settingsHomeListState = rememberLazyListState()
     LaunchedEffect(mainTab) {
         visitedTabs = visitedTabs + mainTab
-        if (mainTab == 4) settingsHomeListState.scrollToItem(0)
     }
     var settingsSection by remember { mutableStateOf(0) }
     var exploreQuery by remember { mutableStateOf("") }
@@ -5476,6 +5475,8 @@ private fun ExpandedPlayerLayer(
     onEditArtwork: () -> Unit,
     onRemoveFromPlaylist: () -> Unit
 ) {
+    // Keep Back on the expanded player ahead of handlers in the page underneath it.
+    BackHandler(enabled = visible) { onClose() }
     // Keep the expanded surface visually connected to the mini-player beneath it.
     // Scaling toward the bottom edge makes both portrait and landscape dismissal feel
     // like the player is returning to its dock, instead of disappearing as a full page.
