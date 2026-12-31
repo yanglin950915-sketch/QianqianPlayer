@@ -104,6 +104,15 @@ internal fun ClassicHomeScreen(
     val appContext = androidx.compose.ui.platform.LocalContext.current
     val statusBarScrollRequest = LocalStatusBarScrollRequest.current
     val statusBarScrollTab = LocalStatusBarScrollTab.current
+    val panelPrefs = remember(appContext) { appContext.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE) }
+    var playlistVisible by remember(appContext) {
+        mutableStateOf(panelPrefs.getBoolean("playlist_panel_visible", true))
+    }
+    var lyricsVisible by remember(appContext) {
+        mutableStateOf(panelPrefs.getBoolean("lyrics_panel_visible", true))
+    }
+    val statusBarScrollRequest = LocalStatusBarScrollRequest.current
+    val statusBarScrollTab = LocalStatusBarScrollTab.current
     LaunchedEffect(statusBarScrollRequest, statusBarScrollTab, playlistVisible, lyricsVisible) {
         if (statusBarScrollRequest > 0 && statusBarScrollTab == 0) {
             if (playlistVisible && playlistListState.layoutInfo.totalItemsCount > 0) {
@@ -112,13 +121,6 @@ internal fun ClassicHomeScreen(
                 lyricListState.animateScrollToItem(0)
             }
         }
-    }
-    val panelPrefs = remember(appContext) { appContext.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE) }
-    var playlistVisible by remember(appContext) {
-        mutableStateOf(panelPrefs.getBoolean("playlist_panel_visible", true))
-    }
-    var lyricsVisible by remember(appContext) {
-        mutableStateOf(panelPrefs.getBoolean("lyrics_panel_visible", true))
     }
     var expandedPlaylistGroups by remember(appContext) {
         val saved = panelPrefs.getString("expanded_playlist_groups", null)
