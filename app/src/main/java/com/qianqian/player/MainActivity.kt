@@ -1011,7 +1011,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     // Keep player panel scroll positions alive while the user visits other tabs.
     val playerPlaylistListState = rememberLazyListState()
     val playerLyricListState = rememberLazyListState()
-    var remotePlaylists by remember { mutableStateOf(emptyList<OnlinePlaylist>()) }
+    var remotePlaylists by remember { mutableStateOf(readCatalogPlaylists(playerPrefs, "my_online_playlists")) }
     var remotePlaylistTracks by remember { mutableStateOf(emptyList<Track>()) }
     val remotePlaylistLoadingState = remember { mutableStateOf(false) }
     // Read the state in PlayerHome, not inside the retained composable tab lambda.
@@ -1536,7 +1536,9 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     }
     var accountRefresh by remember { mutableStateOf(0) }
     LaunchedEffect(accountRefresh) {
-        remotePlaylists = emptyList()
+        // Keep the last successful list visible while refreshing. A temporary
+        // platform/network failure must never erase a user's saved playlists.
+        val previous = remotePlaylists
         val providers = listOf(
             "netease" to OnlineMusicRepository.PROVIDER_NETEASE,
             "bilibili" to OnlineMusicRepository.PROVIDER_BILIBILI,
@@ -1544,17 +1546,31 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
         )
         val loaded = mutableListOf<OnlinePlaylist>()
         for ((providerId, displayName) in providers) {
+            val cachedProviderPlaylists = previous.filter { it.source == displayName }
             if (PlatformAuthStore.state(context, providerId).loggedIn) {
                 val result = runCatching {
                     withContext(Dispatchers.IO) {
                         OnlineMusicRepository.userPlaylists(displayName, PlatformAuthStore.cookies(context, providerId))
                     }
                 }
-                result.onSuccess { loaded += it }
+                val fresh = result.getOrNull().orEmpty()
+                if (result.isSuccess && fresh.isNotEmpty()) {
+                    loaded += fresh
+                } else {
+                    loaded += cachedProviderPlaylists
+                }
+            } else {
+                // Retain cached entries until the user explicitly logs out.
+                loaded += cachedProviderPlaylists
             }
         }
-        remotePlaylists = loaded
-        if (selectedRemotePlaylist != null && loaded.none { remotePlaylistLabel(it) == activePlaylist }) {
+        val knownSources = providers.map { it.second }.toSet()
+        loaded += previous.filter { it.source !in knownSources }
+        remotePlaylists = loaded.distinctBy { "${it.source}:${it.id}" }
+        playerPrefs.edit()
+            .putString("my_online_playlists", writeCatalogPlaylists(remotePlaylists))
+            .apply()
+        if (selectedRemotePlaylist != null && remotePlaylists.none { remotePlaylistLabel(it) == activePlaylist }) {
             activePlaylist = "本地音乐"
             remotePlaylistTracks = emptyList()
         }
@@ -3901,6 +3917,16 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                         if (account.loggedIn) {
                                             TextButton(onClick = {
                                                 PlatformAuthStore.logout(context, provider)
+                                                val source = when (provider) {
+                                                    "netease" -> OnlineMusicRepository.PROVIDER_NETEASE
+                                                    "bilibili" -> OnlineMusicRepository.PROVIDER_BILIBILI
+                                                    "kugou" -> OnlineMusicRepository.PROVIDER_KUGOU
+                                                    else -> null
+                                                }
+                                                if (source != null) {
+                                                    remotePlaylists = remotePlaylists.filterNot { it.source == source }
+                                                    playerPrefs.edit().putString("my_online_playlists", writeCatalogPlaylists(remotePlaylists)).apply()
+                                                }
                                                 accountRefresh++
                                                 authMessage = "$label 已退出登录"
                                             }) { Text("退出") }
