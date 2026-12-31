@@ -1023,6 +1023,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     var tracks by remember { mutableStateOf(emptyList<Track>()) }
     var playlistSnapshot by remember { mutableStateOf(PlaylistStore.load(context)) }
     var activePlaylist by remember { mutableStateOf("本地音乐") }
+    var isCatalogPlayback by remember { mutableStateOf(false) }
     // Keep player panel scroll positions alive while the user visits other tabs.
     val playerPlaylistListState = rememberLazyListState()
     val playerLyricListState = rememberLazyListState()
@@ -2359,6 +2360,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     }
                 },
                 onPlay = { track, list ->
+                    isCatalogPlayback = false
                     currentTitle = track.title
                     currentArtist = track.artist
                     currentTrackId = track.id
@@ -2462,6 +2464,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         }
                     },
                     onTrackClick = { track, list ->
+                        isCatalogPlayback = true
                         currentTitle = track.title; currentArtist = track.artist; currentTrackId = track.id
                         queueTracks = list; onPlay(track, list)
                     }
@@ -2479,6 +2482,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     pageBackground = pageBackground,
                     onQueryChange = { exploreQuery = it },
                     onTrackClick = { track, matches ->
+                        isCatalogPlayback = false
                         currentTitle = track.title
                         currentArtist = track.artist
                         currentTrackId = track.id
@@ -2596,6 +2600,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             val activeTrackForActions = queueTracks.firstOrNull { it.id == currentTrackId }
                 ?: tracks.firstOrNull { it.id == currentTrackId }
             val canRemoveCurrentTrackFromActivePlaylist = when {
+                isCatalogPlayback -> false
                 activePlaylist == "本地音乐" -> false
                 selectedRemotePlaylist != null -> remotePlaylistTracks.any { it.id == currentTrackId }
                 activePlaylist == "我喜欢的音乐" -> currentTrackId in playlistSnapshot.favorites
