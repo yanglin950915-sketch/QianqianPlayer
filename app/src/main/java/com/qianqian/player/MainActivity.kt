@@ -3270,7 +3270,8 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         } else if (settingsInfoAction == "关于千千静听") {
                             val packageInfo = remember(context) { context.packageManager.getPackageInfo(context.packageName, 0) }
                             val appVersion = packageInfo.versionName ?: "未知"
-                            val buildNumber = if (Build.VERSION.SDK_INT >= 28) packageInfo.longVersionCode else @Suppress("DEPRECATION") packageInfo.versionCode.toLong()
+                            @Suppress("DEPRECATION")
+                            val buildNumber = if (Build.VERSION.SDK_INT >= 28) packageInfo.longVersionCode else packageInfo.versionCode.toLong()
                             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                                 Row(
                                     Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
@@ -4309,6 +4310,14 @@ private fun LocalTrackSearchPage(
     onTrackClick: (Track, List<Track>) -> Unit
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
+    val searchListState = rememberLazyListState()
+    val statusBarScrollRequest = LocalStatusBarScrollRequest.current
+    val statusBarScrollTab = LocalStatusBarScrollTab.current
+    LaunchedEffect(statusBarScrollRequest, statusBarScrollTab) {
+        if (statusBarScrollRequest > 0 && statusBarScrollTab == 1 && searchListState.layoutInfo.totalItemsCount > 0) {
+            searchListState.animateScrollToItem(0)
+        }
+    }
     val lyricPrefs = remember(context) { context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE) }
     var searchScope by remember { mutableStateOf("全部") }
     var sortMode by remember { mutableStateOf("匹配度") }
@@ -4413,7 +4422,7 @@ private fun LocalTrackSearchPage(
                 )
             }
         }
-        LazyColumn {
+        LazyColumn(state = searchListState) {
             items(matches, key = { it.id }) { track ->
                 Row(
                     Modifier.fillMaxWidth().padding(vertical = 4.dp)
