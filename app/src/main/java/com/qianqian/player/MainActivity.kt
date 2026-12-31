@@ -806,17 +806,18 @@ private fun SongMetadataEditorDialog(
 private fun PersistentTabLayer(
     route: Int,
     selectedTab: Int,
+    animateTransitions: Boolean = true,
     content: @Composable (Modifier) -> Unit
 ) {
     val selected = selectedTab == route
     val alpha by androidx.compose.animation.core.animateFloatAsState(
         targetValue = if (selected) 1f else 0f,
-        animationSpec = androidx.compose.animation.core.tween(durationMillis = AppMotion.quickMs),
+        animationSpec = if (animateTransitions) androidx.compose.animation.core.tween(durationMillis = AppMotion.quickMs) else androidx.compose.animation.core.snap(),
         label = "top-level-tab-alpha-$route"
     )
     val offset by androidx.compose.animation.core.animateFloatAsState(
         targetValue = if (selected) 0f else 1f,
-        animationSpec = androidx.compose.animation.core.tween(durationMillis = AppMotion.standardMs),
+        animationSpec = if (animateTransitions) androidx.compose.animation.core.tween(durationMillis = AppMotion.standardMs) else androidx.compose.animation.core.snap(),
         label = "top-level-tab-offset-$route"
     )
     Box(
@@ -835,6 +836,7 @@ private fun PersistentTabLayer(
 private fun PlayerTabScene(
     visitedTabs: Set<Int>,
     mainTab: Int,
+    animateTabTransitions: Boolean = true,
     darkTheme: Boolean,
     appColors: androidx.compose.material3.ColorScheme,
     settingsVisible: Boolean,
@@ -873,13 +875,13 @@ private fun PlayerTabScene(
                     }
             ) {
                 Box(Modifier.weight(1f).fillMaxWidth().padding(bottom = bottomNavigationSpace)) {
-                    if (0 in visitedTabs) PersistentTabLayer(route = 0, selectedTab = mainTab, content = classicTabContent)
-                    if (2 in visitedTabs) PersistentTabLayer(route = 2, selectedTab = mainTab, content = discoverTabContent)
-                    if (1 in visitedTabs) PersistentTabLayer(route = 1, selectedTab = mainTab, content = localSearchTabContent)
-                    if (4 in visitedTabs) PersistentTabLayer(route = 4, selectedTab = mainTab) { page ->
+                    if (0 in visitedTabs) PersistentTabLayer(route = 0, selectedTab = mainTab, animateTransitions = animateTabTransitions, content = classicTabContent)
+                    if (2 in visitedTabs) PersistentTabLayer(route = 2, selectedTab = mainTab, animateTransitions = animateTabTransitions, content = discoverTabContent)
+                    if (1 in visitedTabs) PersistentTabLayer(route = 1, selectedTab = mainTab, animateTransitions = animateTabTransitions, content = localSearchTabContent)
+                    if (4 in visitedTabs) PersistentTabLayer(route = 4, selectedTab = mainTab, animateTransitions = animateTabTransitions) { page ->
                         if (settingsVisible) settingsTabContent(page)
                     }
-                    if (3 in visitedTabs) PersistentTabLayer(route = 3, selectedTab = mainTab, content = settingsHubTabContent)
+                    if (3 in visitedTabs) PersistentTabLayer(route = 3, selectedTab = mainTab, animateTransitions = animateTabTransitions, content = settingsHubTabContent)
                 }
             }
             if (miniPlayerVisible) {
@@ -1034,8 +1036,16 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     var mainTab by remember { mutableStateOf(2) }
     var tabBeforeExpandedPlayer by remember { mutableStateOf(2) }
     var expandedPlayerOpen by remember { mutableStateOf(false) }
+    var suppressTabTransitions by remember { mutableStateOf(false) }
+    LaunchedEffect(suppressTabTransitions) {
+        if (suppressTabTransitions) {
+            delay(500)
+            suppressTabTransitions = false
+        }
+    }
     val closeExpandedPlayer = {
-        mainTab = tabBeforeExpandedPlayer
+        suppressTabTransitions = true
+        if (mainTab != tabBeforeExpandedPlayer) mainTab = tabBeforeExpandedPlayer
         expandedPlayerOpen = false
     }
     var playerRotationActive by remember { mutableStateOf(false) }
@@ -1087,12 +1097,17 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     BackHandler(enabled = expandedPlayerOpen) { closeExpandedPlayer() }
     // Compose a destination the first time it is visited, then keep it alive off-screen.
     var visitedTabs by remember { mutableStateOf(setOf(2)) }
-    LaunchedEffect(mainTab) { visitedTabs = visitedTabs + mainTab }
+    val settingsHomeListState = rememberLazyListState()
+    LaunchedEffect(mainTab) {
+        visitedTabs = visitedTabs + mainTab
+        if (mainTab == 4) settingsHomeListState.scrollToItem(0)
+    }
     var settingsSection by remember { mutableStateOf(0) }
     var exploreQuery by remember { mutableStateOf("") }
     var onlineQuery by remember { mutableStateOf("") }
     var onlineProvider by remember { mutableStateOf(OnlineMusicRepository.PROVIDER_ALL) }
     var onlineResults by remember { mutableStateOf(emptyList<Track>()) }
+    var catalogSelectedPlaylist by remember { mutableStateOf<OnlinePlaylist?>(null) }
     var onlineFeatured by remember { mutableStateOf(readCatalogPlaylists(playerPrefs, "catalog_featured")) }
 
     fun updateCachedPlaylistCount(playlist: OnlinePlaylist, actualCount: Int) {
@@ -2352,6 +2367,8 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     appColors = appColors,
                     darkTheme = darkTheme,
                     provider = onlineProvider,
+                    selectedPlaylist = catalogSelectedPlaylist,
+                    onPlaylistBack = { catalogSelectedPlaylist = null },
                     query = onlineQuery,
                     results = onlineResults,
                     featured = if (onlineProvider == OnlineMusicRepository.PROVIDER_ALL) onlineFeatured else onlineFeatured.filter { it.source == onlineProvider },
@@ -2397,7 +2414,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         }
                     },
                     onPlaylistClick = { playlist ->
-                        onlineQuery = playlist.title
+                        catalogSelectedPlaylist = playlist
                         onlineLoading = true
                         scope.launch {
                             val accountProvider = when (playlist.source) {
@@ -2447,6 +2464,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
         val settingsTabContent: @Composable (Modifier) -> Unit = { pageModifier ->
                 SettingsHomePage(
                     modifier = pageModifier,
+                    listState = settingsHomeListState,
                     darkTheme = darkTheme,
                     appColors = appColors,
                     onSelectItem = { item ->
@@ -2532,6 +2550,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             PlayerTabScene(
                 visitedTabs = visitedTabs,
                 mainTab = mainTab,
+                animateTabTransitions = !suppressTabTransitions,
                 darkTheme = darkTheme,
                 appColors = appColors,
                 settingsVisible = !settingsOpen && !settingsInfoOpen,
@@ -4379,6 +4398,8 @@ private fun DiscoverMusicPage(
     appColors: androidx.compose.material3.ColorScheme,
     darkTheme: Boolean,
     provider: String,
+    selectedPlaylist: OnlinePlaylist? = null,
+    onPlaylistBack: () -> Unit = {},
     query: String,
     results: List<Track>,
     featured: List<OnlinePlaylist>,
@@ -4396,6 +4417,71 @@ private fun DiscoverMusicPage(
     onPlaylistClick: (OnlinePlaylist) -> Unit,
     onTrackClick: (Track, List<Track>) -> Unit
 ) {
+    if (selectedPlaylist != null) {
+        Column(modifier.fillMaxSize().background(pageBackground)) {
+            AnimatedContent(
+                targetState = selectedPlaylist,
+                transitionSpec = {
+                    (slideInHorizontally(tween(AppMotion.navigationMs)) { it } + fadeIn(tween(AppMotion.dialogMs))) togetherWith
+                        (slideOutHorizontally(tween(AppMotion.navigationMs)) { -it / 7 } + fadeOut(tween(AppMotion.quickMs)))
+                },
+                label = "catalog-playlist-detail"
+            ) { playlist ->
+                Column(Modifier.fillMaxSize()) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(start = 8.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(onClick = onPlaylistBack) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回曲库", tint = glassPalette().textPrimary)
+                        }
+                        Column(Modifier.weight(1f)) {
+                            Text(playlist.title, color = glassPalette().textPrimary, fontSize = AppTypography.pageTitle,
+                                fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(if (loading) "正在加载歌单…" else "${results.size} 首歌曲",
+                                color = glassPalette().textSecondary, fontSize = AppTypography.caption)
+                        }
+                    }
+                    if (loading && results.isEmpty()) {
+                        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                                CircularProgressIndicator()
+                                Text("正在读取歌单", color = glassPalette().textSecondary)
+                            }
+                        }
+                    } else if (results.isEmpty()) {
+                        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            Text(message.ifBlank { "这个歌单暂时没有歌曲" }, color = glassPalette().textSecondary)
+                        }
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                            contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 112.dp)
+                        ) {
+                            items(results, key = { it.id }) { track ->
+                                Row(
+                                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                                        .clickable { onTrackClick(track, results) }
+                                        .padding(horizontal = 5.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    TrackArtwork(track, Modifier.size(48.dp), appColors.primary)
+                                    Spacer(Modifier.width(11.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text(track.title, color = glassPalette().textPrimary, fontSize = AppTypography.body,
+                                            fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(track.artist, color = glassPalette().textSecondary, fontSize = AppTypography.caption,
+                                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return
+    }
     Column(modifier.fillMaxWidth().background(pageBackground)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp), horizontalArrangement = Arrangement.End) {
             IconButton(onClick = onRefresh) { Icon(Icons.Default.Refresh, "刷新", tint = appColors.onSurfaceVariant) }
@@ -4498,6 +4584,7 @@ private fun DiscoverMusicPage(
 @Composable
 private fun SettingsHomePage(
     modifier: Modifier = Modifier,
+    listState: LazyListState,
     darkTheme: Boolean,
     appColors: ColorScheme,
     onSelectItem: (String) -> Unit
@@ -4530,6 +4617,7 @@ private fun SettingsHomePage(
     val sectionText = if (darkTheme) Color(0xFF9AA9BC) else Color(0xFF8999AC)
 
     LazyColumn(
+        state = listState,
         modifier = modifier.fillMaxWidth(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 112.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp)
@@ -4715,20 +4803,10 @@ private fun TrackArtwork(track: Track, modifier: Modifier = Modifier, fallbackTi
 
 @Composable
 private fun OnlinePlaylistCover(url: String, modifier: Modifier = Modifier, fallbackTint: Color) {
-    var bitmap by remember(url) { mutableStateOf<Bitmap?>(null) }
+    var bitmap by remember(url) { mutableStateOf(PlaylistArtworkMemoryCache.get(url)) }
     LaunchedEffect(url) {
-        bitmap = if (url.isBlank()) null else withContext(Dispatchers.IO) {
-            runCatching {
-                val connection = java.net.URL(url).openConnection() as java.net.HttpURLConnection
-                try {
-                    connection.connectTimeout = 8000
-                    connection.readTimeout = 10000
-                    connection.setRequestProperty("User-Agent", "Mozilla/5.0")
-                    connection.inputStream.use { android.graphics.BitmapFactory.decodeStream(it) }
-                } finally {
-                    connection.disconnect()
-                }
-            }.getOrNull()
+        if (bitmap == null && url.isNotBlank()) {
+            bitmap = PlaylistArtworkMemoryCache.load(url)
         }
     }
     Box(modifier.clip(RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
