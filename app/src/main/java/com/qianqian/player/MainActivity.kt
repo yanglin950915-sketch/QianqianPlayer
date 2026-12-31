@@ -71,6 +71,7 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.detectTapGestures
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -97,6 +98,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 
+private val LocalStatusBarScrollRequest = staticCompositionLocalOf { 0 }
 private val Paper = Color(0xFFFFFFFF)
 private const val EXTRA_OPEN_HOME = "open_player_home"
 private const val EXTRA_OPEN_DOWNLOADS = "open_downloads_page"
@@ -211,7 +213,7 @@ class MainActivity : ComponentActivity() {
                     if (playableIndex < 0) {
                         android.widget.Toast.makeText(
                             this@MainActivity,
-                            "这首歌曲暂时无法获取可播放音频地址，可能受版权、账号权限或平台限制。",
+                            "这首音乐暂时无法获取可播放音频地址，可能受版权、账号权限或平台限制。",
                             android.widget.Toast.LENGTH_LONG
                         ).show()
                         return@launch
@@ -393,9 +395,9 @@ private fun ReplayGainSettingsPanel(
         Text("ReplayGain 音量标准化", fontWeight = FontWeight.Bold, color = colors.onSurface)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("自动读取歌曲增益标签", color = colors.onSurface)
+                Text("自动读取音乐增益标签", color = colors.onSurface)
                 Text(
-                    "支持 FLAC Vorbis Comment、MP3 ID3 TXXX 与 APEv2；未写入标签的歌曲保持原音量。",
+                    "支持 FLAC Vorbis Comment、MP3 ID3 TXXX 与 APEv2；未写入标签的音乐保持原音量。",
                     color = colors.onSurfaceVariant,
                     fontSize = AppTypography.secondary
                 )
@@ -411,13 +413,13 @@ private fun ReplayGainSettingsPanel(
             enabled = currentTrackTitle.isNotBlank() && !scanBusy,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text(if (scanBusy) "正在扫描当前歌曲…" else "扫描当前歌曲增益")
+            Text(if (scanBusy) "正在扫描当前音乐…" else "扫描当前音乐增益")
         }
         if (scanMessage.isNotBlank()) {
             Text(scanMessage, color = colors.onSurfaceVariant, fontSize = AppTypography.secondary)
         }
         Text(
-            "扫描结果保存在本机并用于无内嵌增益标签的歌曲；这是 Android 解码器的 RMS/峰值估算，不会改写原音频文件。",
+            "扫描结果保存在本机并用于无内嵌增益标签的音乐；这是 Android 解码器的 RMS/峰值估算，不会改写原音频文件。",
             color = colors.onSurfaceVariant,
             fontSize = AppTypography.caption
         )
@@ -435,7 +437,7 @@ private fun LyricsLinesList(
     colors: androidx.compose.material3.ColorScheme
 ) {
     if (lyrics.isEmpty()) {
-        Text(plainText.ifBlank { "这首歌曲还没有歌词。可以在线搜索，或导入本地 .lrc 文件。" }, color = colors.onSurfaceVariant)
+        Text(plainText.ifBlank { "这首音乐还没有歌词。可以在线搜索，或导入本地 .lrc 文件。" }, color = colors.onSurfaceVariant)
         return
     }
     val activeIndex = lyrics.indexOfLast { it.timeMs + offsetMs <= positionMs }
@@ -767,7 +769,7 @@ private fun SongMetadataEditorDialog(
     GlassAlertDialog(
         modifier = Modifier.widthIn(max = 390.dp),
         onDismissRequest = onDismiss,
-        title = { Text("编辑歌曲标签") },
+        title = { Text("编辑音乐标签") },
         text = {
             Column(Modifier.fillMaxWidth().heightIn(max = 360.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(track.title, color = colors.onSurfaceVariant, fontSize = AppTypography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -783,7 +785,7 @@ private fun SongMetadataEditorDialog(
                     }
                 }
                 if (message.isNotBlank()) Text(message, color = colors.onSurfaceVariant, fontSize = AppTypography.caption)
-                OutlinedTextField(value = title, onValueChange = onTitleChange, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), label = { Text("歌曲名称") }, singleLine = true)
+                OutlinedTextField(value = title, onValueChange = onTitleChange, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), label = { Text("音乐名称") }, singleLine = true)
                 OutlinedTextField(value = artist, onValueChange = onArtistChange, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), label = { Text("歌手") }, singleLine = true)
                 OutlinedTextField(value = album, onValueChange = onAlbumChange, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), label = { Text("专辑") }, singleLine = true)
                 Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -858,9 +860,13 @@ private fun PlayerTabScene(
     onMiniControl: (String) -> Unit,
     onMainTabChange: (Int) -> Unit
 ) {
+    var statusBarScrollRequest by remember { mutableIntStateOf(0) }
     val liquidBackdrop = rememberGraphicsLayer()
     val liquidBackdropState = remember { LiquidGlassBackdropState(liquidBackdrop) }
-    CompositionLocalProvider(LocalLiquidGlassBackdrop provides liquidBackdropState) {
+    CompositionLocalProvider(
+        LocalLiquidGlassBackdrop provides liquidBackdropState,
+        LocalStatusBarScrollRequest provides statusBarScrollRequest
+    ) {
         // The system can resize this activity into a floating window without changing
         // the physical display size. Measure the constraints actually granted to Compose.
         BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -902,6 +908,12 @@ private fun PlayerTabScene(
                 appColors = appColors,
                 compact = compactWindow,
                 onMainTabChange = onMainTabChange
+            )
+            Box(
+                Modifier.align(Alignment.TopCenter).fillMaxWidth()
+                    .height(WindowInsets.statusBars.asPaddingValues().calculateTopPadding())
+                    .pointerInput(Unit) { detectTapGestures(onDoubleTap = { statusBarScrollRequest++ }) }
+                    .zIndex(100f)
             )
         }
     }
@@ -1179,7 +1191,16 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     var lyricEditorOpen by remember { mutableStateOf(false) }
     var lyricEditorText by remember { mutableStateOf("") }
     var onlineLyrics by remember { mutableStateOf(emptyList<OnlineLyric>()) }
+    var lyricSearchTitle by remember { mutableStateOf("") }
+    var lyricSearchArtist by remember { mutableStateOf("") }
     var lyricsLoading by remember { mutableStateOf(false) }
+    LaunchedEffect(lyricsOpen, currentTrackId) {
+        if (lyricsOpen) {
+            lyricSearchTitle = currentTitle
+            lyricSearchArtist = currentArtist
+            onlineLyrics = emptyList()
+        }
+    }
     var lyricsMessage by remember { mutableStateOf("") }
     var lyricsSource by remember { mutableStateOf("auto") }
     var lyricsSourceMenu by remember { mutableStateOf(false) }
@@ -1436,7 +1457,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     fun downloadCurrentTrack() {
         val sourceTrack = queueTracks.firstOrNull { it.id == currentTrackId }
         if (sourceTrack == null || sourceTrack.sourceId.isNullOrBlank()) {
-            android.widget.Toast.makeText(context, "当前歌曲没有可下载的在线来源", android.widget.Toast.LENGTH_SHORT).show()
+            android.widget.Toast.makeText(context, "当前音乐没有可下载的在线来源", android.widget.Toast.LENGTH_SHORT).show()
             return
         }
         if (playerPrefs.getString("download_tree_uri", null).isNullOrBlank()) {
@@ -1655,7 +1676,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 val writeResult = withContext(Dispatchers.IO) {
                     runCatching {
                         require(target.uri.scheme == "content" && target.uri.authority == MediaStore.AUTHORITY) {
-                            "当前歌曲不是系统媒体库中的本地音频"
+                            "当前音乐不是系统媒体库中的本地音频"
                         }
                         Mp3Id3Writer.write(
                             context, target.uri,
@@ -1697,7 +1718,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                             })
                         }
                     }
-                    metadataMessage = "歌曲标签已写入并校验（歌曲、歌手、专辑及已填写的扩展字段）。"
+                    metadataMessage = "音乐标签已写入并校验（音乐、歌手、专辑及已填写的扩展字段）。"
                     android.widget.Toast.makeText(context, metadataMessage, android.widget.Toast.LENGTH_SHORT).show()
                 }.onFailure {
                     android.widget.Toast.makeText(
@@ -1825,7 +1846,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     )
                 }
             }.distinctBy { it.id }
-            require(matched.isNotEmpty()) { "歌单中的路径没有匹配到本机曲库歌曲" }
+            require(matched.isNotEmpty()) { "歌单中的路径没有匹配到本机曲库音乐" }
             val displayName = context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null } ?: "导入歌单.m3u"
             val baseName = File(displayName).nameWithoutExtension.ifBlank { "导入歌单" }
             var name = baseName
@@ -1850,7 +1871,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             }
             val encoded = M3uPlaylistCodec.encode(entries)
             context.contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use { it.write(encoded) } ?: error("无法写入 M3U 文件")
-            settingsMessage = "已导出 ${entries.size} 首歌曲。"
+            settingsMessage = "已导出 ${entries.size} 首音乐。"
         }.onFailure { settingsMessage = "M3U 导出失败：" + (it.message ?: "未知错误") }
     }
 
@@ -2223,7 +2244,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 val key = c.getLong(id)
                 val path = if (data >= 0) c.getString(data).orEmpty() else ""
                 val folderName = java.io.File(path).parentFile?.name?.ifBlank { "音乐" } ?: "音乐"
-                found += Track(key, c.getString(title) ?: "未知歌曲", c.getString(artist) ?: "未知歌手", c.getString(album) ?: "未知专辑", folderName, c.getLong(duration), ContentUris.withAppendedId(collection, key))
+                found += Track(key, c.getString(title) ?: "未知音乐", c.getString(artist) ?: "未知歌手", c.getString(album) ?: "未知专辑", folderName, c.getLong(duration), ContentUris.withAppendedId(collection, key))
             }
         }
         val savedCueTracks = readCatalogTracks(playerPrefs, "cue_tracks").filter { it.source == "CUE分轨" }
@@ -2410,7 +2431,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                             }
                             onlineResults = result.getOrDefault(emptyList())
                             onlineMessage = result.exceptionOrNull()?.message ?: buildString {
-                                append("找到 ").append(onlineResults.size).append(" 首歌曲")
+                                append("找到 ").append(onlineResults.size).append(" 首音乐")
                                 }
                             onlineLoading = false
                         }
@@ -2474,7 +2495,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                             "下载与存储" -> {
                                 settingsInfoAction = item
                                 val selected = playerPrefs.getString("download_tree_uri", null)
-                                settingsMessage = "在线歌曲下载会保存到你选择的目录。当前目录：" + if (selected.isNullOrBlank()) "尚未设置" else "已设置"
+                                settingsMessage = "在线音乐下载会保存到你选择的目录。当前目录：" + if (selected.isNullOrBlank()) "尚未设置" else "已设置"
                                 settingsInfoOpen = true
                             }
                             "关于千千静听" -> {
@@ -2504,7 +2525,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                         val top = tracks.sortedByDescending { stats.getInt("plays_" + it.id, 0) }.take(8)
                                             .filter { stats.getInt("plays_" + it.id, 0) > 0 }
                                             .joinToString("\n") { it.title + " · " + stats.getInt("plays_" + it.id, 0) + " 次" }
-                                        "累计播放记录：$total 次\n\n常听歌曲：\n" + top.ifBlank { "暂无播放记录" }
+                                        "累计播放记录：$total 次\n\n常听音乐：\n" + top.ifBlank { "暂无播放记录" }
                                     }
                                     else -> "当前版本暂无更多设置。"
                                 }
@@ -2582,6 +2603,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 shuffleEnabled = shuffleEnabled, repeatMode = repeatMode,
                 isFavorite = activeTrackForActions?.let { it.id in playlistSnapshot.favorites } == true,
                 activePlaylist = activePlaylist,
+                isLocalTrack = activeTrackForActions?.source == "本地音乐",
                 onClose = { closeExpandedPlayer() }, onControl = onControl,
                 onSeek = { position = it; player()?.seekTo(it) },
                 onShuffle = { val next = !shuffleEnabled; player()?.shuffleModeEnabled = next; playerPrefs.edit().putBoolean("shuffle_enabled", next).apply() },
@@ -2679,6 +2701,8 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     },
                     text = {
                         Column(Modifier.fillMaxWidth().heightIn(max = 430.dp).verticalScroll(rememberScrollState())) {
+                            OutlinedTextField(value = lyricSearchTitle, onValueChange = { lyricSearchTitle = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("音乐名称") })
+                            OutlinedTextField(value = lyricSearchArtist, onValueChange = { lyricSearchArtist = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("歌手") })
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Text("歌词来源", color = glassPalette().accentText(MaterialTheme.colorScheme.primary), fontWeight = FontWeight.Medium)
                                 Spacer(Modifier.width(8.dp))
@@ -2820,7 +2844,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                 Text("在线搜索结果", fontWeight = FontWeight.Bold, color = glassPalette().accentText(MaterialTheme.colorScheme.primary))
                                 LazyColumn(Modifier.heightIn(max = 180.dp)) {
                                     items(onlineLyrics) { item ->
-                                        Text(item.title + " · " + item.artist,
+                                        Column(
                                             modifier = Modifier.fillMaxWidth().clickable {
                                                 val raw = item.syncedLyrics ?: item.plainLyrics.orEmpty()
                                                 val parsed = LrcParser.parse(raw)
@@ -2844,7 +2868,11 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                                 lyricsMessage = if (item.syncedLyrics != null) "已应用并缓存同步歌词" else "已应用普通歌词（不保证逐句同步）"
                                                 lyricsCacheRevision++
                                                 onlineLyrics = emptyList()
-                                            }.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.primary)
+                                            }.padding(vertical = 8.dp)
+                                        ) {
+                                            Text(item.title + " · " + item.artist, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
+                                            Text(item.source + " · " + if (item.syncedLyrics != null) "同步歌词" else "普通歌词", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = AppTypography.caption)
+                                        }
                                     }
                                 }
                             }
@@ -2883,21 +2911,24 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                 }
                             }) { Text("自动匹配") }
                             TextButton(onClick = {
-                                lyricsLoading = true
-                                val selectedTrack = queueTracks.firstOrNull { it.id == currentTrackId } ?: tracks.firstOrNull { it.id == currentTrackId }
-                                lyricsMessage = if (selectedTrack?.source == "本地音乐") "正在搜索本地歌曲的歌词补全来源…" else "正在优先查询当前平台，未命中时搜索其他歌词平台…"
-                                scope.launch {
-                                    val results = if (selectedTrack?.source == "本地音乐") {
-                                        runCatching { LyricsRepository.search(currentTitle, currentArtist, duration.takeIf { it > 0L }) }.getOrDefault(emptyList())
-                                    } else {
-                                        val match = runCatching { selectedTrack?.let { LyricsRepository.forOnlineTrack(it) } }.getOrNull()
-                                        if (match == null) emptyList() else listOf(match)
+                                val searchTitle = lyricSearchTitle.trim()
+                                val searchArtist = lyricSearchArtist.trim()
+                                if (searchTitle.isBlank()) {
+                                    lyricsMessage = "请先输入音乐名称。"
+                                } else {
+                                    lyricsLoading = true
+                                    onlineLyrics = emptyList()
+                                    lyricsMessage = "正在搜索多个歌词来源…"
+                                    scope.launch {
+                                        val results = runCatching {
+                                            LyricsRepository.search(searchTitle, searchArtist, duration.takeIf { it > 0L })
+                                        }.getOrDefault(emptyList())
+                                        onlineLyrics = results
+                                        lyricsLoading = false
+                                        lyricsMessage = if (results.isEmpty()) "没有找到匹配的歌词，请调整音乐名称或歌手后重试。" else "找到 ${results.size} 条结果，请选择要使用的歌词。"
                                     }
-                                    onlineLyrics = results
-                                    lyricsLoading = false
-                                    lyricsMessage = if (results.isEmpty()) "当前平台及其他歌词源均未找到匹配歌词。" else "已找到歌词，来源：${results.first().source}"
                                 }
-                            }) { Text(if ((queueTracks.firstOrNull { it.id == currentTrackId } ?: tracks.firstOrNull { it.id == currentTrackId })?.source == "本地音乐") "多源搜索" else "跨平台兜底") }
+                            }) { Text("搜索歌词") }
                             TextButton(onClick = { lyricPicker.launch(arrayOf("*/*")) }) { Text("导入 LRC") }
                         }
                     },
@@ -2942,7 +2973,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                             lyrics = LrcParser.parse(lyricEditorText)
                             enhancedLyrics = EnhancedLrcParser.parse(lyricEditorText)
                             plainLyricsText = if (lyrics.isEmpty()) lyricEditorText else ""
-                            lyricsMessage = "已保存当前歌曲的手动歌词"
+                            lyricsMessage = "已保存当前音乐的手动歌词"
                             lyricEditorOpen = false
                         }
                     }
@@ -2965,7 +2996,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     onAutoFill = {
                         if (!metadataAutoFillLoading) {
                             metadataAutoFillLoading = true
-                            metadataMessage = "正在按歌曲名、歌手、专辑和时长匹配网易云曲库…"
+                            metadataMessage = "正在按音乐名、歌手、专辑和时长匹配网易云曲库…"
                             scope.launch {
                                 val matchResult = runCatching {
                                     withContext(Dispatchers.IO) {
@@ -3063,7 +3094,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         Column(Modifier.fillMaxWidth().heightIn(max = 460.dp)) {
                             Text("最近播放 · ${historyTracks.size} 首", color = glassPalette().textSecondary, fontSize = AppTypography.body)
                             if (historyTracks.isEmpty()) {
-                                Text("暂无播放历史。播放本地歌曲后会自动记录。", modifier = Modifier.padding(vertical = 20.dp), color = glassPalette().textSecondary)
+                                Text("暂无播放历史。播放本地音乐后会自动记录。", modifier = Modifier.padding(vertical = 20.dp), color = glassPalette().textSecondary)
                             } else {
                                 LazyColumn {
                                     items(historyTracks, key = { it.id }) { track ->
@@ -3132,7 +3163,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                             Text("临时缓存总量：" + "%.2f".format(cacheBytes / 1024.0 / 1024.0) + " MB", fontWeight = FontWeight.SemiBold, color = glassPalette().textPrimary)
                             Text("在线播放音频：" + "%.2f".format(streamCacheBytes / 1024.0 / 1024.0) + " MB", color = glassPalette().textSecondary, fontSize = AppTypography.body)
                             Text("封面、歌词及其他临时文件：" + "%.2f".format(otherCacheBytes / 1024.0 / 1024.0) + " MB", color = glassPalette().textSecondary, fontSize = AppTypography.body)
-                            Text("缓存仅包含应用临时文件，不包含你下载保存的歌曲。在线播放音频会按最近最少使用策略自动淘汰。", color = glassPalette().textSecondary, fontSize = AppTypography.body)
+                            Text("缓存仅包含应用临时文件，不包含你下载保存的音乐。在线播放音频会按最近最少使用策略自动淘汰。", color = glassPalette().textSecondary, fontSize = AppTypography.body)
                             Text("在线播放缓存上限 · ${streamCacheLimitMb} MB", fontWeight = FontWeight.SemiBold, color = glassPalette().textPrimary)
                             Slider(value = streamCacheLimitMb.toFloat(), onValueChange = {
                                 streamCacheLimitMb = it.toInt()
@@ -3162,7 +3193,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                             Text("下载音质与在线播放音质独立；平台权限不支持时会自动降档。QQ 音乐下载音质受其音源接口限制。", color = glassPalette().textSecondary, fontSize = AppTypography.secondary)
                             HorizontalDivider()
                             Text("下载目录", fontWeight = FontWeight.SemiBold, color = glassPalette().textPrimary)
-                            Text("选择在线歌曲的保存位置。", color = glassPalette().textSecondary, fontSize = AppTypography.body)
+                            Text("选择在线音乐的保存位置。", color = glassPalette().textSecondary, fontSize = AppTypography.body)
                             Text("并发下载数：$downloadConcurrency", color = glassPalette().textSecondary, fontSize = AppTypography.body)
                             Slider(value = downloadConcurrency.toFloat(), onValueChange = {
                                 downloadConcurrency = it.toInt().coerceIn(1, 4)
@@ -3175,11 +3206,11 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                 if (playerPrefs.getString("download_tree_uri", null).isNullOrBlank()) {
                                     android.widget.Toast.makeText(context, "请先选择下载目录", android.widget.Toast.LENGTH_SHORT).show()
                                 } else if (onlineTracks.isEmpty()) {
-                                    android.widget.Toast.makeText(context, "当前播放队列没有可下载的在线歌曲", android.widget.Toast.LENGTH_SHORT).show()
+                                    android.widget.Toast.makeText(context, "当前播放队列没有可下载的在线音乐", android.widget.Toast.LENGTH_SHORT).show()
                                 } else {
                                     DownloadQueueManager.enqueue(context, onlineTracks)
                                     downloadQueueRefresh++
-                                    android.widget.Toast.makeText(context, "已加入 ${onlineTracks.size} 首歌曲", android.widget.Toast.LENGTH_SHORT).show()
+                                    android.widget.Toast.makeText(context, "已加入 ${onlineTracks.size} 首音乐", android.widget.Toast.LENGTH_SHORT).show()
                                 }
                             }, modifier = Modifier.fillMaxWidth()) { Text("批量加入当前播放队列") }
                             Text("下载任务", fontWeight = FontWeight.SemiBold, color = glassPalette().textPrimary)
@@ -3550,7 +3581,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                     onScanCurrent = {
                                         val target = tracks.firstOrNull { it.id == currentTrackId }
                                         if (target == null) {
-                                            replayGainScanMessage = "当前没有可扫描的本地歌曲"
+                                            replayGainScanMessage = "当前没有可扫描的本地音乐"
                                         } else if (!replayGainScanBusy) {
                                             replayGainScanBusy = true
                                             replayGainScanMessage = "正在通过 Android 音频解码器扫描…"
@@ -3633,7 +3664,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Column(Modifier.weight(1f)) {
                                         Text("仅在 Wi-Fi 下下载", color = appColors.onSurface)
-                                        Text("开启后，移动网络下会阻止当前歌曲下载。", color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary)
+                                        Text("开启后，移动网络下会阻止当前音乐下载。", color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary)
                                     }
                                     Switch(checked = downloadOnlyWifi, onCheckedChange = {
                                         downloadOnlyWifi = it
@@ -3708,7 +3739,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Column(Modifier.weight(1f)) {
                                         Text("蓝牙耳机连接自动播放", color = appColors.onSurface)
-                                        Text("检测到蓝牙耳机音频输出后，若队列中有歌曲则自动播放。", color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary)
+                                        Text("检测到蓝牙耳机音频输出后，若队列中有音乐则自动播放。", color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary)
                                     }
                                     Switch(checked = headsetAutoPlay, onCheckedChange = {
                                         headsetAutoPlay = it
@@ -3738,7 +3769,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                 }
                                 HorizontalDivider()
                                 Text("蓝牙外接歌词", fontWeight = FontWeight.Bold, color = appColors.onSurface)
-                                Text("播放器会向系统媒体会话提供歌曲标题、歌手和专辑信息。标准蓝牙车机通常不支持歌词字段；歌词显示需要车机厂商协议支持，无法由播放器单方面保证。", color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary)
+                                Text("播放器会向系统媒体会话提供音乐标题、歌手和专辑信息。标准蓝牙车机通常不支持歌词字段；歌词显示需要车机厂商协议支持，无法由播放器单方面保证。", color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary)
 
                             }
                             if (settingsSection == 4) {
@@ -3757,7 +3788,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Column(Modifier.weight(1f)) {
                                         Text("显示已匹配的翻译歌词", color = appColors.onSurface)
-                                        Text("仅在当前歌曲存在对应翻译时显示，不会自动生成翻译。", color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary)
+                                        Text("仅在当前音乐存在对应翻译时显示，不会自动生成翻译。", color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary)
                                     }
                                     Switch(checked = showLyricTranslation, onCheckedChange = {
                                         showLyricTranslation = it
@@ -3800,7 +3831,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                 }
                                 HorizontalDivider()
                                 Text("歌词来源与同步", fontWeight = FontWeight.Bold, color = appColors.onSurface)
-                                Text("歌词来源选择、单曲时间偏移和歌词重新匹配可在播放页的歌词面板中操作；每首歌曲的偏移会单独保存。", color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary)
+                                Text("歌词来源选择、单曲时间偏移和歌词重新匹配可在播放页的歌词面板中操作；每首音乐的偏移会单独保存。", color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary)
                                 Text("悬浮歌词需要系统悬浮窗授权；车机歌词取决于车机协议，播放器无法单方面保证。", color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary)
                             }
                             if (settingsSection == 1) {
@@ -4265,13 +4296,13 @@ private fun LocalTrackSearchPage(
     var searchScope by remember { mutableStateOf("全部") }
     var sortMode by remember { mutableStateOf("匹配度") }
     var sortMenuOpen by remember { mutableStateOf(false) }
-    val searchScopes = listOf("全部", "歌曲", "歌手", "专辑", "歌词", "文件夹")
-    val sortModes = listOf("匹配度", "歌曲名", "歌手", "专辑", "时长")
+    val searchScopes = listOf("全部", "音乐", "歌手", "专辑", "歌词", "文件夹")
+    val sortModes = listOf("匹配度", "音乐名", "歌手", "专辑", "时长")
     val matches = remember(tracks, query, searchScope, sortMode, lyricPrefs, lyricsCacheRevision) {
         val terms = query.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
         val filtered = tracks.filter { track ->
             val fields = when (searchScope) {
-                "歌曲" -> listOf(track.title)
+                "音乐" -> listOf(track.title)
                 "歌手" -> listOf(track.artist)
                 "专辑" -> listOf(track.album)
                 "歌词" -> listOf(
@@ -4290,7 +4321,7 @@ private fun LocalTrackSearchPage(
             terms.isEmpty() || terms.all { term -> fields.any { it.contains(term, ignoreCase = true) } }
         }
         when (sortMode) {
-            "歌曲名" -> filtered.sortedBy { it.title.lowercase() }
+            "音乐名" -> filtered.sortedBy { it.title.lowercase() }
             "歌手" -> filtered.sortedWith(compareBy<Track> { it.artist.lowercase() }.thenBy { it.title.lowercase() })
             "专辑" -> filtered.sortedWith(compareBy<Track> { it.album.lowercase() }.thenBy { it.title.lowercase() })
             "时长" -> filtered.sortedByDescending { it.duration }
@@ -4323,7 +4354,7 @@ private fun LocalTrackSearchPage(
             Spacer(Modifier.width(10.dp))
             Column {
                 Text("音乐搜索", color = appColors.onPrimary, fontSize = AppTypography.sectionTitle, fontWeight = FontWeight.Bold)
-                Text("歌曲 · 歌手 · 专辑 · 歌词 · 文件夹", color = appColors.onPrimary.copy(alpha = .78f), fontSize = AppTypography.caption)
+                Text("音乐 · 歌手 · 专辑 · 歌词 · 文件夹", color = appColors.onPrimary.copy(alpha = .78f), fontSize = AppTypography.caption)
             }
         }
         Spacer(Modifier.height(12.dp))
@@ -4333,7 +4364,7 @@ private fun LocalTrackSearchPage(
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
             colors = adaptiveSearchFieldColors(),
-            placeholder = { Text("搜索歌曲、歌手、专辑或歌词") },
+            placeholder = { Text("搜索音乐、歌手、专辑或歌词") },
             leadingIcon = { Icon(Icons.Default.Search, null) }
         )
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -4443,7 +4474,7 @@ private fun DiscoverMusicPage(
                         Column(Modifier.weight(1f)) {
                             Text(playlist.title, color = glassPalette().textPrimary, fontSize = AppTypography.pageTitle,
                                 fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(if (loading) "正在加载歌单…" else "${results.size} 首歌曲",
+                            Text(if (loading) "正在加载歌单…" else "${results.size} 首音乐",
                                 color = glassPalette().textSecondary, fontSize = AppTypography.caption)
                         }
                     }
@@ -4456,7 +4487,7 @@ private fun DiscoverMusicPage(
                         }
                     } else if (results.isEmpty()) {
                         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            Text(message.ifBlank { "这个歌单暂时没有歌曲" }, color = glassPalette().textSecondary)
+                            Text(message.ifBlank { "这个歌单暂时没有音乐" }, color = glassPalette().textSecondary)
                         }
                     } else {
                         LazyColumn(
@@ -4495,7 +4526,7 @@ private fun DiscoverMusicPage(
         AppSearchField(
             value = query,
             onValueChange = onQueryChange,
-            placeholder = "搜索歌曲、歌手或专辑",
+            placeholder = "搜索音乐、歌手或专辑",
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             trailingActions = {
                 IconButton(enabled = query.isNotBlank() && !loading, onClick = onSearch, modifier = Modifier.size(40.dp)) {
@@ -4543,7 +4574,7 @@ private fun DiscoverMusicPage(
                             Spacer(Modifier.weight(1f)); Text("本机播放记录", color = appColors.onSurfaceVariant, fontSize = AppTypography.secondary)
                         }
                         if (hotTracks.isEmpty()) {
-                            Text("播放记录累积后，这里会自动整理常听歌曲。", color = glassPalette().textSecondary, fontSize = AppTypography.body,
+                            Text("播放记录累积后，这里会自动整理常听音乐。", color = glassPalette().textSecondary, fontSize = AppTypography.body,
                                 modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(14.dp)).padding(16.dp))
                         } else hotTracks.forEachIndexed { index, track ->
                             Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(14.dp))
@@ -4604,7 +4635,7 @@ private fun SettingsHomePage(
         Triple("歌词与字幕", "歌词来源、同步偏移与显示", Icons.Default.Subtitles),
         Triple("曲库与音乐来源", "在线曲库、平台账号与搜索", Icons.Default.LibraryMusic),
         Triple("下载与存储", "下载目录、缓存与离线音乐", Icons.Default.Download),
-        Triple("播放统计", "收听记录与歌曲统计", Icons.Default.BarChart),
+        Triple("播放统计", "收听记录与音乐统计", Icons.Default.BarChart),
         Triple("主题与背景", "主题色、界面模式与自定义背景", Icons.Default.Brush),
         Triple("关于千千静听", "版本信息、开源许可与更新", Icons.Default.Info)
     )
@@ -5084,13 +5115,13 @@ private fun PlayerExpandedScreen(
                     color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold
                 )
                 Box {
-                IconButton(onClick = { overflowOpen = true }) { Icon(Icons.Default.MoreVert, "歌曲操作", tint = Color.White) }
+                IconButton(onClick = { overflowOpen = true }) { Icon(Icons.Default.MoreVert, "音乐操作", tint = Color.White) }
                 GlassDropdownMenu(expanded = overflowOpen, onDismissRequest = { overflowOpen = false }) {
-                    Text("歌曲操作", color = songMenuTextColor, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
+                    Text("音乐操作", color = songMenuTextColor, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp))
                     DropdownMenuItem(
                         leadingIcon = { Icon(Icons.Default.Download, null) },
-                        text = { Text("下载当前歌曲", color = songMenuTextColor) },
+                        text = { Text("下载当前音乐", color = songMenuTextColor) },
                         onClick = { overflowOpen = false; onDownload() }
                     )
                     DropdownMenuItem(
@@ -5103,17 +5134,19 @@ private fun PlayerExpandedScreen(
                         text = { Text("收藏到其他歌单", color = songMenuTextColor) },
                         onClick = { overflowOpen = false; onAddToPlaylist() }
                     )
-                    HorizontalDivider()
-                    DropdownMenuItem(
-                        leadingIcon = { Icon(Icons.Default.Edit, null) },
-                        text = { Text("编辑歌曲标签", color = songMenuTextColor) },
-                        onClick = { overflowOpen = false; onEditMetadata() }
-                    )
-                    DropdownMenuItem(
-                        leadingIcon = { Icon(Icons.Default.Image, null) },
-                        text = { Text("更换专辑封面", color = songMenuTextColor) },
-                        onClick = { overflowOpen = false; onEditArtwork() }
-                    )
+                    if (isLocalTrack) {
+                        HorizontalDivider()
+                        DropdownMenuItem(
+                            leadingIcon = { Icon(Icons.Default.Edit, null) },
+                            text = { Text("编辑音乐标签", color = songMenuTextColor) },
+                            onClick = { overflowOpen = false; onEditMetadata() }
+                        )
+                        DropdownMenuItem(
+                            leadingIcon = { Icon(Icons.Default.Image, null) },
+                            text = { Text("更换专辑封面", color = songMenuTextColor) },
+                            onClick = { overflowOpen = false; onEditArtwork() }
+                        )
+                    }
                     if (activePlaylist != "本地音乐") {
                         DropdownMenuItem(
                             leadingIcon = { Icon(Icons.Default.RemoveCircleOutline, null) },
@@ -5414,6 +5447,7 @@ private fun ExpandedPlayerLayer(
     repeatMode: Int,
     isFavorite: Boolean,
     activePlaylist: String,
+    isLocalTrack: Boolean,
     onClose: () -> Unit,
     onControl: (String) -> Unit,
     onSeek: (Long) -> Unit,
