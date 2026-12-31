@@ -129,6 +129,8 @@ internal fun PlaylistHomeScreen(
     onToggleFavorite: (Long) -> Unit
 ) {
     var detail by remember { mutableStateOf<String?>(null) }
+    // Keep the source list alive while its detail screen is shown.
+    val homeListState = rememberLazyListState()
     val detailListState = rememberLazyListState()
     LaunchedEffect(detail, selectedTracks, currentTrackId) {
         if (detail != null && selectedTracks.isNotEmpty()) {
@@ -186,7 +188,8 @@ internal fun PlaylistHomeScreen(
                 }
             )
             LazyColumn(
-                Modifier.weight(1f).fillMaxWidth(),
+                state = homeListState,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 112.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
