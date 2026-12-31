@@ -36,6 +36,39 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import android.util.LruCache
+import java.net.HttpURLConnection
+import java.net.URL
+
+internal object PlaylistArtworkMemoryCache {
+    private val bitmaps = object : LruCache<String, Bitmap>(12 * 1024) {
+        override fun sizeOf(key: String, value: Bitmap): Int = (value.byteCount / 1024).coerceAtLeast(1)
+    }
+
+    fun get(url: String): Bitmap? = synchronized(bitmaps) { bitmaps.get(url) }
+
+    suspend fun load(url: String): Bitmap? {
+        if (url.isBlank()) return null
+        get(url)?.let { return it }
+        val decoded = withContext(Dispatchers.IO) {
+            runCatching {
+                val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 8000
+                    readTimeout = 10000
+                    setRequestProperty("User-Agent", "Mozilla/5.0")
+                }
+                try {
+                    if (connection.responseCode !in 200..299) return@runCatching null
+                    connection.inputStream.use { android.graphics.BitmapFactory.decodeStream(it) }
+                } finally {
+                    connection.disconnect()
+                }
+            }.getOrNull()
+        } ?: return null
+        synchronized(bitmaps) { bitmaps.put(url, decoded) }
+        return decoded
+    }
+}
 
 @Composable
 internal fun PlaylistHomeScreen(
@@ -341,18 +374,10 @@ private fun PlaylistTrackArtwork(track: Track, modifier: Modifier, accent: Color
 
 @Composable
 private fun PlaylistRemoteCover(url: String, modifier: Modifier, accent: Color) {
-    var bitmap by remember(url) { mutableStateOf<Bitmap?>(null) }
+    var bitmap by remember(url) { mutableStateOf(PlaylistArtworkMemoryCache.get(url)) }
     LaunchedEffect(url) {
-        bitmap = if (url.isBlank()) null else withContext(Dispatchers.IO) {
-            runCatching {
-                val connection = java.net.URL(url).openConnection() as java.net.HttpURLConnection
-                try {
-                    connection.connectTimeout = 8000
-                    connection.readTimeout = 10000
-                    connection.setRequestProperty("User-Agent", "Mozilla/5.0")
-                    connection.inputStream.use { android.graphics.BitmapFactory.decodeStream(it) }
-                } finally { connection.disconnect() }
-            }.getOrNull()
+        if (bitmap == null && url.isNotBlank()) {
+            bitmap = PlaylistArtworkMemoryCache.load(url)
         }
     }
     Box(modifier.clip(RoundedCornerShape(12.dp)).background(accent.copy(alpha = .12f)), contentAlignment = Alignment.Center) {
