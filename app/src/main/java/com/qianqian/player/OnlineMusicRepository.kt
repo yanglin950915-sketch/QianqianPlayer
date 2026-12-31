@@ -351,7 +351,7 @@ object OnlineMusicRepository {
         )
         val folders = linkedMapOf<String, OnlinePlaylist>()
 
-        fun requestFolders(url: String, key: String) {
+        fun requestFolders(url: String): Int {
             val connection = (URL(url).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 10000
                 readTimeout = 15000
@@ -381,6 +381,7 @@ object OnlineMusicRepository {
                         source = PROVIDER_BILIBILI
                     )
                 }
+                return list.length()
             } finally {
                 connection.disconnect()
             }
@@ -389,16 +390,13 @@ object OnlineMusicRepository {
         // Created folders and folders collected from other users are separate
         // Bilibili APIs. The old implementation fetched only the created list.
         requestFolders(
-            "https://api.bilibili.com/x/v3/fav/folder/created/list-all?up_mid=$mid&jsonp=jsonp",
-            "created"
+            "https://api.bilibili.com/x/v3/fav/folder/created/list-all?up_mid=$mid&jsonp=jsonp"
         )
         var page = 1
         while (page <= 50) {
             val url = "https://api.bilibili.com/x/v3/fav/folder/collected/list?up_mid=$mid&pn=$page&ps=20&jsonp=jsonp"
-            val before = folders.size
-            requestFolders(url, "collected")
-            // Stop on the first empty page; the endpoint may omit has_more on older responses.
-            if (folders.size == before) break
+            val count = requestFolders(url)
+            if (count < 20) break
             page++
         }
         return folders.values.toList()
