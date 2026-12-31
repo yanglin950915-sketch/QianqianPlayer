@@ -4453,6 +4453,13 @@ private fun DiscoverMusicPage(
     // Keep both catalog scroll positions while moving between catalog and playlist detail.
     val catalogHomeListState = rememberLazyListState()
     val catalogDetailListState = rememberLazyListState()
+    val statusBarScrollRequest = LocalStatusBarScrollRequest.current
+    LaunchedEffect(statusBarScrollRequest, selectedPlaylist) {
+        if (statusBarScrollRequest > 0) {
+            if (selectedPlaylist == null) catalogHomeListState.animateScrollToItem(0)
+            else catalogDetailListState.animateScrollToItem(0)
+        }
+    }
     if (selectedPlaylist != null) {
         Column(modifier.fillMaxSize().background(pageBackground)) {
             AnimatedContent(
@@ -4627,6 +4634,10 @@ private fun SettingsHomePage(
     appColors: ColorScheme,
     onSelectItem: (String) -> Unit
 ) {
+    val statusBarScrollRequest = LocalStatusBarScrollRequest.current
+    LaunchedEffect(statusBarScrollRequest) {
+        if (statusBarScrollRequest > 0) listState.animateScrollToItem(0)
+    }
     val settingsItems = listOf(
         Triple("播放与定时", "播放控制、定时停止与淡入淡出", Icons.Default.PlayCircle),
         Triple("播放体验", "音质、播放优先级与音频行为", Icons.Default.Tune),
