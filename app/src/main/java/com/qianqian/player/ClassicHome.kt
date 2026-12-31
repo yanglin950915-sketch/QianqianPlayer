@@ -102,23 +102,12 @@ internal fun ClassicHomeScreen(
     onAddToOnlinePlaylist: (Track, OnlinePlaylist) -> Unit = { _, _ -> }
 ) {
     val appContext = androidx.compose.ui.platform.LocalContext.current
-    val statusBarScrollRequest = LocalStatusBarScrollRequest.current
-    val statusBarScrollTab = LocalStatusBarScrollTab.current
     val panelPrefs = remember(appContext) { appContext.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE) }
     var playlistVisible by remember(appContext) {
         mutableStateOf(panelPrefs.getBoolean("playlist_panel_visible", true))
     }
     var lyricsVisible by remember(appContext) {
         mutableStateOf(panelPrefs.getBoolean("lyrics_panel_visible", true))
-    }
-    LaunchedEffect(statusBarScrollRequest, statusBarScrollTab, playlistVisible, lyricsVisible) {
-        if (statusBarScrollRequest > 0 && statusBarScrollTab == 0) {
-            if (playlistVisible && playlistListState.layoutInfo.totalItemsCount > 0) {
-                playlistListState.animateScrollToItem(0)
-            } else if (lyricsVisible && lyricListState.layoutInfo.totalItemsCount > 0) {
-                lyricListState.animateScrollToItem(0)
-            }
-        }
     }
     var expandedPlaylistGroups by remember(appContext) {
         val saved = panelPrefs.getString("expanded_playlist_groups", null)
