@@ -1013,7 +1013,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     val playerLyricListState = rememberLazyListState()
     var remotePlaylists by remember { mutableStateOf(emptyList<OnlinePlaylist>()) }
     var remotePlaylistTracks by remember { mutableStateOf(emptyList<Track>()) }
-    var remotePlaylistLoading by remember { mutableStateOf(false) }
+    val remotePlaylistLoadingState = remember { mutableStateOf(false) }
     fun remotePlaylistLabel(playlist: OnlinePlaylist): String =
         when (playlist.source) {
             OnlineMusicRepository.PROVIDER_BILIBILI -> "哔哩哔哩 · "
@@ -2317,13 +2317,13 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 playlistCounts = playlistSnapshot.playlists.mapValues { it.value.size } +
                     remotePlaylists.associate { remotePlaylistLabel(it) to it.trackCount },
                 onlinePlaylists = remotePlaylists,
-                remotePlaylistLoading = remotePlaylistLoading,
+                remotePlaylistLoading = remotePlaylistLoadingState.value,
                 onSelectPlaylist = { name ->
                     val remote = remotePlaylists.firstOrNull { remotePlaylistLabel(it) == name }
                     if (remote != null) {
                         activePlaylist = name
                         remotePlaylistTracks = emptyList()
-                        remotePlaylistLoading = true
+                        remotePlaylistLoadingState.value = true
                         scope.launch {
                             val providerId = when (remote.source) {
                                 OnlineMusicRepository.PROVIDER_BILIBILI -> "bilibili"
@@ -2338,7 +2338,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                             }
                             remotePlaylistTracks = result.getOrDefault(emptyList())
                             if (result.isSuccess && remote.source == OnlineMusicRepository.PROVIDER_QQ) updateCachedPlaylistCount(remote, result.getOrThrow().size)
-                            remotePlaylistLoading = false
+                            remotePlaylistLoadingState.value = false
                             result.exceptionOrNull()?.let {
                                 android.widget.Toast.makeText(context, "歌单加载失败：${it.message}", android.widget.Toast.LENGTH_LONG).show()
                             }
