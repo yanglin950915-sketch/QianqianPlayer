@@ -911,11 +911,15 @@ private fun PlayerTabScene(
                 compact = compactWindow,
                 onMainTabChange = onMainTabChange
             )
+            val statusBarTapHeight = with(androidx.compose.ui.platform.LocalDensity.current) {
+                WindowInsets.statusBars.getTop(this).toDp().coerceAtLeast(24.dp)
+            }
             Box(
                 Modifier.align(Alignment.TopCenter).fillMaxWidth()
-                    .height(WindowInsets.statusBars.asPaddingValues().calculateTopPadding())
+                    .height(statusBarTapHeight)
+                    .background(Color.Transparent)
                     .pointerInput(Unit) { detectTapGestures(onDoubleTap = { statusBarScrollRequest++ }) }
-                    .zIndex(100f)
+                    .zIndex(1000f)
             )
         }
     }
@@ -2591,6 +2595,12 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             )
             val activeTrackForActions = queueTracks.firstOrNull { it.id == currentTrackId }
                 ?: tracks.firstOrNull { it.id == currentTrackId }
+            val canRemoveCurrentTrackFromActivePlaylist = when {
+                activePlaylist == "本地音乐" -> false
+                selectedRemotePlaylist != null -> remotePlaylistTracks.any { it.id == currentTrackId }
+                activePlaylist == "我喜欢的音乐" -> currentTrackId in playlistSnapshot.favorites
+                else -> currentTrackId in playlistSnapshot.playlists[activePlaylist].orEmpty()
+            }
             ExpandedPlayerLayer(
                 visible = expandedPlayerOpen,
                 systemAutoRotateEnabled = systemAutoRotateEnabled,
@@ -2605,6 +2615,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 shuffleEnabled = shuffleEnabled, repeatMode = repeatMode,
                 isFavorite = activeTrackForActions?.let { it.id in playlistSnapshot.favorites } == true,
                 activePlaylist = activePlaylist,
+                canRemoveFromPlaylist = canRemoveCurrentTrackFromActivePlaylist,
                 isLocalTrack = activeTrackForActions?.source == "本地音乐",
                 onClose = { closeExpandedPlayer() }, onControl = onControl,
                 onSeek = { position = it; player()?.seekTo(it) },
@@ -3258,53 +3269,57 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                             }
                         } else if (settingsInfoAction == "关于千千静听") {
                             val packageInfo = remember(context) { context.packageManager.getPackageInfo(context.packageName, 0) }
-                            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Box(Modifier.size(72.dp).background(Color(0xFFF47732), CircleShape),
-                                    contentAlignment = Alignment.Center) {
-                                    Image(
-                                        painter = androidx.compose.ui.res.painterResource(id = R.drawable.ic_launcher_foreground),
-                                        contentDescription = "千千静听应用图标",
-                                        modifier = Modifier.size(72.dp),
-                                        contentScale = ContentScale.Fit
-                                    )
+                            val appVersion = packageInfo.versionName ?: "未知"
+                            val buildNumber = if (Build.VERSION.SDK_INT >= 28) packageInfo.longVersionCode else @Suppress("DEPRECATION") packageInfo.versionCode.toLong()
+                            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                                Row(
+                                    Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
+                                        .background(Brush.linearGradient(listOf(Color(0xFFF28A3C), Color(0xFFD95B32))))
+                                        .padding(20.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Box(Modifier.size(72.dp).clip(RoundedCornerShape(20.dp)).background(Color.White.copy(alpha = .18f)),
+                                        contentAlignment = Alignment.Center) {
+                                        Image(
+                                            painter = androidx.compose.ui.res.painterResource(id = R.drawable.ic_launcher_foreground),
+                                            contentDescription = "千千静听应用图标", modifier = Modifier.size(66.dp), contentScale = ContentScale.Fit
+                                        )
+                                    }
+                                    Spacer(Modifier.width(16.dp))
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                        Text("千千静听", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                                        Text("经典重现 · 为移动而生", color = Color.White.copy(alpha = .88f), fontSize = AppTypography.secondary)
+                                        Surface(color = Color.White.copy(alpha = .20f), shape = RoundedCornerShape(50)) {
+                                            Text("版本 $appVersion", modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp),
+                                                color = Color.White, fontSize = AppTypography.caption, fontWeight = FontWeight.SemiBold)
+                                        }
+                                    }
                                 }
-                                Text("千千静听", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = glassPalette().textPrimary)
-                                Text("ANDROID EDITION", fontSize = AppTypography.caption, fontWeight = FontWeight.SemiBold,
-                                    letterSpacing = 2.sp, color = glassPalette().textSecondary)
-                                Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.primary.copy(alpha = .12f)) {
-                                    Text("版本 " + (packageInfo.versionName ?: "未知") + "  ·  " + packageInfo.versionCode,
-                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-                                        color = MaterialTheme.colorScheme.primary, fontSize = AppTypography.secondary,
-                                        fontWeight = FontWeight.SemiBold)
+                                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surface)
+                                    .padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    Text("应用信息", color = glassPalette().textPrimary, fontSize = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Text("应用名称", color = glassPalette().textSecondary)
+                                        Text("千千静听·复刻版", color = glassPalette().textPrimary, fontWeight = FontWeight.Medium)
+                                    }
+                                    HorizontalDivider(color = glassPalette().divider.copy(alpha = .6f))
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Text("运行平台", color = glassPalette().textSecondary)
+                                        Text("Android", color = glassPalette().textPrimary, fontWeight = FontWeight.Medium)
+                                    }
+                                    HorizontalDivider(color = glassPalette().divider.copy(alpha = .6f))
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Text("构建编号", color = glassPalette().textSecondary)
+                                        Text(buildNumber.toString(), color = glassPalette().textPrimary, fontWeight = FontWeight.Medium)
+                                    }
                                 }
-                                Text("让经典声音，在移动时代继续回响。", color = glassPalette().textSecondary,
-                                    fontSize = AppTypography.body, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                            }
-                            Spacer(Modifier.height(2.dp))
-                            Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(18.dp))
-                                .padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Text("应用信息", fontWeight = FontWeight.Bold, color = glassPalette().textPrimary,
-                                    fontSize = AppTypography.cardTitle)
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text("应用名称", color = glassPalette().textSecondary)
-                                    Text("千千静听·复刻版", color = glassPalette().textPrimary, fontWeight = FontWeight.Medium)
-                                }
-                                HorizontalDivider(color = glassPalette().divider.copy(alpha = .6f))
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text("运行平台", color = glassPalette().textSecondary)
-                                    Text("Android", color = glassPalette().textPrimary, fontWeight = FontWeight.Medium)
-                                }
-                            }
-                            Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(18.dp))
-                                .padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Default.History, null, tint = MaterialTheme.colorScheme.primary)
-                                    Spacer(Modifier.width(8.dp))
-                                    Text("更新内容", fontWeight = FontWeight.Bold, color = glassPalette().textPrimary,
-                                        fontSize = AppTypography.cardTitle)
-                                }
-                                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surface)
+                                    .padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(Icons.Default.History, null, tint = MaterialTheme.colorScheme.primary)
+                                        Spacer(Modifier.width(8.dp))
+                                        Text("更新内容", fontWeight = FontWeight.Bold, color = glassPalette().textPrimary, fontSize = AppTypography.cardTitle)
+                                    }
                                     if (releaseNotesLoading) {
                                         Text("正在从 GitHub 获取最新版本更新内容…", color = glassPalette().textSecondary, fontSize = AppTypography.body)
                                     } else {
@@ -3315,22 +3330,22 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                             val line = rawLine.trim()
                                             val displayLine = line.trimStart('#').trim().removePrefix("- ").removePrefix("* ").removePrefix("+ ")
                                             Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                Text(if (line.startsWith("- ") || line.startsWith("* ") || line.startsWith("+ ")) "•" else "", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                                                Text(if (line.startsWith("- ") || line.startsWith("* ") || line.startsWith("+ ")) "•" else "",
+                                                    color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                                                 Text(displayLine, color = glassPalette().textSecondary, fontSize = AppTypography.body)
                                             }
                                         }
                                     }
                                 }
-                            }
-                            Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(18.dp))
-                                .padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Default.SystemUpdate, null, tint = MaterialTheme.colorScheme.primary)
-                                    Spacer(Modifier.width(8.dp))
-                                    Text("版本更新", fontWeight = FontWeight.Bold, color = glassPalette().textPrimary,
-                                        fontSize = AppTypography.cardTitle)
+                                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surface)
+                                    .padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(Icons.Default.SystemUpdate, null, tint = MaterialTheme.colorScheme.primary)
+                                        Spacer(Modifier.width(8.dp))
+                                        Text("版本更新", fontWeight = FontWeight.Bold, color = glassPalette().textPrimary, fontSize = AppTypography.cardTitle)
+                                    }
+                                    Text(updateStatus, color = glassPalette().textSecondary, fontSize = AppTypography.body)
                                 }
-                                Text(updateStatus, color = glassPalette().textSecondary, fontSize = AppTypography.body)
                             }                        } else {
                             Text(settingsMessage, color = glassPalette().textPrimary)
                         }
@@ -4647,15 +4662,15 @@ private fun SettingsHomePage(
     }
     val settingsItems = listOf(
         Triple("播放与定时", "播放控制、定时停止与淡入淡出", Icons.Default.PlayCircle),
-        Triple("播放体验", "音质、播放优先级与音频行为", Icons.Default.Tune),
-        Triple("设备与播放", "蓝牙、耳机与后台播放", Icons.Default.Headphones),
-        Triple("音效与均衡器", "均衡器、音效与音频增强", Icons.Default.Equalizer),
-        Triple("歌词与字幕", "歌词来源、同步偏移与显示", Icons.Default.Subtitles),
-        Triple("曲库与音乐来源", "在线曲库、平台账号与搜索", Icons.Default.LibraryMusic),
-        Triple("下载与存储", "下载目录、缓存与离线音乐", Icons.Default.Download),
-        Triple("播放统计", "收听记录与音乐统计", Icons.Default.BarChart),
-        Triple("主题与背景", "主题色、界面模式与自定义背景", Icons.Default.Brush),
-        Triple("关于千千静听", "版本信息、开源许可与更新", Icons.Default.Info)
+        Triple("播放体验", "音质选择、播放优先级与播放行为", Icons.Default.Tune),
+        Triple("设备与播放", "耳机、蓝牙车机与后台播放", Icons.Default.Headphones),
+        Triple("音效与均衡器", "均衡器、低音增强与音频效果", Icons.Default.Equalizer),
+        Triple("歌词与字幕", "歌词来源、显示样式与同步调整", Icons.Default.Subtitles),
+        Triple("曲库与音乐来源", "在线平台、账号授权与曲库搜索", Icons.Default.LibraryMusic),
+        Triple("下载与存储", "下载任务、保存目录与缓存空间", Icons.Default.Download),
+        Triple("播放统计", "播放历史、收听次数与常听音乐", Icons.Default.BarChart),
+        Triple("主题与背景", "日夜模式、主题颜色与背景外观", Icons.Default.Brush),
+        Triple("关于千千静听", "应用版本、更新记录与开源许可", Icons.Default.Info)
     )
     val iconTints = listOf(
         Color(0xFFE58A36), Color(0xFF6688D8), Color(0xFF35A6A0),
@@ -4663,9 +4678,10 @@ private fun SettingsHomePage(
     )
     var settingsSearch by remember { mutableStateOf("") }
     val groups = listOf(
-        "播放与音效" to listOf("播放与定时", "播放体验", "设备与播放", "音效与均衡器"),
-        "音乐管理" to listOf("歌词与字幕", "曲库与音乐来源", "下载与存储", "播放统计"),
-        "界面与其他" to listOf("主题与背景", "关于千千静听")
+        "播放设置" to listOf("播放与定时", "播放体验", "设备与播放"),
+        "音效与歌词" to listOf("音效与均衡器", "歌词与字幕"),
+        "音乐与曲库" to listOf("曲库与音乐来源", "下载与存储", "播放统计"),
+        "外观与应用" to listOf("主题与背景", "关于千千静听")
     )
     val cardColor = MaterialTheme.colorScheme.surface
     val primaryText = if (darkTheme) Color(0xFFF5F5F5) else Color(0xFF17191D)
@@ -5032,7 +5048,7 @@ private fun PlayerExpandedScreen(
     title: String, artist: String, artwork: Bitmap?, isPlaying: Boolean,
     position: Long, duration: Long, spectrum: List<Float>, waveform: List<Float>,
     lyricLines: List<String>, activeLyricIndex: Int, shuffleEnabled: Boolean, repeatMode: Int,
-    isFavorite: Boolean, activePlaylist: String, isLocalTrack: Boolean,
+    isFavorite: Boolean, activePlaylist: String, canRemoveFromPlaylist: Boolean, isLocalTrack: Boolean,
     onClose: () -> Unit, onControl: (String) -> Unit, onSeek: (Long) -> Unit,
     onShuffle: () -> Unit, onRepeat: () -> Unit, onQueue: () -> Unit,
     onLyrics: () -> Unit, onLyricsSync: () -> Unit, onEqualizer: () -> Unit,
@@ -5165,7 +5181,7 @@ private fun PlayerExpandedScreen(
                             onClick = { overflowOpen = false; onEditArtwork() }
                         )
                     }
-                    if (activePlaylist != "本地音乐") {
+                    if (canRemoveFromPlaylist) {
                         DropdownMenuItem(
                             leadingIcon = { Icon(Icons.Default.RemoveCircleOutline, null) },
                             text = { Text("从当前歌单移除", color = songMenuTextColor) },
@@ -5465,6 +5481,7 @@ private fun ExpandedPlayerLayer(
     repeatMode: Int,
     isFavorite: Boolean,
     activePlaylist: String,
+    canRemoveFromPlaylist: Boolean,
     isLocalTrack: Boolean,
     onClose: () -> Unit,
     onControl: (String) -> Unit,
@@ -5507,7 +5524,7 @@ private fun ExpandedPlayerLayer(
         spectrum = spectrum, waveform = waveform, lyricLines = lyricLines,
         activeLyricIndex = activeLyricIndex,
         shuffleEnabled = shuffleEnabled, repeatMode = repeatMode,
-        isFavorite = isFavorite, activePlaylist = activePlaylist, isLocalTrack = isLocalTrack,
+        isFavorite = isFavorite, activePlaylist = activePlaylist, canRemoveFromPlaylist = canRemoveFromPlaylist, isLocalTrack = isLocalTrack,
         onClose = onClose, onControl = onControl, onSeek = onSeek,
         onShuffle = onShuffle, onRepeat = onRepeat, onQueue = onQueue,
         onLyrics = onLyrics, onLyricsSync = onLyricsSync, onEqualizer = onEqualizer,
