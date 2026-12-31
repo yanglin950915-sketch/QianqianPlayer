@@ -1536,24 +1536,35 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     }
     var accountRefresh by remember { mutableStateOf(0) }
     LaunchedEffect(accountRefresh) {
-        remotePlaylists = emptyList()
         val providers = listOf(
             "netease" to OnlineMusicRepository.PROVIDER_NETEASE,
             "bilibili" to OnlineMusicRepository.PROVIDER_BILIBILI,
             "kugou" to OnlineMusicRepository.PROVIDER_KUGOU
         )
-        val loaded = mutableListOf<OnlinePlaylist>()
+        // Never blank the shelf before network requests finish. A failed provider
+        // must not make its previously cached playlists disappear.
+        val cached = readCatalogPlaylists(playerPrefs, "my_online_playlists")
+        val loadedBySource = cached.associateBy { it.source + ":" + it.id }.toMutableMap()
         for ((providerId, displayName) in providers) {
-            if (PlatformAuthStore.state(context, providerId).loggedIn) {
-                val result = runCatching {
-                    withContext(Dispatchers.IO) {
-                        OnlineMusicRepository.userPlaylists(displayName, PlatformAuthStore.cookies(context, providerId))
-                    }
+            val account = PlatformAuthStore.state(context, providerId)
+            if (!account.loggedIn) continue
+            val result = runCatching {
+                withContext(Dispatchers.IO) {
+                    OnlineMusicRepository.userPlaylists(displayName, PlatformAuthStore.cookies(context, providerId))
                 }
-                result.onSuccess { loaded += it }
+            }
+            result.onSuccess { playlists ->
+                // Replace this provider's cache only when the server returned real
+                // playlist data. Empty/error responses are not treated as deletion.
+                if (playlists.isNotEmpty()) {
+                    loadedBySource.keys.removeAll { it.startsWith(displayName + ":") }
+                    playlists.forEach { loadedBySource[it.source + ":" + it.id] = it }
+                }
             }
         }
+        val loaded = loadedBySource.values.toList()
         remotePlaylists = loaded
+        playerPrefs.edit().putString("my_online_playlists", writeCatalogPlaylists(loaded)).apply()
         if (selectedRemotePlaylist != null && loaded.none { remotePlaylistLabel(it) == activePlaylist }) {
             activePlaylist = "本地音乐"
             remotePlaylistTracks = emptyList()
