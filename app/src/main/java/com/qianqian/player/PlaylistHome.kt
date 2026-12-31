@@ -36,37 +36,69 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.withLock
 import android.util.LruCache
 import java.net.HttpURLConnection
 import java.net.URL
 
 internal object PlaylistArtworkMemoryCache {
-    private val bitmaps = object : LruCache<String, Bitmap>(12 * 1024) {
+    // Keep enough decoded thumbnails alive while users move between the playlist
+    // and catalog tabs. The previous 12 MB limit evicted covers during normal use.
+    private val bitmaps = object : LruCache<String, Bitmap>(64 * 1024) {
         override fun sizeOf(key: String, value: Bitmap): Int = (value.byteCount / 1024).coerceAtLeast(1)
     }
+    private val loadLocks = java.util.concurrent.ConcurrentHashMap<String, kotlinx.coroutines.sync.Mutex>()
 
     fun get(url: String): Bitmap? = synchronized(bitmaps) { bitmaps.get(url) }
 
-    suspend fun load(url: String): Bitmap? {
+    suspend fun load(context: android.content.Context, url: String): Bitmap? {
         if (url.isBlank()) return null
         get(url)?.let { return it }
-        val decoded = withContext(Dispatchers.IO) {
-            runCatching {
-                val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-                    connectTimeout = 8000
-                    readTimeout = 10000
-                    setRequestProperty("User-Agent", "Mozilla/5.0")
-                }
-                try {
-                    if (connection.responseCode !in 200..299) return@runCatching null
-                    connection.inputStream.use { android.graphics.BitmapFactory.decodeStream(it) }
-                } finally {
-                    connection.disconnect()
-                }
-            }.getOrNull()
-        } ?: return null
-        synchronized(bitmaps) { bitmaps.put(url, decoded) }
-        return decoded
+        val lock = loadLocks.getOrPut(url) { kotlinx.coroutines.sync.Mutex() }
+        return lock.withLock {
+            get(url)?.let { return@withLock it }
+            val cacheDir = java.io.File(context.cacheDir, "playlist_artwork").apply { mkdirs() }
+            val key = java.security.MessageDigest.getInstance("SHA-256")
+                .digest(url.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
+            val cachedFile = java.io.File(cacheDir, "$key.img")
+            val decoded = withContext(Dispatchers.IO) {
+                runCatching {
+                    if (!cachedFile.isFile || cachedFile.length() == 0L) {
+                        val temporary = java.io.File(cacheDir, "$key.tmp")
+                        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+                            connectTimeout = 8000
+                            readTimeout = 10000
+                            instanceFollowRedirects = true
+                            setRequestProperty("User-Agent", "Mozilla/5.0")
+                        }
+                        try {
+                            if (connection.responseCode !in 200..299) return@runCatching null
+                            connection.inputStream.use { input ->
+                                temporary.outputStream().buffered().use { output -> input.copyTo(output) }
+                            }
+                            if (!temporary.renameTo(cachedFile)) {
+                                temporary.copyTo(cachedFile, overwrite = true)
+                                temporary.delete()
+                            }
+                        } finally {
+                            connection.disconnect()
+                        }
+                    }
+                    val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    android.graphics.BitmapFactory.decodeFile(cachedFile.absolutePath, bounds)
+                    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+                        cachedFile.delete()
+                        return@runCatching null
+                    }
+                    var sample = 1
+                    while (bounds.outWidth / sample > 640 || bounds.outHeight / sample > 640) sample *= 2
+                    val options = android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }
+                    android.graphics.BitmapFactory.decodeFile(cachedFile.absolutePath, options)
+                }.getOrNull()
+            } ?: return@withLock null
+            synchronized(bitmaps) { bitmaps.put(url, decoded) }
+            decoded
+        }
     }
 }
 
@@ -374,10 +406,11 @@ private fun PlaylistTrackArtwork(track: Track, modifier: Modifier, accent: Color
 
 @Composable
 private fun PlaylistRemoteCover(url: String, modifier: Modifier, accent: Color) {
+    val context = LocalContext.current
     var bitmap by remember(url) { mutableStateOf(PlaylistArtworkMemoryCache.get(url)) }
     LaunchedEffect(url) {
         if (bitmap == null && url.isNotBlank()) {
-            bitmap = PlaylistArtworkMemoryCache.load(url)
+            bitmap = PlaylistArtworkMemoryCache.load(context, url)
         }
     }
     Box(modifier.clip(RoundedCornerShape(12.dp)).background(accent.copy(alpha = .12f)), contentAlignment = Alignment.Center) {
