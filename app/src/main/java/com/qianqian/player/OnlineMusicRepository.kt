@@ -390,11 +390,11 @@ object OnlineMusicRepository {
         // Created folders and folders collected from other users are separate
         // Bilibili APIs. The old implementation fetched only the created list.
         requestFolders(
-            "https://api.bilibili.com/x/v3/fav/folder/created/list-all?up_mid=$mid&jsonp=jsonp"
+            "https://api.bilibili.com/x/v3/fav/folder/created/list-all?up_mid=$mid"
         )
         var page = 1
         while (page <= 50) {
-            val url = "https://api.bilibili.com/x/v3/fav/folder/collected/list?up_mid=$mid&pn=$page&ps=20&platform=web&jsonp=jsonp"
+            val url = "https://api.bilibili.com/x/v3/fav/folder/collected/list?up_mid=$mid&pn=$page&ps=20&platform=web"
             val count = requestFolders(url)
             if (count < 20) break
             page++
