@@ -1554,11 +1554,10 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     }
                 }
                 val fresh = result.getOrNull().orEmpty()
-                if (result.isSuccess && fresh.isNotEmpty()) {
-                    loaded += fresh
-                } else {
-                    loaded += cachedProviderPlaylists
-                }
+                // Merge instead of replacing: platform endpoints may return only a
+                // partial page or temporarily omit collected playlists.
+                loaded += fresh
+                loaded += cachedProviderPlaylists
             } else {
                 // Retain cached entries until the user explicitly logs out.
                 loaded += cachedProviderPlaylists
