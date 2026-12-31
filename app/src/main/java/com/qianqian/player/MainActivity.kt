@@ -777,11 +777,11 @@ private fun SongMetadataEditorDialog(
                     if (autoFillLoading) {
                         CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
                         Spacer(Modifier.width(8.dp))
-                        Text("正在匹配网易云…")
+                        Text("正在在线匹配…")
                     } else {
                         Icon(Icons.Default.AutoFixHigh, contentDescription = null, modifier = Modifier.size(17.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("网易云匹配补全")
+                        Text("在线匹配补全")
                     }
                 }
                 if (message.isNotBlank()) Text(message, color = colors.onSurfaceVariant, fontSize = AppTypography.caption)
