@@ -1536,9 +1536,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     }
     var accountRefresh by remember { mutableStateOf(0) }
     LaunchedEffect(accountRefresh) {
-        // Keep the last successful list visible while refreshing. A temporary
-        // platform/network failure must never erase a user's saved playlists.
-        val previous = remotePlaylists
+        remotePlaylists = emptyList()
         val providers = listOf(
             "netease" to OnlineMusicRepository.PROVIDER_NETEASE,
             "bilibili" to OnlineMusicRepository.PROVIDER_BILIBILI,
@@ -1546,30 +1544,17 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
         )
         val loaded = mutableListOf<OnlinePlaylist>()
         for ((providerId, displayName) in providers) {
-            val cachedProviderPlaylists = previous.filter { it.source == displayName }
             if (PlatformAuthStore.state(context, providerId).loggedIn) {
                 val result = runCatching {
                     withContext(Dispatchers.IO) {
                         OnlineMusicRepository.userPlaylists(displayName, PlatformAuthStore.cookies(context, providerId))
                     }
                 }
-                val fresh = result.getOrNull().orEmpty()
-                // Merge instead of replacing: platform endpoints may return only a
-                // partial page or temporarily omit collected playlists.
-                loaded += fresh
-                loaded += cachedProviderPlaylists
-            } else {
-                // Retain cached entries until the user explicitly logs out.
-                loaded += cachedProviderPlaylists
+                result.onSuccess { loaded += it }
             }
         }
-        val knownSources = providers.map { it.second }.toSet()
-        loaded += previous.filter { it.source !in knownSources }
-        remotePlaylists = loaded.distinctBy { "${it.source}:${it.id}" }
-        playerPrefs.edit()
-            .putString("my_online_playlists", writeCatalogPlaylists(remotePlaylists))
-            .apply()
-        if (selectedRemotePlaylist != null && remotePlaylists.none { remotePlaylistLabel(it) == activePlaylist }) {
+        remotePlaylists = loaded
+        if (selectedRemotePlaylist != null && loaded.none { remotePlaylistLabel(it) == activePlaylist }) {
             activePlaylist = "本地音乐"
             remotePlaylistTracks = emptyList()
         }
