@@ -2436,7 +2436,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     },
                     onTrackClick = { track, list ->
                         currentTitle = track.title; currentArtist = track.artist; currentTrackId = track.id
-                        queueTracks = list; onPlay(track, list); mainTab = 0
+                        queueTracks = list; onPlay(track, list)
                     }
                 )
             
@@ -2457,7 +2457,6 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         currentTrackId = track.id
                         queueTracks = matches
                         onPlay(track, matches)
-                        mainTab = 0
                     }
                 )
             
@@ -3075,7 +3074,6 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                             queueTracks = historyTracks
                                             onPlay(track, historyTracks)
                                             historyOpen = false
-                                            mainTab = 0
                                         }.padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
                                             Icon(Icons.Default.History, null, tint = MaterialTheme.colorScheme.primary)
                                             Spacer(Modifier.width(10.dp))
@@ -4421,6 +4419,9 @@ private fun DiscoverMusicPage(
 ) {
     // Handle Back before the app-level tab handler so catalog details return to the catalog.
     BackHandler(enabled = selectedPlaylist != null) { onPlaylistBack() }
+    // Keep both catalog scroll positions while moving between catalog and playlist detail.
+    val catalogHomeListState = rememberLazyListState()
+    val catalogDetailListState = rememberLazyListState()
     if (selectedPlaylist != null) {
         Column(modifier.fillMaxSize().background(pageBackground)) {
             AnimatedContent(
@@ -4459,6 +4460,7 @@ private fun DiscoverMusicPage(
                         }
                     } else {
                         LazyColumn(
+                            state = catalogDetailListState,
                             modifier = Modifier.weight(1f).fillMaxWidth(),
                             contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 112.dp)
                         ) {
@@ -4502,6 +4504,7 @@ private fun DiscoverMusicPage(
             }
         )
         LazyColumn(
+            state = catalogHomeListState,
             modifier = Modifier.fillMaxWidth().weight(1f),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)
