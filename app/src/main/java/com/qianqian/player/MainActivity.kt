@@ -4459,8 +4459,11 @@ private fun DiscoverMusicPage(
     val statusBarScrollTab = LocalStatusBarScrollTab.current
     LaunchedEffect(statusBarScrollRequest, selectedPlaylist, statusBarScrollTab) {
         if (statusBarScrollRequest > 0 && statusBarScrollTab == 2) {
-            if (selectedPlaylist == null) catalogHomeListState.animateScrollToItem(0)
-            else catalogDetailListState.animateScrollToItem(0)
+            if (selectedPlaylist == null) {
+                if (catalogHomeListState.layoutInfo.totalItemsCount > 0) catalogHomeListState.animateScrollToItem(0)
+            } else if (catalogDetailListState.layoutInfo.totalItemsCount > 0) {
+                catalogDetailListState.animateScrollToItem(0)
+            }
         }
     }
     if (selectedPlaylist != null) {
