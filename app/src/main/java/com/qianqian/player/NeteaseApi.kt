@@ -135,15 +135,25 @@ object NeteaseApi {
             ?.takeIf { it > 0L }
             ?: account.optJSONObject("account")?.optLong("id", 0L)?.takeIf { it > 0L }
             ?: throw IllegalStateException("无法读取网易云账号信息，请重新登录")
-        val response = postWeApi(
-            "/weapi/user/playlist",
-            JSONObject().put("uid", uid).put("limit", 200).put("offset", 0).put("includeVideo", true),
-            cookieMap
-        ).body
-        val items = response.optJSONArray("playlist") ?: return emptyList()
+        // The API is paginated. Fetch every page; requesting only offset=0
+        // silently hides playlists after the first 200.
+        val items = mutableListOf<JSONObject>()
+        val pageSize = 200
+        var offset = 0
+        while (offset < 10000) {
+            val response = postWeApi(
+                "/weapi/user/playlist",
+                JSONObject().put("uid", uid).put("limit", pageSize).put("offset", offset).put("includeVideo", true),
+                cookieMap
+            ).body
+            val page = response.optJSONArray("playlist")
+                ?: throw IllegalStateException("网易云没有返回个人歌单列表")
+            for (i in 0 until page.length()) page.optJSONObject(i)?.let(items::add)
+            if (page.length() < pageSize) break
+            offset += page.length()
+        }
         return buildList {
-            for (i in 0 until items.length()) {
-                val item = items.optJSONObject(i) ?: continue
+            for (item in items) {
                 val id = item.optLong("id", 0L)
                 val title = item.optString("name")
                 if (id <= 0L || title.isBlank()) continue
@@ -156,7 +166,7 @@ object NeteaseApi {
                     source = OnlineMusicRepository.PROVIDER_NETEASE
                 ))
             }
-        }
+        }.distinctBy { it.id }
     }
 
     fun addTrackToPlaylist(playlistId: String, songId: String, cookieMap: Map<String, String>) {
