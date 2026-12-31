@@ -7,8 +7,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
-import android.os.SystemClock
-import android.view.MotionEvent
 import android.provider.MediaStore
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -85,8 +83,6 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
@@ -102,8 +98,6 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 
-internal val LocalStatusBarScrollRequest = staticCompositionLocalOf { 0 }
-internal val LocalStatusBarScrollTab = staticCompositionLocalOf { 0 }
 private val Paper = Color(0xFFFFFFFF)
 private const val EXTRA_OPEN_HOME = "open_player_home"
 private const val EXTRA_OPEN_DOWNLOADS = "open_downloads_page"
@@ -114,41 +108,6 @@ class MainActivity : ComponentActivity() {
     private var controller: MediaController? = null
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var openHomeRequest by mutableIntStateOf(0)
-    private var statusBarDoubleTapRequest by mutableIntStateOf(0)
-    private var lastStatusBarTapUptimeMs = 0L
-    private var statusBarTouchDownX = 0f
-    private var statusBarTouchDownY = 0f
-
-    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
-        when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN -> {
-                statusBarTouchDownX = event.rawX
-                statusBarTouchDownY = event.rawY
-            }
-            MotionEvent.ACTION_UP -> {
-                val rootInsets = ViewCompat.getRootWindowInsets(window.decorView)
-                val statusBarHeight = rootInsets?.getInsets(WindowInsetsCompat.Type.statusBars())?.top
-                    ?.takeIf { it > 0 } ?: runCatching {
-                    val resourceId = resources.getIdentifier("status_bar_height", "dimen", "android")
-                    if (resourceId != 0) resources.getDimensionPixelSize(resourceId) else 0
-                }.getOrDefault(0)
-                val touchSlop = android.view.ViewConfiguration.get(this).scaledTouchSlop.toFloat()
-                val isTap = kotlin.math.abs(event.rawX - statusBarTouchDownX) <= touchSlop &&
-                    kotlin.math.abs(event.rawY - statusBarTouchDownY) <= touchSlop
-                if (isTap && statusBarHeight > 0 && statusBarTouchDownY <= statusBarHeight.toFloat()) {
-                    val now = SystemClock.uptimeMillis()
-                    if (now - lastStatusBarTapUptimeMs in 50L..450L) {
-                        statusBarDoubleTapRequest++
-                        lastStatusBarTapUptimeMs = 0L
-                    } else {
-                        lastStatusBarTapUptimeMs = now
-                    }
-                }
-            }
-        }
-        return super.dispatchTouchEvent(event)
-    }
-
     private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> if (granted) recreate() }
     private val visualizerPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> if (granted) recreate() }
     override fun onNewIntent(intent: Intent) {
@@ -188,7 +147,6 @@ class MainActivity : ComponentActivity() {
         }, ContextCompat.getMainExecutor(this))
         setContent {
             PlayerHome(
-            statusBarScrollRequest = statusBarDoubleTapRequest,
             startupSafeMode = startupSafeMode,
             openHomeRequest = openHomeRequest,
             onPlay = { track, queue ->
@@ -879,7 +837,6 @@ private fun PersistentTabLayer(
 
 @Composable
 private fun PlayerTabScene(
-    statusBarScrollRequest: Int,
     visitedTabs: Set<Int>,
     mainTab: Int,
     animateTabTransitions: Boolean = true,
@@ -906,8 +863,6 @@ private fun PlayerTabScene(
     val liquidBackdropState = remember { LiquidGlassBackdropState(liquidBackdrop) }
     CompositionLocalProvider(
         LocalLiquidGlassBackdrop provides liquidBackdropState,
-        LocalStatusBarScrollRequest provides statusBarScrollRequest,
-        LocalStatusBarScrollTab provides mainTab
     ) {
         // The system can resize this activity into a floating window without changing
         // the physical display size. Measure the constraints actually granted to Compose.
@@ -1046,7 +1001,7 @@ private fun PlayerBottomNavigation(
 }
 
 @Composable
-private fun PlayerHome(statusBarScrollRequest: Int, openHomeRequest: Int, onPlay: (Track, List<Track>) -> Unit, onControl: (String) -> Unit, isPlaying: () -> Boolean, player: () -> Player?, onRequestVisualizerPermission: () -> Unit, startupSafeMode: Boolean = false) {
+private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Unit, onControl: (String) -> Unit, isPlaying: () -> Boolean, player: () -> Player?, onRequestVisualizerPermission: () -> Unit, startupSafeMode: Boolean = false) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val playerPrefs = remember(context) { context.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE) }
     val floatingLyricsPrefs = remember(context) { context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE) }
@@ -2612,7 +2567,6 @@ private fun PlayerHome(statusBarScrollRequest: Int, openHomeRequest: Int, onPlay
                 )
             }
             PlayerTabScene(
-                statusBarScrollRequest = statusBarScrollRequest,
                 visitedTabs = visitedTabs,
                 mainTab = mainTab,
                 animateTabTransitions = !suppressTabTransitions,
@@ -4348,13 +4302,6 @@ private fun LocalTrackSearchPage(
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val searchListState = rememberLazyListState()
-    val statusBarScrollRequest = LocalStatusBarScrollRequest.current
-    val statusBarScrollTab = LocalStatusBarScrollTab.current
-    LaunchedEffect(statusBarScrollRequest, statusBarScrollTab) {
-        if (statusBarScrollRequest > 0 && statusBarScrollTab == 1 && searchListState.layoutInfo.totalItemsCount > 0) {
-            searchListState.animateScrollToItem(0)
-        }
-    }
     val lyricPrefs = remember(context) { context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE) }
     var searchScope by remember { mutableStateOf("全部") }
     var sortMode by remember { mutableStateOf("匹配度") }
@@ -4516,17 +4463,6 @@ private fun DiscoverMusicPage(
     // Keep both catalog scroll positions while moving between catalog and playlist detail.
     val catalogHomeListState = rememberLazyListState()
     val catalogDetailListState = rememberLazyListState()
-    val statusBarScrollRequest = LocalStatusBarScrollRequest.current
-    val statusBarScrollTab = LocalStatusBarScrollTab.current
-    LaunchedEffect(statusBarScrollRequest, selectedPlaylist, statusBarScrollTab) {
-        if (statusBarScrollRequest > 0 && statusBarScrollTab == 2) {
-            if (selectedPlaylist == null) {
-                if (catalogHomeListState.layoutInfo.totalItemsCount > 0) catalogHomeListState.animateScrollToItem(0)
-            } else if (catalogDetailListState.layoutInfo.totalItemsCount > 0) {
-                catalogDetailListState.animateScrollToItem(0)
-            }
-        }
-    }
     if (selectedPlaylist != null) {
         Column(modifier.fillMaxSize().background(pageBackground)) {
             AnimatedContent(
@@ -4701,11 +4637,6 @@ private fun SettingsHomePage(
     appColors: ColorScheme,
     onSelectItem: (String) -> Unit
 ) {
-    val statusBarScrollRequest = LocalStatusBarScrollRequest.current
-    val statusBarScrollTab = LocalStatusBarScrollTab.current
-    LaunchedEffect(statusBarScrollRequest, statusBarScrollTab) {
-        if (statusBarScrollRequest > 0 && statusBarScrollTab == 4) listState.animateScrollToItem(0)
-    }
     val settingsItems = listOf(
         Triple("播放与定时", "播放控制、定时停止与淡入淡出", Icons.Default.PlayCircle),
         Triple("播放体验", "音质选择、播放优先级与播放行为", Icons.Default.Tune),
