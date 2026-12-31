@@ -60,12 +60,12 @@ object M3uPlaylistCodec {
                 }
             }
         }
-        require(entries.isNotEmpty()) { "M3U 文件中没有歌曲条目" }
+        require(entries.isNotEmpty()) { "M3U 文件中没有音乐条目" }
         return M3uPlaylist(entries)
     }
 
     fun encode(entries: List<M3uEntry>): String {
-        require(entries.isNotEmpty()) { "当前歌单没有可导出的歌曲" }
+        require(entries.isNotEmpty()) { "当前歌单没有可导出的音乐" }
         return buildString {
             append("#EXTM3U\n")
             entries.forEach { entry ->

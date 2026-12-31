@@ -120,15 +120,21 @@ internal fun LandscapePlayerScreen(
     onEqualizer: () -> Unit,
     systemAutoRotateEnabled: Boolean,
     manualLandscapeMode: Boolean,
+    keepScreenOnLandscape: Boolean,
     onExitManualLandscape: () -> Unit,
     onCloseLandscape: () -> Unit
 ) {
     val context = LocalContext.current
     val activity = remember(context) { context.findHostActivity() }
-    DisposableEffect(activity) {
+    DisposableEffect(activity, keepScreenOnLandscape) {
         val window = activity?.window
+        val hadKeepScreenOn = window != null &&
+            (window.attributes.flags and android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) != 0
         if (window != null) {
             WindowCompat.setDecorFitsSystemWindows(window, false)
+            if (keepScreenOnLandscape) {
+                window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            }
             WindowCompat.getInsetsController(window, window.decorView).apply {
                 systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
                 hide(WindowInsetsCompat.Type.systemBars())
@@ -136,14 +142,15 @@ internal fun LandscapePlayerScreen(
         }
         onDispose {
             if (window != null) {
+                if (!hadKeepScreenOn) {
+                    window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                }
                 WindowCompat.getInsetsController(window, window.decorView)
                     .show(WindowInsetsCompat.Type.systemBars())
             }
         }
     }
     val colors = MaterialTheme.colorScheme
-    val visualizerPrefs = remember(context) { context.getSharedPreferences("qianqian_player", Context.MODE_PRIVATE) }
-    var visualizerMode by remember(context) { mutableStateOf(visualizerPrefs.getString("visualizer_mode", "spectrum") ?: "spectrum") }
     val spectrumAnimation = androidx.compose.animation.core.rememberInfiniteTransition(label = "landscape-spectrum")
     val pulse by spectrumAnimation.animateFloat(initialValue = .7f, targetValue = 1f, animationSpec = androidx.compose.animation.core.infiniteRepeatable<Float>(animation = androidx.compose.animation.core.tween<Float>(520), repeatMode = androidx.compose.animation.core.RepeatMode.Reverse), label = "landscape-spectrum-pulse")
     // Sensor-driven landscape exits to the mini-player. A manually requested
@@ -171,7 +178,43 @@ internal fun LandscapePlayerScreen(
                 listOf(Color(0xC91B1518), Color(0x9E251A20), Color(0xB8141720))
             )
         ))
-        val paneGap = 18.dp
+        // 横屏只保留固定频谱样式，将其铺在内容后方作为低对比度氛围背景。
+        // 竖屏播放器仍使用原有频谱样式与切换逻辑。
+        if (isPlaying) {
+            Box(
+                Modifier.fillMaxWidth(.98f).fillMaxHeight(.36f)
+                    .align(Alignment.BottomCenter)
+                    .graphicsLayer(alpha = .32f)
+            ) {
+                val backgroundBars = if (spectrum.isEmpty()) {
+                    List(72) { i -> .12f + ((i * 29 + 13) % 48) / 100f }
+                } else {
+                    List(72) { i -> spectrum.getOrElse(i % spectrum.size) { .15f } }
+                }
+                Row(
+                    Modifier.fillMaxSize(),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    verticalAlignment = Alignment.Bottom
+                ) {
+                    backgroundBars.forEach { raw ->
+                        val barHeight = (raw * pulse).coerceIn(.05f, .88f)
+                        Box(
+                            Modifier.weight(1f).fillMaxHeight(barHeight)
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(
+                                            colors.primary.copy(alpha = .52f),
+                                            colors.secondary.copy(alpha = .20f)
+                                        )
+                                    ),
+                                    RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp)
+                                )
+                        )
+                    }
+                }
+            }
+        }
+        val paneGap = 24.dp
         val horizontalInset = 20.dp
         // The elapsed-time label occupies a fixed 30dp before the seek track.
         // Match that exact inset on the far right of the lyric pane so the
@@ -179,21 +222,21 @@ internal fun LandscapePlayerScreen(
         val seekEdgeInset = 30.dp
         val paneWidth = (maxWidth - horizontalInset * 2 - paneGap) / 2
         Row(
-            Modifier.fillMaxSize().padding(horizontal = horizontalInset, vertical = 12.dp).offset(x = 32.dp),
+            Modifier.fillMaxSize().padding(horizontal = horizontalInset, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(paneGap),
             verticalAlignment = Alignment.CenterVertically
         ) {
             // 左侧播放区：以整栏高度统一分配封面、进度、控件和频谱的垂直间距。
-            // 不再让封面占满剩余权重空间，避免歌曲信息和控制区紧贴封面。
+            // 不再让封面占满剩余权重空间，避免音乐信息和控制区紧贴封面。
             BoxWithConstraints(
                 Modifier.width(paneWidth).fillMaxHeight()
             ) {
-                val coverSize = minOf(maxHeight * .50f, maxWidth * .98f)
+                val coverSize = minOf(maxHeight * .58f, maxWidth * .98f)
                 Column(
                     Modifier.fillMaxSize(),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    // 上半区只放封面和歌曲信息，避免播放控件紧贴封面。
+                    // 上半区只放封面和音乐信息，避免播放控件紧贴封面。
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         if (artwork != null) {
                             Image(
@@ -213,10 +256,10 @@ internal fun LandscapePlayerScreen(
                             ) { Text("千千静听", color = colors.onSurfaceVariant, fontSize = 20.sp) }
                         }
                         Spacer(Modifier.height(12.dp))
-                        Row(
+                        Column(
                             Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
                             Text(
                                 title.ifBlank { "千千静听" },
@@ -224,24 +267,25 @@ internal fun LandscapePlayerScreen(
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center
                             )
-                            Spacer(Modifier.width(6.dp))
                             Text(
                                 artist.ifBlank { "未知艺术家" },
                                 color = Color.White.copy(alpha = .72f),
                                 fontSize = 12.sp,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center
                             )
                         }
                     }
 
-                    // 在歌曲信息与进度条之间保留独立呼吸区，不再平均挤压所有控件。
+                    // 在音乐信息与进度条之间保留独立呼吸区，不再平均挤压所有控件。
                     Spacer(Modifier.weight(1f))
 
                     // 进度轨道起点距左边缘 30dp；歌词区右边缘使用同样的 30dp 对称留白。
-                    Row(Modifier.fillMaxWidth(.78f).align(Alignment.CenterHorizontally).offset(y = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth(.88f).align(Alignment.CenterHorizontally).offset(y = (-8).dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             formatLandscapeTime(position),
                             color = Color.White.copy(alpha = .75f),
@@ -274,67 +318,41 @@ internal fun LandscapePlayerScreen(
                     // 六个操作位等宽分布在播放栏内，统一触控中心线；主播放键仅略大，
                     // 不再按窄栏宽度压缩所有按钮，也不让按钮彼此挤成一团。
                     Row(
-                        Modifier.fillMaxWidth(.78f).align(Alignment.CenterHorizontally).offset(y = 20.dp),
+                        Modifier.fillMaxWidth(.90f).align(Alignment.CenterHorizontally).offset(y = (-8).dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Box(Modifier.weight(1f).height(34.dp).clickable(onClick = onShuffle), contentAlignment = Alignment.Center) {
-                            Icon(Icons.Default.Shuffle, "随机播放", tint = if (shuffleEnabled) Color(0xFFFFC36A) else Color.White.copy(alpha = .82f), modifier = Modifier.size(15.dp))
+                        Box(Modifier.weight(1f).height(42.dp).clickable(onClick = onShuffle), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Default.Shuffle, "随机播放", tint = if (shuffleEnabled) Color(0xFFFFC36A) else Color.White.copy(alpha = .82f), modifier = Modifier.size(19.dp))
                         }
-                        Box(Modifier.weight(1f).height(34.dp).clickable { onControl("prev") }, contentAlignment = Alignment.Center) {
-                            Icon(Icons.Default.SkipPrevious, "上一首", tint = Color.White, modifier = Modifier.size(18.dp))
+                        Box(Modifier.weight(1f).height(42.dp).clickable { onControl("prev") }, contentAlignment = Alignment.Center) {
+                            Icon(Icons.Default.SkipPrevious, "上一首", tint = Color.White, modifier = Modifier.size(23.dp))
                         }
-                        Box(Modifier.weight(1f).height(34.dp).clickable { onControl("play") }, contentAlignment = Alignment.Center) {
-                            Box(Modifier.size(24.dp).clip(CircleShape).background(colors.primary), contentAlignment = Alignment.Center) {
+                        Box(Modifier.weight(1f).height(42.dp).clickable { onControl("play") }, contentAlignment = Alignment.Center) {
+                            Box(Modifier.size(32.dp).clip(CircleShape).background(colors.primary), contentAlignment = Alignment.Center) {
                                 Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                    "播放/暂停", tint = Color.White, modifier = Modifier.size(17.dp))
+                                    "播放/暂停", tint = Color.White, modifier = Modifier.size(23.dp))
                             }
                         }
-                        Box(Modifier.weight(1f).height(34.dp).clickable { onControl("next") }, contentAlignment = Alignment.Center) {
-                            Icon(Icons.Default.SkipNext, "下一首", tint = Color.White, modifier = Modifier.size(18.dp))
+                        Box(Modifier.weight(1f).height(42.dp).clickable { onControl("next") }, contentAlignment = Alignment.Center) {
+                            Icon(Icons.Default.SkipNext, "下一首", tint = Color.White, modifier = Modifier.size(23.dp))
                         }
-                        Box(Modifier.weight(1f).height(34.dp).clickable(onClick = onRepeat), contentAlignment = Alignment.Center) {
+                        Box(Modifier.weight(1f).height(42.dp).clickable(onClick = onRepeat), contentAlignment = Alignment.Center) {
                             Icon(if (repeatMode == Player.REPEAT_MODE_ONE) Icons.Default.RepeatOne else Icons.Default.Repeat,
                                 "循环模式", tint = if (repeatMode != Player.REPEAT_MODE_OFF) Color(0xFFFFC36A) else Color.White.copy(alpha = .82f),
-                                modifier = Modifier.size(15.dp))
+                                modifier = Modifier.size(19.dp))
                         }
-                        Box(Modifier.weight(1f).height(34.dp).clickable(onClick = onToggleFavorite), contentAlignment = Alignment.Center) {
+                        Box(Modifier.weight(1f).height(42.dp).clickable(onClick = onToggleFavorite), contentAlignment = Alignment.Center) {
                             Icon(if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                                 "喜欢", tint = if (isFavorite) Color(0xFFFF6B81) else Color.White,
-                                modifier = Modifier.size(15.dp))
+                                modifier = Modifier.size(19.dp))
                         }
                     }
-                    Spacer(Modifier.height(9.dp))
-
-                    // 频谱扩大到播放区的 96%，保留 68dp 高度，避免视觉上退化成细装饰条。
-                    Box(Modifier.fillMaxWidth(.88f).align(Alignment.CenterHorizontally).height(68.dp).clickable {
-                        val modes = listOf("spectrum", "scope", "dream")
-                        val next = modes[(modes.indexOf(visualizerMode).coerceAtLeast(0) + 1) % modes.size]
-                        visualizerMode = next
-                        visualizerPrefs.edit().putString("visualizer_mode", next).apply()
-                    }.padding(horizontal = 2.dp, vertical = 1.dp)) {
-                        val isScope = visualizerMode == "scope"
-                        val values = when (visualizerMode) {
-                            "scope" -> if (waveform.isEmpty()) List(64) { .08f } else List(64) { i -> kotlin.math.abs(waveform[(i * waveform.size / 64).coerceIn(0, waveform.lastIndex)]) }
-                            "dream" -> if (spectrum.isEmpty()) List(64) { i -> .12f + ((i * 17 + 9) % 50) / 100f } else List(64) { i -> (spectrum[i % spectrum.size] * (0.72f + (i % 5) * .07f)).coerceIn(0f, 1f) }
-                            else -> if (spectrum.isEmpty()) List(64) { i -> .10f + ((i * 29 + 13) % 48) / 100f } else List(64) { i -> spectrum.getOrElse(i % spectrum.size) { .15f } }
-                        }
-                        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(1.dp), verticalAlignment = if (isScope) Alignment.CenterVertically else Alignment.Bottom) {
-                            values.forEach { raw ->
-                                val height = (raw * if (isPlaying) pulse else .48f).coerceIn(.06f, .96f)
-                                val brush = when (visualizerMode) {
-                                    "scope" -> Brush.verticalGradient(listOf(Color(0xAA6FD6D1), Color(0xAA3E9FAE)))
-                                    "dream" -> Brush.verticalGradient(listOf(Color(0xBCEB9C45), Color(0xBCEB5E73), Color(0xBC8666D8)))
-                                    else -> Brush.verticalGradient(listOf(colors.primary.copy(alpha = .92f), colors.secondary.copy(alpha = .72f)))
-                                }
-                                Box(Modifier.weight(1f).fillMaxHeight(height).background(brush, RoundedCornerShape(topStart = 2.dp, topEnd = 2.dp)))
-                            }
-                        }
+                    // 横屏频谱已移至背景层，这里不再占用独立控件区域。
                     }
                 }
-            }
 
             // 歌词区右边缘向内收 seekEdgeInset，与进度条轨道左边缘形成镜像留白。
-            Column(Modifier.width(paneWidth - seekEdgeInset).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
+            Column(Modifier.width(paneWidth).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
                 if (lyricLines.isEmpty()) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Text("暂无可显示的歌词", color = Color.White.copy(alpha = .75f), fontSize = 16.sp)
