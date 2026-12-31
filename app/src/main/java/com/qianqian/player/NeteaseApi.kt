@@ -127,23 +127,86 @@ object NeteaseApi {
 
     /** Logged-in user's own and collected playlists for the playback sidebar. */
     fun userPlaylists(cookieMap: Map<String, String>): List<OnlinePlaylist> {
-        require(cookieMap["MUSIC_U"].isNullOrBlank().not() || cookieMap["MUSIC_A"].isNullOrBlank().not()) {
-            "请先登录网易云音乐账号"
+        val musicU = cookieMap.entries.firstOrNull { it.key.equals("MUSIC_U", true) }?.value
+        val musicA = cookieMap.entries.firstOrNull { it.key.equals("MUSIC_A", true) }?.value
+        require(!musicU.isNullOrBlank() || !musicA.isNullOrBlank()) {
+            "网易云登录凭据中缺少 MUSIC_U/MUSIC_A，请重新登录"
         }
-        val account = postWeApi("/weapi/nuser/account/get", JSONObject(), cookieMap).body
-        val uid = account.optJSONObject("profile")?.optLong("userId", 0L)
-            ?.takeIf { it > 0L }
+        val cookieHeader = cookieMap.entries
+            .filter { it.key.isNotBlank() && it.value.isNotBlank() }
+            .joinToString("; ") { "${it.key}=${it.value}" }
+
+        // Use the same account endpoint as login validation first. Some account
+        // sessions no longer return profile from the encrypted /weapi endpoint.
+        fun readAccount(url: String, post: Boolean): JSONObject {
+            val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+                requestMethod = if (post) "POST" else "GET"
+                connectTimeout = 10000
+                readTimeout = 15000
+                setRequestProperty("User-Agent", UA)
+                setRequestProperty("Referer", ORIGIN + "/")
+                setRequestProperty("Accept", "application/json, text/plain, */*")
+                setRequestProperty("Cookie", cookieHeader)
+                if (post) {
+                    doOutput = true
+                    setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
+                }
+            }
+            return try {
+                if (post) {
+                    val payload = JSONObject()
+                    val encrypted = encryptWeApi(payload.toString())
+                    val body = "params=" + enc(encrypted.first) + "&encSecKey=" + enc(encrypted.second)
+                    connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+                }
+                val status = connection.responseCode
+                val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+                val raw = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+                require(status in 200..299) { "网易云账号接口 HTTP $status" }
+                JSONObject(raw)
+            } finally {
+                connection.disconnect()
+            }
+        }
+
+        val account = runCatching {
+            readAccount("https://music.163.com/api/nuser/account/get", false)
+        }.recoverCatching {
+            readAccount(ORIGIN + "/weapi/nuser/account/get", true)
+        }.getOrElse { throw IllegalStateException("读取网易云账号信息失败：${it.message ?: "账号接口异常"}") }
+        val accountCode = account.optInt("code", 200)
+        require(accountCode == 200) {
+            "网易云账号校验失败（${accountCode}）：${account.optString("message").ifBlank { account.optString("msg") }.ifBlank { "Cookie 可能已失效" }}"
+        }
+        val uid = account.optJSONObject("profile")?.optLong("userId", 0L)?.takeIf { it > 0L }
             ?: account.optJSONObject("account")?.optLong("id", 0L)?.takeIf { it > 0L }
-            ?: throw IllegalStateException("无法读取网易云账号信息，请重新登录")
-        val response = postWeApi(
-            "/weapi/user/playlist",
-            JSONObject().put("uid", uid).put("limit", 200).put("offset", 0).put("includeVideo", true),
-            cookieMap
-        ).body
-        val items = response.optJSONArray("playlist") ?: return emptyList()
+            ?: throw IllegalStateException("网易云已登录，但账号接口没有返回用户 ID")
+
+        val items = linkedMapOf<Long, JSONObject>()
+        val pageSize = 100
+        var offset = 0
+        while (offset < 10000) {
+            val response = postWeApi(
+                "/weapi/user/playlist",
+                JSONObject().put("uid", uid).put("limit", pageSize).put("offset", offset).put("includeVideo", true),
+                cookieMap
+            ).body
+            val responseCode = response.optInt("code", 200)
+            require(responseCode == 200) {
+                "读取网易云个人歌单失败（${responseCode}）：${response.optString("message").ifBlank { response.optString("msg") }.ifBlank { "接口拒绝请求" }}"
+            }
+            val page = response.optJSONArray("playlist")
+                ?: throw IllegalStateException("网易云歌单接口未返回 playlist 字段")
+            for (i in 0 until page.length()) {
+                val item = page.optJSONObject(i) ?: continue
+                val id = item.optLong("id", 0L)
+                if (id > 0L) items[id] = item
+            }
+            if (page.length() < pageSize) break
+            offset += page.length()
+        }
         return buildList {
-            for (i in 0 until items.length()) {
-                val item = items.optJSONObject(i) ?: continue
+            for (item in items.values) {
                 val id = item.optLong("id", 0L)
                 val title = item.optString("name")
                 if (id <= 0L || title.isBlank()) continue
@@ -161,13 +224,13 @@ object NeteaseApi {
 
     fun addTrackToPlaylist(playlistId: String, songId: String, cookieMap: Map<String, String>) {
         require(cookieMap["MUSIC_U"].isNullOrBlank().not() || cookieMap["MUSIC_A"].isNullOrBlank().not()) { "请先登录网易云音乐账号" }
-        require(playlistId.toLongOrNull()?.let { it > 0L } == true && songId.toLongOrNull()?.let { it > 0L } == true) { "在线歌单或歌曲 ID 无效" }
+        require(playlistId.toLongOrNull()?.let { it > 0L } == true && songId.toLongOrNull()?.let { it > 0L } == true) { "在线歌单或音乐 ID 无效" }
         val payload = JSONObject().put("op", "add").put("pid", playlistId).put("trackIds", JSONArray().put(songId).toString())
         val response = postWeApi("/weapi/playlist/manipulate/tracks", payload, cookieMap).body
-        require(response.optInt("code", -1) == 200) { response.optString("message").ifBlank { "网易云音乐添加歌曲失败" } }
+        require(response.optInt("code", -1) == 200) { response.optString("message").ifBlank { "网易云音乐添加音乐失败" } }
     }
 
-    // 首页榜单与雷达使用网易云公开歌单 ID，保留平台原始歌曲 ID 供后续音频解析。
+    // 首页榜单与雷达使用网易云公开歌单 ID，保留平台原始音乐 ID 供后续音频解析。
     fun radarTracks(cookieMap: Map<String, String> = emptyMap()): List<Track> =
         playlistTracks("3136952023", cookieMap).map { it.copy(folder = "网易云音乐 · 雷达") }
 

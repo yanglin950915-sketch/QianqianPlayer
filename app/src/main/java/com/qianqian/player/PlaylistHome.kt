@@ -36,6 +36,71 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.withLock
+import android.util.LruCache
+import java.net.HttpURLConnection
+import java.net.URL
+
+internal object PlaylistArtworkMemoryCache {
+    // Keep enough decoded thumbnails alive while users move between the playlist
+    // and catalog tabs. The previous 12 MB limit evicted covers during normal use.
+    private val bitmaps = object : LruCache<String, Bitmap>(64 * 1024) {
+        override fun sizeOf(key: String, value: Bitmap): Int = (value.byteCount / 1024).coerceAtLeast(1)
+    }
+    private val loadLocks = java.util.concurrent.ConcurrentHashMap<String, kotlinx.coroutines.sync.Mutex>()
+
+    fun get(url: String): Bitmap? = synchronized(bitmaps) { bitmaps.get(url) }
+
+    suspend fun load(context: android.content.Context, url: String): Bitmap? {
+        if (url.isBlank()) return null
+        get(url)?.let { return it }
+        val lock = loadLocks.getOrPut(url) { kotlinx.coroutines.sync.Mutex() }
+        return lock.withLock {
+            get(url)?.let { return@withLock it }
+            val cacheDir = java.io.File(context.cacheDir, "playlist_artwork").apply { mkdirs() }
+            val key = java.security.MessageDigest.getInstance("SHA-256")
+                .digest(url.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
+            val cachedFile = java.io.File(cacheDir, "$key.img")
+            val decoded = withContext(Dispatchers.IO) {
+                runCatching {
+                    if (!cachedFile.isFile || cachedFile.length() == 0L) {
+                        val temporary = java.io.File(cacheDir, "$key.tmp")
+                        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+                            connectTimeout = 8000
+                            readTimeout = 10000
+                            instanceFollowRedirects = true
+                            setRequestProperty("User-Agent", "Mozilla/5.0")
+                        }
+                        try {
+                            if (connection.responseCode !in 200..299) return@runCatching null
+                            connection.inputStream.use { input ->
+                                temporary.outputStream().buffered().use { output -> input.copyTo(output) }
+                            }
+                            if (!temporary.renameTo(cachedFile)) {
+                                temporary.copyTo(cachedFile, overwrite = true)
+                                temporary.delete()
+                            }
+                        } finally {
+                            connection.disconnect()
+                        }
+                    }
+                    val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    android.graphics.BitmapFactory.decodeFile(cachedFile.absolutePath, bounds)
+                    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+                        cachedFile.delete()
+                        return@runCatching null
+                    }
+                    var sample = 1
+                    while (bounds.outWidth / sample > 640 || bounds.outHeight / sample > 640) sample *= 2
+                    val options = android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }
+                    android.graphics.BitmapFactory.decodeFile(cachedFile.absolutePath, options)
+                }.getOrNull()
+            } ?: return@withLock null
+            synchronized(bitmaps) { bitmaps.put(url, decoded) }
+            decoded
+        }
+    }
+}
 
 @Composable
 internal fun PlaylistHomeScreen(
@@ -64,6 +129,8 @@ internal fun PlaylistHomeScreen(
     onToggleFavorite: (Long) -> Unit
 ) {
     var detail by remember { mutableStateOf<String?>(null) }
+    // Keep the source list alive while its detail screen is shown.
+    val homeListState = rememberLazyListState()
     val detailListState = rememberLazyListState()
     LaunchedEffect(detail, selectedTracks, currentTrackId) {
         if (detail != null && selectedTracks.isNotEmpty()) {
@@ -121,7 +188,8 @@ internal fun PlaylistHomeScreen(
                 }
             )
             LazyColumn(
-                Modifier.weight(1f).fillMaxWidth(),
+                state = homeListState,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 112.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
@@ -202,7 +270,7 @@ internal fun PlaylistHomeScreen(
                     IconButton(onClick = { detail = null }) { Icon(Icons.Default.ArrowBack, "返回歌单", tint = text) }
                     Column(Modifier.weight(1f)) {
                         Text(visibleDetail!!.substringAfter(" · ", visibleDetail), color = text, fontSize = AppTypography.pageTitle, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(if (remotePlaylistLoading) "正在加载歌单…" else "${selectedTracks.size} 首歌曲", color = muted, fontSize = 11.sp)
+                        Text(if (remotePlaylistLoading) "正在加载歌单…" else "${selectedTracks.size} 首音乐", color = muted, fontSize = 11.sp)
                     }
                     if (visibleDetail?.let { it in localPlaylistNames } == true) {
                         Box {
@@ -214,7 +282,7 @@ internal fun PlaylistHomeScreen(
                     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Icon(if (remotePlaylistLoading) Icons.Default.Sync else Icons.Default.QueueMusic, null, tint = muted, modifier = Modifier.size(42.dp))
-                            Text(if (remotePlaylistLoading) "正在读取歌曲" else "这个歌单还没有歌曲", color = muted)
+                            Text(if (remotePlaylistLoading) "正在读取音乐" else "这个歌单还没有音乐", color = muted)
                         }
                     }
                 } else {
@@ -341,18 +409,11 @@ private fun PlaylistTrackArtwork(track: Track, modifier: Modifier, accent: Color
 
 @Composable
 private fun PlaylistRemoteCover(url: String, modifier: Modifier, accent: Color) {
-    var bitmap by remember(url) { mutableStateOf<Bitmap?>(null) }
+    val context = LocalContext.current
+    var bitmap by remember(url) { mutableStateOf(PlaylistArtworkMemoryCache.get(url)) }
     LaunchedEffect(url) {
-        bitmap = if (url.isBlank()) null else withContext(Dispatchers.IO) {
-            runCatching {
-                val connection = java.net.URL(url).openConnection() as java.net.HttpURLConnection
-                try {
-                    connection.connectTimeout = 8000
-                    connection.readTimeout = 10000
-                    connection.setRequestProperty("User-Agent", "Mozilla/5.0")
-                    connection.inputStream.use { android.graphics.BitmapFactory.decodeStream(it) }
-                } finally { connection.disconnect() }
-            }.getOrNull()
+        if (bitmap == null && url.isNotBlank()) {
+            bitmap = PlaylistArtworkMemoryCache.load(context, url)
         }
     }
     Box(modifier.clip(RoundedCornerShape(12.dp)).background(accent.copy(alpha = .12f)), contentAlignment = Alignment.Center) {

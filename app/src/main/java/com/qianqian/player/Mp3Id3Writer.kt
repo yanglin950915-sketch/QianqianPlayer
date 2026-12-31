@@ -28,7 +28,7 @@ object Mp3Id3Writer {
         albumArtist: String = "", composer: String = "", year: String = "",
         trackNumber: String = "", discNumber: String = ""
     ) {
-        require(uri.scheme == "content") { "歌曲不是可写入的系统媒体文件" }
+        require(uri.scheme == "content") { "音乐不是可写入的系统媒体文件" }
         val displayName = context.contentResolver.query(
             uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null
         )?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0).orEmpty() else "" }.orEmpty()

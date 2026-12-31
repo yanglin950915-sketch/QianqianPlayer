@@ -26,7 +26,7 @@ class DownloadQueueService : Service() {
             val current = active.firstOrNull { it.status == "downloading" }
             val text = current?.let { "${it.title} · ${it.progress}%" } ?: "正在准备下载任务"
             val notification = buildNotification(
-                "正在下载 ${active.size} 首歌曲",
+                "正在下载 ${active.size} 首音乐",
                 "$text · 已完成 $complete 首",
                 current?.progress,
                 current == null || current.totalBytes <= 0L

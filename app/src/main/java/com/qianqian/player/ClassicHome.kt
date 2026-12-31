@@ -285,7 +285,7 @@ internal fun ClassicHomeScreen(
                                 contentAlignment = Alignment.Center
                             ) {
                                 if (currentArtwork != null) {
-                                    Image(currentArtwork.asImageBitmap(), "当前歌曲专辑封面", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                                    Image(currentArtwork.asImageBitmap(), "当前音乐专辑封面", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                                 } else {
                                     Box(Modifier.fillMaxSize().background(displaySurface), contentAlignment = Alignment.Center) {
                                         Icon(Icons.Default.Album, null, tint = glassAccent, modifier = Modifier.size(artworkSize * .56f))
@@ -361,7 +361,7 @@ internal fun ClassicHomeScreen(
                                 Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, "播放/暂停", tint = Color.White, modifier = Modifier.size(27.dp))
                             }
                             IconButton(onClick = { onControl("next") }, modifier = Modifier.size(38.dp)) { Icon(Icons.Default.SkipNext, "下一首", tint = glassText, modifier = Modifier.size(25.dp)) }
-                            IconButton(onClick = onDownload, modifier = Modifier.size(34.dp)) { Icon(Icons.Default.Download, "下载当前在线歌曲", tint = glassMuted, modifier = Modifier.size(19.dp)) }
+                            IconButton(onClick = onDownload, modifier = Modifier.size(34.dp)) { Icon(Icons.Default.Download, "下载当前在线音乐", tint = glassMuted, modifier = Modifier.size(19.dp)) }
                             IconButton(onClick = { setPlaylistVisible(!playlistVisible) }, modifier = Modifier.size(30.dp)) { Icon(Icons.Default.QueueMusic, "音乐列表", tint = if (playlistVisible) glassAccent else glassMuted, modifier = Modifier.size(18.dp)) }
                             IconButton(onClick = { setLyricsVisible(!lyricsVisible) }, modifier = Modifier.size(30.dp)) { Icon(Icons.Default.Lyrics, "歌词秀", tint = if (lyricsVisible) glassAccent else glassMuted, modifier = Modifier.size(18.dp)) }
                             IconButton(onClick = onEqualizer, modifier = Modifier.size(30.dp)) { Icon(Icons.Default.Equalizer, "均衡器", tint = glassMuted, modifier = Modifier.size(18.dp)) }
@@ -384,7 +384,7 @@ internal fun ClassicHomeScreen(
             ) {
                 PanelCaption(if (activePlaylist == "本地音乐") "音乐列表" else activePlaylist.substringAfter(" · ", activePlaylist), if (remotePlaylistLoading) "正在加载" else "共 ${tracks.size} 首")
                 if (query.isNotEmpty()) {
-                    OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth().height(47.dp), singleLine = true, colors = adaptiveSearchFieldColors(), placeholder = { Text("查找歌曲、歌手或专辑", fontSize = AppTypography.secondary) })
+                    OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth().height(47.dp), singleLine = true, colors = adaptiveSearchFieldColors(), placeholder = { Text("查找音乐、歌手或专辑", fontSize = AppTypography.secondary) })
                 }
                 Row(Modifier.weight(1f).fillMaxWidth()) {
                     LazyColumn(Modifier.width(88.dp).fillMaxHeight()) {
@@ -478,8 +478,8 @@ internal fun ClassicHomeScreen(
                     Column(Modifier.weight(1f).fillMaxHeight()) {
                         Row(Modifier.fillMaxWidth().height(30.dp).padding(horizontal = 9.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text("#", Modifier.width(25.dp), color = panelMuted, fontSize = AppTypography.caption, fontWeight = FontWeight.SemiBold)
-                            Text("歌曲信息", Modifier.weight(1f), color = panelMuted, fontSize = AppTypography.caption, fontWeight = FontWeight.SemiBold)
-                            IconButton(onClick = { query = if (query.isBlank()) " " else "" }, modifier = Modifier.size(25.dp)) { Icon(Icons.Default.Search, "搜索歌曲", tint = panelMuted, modifier = Modifier.size(15.dp)) }
+                            Text("音乐信息", Modifier.weight(1f), color = panelMuted, fontSize = AppTypography.caption, fontWeight = FontWeight.SemiBold)
+                            IconButton(onClick = { query = if (query.isBlank()) " " else "" }, modifier = Modifier.size(25.dp)) { Icon(Icons.Default.Search, "搜索音乐", tint = panelMuted, modifier = Modifier.size(15.dp)) }
                         }
                         LazyColumn(
                             state = playlistListState,
@@ -591,7 +591,7 @@ internal fun ClassicHomeScreen(
             GlassAlertDialog(
                 modifier = Modifier.widthIn(max = 360.dp),
                 onDismissRequest = { actionTrack = null },
-                title = { Text("歌曲操作", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                title = { Text("音乐操作", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 text = {
                     Column(
                         Modifier.fillMaxWidth().heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
@@ -600,7 +600,7 @@ internal fun ClassicHomeScreen(
                         Text(selectedTrack.title, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = AppTypography.body, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         if (selectedTrack.source == "本地音乐") {
                             TextButton(onClick = { onEditMetadata(selectedTrack); actionTrack = null }, modifier = Modifier.fillMaxWidth()) {
-                                Text("编辑歌曲标签", modifier = Modifier.fillMaxWidth())
+                                Text("编辑音乐标签", modifier = Modifier.fillMaxWidth())
                             }
                             TextButton(onClick = { onEditArtwork(selectedTrack); actionTrack = null }, modifier = Modifier.fillMaxWidth()) {
                                 Text("更换专辑封面", modifier = Modifier.fillMaxWidth())
@@ -664,7 +664,7 @@ internal fun ClassicHomeScreen(
                                     Spacer(Modifier.width(8.dp))
                                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
                                         Text(playlist.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        Text(if (canAdd) "网易云音乐 · " + playlist.trackCount + " 首" else "仅支持同平台网易云歌曲添加", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = AppTypography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(if (canAdd) "网易云音乐 · " + playlist.trackCount + " 首" else "仅支持同平台网易云音乐添加", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = AppTypography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     }
                                 }
                             }

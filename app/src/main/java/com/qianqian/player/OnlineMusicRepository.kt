@@ -343,34 +343,63 @@ object OnlineMusicRepository {
     private fun bilibiliFavoriteFolders(cookies: Map<String, String>): List<OnlinePlaylist> {
         val mid = cookies["DedeUserID"]?.toLongOrNull()
             ?: throw IllegalStateException("无法读取哔哩哔哩用户 ID，请重新登录")
-        val url = URL("https://api.bilibili.com/x/v3/fav/folder/created/list-all?up_mid=$mid&jsonp=jsonp")
-        val connection = (url.openConnection() as HttpURLConnection).apply {
-            connectTimeout = 10000
-            readTimeout = 15000
-            setRequestProperty("User-Agent", "Mozilla/5.0")
-            setRequestProperty("Referer", "https://www.bilibili.com/")
-            setRequestProperty("Cookie", cookies.entries.joinToString("; ") { "${it.key}=${it.value}" })
-        }
-        return try {
-            val root = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
-            if (root.optInt("code", -1) != 0) throw IllegalStateException(root.optString("message").ifBlank { "读取哔哩哔哩收藏夹失败" })
-            val list = root.optJSONObject("data")?.optJSONArray("list") ?: return emptyList()
-            buildList {
+        val cookieHeader = cookies.entries.joinToString("; ") { "${it.key}=${it.value}" }
+        val headers = mapOf(
+            "User-Agent" to "Mozilla/5.0",
+            "Referer" to "https://www.bilibili.com/",
+            "Cookie" to cookieHeader
+        )
+        val folders = linkedMapOf<String, OnlinePlaylist>()
+
+        fun requestFolders(url: String): Int {
+            val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 10000
+                readTimeout = 15000
+                headers.forEach { (name, value) -> setRequestProperty(name, value) }
+            }
+            try {
+                val root = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+                if (root.optInt("code", -1) != 0) {
+                    throw IllegalStateException(root.optString("message").ifBlank { "读取哔哩哔哩收藏夹失败" })
+                }
+                val data = root.optJSONObject("data") ?: JSONObject()
+                val list = data.optJSONArray("list") ?: JSONArray()
                 for (i in 0 until list.length()) {
                     val item = list.optJSONObject(i) ?: continue
-                    val id = item.optLong("id", 0L)
-                    val title = item.optString("title")
+                    val id = item.optLong("id", item.optLong("fid", 0L))
+                    val title = item.optString("title").ifBlank { item.optString("name") }
                     if (id <= 0L || title.isBlank()) continue
-                    add(OnlinePlaylist(
-                        id = id.toString(), title = title,
-                        creator = item.optString("username").ifBlank { "我的收藏夹" },
-                        coverUrl = item.optString("cover").replaceFirst("http://", "https://"),
-                        trackCount = item.optInt("media_count", 0),
+                    folders[id.toString()] = OnlinePlaylist(
+                        id = id.toString(),
+                        title = title,
+                        creator = item.optString("username")
+                            .ifBlank { item.optJSONObject("upper")?.optString("name").orEmpty() }
+                            .ifBlank { "我的收藏夹" },
+                        coverUrl = item.optString("cover").ifBlank { item.optString("cover_url") }
+                            .replaceFirst("http://", "https://"),
+                        trackCount = item.optInt("media_count", item.optInt("mediaCount", 0)),
                         source = PROVIDER_BILIBILI
-                    ))
+                    )
                 }
+                return list.length()
+            } finally {
+                connection.disconnect()
             }
-        } finally { connection.disconnect() }
+        }
+
+        // Created folders and folders collected from other users are separate
+        // Bilibili APIs. The old implementation fetched only the created list.
+        requestFolders(
+            "https://api.bilibili.com/x/v3/fav/folder/created/list-all?up_mid=$mid"
+        )
+        var page = 1
+        while (page <= 50) {
+            val url = "https://api.bilibili.com/x/v3/fav/folder/collected/list?up_mid=$mid&pn=$page&ps=20&platform=web"
+            val count = requestFolders(url)
+            if (count < 20) break
+            page++
+        }
+        return folders.values.toList()
     }
 
     private fun bilibiliFavoriteTracks(playlist: OnlinePlaylist, cookies: Map<String, String>): List<Track> {
@@ -429,8 +458,8 @@ object OnlineMusicRepository {
         withContext(Dispatchers.IO) { NeteaseApi.newRankTracks(cookies) }
 
     suspend fun addTrackToPlaylist(playlist: OnlinePlaylist, track: Track, cookies: Map<String, String>) = withContext(Dispatchers.IO) {
-        require(playlist.source == PROVIDER_NETEASE && track.source == PROVIDER_NETEASE) { "目前只支持将网易云音乐歌曲添加到网易云音乐在线歌单；不同平台的歌曲不能直接跨平台收藏。" }
-        val songId = track.sourceId?.takeIf { it.toLongOrNull()?.let { id -> id > 0L } == true } ?: throw IllegalArgumentException("当前歌曲缺少网易云音乐原始歌曲 ID，无法添加到在线歌单。")
+        require(playlist.source == PROVIDER_NETEASE && track.source == PROVIDER_NETEASE) { "目前只支持将网易云音乐添加到网易云在线歌单；不同平台的音乐不能直接跨平台收藏。" }
+        val songId = track.sourceId?.takeIf { it.toLongOrNull()?.let { id -> id > 0L } == true } ?: throw IllegalArgumentException("当前音乐缺少网易云音乐原始音乐 ID，无法添加到在线歌单。")
         NeteaseApi.addTrackToPlaylist(playlist.id, songId, cookies)
     }
 
@@ -542,57 +571,68 @@ object OnlineMusicRepository {
             "dfid" to dfid, "mid" to mid, "plat" to "1", "token" to token,
             "userid" to userId, "uuid" to "-"
         )
-        val body = JSONObject().put("userid", userId).put("token", token)
-            .put("total_ver", 979).put("type", 2).put("page", 1).put("pagesize", 100).toString()
-        val salt = "OIlwieks28dk2k092lksi2UIkp"
-        val signatureInput = salt + params.toSortedMap().entries.joinToString("") { "${it.key}=${it.value}" } + body + salt
-        val signature = MessageDigest.getInstance("MD5")
-            .digest(signatureInput.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
-        val query = (params + ("signature" to signature)).entries.joinToString("&") { enc(it.key) + "=" + enc(it.value) }
-        val connection = (URL("https://gateway.kugou.com/v7/get_all_list?$query").openConnection() as HttpURLConnection).apply {
-            requestMethod = "POST"
-            doOutput = true
-            connectTimeout = 12000
-            readTimeout = 18000
-            setRequestProperty("User-Agent", "Android15-1070-11083-46-0-DiscoveryDRADProtocol-wifi")
-            setRequestProperty("Accept", "application/json")
-            setRequestProperty("Content-Type", "application/json; charset=UTF-8")
-            setRequestProperty("x-router", "cloudlist.service.kugou.com")
-            setRequestProperty("dfid", dfid)
-            setRequestProperty("mid", mid)
-            setRequestProperty("clienttime", now.toString())
-            val cookie = cookies.entries.filter { it.key.isNotBlank() && it.value.isNotBlank() }
-                .joinToString("; ") { "${it.key}=${it.value}" }
-            if (cookie.isNotBlank()) setRequestProperty("Cookie", cookie)
-        }
-        return try {
-            connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
-            val code = connection.responseCode
-            val stream = if (code in 200..299) connection.inputStream else connection.errorStream
-            val root = JSONObject(stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty())
-            require(code in 200..299) { "酷狗个人歌单 HTTP $code" }
-            val status = root.optInt("status", 1)
-            require(status == 1 && root.optInt("error_code", 0) == 0) {
-                root.optString("error").ifBlank { root.optString("message") }.ifBlank { "酷狗个人歌单接口拒绝请求，请重新登录" }
+        val pageSize = 100
+        val playlists = linkedMapOf<String, OnlinePlaylist>()
+        var page = 1
+        while (page <= 50) {
+            val body = JSONObject().put("userid", userId).put("token", token)
+                .put("total_ver", 979).put("type", 2).put("page", page).put("pagesize", pageSize).toString()
+            val salt = "OIlwieks28dk2k092lksi2UIkp"
+            val signatureInput = salt + params.toSortedMap().entries.joinToString("") { "${it.key}=${it.value}" } + body + salt
+            val signature = MessageDigest.getInstance("MD5")
+                .digest(signatureInput.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
+            val query = (params + ("signature" to signature)).entries.joinToString("&") { enc(it.key) + "=" + enc(it.value) }
+            val connection = (URL("https://gateway.kugou.com/v7/get_all_list?$query").openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                doOutput = true
+                connectTimeout = 12000
+                readTimeout = 18000
+                setRequestProperty("User-Agent", "Android15-1070-11083-46-0-DiscoveryDRADProtocol-wifi")
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Content-Type", "application/json; charset=UTF-8")
+                setRequestProperty("x-router", "cloudlist.service.kugou.com")
+                setRequestProperty("dfid", dfid)
+                setRequestProperty("mid", mid)
+                setRequestProperty("clienttime", now.toString())
+                val cookie = cookies.entries.filter { it.key.isNotBlank() && it.value.isNotBlank() }
+                    .joinToString("; ") { "${it.key}=${it.value}" }
+                if (cookie.isNotBlank()) setRequestProperty("Cookie", cookie)
             }
-            val data = root.optJSONObject("data") ?: root
-            val list = data.optJSONArray("info") ?: data.optJSONArray("list") ?: JSONArray()
-            buildList {
-                for (i in 0 until list.length()) {
-                    val item = list.optJSONObject(i) ?: continue
-                    // Keep all valid personal-list source types, including system/favorite lists.
-                    val listId = item.optString("listid").ifBlank { item.optString("list_id") }
-                    val title = item.optString("name").ifBlank { item.optString("specialname") }
-                    if (listId.isBlank() || title.isBlank()) continue
-                    val id = "kguser:$listId:$userId"
-                    val cover = item.optString("pic").ifBlank { item.optString("imgurl") }
-                        .replace("{size}", "400").let { if (it.startsWith("//")) "https:$it" else it }
-                    val count = readKugouPlaylistCount(item).coerceAtLeast(0)
-                    add(OnlinePlaylist(id, title, item.optString("list_create_username").ifBlank { item.optString("nickname") }
-                        .ifBlank { "酷狗音乐用户" }, cover, count, PROVIDER_KUGOU))
+            val list = try {
+                connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+                val code = connection.responseCode
+                val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+                val root = JSONObject(stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty())
+                require(code in 200..299) { "酷狗个人歌单 HTTP $code" }
+                val status = root.optInt("status", 1)
+                require(status == 1 && root.optInt("error_code", 0) == 0) {
+                    root.optString("error").ifBlank { root.optString("message") }.ifBlank { "酷狗个人歌单接口拒绝请求，请重新登录" }
                 }
+                val data = root.optJSONObject("data") ?: root
+                data.optJSONArray("info") ?: data.optJSONArray("list") ?: JSONArray()
+            } finally {
+                connection.disconnect()
             }
-        } finally { connection.disconnect() }
+            for (i in 0 until list.length()) {
+                val item = list.optJSONObject(i) ?: continue
+                val listId = item.optString("listid").ifBlank { item.optString("list_id") }
+                val title = item.optString("name").ifBlank { item.optString("specialname") }
+                if (listId.isBlank() || title.isBlank()) continue
+                val id = "kguser:$listId:$userId"
+                val cover = item.optString("pic").ifBlank { item.optString("imgurl") }
+                    .replace("{size}", "400").let { if (it.startsWith("//")) "https:$it" else it }
+                val count = readKugouPlaylistCount(item).coerceAtLeast(0)
+                playlists[id] = OnlinePlaylist(
+                    id, title,
+                    item.optString("list_create_username").ifBlank { item.optString("nickname") }
+                        .ifBlank { "酷狗音乐用户" },
+                    cover, count, PROVIDER_KUGOU
+                )
+            }
+            if (list.length() < pageSize) break
+            page++
+        }
+        return playlists.values.toList()
     }
 
     private fun kugouPublicPlaylistTracks(playlist: OnlinePlaylist, cookies: Map<String, String>): List<Track> {
@@ -748,7 +788,7 @@ object OnlineMusicRepository {
                 if (songs.length() < 300 || result.size >= total) break
                 page++
             }
-            if (result.isEmpty()) throw IllegalStateException("酷狗个人歌单没有返回歌曲，请检查账号授权或歌单权限")
+            if (result.isEmpty()) throw IllegalStateException("酷狗个人歌单没有返回音乐，请检查账号授权或歌单权限")
             return result
         }
         runCatching { kugouPublicPlaylistTracks(playlist, cookies) }

@@ -345,7 +345,7 @@ class LyricsDisplayService : Service() {
     private fun createChannel() {
         if (Build.VERSION.SDK_INT >= 26) {
             val channel = NotificationChannel("qianqian_lyrics", "歌词显示", NotificationManager.IMPORTANCE_LOW)
-            channel.description = "显示当前歌曲的同步歌词"
+            channel.description = "显示当前音乐的同步歌词"
             (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).createNotificationChannel(channel)
         }
     }
