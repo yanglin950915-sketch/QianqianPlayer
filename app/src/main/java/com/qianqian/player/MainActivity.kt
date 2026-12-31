@@ -99,6 +99,7 @@ import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 
 private val LocalStatusBarScrollRequest = staticCompositionLocalOf { 0 }
+private val LocalStatusBarScrollTab = staticCompositionLocalOf { 0 }
 private val Paper = Color(0xFFFFFFFF)
 private const val EXTRA_OPEN_HOME = "open_player_home"
 private const val EXTRA_OPEN_DOWNLOADS = "open_downloads_page"
@@ -865,7 +866,8 @@ private fun PlayerTabScene(
     val liquidBackdropState = remember { LiquidGlassBackdropState(liquidBackdrop) }
     CompositionLocalProvider(
         LocalLiquidGlassBackdrop provides liquidBackdropState,
-        LocalStatusBarScrollRequest provides statusBarScrollRequest
+        LocalStatusBarScrollRequest provides statusBarScrollRequest,
+        LocalStatusBarScrollTab provides mainTab
     ) {
         // The system can resize this activity into a floating window without changing
         // the physical display size. Measure the constraints actually granted to Compose.
@@ -4454,8 +4456,9 @@ private fun DiscoverMusicPage(
     val catalogHomeListState = rememberLazyListState()
     val catalogDetailListState = rememberLazyListState()
     val statusBarScrollRequest = LocalStatusBarScrollRequest.current
-    LaunchedEffect(statusBarScrollRequest, selectedPlaylist) {
-        if (statusBarScrollRequest > 0) {
+    val statusBarScrollTab = LocalStatusBarScrollTab.current
+    LaunchedEffect(statusBarScrollRequest, selectedPlaylist, statusBarScrollTab) {
+        if (statusBarScrollRequest > 0 && statusBarScrollTab == 2) {
             if (selectedPlaylist == null) catalogHomeListState.animateScrollToItem(0)
             else catalogDetailListState.animateScrollToItem(0)
         }
@@ -4635,8 +4638,9 @@ private fun SettingsHomePage(
     onSelectItem: (String) -> Unit
 ) {
     val statusBarScrollRequest = LocalStatusBarScrollRequest.current
-    LaunchedEffect(statusBarScrollRequest) {
-        if (statusBarScrollRequest > 0) listState.animateScrollToItem(0)
+    val statusBarScrollTab = LocalStatusBarScrollTab.current
+    LaunchedEffect(statusBarScrollRequest, statusBarScrollTab) {
+        if (statusBarScrollRequest > 0 && statusBarScrollTab == 4) listState.animateScrollToItem(0)
     }
     val settingsItems = listOf(
         Triple("播放与定时", "播放控制、定时停止与淡入淡出", Icons.Default.PlayCircle),
