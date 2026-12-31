@@ -111,8 +111,6 @@ internal fun ClassicHomeScreen(
     var lyricsVisible by remember(appContext) {
         mutableStateOf(panelPrefs.getBoolean("lyrics_panel_visible", true))
     }
-    val statusBarScrollRequest = LocalStatusBarScrollRequest.current
-    val statusBarScrollTab = LocalStatusBarScrollTab.current
     LaunchedEffect(statusBarScrollRequest, statusBarScrollTab, playlistVisible, lyricsVisible) {
         if (statusBarScrollRequest > 0 && statusBarScrollTab == 0) {
             if (playlistVisible && playlistListState.layoutInfo.totalItemsCount > 0) {
