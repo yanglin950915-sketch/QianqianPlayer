@@ -132,17 +132,6 @@ internal fun PlaylistHomeScreen(
     // Keep the source list alive while its detail screen is shown.
     val homeListState = rememberLazyListState()
     val detailListState = rememberLazyListState()
-    val statusBarScrollRequest = LocalStatusBarScrollRequest.current
-    val statusBarScrollTab = LocalStatusBarScrollTab.current
-    LaunchedEffect(statusBarScrollRequest, detail, statusBarScrollTab) {
-        if (statusBarScrollRequest > 0 && statusBarScrollTab == 0) {
-            if (detail == null) {
-                if (homeListState.layoutInfo.totalItemsCount > 0) homeListState.animateScrollToItem(0)
-            } else if (detailListState.layoutInfo.totalItemsCount > 0) {
-                detailListState.animateScrollToItem(0)
-            }
-        }
-    }
     LaunchedEffect(detail, selectedTracks, currentTrackId) {
         if (detail != null && selectedTracks.isNotEmpty()) {
             val playingIndex = selectedTracks.indexOfFirst { it.id == currentTrackId }
