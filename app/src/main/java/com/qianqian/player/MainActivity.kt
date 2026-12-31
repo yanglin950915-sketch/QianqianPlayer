@@ -7,6 +7,8 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
+import android.view.MotionEvent
 import android.provider.MediaStore
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -83,6 +85,8 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
@@ -110,6 +114,30 @@ class MainActivity : ComponentActivity() {
     private var controller: MediaController? = null
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var openHomeRequest by mutableIntStateOf(0)
+    private var statusBarDoubleTapRequest by mutableIntStateOf(0)
+    private var lastStatusBarTapUptimeMs = 0L
+
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_UP) {
+            val rootInsets = ViewCompat.getRootWindowInsets(window.decorView)
+            val statusBarHeight = rootInsets?.getInsets(WindowInsetsCompat.Type.statusBars())?.top
+                ?: runCatching {
+                    val resourceId = resources.getIdentifier("status_bar_height", "dimen", "android")
+                    if (resourceId != 0) resources.getDimensionPixelSize(resourceId) else 0
+                }.getOrDefault(0)
+            if (statusBarHeight > 0 && event.rawY <= statusBarHeight.toFloat()) {
+                val now = SystemClock.uptimeMillis()
+                if (now - lastStatusBarTapUptimeMs in 50L..450L) {
+                    statusBarDoubleTapRequest++
+                    lastStatusBarTapUptimeMs = 0L
+                } else {
+                    lastStatusBarTapUptimeMs = now
+                }
+            }
+        }
+        return super.dispatchTouchEvent(event)
+    }
+
     private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> if (granted) recreate() }
     private val visualizerPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> if (granted) recreate() }
     override fun onNewIntent(intent: Intent) {
@@ -149,6 +177,7 @@ class MainActivity : ComponentActivity() {
         }, ContextCompat.getMainExecutor(this))
         setContent {
             PlayerHome(
+            statusBarScrollRequest = statusBarDoubleTapRequest,
             startupSafeMode = startupSafeMode,
             openHomeRequest = openHomeRequest,
             onPlay = { track, queue ->
@@ -839,6 +868,7 @@ private fun PersistentTabLayer(
 
 @Composable
 private fun PlayerTabScene(
+    statusBarScrollRequest: Int,
     visitedTabs: Set<Int>,
     mainTab: Int,
     animateTabTransitions: Boolean = true,
@@ -861,7 +891,6 @@ private fun PlayerTabScene(
     onMiniControl: (String) -> Unit,
     onMainTabChange: (Int) -> Unit
 ) {
-    var statusBarScrollRequest by remember { mutableIntStateOf(0) }
     val liquidBackdrop = rememberGraphicsLayer()
     val liquidBackdropState = remember { LiquidGlassBackdropState(liquidBackdrop) }
     CompositionLocalProvider(
@@ -910,16 +939,6 @@ private fun PlayerTabScene(
                 appColors = appColors,
                 compact = compactWindow,
                 onMainTabChange = onMainTabChange
-            )
-            val statusBarTapHeight = with(androidx.compose.ui.platform.LocalDensity.current) {
-                WindowInsets.statusBars.getTop(this).toDp().coerceAtLeast(24.dp)
-            }
-            Box(
-                Modifier.align(Alignment.TopCenter).fillMaxWidth()
-                    .height(statusBarTapHeight)
-                    .background(Color.Transparent)
-                    .pointerInput(Unit) { detectTapGestures(onDoubleTap = { statusBarScrollRequest++ }) }
-                    .zIndex(1000f)
             )
         }
     }
@@ -1016,14 +1035,13 @@ private fun PlayerBottomNavigation(
 }
 
 @Composable
-private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Unit, onControl: (String) -> Unit, isPlaying: () -> Boolean, player: () -> Player?, onRequestVisualizerPermission: () -> Unit, startupSafeMode: Boolean = false) {
+private fun PlayerHome(statusBarScrollRequest: Int, openHomeRequest: Int, onPlay: (Track, List<Track>) -> Unit, onControl: (String) -> Unit, isPlaying: () -> Boolean, player: () -> Player?, onRequestVisualizerPermission: () -> Unit, startupSafeMode: Boolean = false) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val playerPrefs = remember(context) { context.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE) }
     val floatingLyricsPrefs = remember(context) { context.getSharedPreferences("qianqian_lyrics", android.content.Context.MODE_PRIVATE) }
     var tracks by remember { mutableStateOf(emptyList<Track>()) }
     var playlistSnapshot by remember { mutableStateOf(PlaylistStore.load(context)) }
     var activePlaylist by remember { mutableStateOf("本地音乐") }
-    var isCatalogPlayback by remember { mutableStateOf(false) }
     // Keep player panel scroll positions alive while the user visits other tabs.
     val playerPlaylistListState = rememberLazyListState()
     val playerLyricListState = rememberLazyListState()
@@ -1054,8 +1072,8 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     var currentArtist by remember { mutableStateOf("扫描本地音乐，开始播放") }
     var currentArtwork by remember { mutableStateOf<Bitmap?>(null) }
     var selectedTab by remember { mutableStateOf(0) }
-    var mainTab by remember { mutableStateOf(2) }
-    var tabBeforeExpandedPlayer by remember { mutableStateOf(2) }
+    var mainTab by remember { mutableStateOf(0) }
+    var tabBeforeExpandedPlayer by remember { mutableStateOf(0) }
     var expandedPlayerOpen by remember { mutableStateOf(false) }
     var suppressTabTransitions by remember { mutableStateOf(false) }
     LaunchedEffect(suppressTabTransitions) {
@@ -1115,9 +1133,8 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             onDispose { context.contentResolver.unregisterContentObserver(observer) }
         } else onDispose { }
     }
-    BackHandler(enabled = expandedPlayerOpen) { closeExpandedPlayer() }
     // Compose a destination the first time it is visited, then keep it alive off-screen.
-    var visitedTabs by remember { mutableStateOf(setOf(2)) }
+    var visitedTabs by remember { mutableStateOf(setOf(0)) }
     val settingsHomeListState = rememberLazyListState()
     LaunchedEffect(mainTab) {
         visitedTabs = visitedTabs + mainTab
@@ -1148,9 +1165,6 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     var onlineLoading by remember { mutableStateOf(false) }
     var onlineMessage by remember { mutableStateOf("搜索在线音乐曲库") }
     var selectedGroup by remember { mutableStateOf<String?>(null) }
-    BackHandler(enabled = mainTab != 0 || selectedGroup != null) {
-        if (selectedGroup != null) selectedGroup = null else mainTab = 0
-    }
     var position by remember { mutableLongStateOf(0L) }
     var duration by remember { mutableLongStateOf(0L) }
     var shuffleEnabled by remember { mutableStateOf(false) }
@@ -1218,7 +1232,17 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     var translationLoading by remember { mutableStateOf(false) }
     var settingsOpen by remember { mutableStateOf(false) }
     var settingsInfoOpen by remember { mutableStateOf(false) }
-    BackHandler(enabled = settingsOpen || settingsInfoOpen) { if (settingsInfoOpen) settingsInfoOpen = false else settingsOpen = false }
+    BackHandler(
+        enabled = expandedPlayerOpen || settingsInfoOpen || settingsOpen || selectedGroup != null || mainTab != 0
+    ) {
+        when {
+            expandedPlayerOpen -> closeExpandedPlayer()
+            settingsInfoOpen -> settingsInfoOpen = false
+            settingsOpen -> settingsOpen = false
+            selectedGroup != null -> selectedGroup = null
+            mainTab != 0 -> mainTab = 0
+        }
+    }
     var settingsMessage by remember { mutableStateOf("") }
     var metadataEditTrack by remember { mutableStateOf<Track?>(null) }
     var metadataPendingTrack by remember { mutableStateOf<Track?>(null) }
@@ -2360,7 +2384,6 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     }
                 },
                 onPlay = { track, list ->
-                    isCatalogPlayback = false
                     currentTitle = track.title
                     currentArtist = track.artist
                     currentTrackId = track.id
@@ -2464,7 +2487,6 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         }
                     },
                     onTrackClick = { track, list ->
-                        isCatalogPlayback = true
                         currentTitle = track.title; currentArtist = track.artist; currentTrackId = track.id
                         queueTracks = list; onPlay(track, list)
                     }
@@ -2482,8 +2504,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     pageBackground = pageBackground,
                     onQueryChange = { exploreQuery = it },
                     onTrackClick = { track, matches ->
-                        isCatalogPlayback = false
-                        currentTitle = track.title
+                            currentTitle = track.title
                         currentArtist = track.artist
                         currentTrackId = track.id
                         queueTracks = matches
@@ -2580,6 +2601,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 )
             }
             PlayerTabScene(
+                statusBarScrollRequest = statusBarScrollRequest,
                 visitedTabs = visitedTabs,
                 mainTab = mainTab,
                 animateTabTransitions = !suppressTabTransitions,
@@ -2600,7 +2622,6 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             val activeTrackForActions = queueTracks.firstOrNull { it.id == currentTrackId }
                 ?: tracks.firstOrNull { it.id == currentTrackId }
             val canRemoveCurrentTrackFromActivePlaylist = when {
-                isCatalogPlayback -> false
                 activePlaylist == "本地音乐" -> false
                 selectedRemotePlaylist != null -> remotePlaylistTracks.any { it.id == currentTrackId }
                 activePlaylist == "我喜欢的音乐" -> currentTrackId in playlistSnapshot.favorites
@@ -3357,7 +3378,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         }
                         }
                     }
-                    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp).offset(y = (-16).dp)) {
                         when (settingsInfoAction) {
                             "关于千千静听" -> {
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
