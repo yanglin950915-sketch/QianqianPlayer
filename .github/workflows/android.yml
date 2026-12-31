@@ -55,11 +55,15 @@ jobs:
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && env.QIANQIAN_KEYSTORE_BASE64 != '' && env.QIANQIAN_STORE_PASSWORD != '' && env.QIANQIAN_KEY_ALIAS != '' && env.QIANQIAN_KEY_PASSWORD != '' }}
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.9
+          tag_name: v1.0.9.1
           target_commitish: ${{ github.sha }}
-          name: 千千静听 Android 1.0.9 正式版
+          name: 千千静听 Android 1.0.9.1 补丁版
           body: |
-            千千静听 Android 1.0.9 正式版。
+            千千静听 Android 1.0.9.1 补丁版（基于 v1.0.9）。
+
+    本补丁包含已验收的歌单封面缓存、页面返回与滚动位置保持、曲库榜单播放来源状态，以及相关设置和音乐操作体验修复。
+
+    保持原有应用签名，可直接覆盖安装。
 
             修复我的歌单页面中本地音乐和在线歌单详情列表与顶部返回按钮、标题栏重叠的问题。
 
