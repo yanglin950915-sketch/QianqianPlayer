@@ -132,6 +132,13 @@ internal fun PlaylistHomeScreen(
     // Keep the source list alive while its detail screen is shown.
     val homeListState = rememberLazyListState()
     val detailListState = rememberLazyListState()
+    val statusBarScrollRequest = LocalStatusBarScrollRequest.current
+    LaunchedEffect(statusBarScrollRequest, detail) {
+        if (statusBarScrollRequest > 0) {
+            if (detail == null) homeListState.animateScrollToItem(0)
+            else detailListState.animateScrollToItem(0)
+        }
+    }
     LaunchedEffect(detail, selectedTracks, currentTrackId) {
         if (detail != null && selectedTracks.isNotEmpty()) {
             val playingIndex = selectedTracks.indexOfFirst { it.id == currentTrackId }
@@ -270,7 +277,7 @@ internal fun PlaylistHomeScreen(
                     IconButton(onClick = { detail = null }) { Icon(Icons.Default.ArrowBack, "返回歌单", tint = text) }
                     Column(Modifier.weight(1f)) {
                         Text(visibleDetail!!.substringAfter(" · ", visibleDetail), color = text, fontSize = AppTypography.pageTitle, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(if (remotePlaylistLoading) "正在加载歌单…" else "${selectedTracks.size} 首歌曲", color = muted, fontSize = 11.sp)
+                        Text(if (remotePlaylistLoading) "正在加载歌单…" else "${selectedTracks.size} 首音乐", color = muted, fontSize = 11.sp)
                     }
                     if (visibleDetail?.let { it in localPlaylistNames } == true) {
                         Box {
@@ -282,7 +289,7 @@ internal fun PlaylistHomeScreen(
                     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Icon(if (remotePlaylistLoading) Icons.Default.Sync else Icons.Default.QueueMusic, null, tint = muted, modifier = Modifier.size(42.dp))
-                            Text(if (remotePlaylistLoading) "正在读取歌曲" else "这个歌单还没有歌曲", color = muted)
+                            Text(if (remotePlaylistLoading) "正在读取音乐" else "这个歌单还没有音乐", color = muted)
                         }
                     }
                 } else {
