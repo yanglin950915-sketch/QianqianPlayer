@@ -136,8 +136,11 @@ internal fun PlaylistHomeScreen(
     val statusBarScrollTab = LocalStatusBarScrollTab.current
     LaunchedEffect(statusBarScrollRequest, detail, statusBarScrollTab) {
         if (statusBarScrollRequest > 0 && statusBarScrollTab == 0) {
-            if (detail == null) homeListState.animateScrollToItem(0)
-            else detailListState.animateScrollToItem(0)
+            if (detail == null) {
+                if (homeListState.layoutInfo.totalItemsCount > 0) homeListState.animateScrollToItem(0)
+            } else if (detailListState.layoutInfo.totalItemsCount > 0) {
+                detailListState.animateScrollToItem(0)
+            }
         }
     }
     LaunchedEffect(detail, selectedTracks, currentTrackId) {
