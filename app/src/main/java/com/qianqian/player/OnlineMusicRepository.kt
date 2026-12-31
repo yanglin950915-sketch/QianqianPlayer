@@ -429,8 +429,8 @@ object OnlineMusicRepository {
         withContext(Dispatchers.IO) { NeteaseApi.newRankTracks(cookies) }
 
     suspend fun addTrackToPlaylist(playlist: OnlinePlaylist, track: Track, cookies: Map<String, String>) = withContext(Dispatchers.IO) {
-        require(playlist.source == PROVIDER_NETEASE && track.source == PROVIDER_NETEASE) { "目前只支持将网易云音乐歌曲添加到网易云音乐在线歌单；不同平台的歌曲不能直接跨平台收藏。" }
-        val songId = track.sourceId?.takeIf { it.toLongOrNull()?.let { id -> id > 0L } == true } ?: throw IllegalArgumentException("当前歌曲缺少网易云音乐原始歌曲 ID，无法添加到在线歌单。")
+        require(playlist.source == PROVIDER_NETEASE && track.source == PROVIDER_NETEASE) { "目前只支持将网易云音乐音乐添加到网易云音乐在线歌单；不同平台的音乐不能直接跨平台收藏。" }
+        val songId = track.sourceId?.takeIf { it.toLongOrNull()?.let { id -> id > 0L } == true } ?: throw IllegalArgumentException("当前音乐缺少网易云音乐原始音乐 ID，无法添加到在线歌单。")
         NeteaseApi.addTrackToPlaylist(playlist.id, songId, cookies)
     }
 
@@ -748,7 +748,7 @@ object OnlineMusicRepository {
                 if (songs.length() < 300 || result.size >= total) break
                 page++
             }
-            if (result.isEmpty()) throw IllegalStateException("酷狗个人歌单没有返回歌曲，请检查账号授权或歌单权限")
+            if (result.isEmpty()) throw IllegalStateException("酷狗个人歌单没有返回音乐，请检查账号授权或歌单权限")
             return result
         }
         runCatching { kugouPublicPlaylistTracks(playlist, cookies) }
