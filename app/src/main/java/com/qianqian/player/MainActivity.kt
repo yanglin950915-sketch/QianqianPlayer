@@ -98,8 +98,8 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 
-private val LocalStatusBarScrollRequest = staticCompositionLocalOf { 0 }
-private val LocalStatusBarScrollTab = staticCompositionLocalOf { 0 }
+internal val LocalStatusBarScrollRequest = staticCompositionLocalOf { 0 }
+internal val LocalStatusBarScrollTab = staticCompositionLocalOf { 0 }
 private val Paper = Color(0xFFFFFFFF)
 private const val EXTRA_OPEN_HOME = "open_player_home"
 private const val EXTRA_OPEN_DOWNLOADS = "open_downloads_page"
