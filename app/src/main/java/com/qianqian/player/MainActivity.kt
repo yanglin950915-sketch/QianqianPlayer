@@ -3342,7 +3342,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         }
                         }
                     }
-                    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp).offset(y = (-16).dp)) {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp).padding(bottom = 16.dp)) {
                         when (settingsInfoAction) {
                             "关于千千静听" -> {
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
