@@ -343,34 +343,65 @@ object OnlineMusicRepository {
     private fun bilibiliFavoriteFolders(cookies: Map<String, String>): List<OnlinePlaylist> {
         val mid = cookies["DedeUserID"]?.toLongOrNull()
             ?: throw IllegalStateException("无法读取哔哩哔哩用户 ID，请重新登录")
-        val url = URL("https://api.bilibili.com/x/v3/fav/folder/created/list-all?up_mid=$mid&jsonp=jsonp")
-        val connection = (url.openConnection() as HttpURLConnection).apply {
-            connectTimeout = 10000
-            readTimeout = 15000
-            setRequestProperty("User-Agent", "Mozilla/5.0")
-            setRequestProperty("Referer", "https://www.bilibili.com/")
-            setRequestProperty("Cookie", cookies.entries.joinToString("; ") { "${it.key}=${it.value}" })
-        }
-        return try {
-            val root = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
-            if (root.optInt("code", -1) != 0) throw IllegalStateException(root.optString("message").ifBlank { "读取哔哩哔哩收藏夹失败" })
-            val list = root.optJSONObject("data")?.optJSONArray("list") ?: return emptyList()
-            buildList {
+        val cookieHeader = cookies.entries.joinToString("; ") { "${it.key}=${it.value}" }
+        val headers = mapOf(
+            "User-Agent" to "Mozilla/5.0",
+            "Referer" to "https://www.bilibili.com/",
+            "Cookie" to cookieHeader
+        )
+        val folders = linkedMapOf<String, OnlinePlaylist>()
+
+        fun requestFolders(url: String, key: String) {
+            val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 10000
+                readTimeout = 15000
+                headers.forEach { (name, value) -> setRequestProperty(name, value) }
+            }
+            try {
+                val root = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+                if (root.optInt("code", -1) != 0) {
+                    throw IllegalStateException(root.optString("message").ifBlank { "读取哔哩哔哩收藏夹失败" })
+                }
+                val data = root.optJSONObject("data") ?: JSONObject()
+                val list = data.optJSONArray("list") ?: JSONArray()
                 for (i in 0 until list.length()) {
                     val item = list.optJSONObject(i) ?: continue
-                    val id = item.optLong("id", 0L)
-                    val title = item.optString("title")
+                    val id = item.optLong("id", item.optLong("fid", 0L))
+                    val title = item.optString("title").ifBlank { item.optString("name") }
                     if (id <= 0L || title.isBlank()) continue
-                    add(OnlinePlaylist(
-                        id = id.toString(), title = title,
-                        creator = item.optString("username").ifBlank { "我的收藏夹" },
-                        coverUrl = item.optString("cover").replaceFirst("http://", "https://"),
-                        trackCount = item.optInt("media_count", 0),
+                    folders[id.toString()] = OnlinePlaylist(
+                        id = id.toString(),
+                        title = title,
+                        creator = item.optString("username")
+                            .ifBlank { item.optJSONObject("upper")?.optString("name").orEmpty() }
+                            .ifBlank { "我的收藏夹" },
+                        coverUrl = item.optString("cover").ifBlank { item.optString("cover_url") }
+                            .replaceFirst("http://", "https://"),
+                        trackCount = item.optInt("media_count", item.optInt("mediaCount", 0)),
                         source = PROVIDER_BILIBILI
-                    ))
+                    )
                 }
+            } finally {
+                connection.disconnect()
             }
-        } finally { connection.disconnect() }
+        }
+
+        // Created folders and folders collected from other users are separate
+        // Bilibili APIs. The old implementation fetched only the created list.
+        requestFolders(
+            "https://api.bilibili.com/x/v3/fav/folder/created/list-all?up_mid=$mid&jsonp=jsonp",
+            "created"
+        )
+        var page = 1
+        while (page <= 50) {
+            val url = "https://api.bilibili.com/x/v3/fav/folder/collected/list?up_mid=$mid&pn=$page&ps=20&jsonp=jsonp"
+            val before = folders.size
+            requestFolders(url, "collected")
+            // Stop on the first empty page; the endpoint may omit has_more on older responses.
+            if (folders.size == before) break
+            page++
+        }
+        return folders.values.toList()
     }
 
     private fun bilibiliFavoriteTracks(playlist: OnlinePlaylist, cookies: Map<String, String>): List<Track> {
