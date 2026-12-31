@@ -1014,6 +1014,8 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
     var remotePlaylists by remember { mutableStateOf(emptyList<OnlinePlaylist>()) }
     var remotePlaylistTracks by remember { mutableStateOf(emptyList<Track>()) }
     val remotePlaylistLoadingState = remember { mutableStateOf(false) }
+    // Read the state in PlayerHome, not inside the retained composable tab lambda.
+    val remotePlaylistLoading = remotePlaylistLoadingState.value
     fun remotePlaylistLabel(playlist: OnlinePlaylist): String =
         when (playlist.source) {
             OnlineMusicRepository.PROVIDER_BILIBILI -> "哔哩哔哩 · "
@@ -2317,7 +2319,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 playlistCounts = playlistSnapshot.playlists.mapValues { it.value.size } +
                     remotePlaylists.associate { remotePlaylistLabel(it) to it.trackCount },
                 onlinePlaylists = remotePlaylists,
-                remotePlaylistLoading = remotePlaylistLoadingState.value,
+                remotePlaylistLoading = remotePlaylistLoading,
                 onSelectPlaylist = { name ->
                     val remote = remotePlaylists.firstOrNull { remotePlaylistLabel(it) == name }
                     if (remote != null) {
