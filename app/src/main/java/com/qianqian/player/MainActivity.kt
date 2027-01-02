@@ -294,11 +294,11 @@ class MainActivity : ComponentActivity() {
                     action == "play" -> {
                         val active = controller
                         if (active?.isPlaying == true) {
-                            lifecycleScope.launch {
-                                if (fadeEnabled) fadeVolume(0f, fadeMs)
-                                active.pause()
-                                active.volume = 1f
-                            }
+                            // Pause immediately so Compose receives the paused state in the
+                            // same interaction frame and starts the cover transition at once.
+                            // Fading volume before pause delayed the visual response by 700ms.
+                            active.pause()
+                            active.volume = 1f
                         } else if (active != null) {
                             active.volume = if (fadeEnabled) 0f else 1f
                             active.play()
