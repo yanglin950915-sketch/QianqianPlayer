@@ -8,6 +8,8 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -23,6 +25,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.RepeatOne
 import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -106,6 +109,7 @@ internal fun LandscapePlayerScreen(
     duration: Long,
     spectrum: List<Float>,
     waveform: List<Float>,
+    currentSource: String,
     lyricLines: List<String>,
     activeLyricIndex: Int,
     shuffleEnabled: Boolean,
@@ -164,7 +168,7 @@ internal fun LandscapePlayerScreen(
         if (activeLyricIndex in lyricLines.indices) listState.animateScrollToItem(activeLyricIndex)
     }
     val maxPosition = duration.coerceAtLeast(1L)
-    BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFF17151A))) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFF17151A)).pointerInput(Unit) { detectTapGestures(onTap = {}) }) {
         if (artwork != null) {
             Image(
                 bitmap = artwork.asImageBitmap(),
@@ -256,28 +260,36 @@ internal fun LandscapePlayerScreen(
                             ) { Text("千千静听", color = colors.onSurfaceVariant, fontSize = 20.sp) }
                         }
                         Spacer(Modifier.height(12.dp))
-                        Column(
-                            Modifier.fillMaxWidth(),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
-                            Text(
-                                title.ifBlank { "千千静听" },
-                                color = Color.White,
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                textAlign = TextAlign.Center
-                            )
-                            Text(
-                                artist.ifBlank { "未知艺术家" },
-                                color = Color.White.copy(alpha = .72f),
-                                fontSize = 12.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                textAlign = TextAlign.Center
-                            )
+                        Box(Modifier.fillMaxWidth().heightIn(min = 42.dp)) {
+                            // 歌名和歌手始终以播放栏中心线对齐，音质按钮独立贴左，不挤压标题。
+                            Column(
+                                Modifier.fillMaxWidth().align(Alignment.Center).padding(horizontal = 88.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Text(
+                                    title.ifBlank { "千千静听" },
+                                    color = Color.White,
+                                    fontSize = 18.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                Text(
+                                    artist.ifBlank { "未知艺术家" },
+                                    color = Color.White.copy(alpha = .72f),
+                                    fontSize = 12.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                            AudioQualitySelector(currentSource, Modifier.align(Alignment.CenterStart)) {
+                                onControl("quality:$it")
+                            }
                         }
                     }
 
@@ -351,47 +363,67 @@ internal fun LandscapePlayerScreen(
                     }
                 }
 
-            // 歌词区右边缘向内收 seekEdgeInset，与进度条轨道左边缘形成镜像留白。
-            Column(Modifier.width(paneWidth).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
-                if (lyricLines.isEmpty()) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text("暂无可显示的歌词", color = Color.White.copy(alpha = .75f), fontSize = 16.sp)
-                    }
-                } else {
-                    LazyColumn(
-                        state = listState,
-                        modifier = Modifier.fillMaxSize()
-                            .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
-                            .drawWithContent {
-                                drawContent()
-                                drawRect(
-                                    brush = Brush.verticalGradient(
-                                        colorStops = arrayOf(
-                                            0.00f to Color.Transparent,
-                                            0.14f to Color.Black,
-                                            0.86f to Color.Black,
-                                            1.00f to Color.Transparent
-                                        )
-                                    ),
-                                    blendMode = BlendMode.DstIn
+            // 歌词同步入口放在歌词栏内部顶端，和横屏双栏布局融为一体，不悬浮遮挡内容。
+            Box(Modifier.width(paneWidth).fillMaxHeight()) {
+                Column(
+                    Modifier.fillMaxSize().padding(top = 48.dp),
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    if (lyricLines.isEmpty()) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text("暂无可显示的歌词", color = Color.White.copy(alpha = .75f), fontSize = 16.sp)
+                        }
+                    } else {
+                        LazyColumn(
+                            state = listState,
+                            modifier = Modifier.fillMaxSize()
+                                .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+                                .drawWithContent {
+                                    drawContent()
+                                    drawRect(
+                                        brush = Brush.verticalGradient(
+                                            colorStops = arrayOf(
+                                                0.00f to Color.Transparent,
+                                                0.14f to Color.Black,
+                                                0.86f to Color.Black,
+                                                1.00f to Color.Transparent
+                                            )
+                                        ),
+                                        blendMode = BlendMode.DstIn
+                                    )
+                                },
+                            contentPadding = PaddingValues(vertical = 28.dp, horizontal = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(18.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            itemsIndexed(lyricLines) { index, line ->
+                                Text(
+                                    line,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    textAlign = TextAlign.Center,
+                                    color = if (index == activeLyricIndex) colors.primary else Color.White.copy(alpha = .58f),
+                                    fontSize = if (index == activeLyricIndex) 29.sp else 20.sp,
+                                    lineHeight = if (index == activeLyricIndex) 40.sp else 30.sp,
+                                    fontWeight = if (index == activeLyricIndex) FontWeight.Bold else FontWeight.Medium
                                 )
-                            },
-                        contentPadding = PaddingValues(vertical = 28.dp, horizontal = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(18.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        itemsIndexed(lyricLines) { index, line ->
-                            Text(
-                                line,
-                                modifier = Modifier.fillMaxWidth(),
-                                textAlign = TextAlign.Center,
-                                color = if (index == activeLyricIndex) colors.primary else Color.White.copy(alpha = .58f),
-                                fontSize = if (index == activeLyricIndex) 29.sp else 20.sp,
-                                lineHeight = if (index == activeLyricIndex) 40.sp else 30.sp,
-                                fontWeight = if (index == activeLyricIndex) FontWeight.Bold else FontWeight.Medium
-                            )
+                            }
                         }
                     }
+    
+                }
+                IconButton(
+                    onClick = onLyricsSync,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 2.dp, end = 4.dp)
+                        .size(48.dp)
+                ) {
+                    Icon(
+                        Icons.Default.Tune,
+                        contentDescription = "歌词同步设置",
+                        tint = Color.White.copy(alpha = .88f),
+                        modifier = Modifier.size(21.dp)
+                    )
                 }
             }
         }
