@@ -307,6 +307,57 @@ class MainActivity : ComponentActivity() {
                             if (fadeEnabled) lifecycleScope.launch { fadeVolume(1f, fadeMs) }
                         }
                     }
+                    action.startsWith("quality:") -> {
+                        val bits = action.substringAfter("quality:").split(":", limit = 2)
+                        val provider = bits.getOrNull(0).orEmpty()
+                        val quality = bits.getOrNull(1).orEmpty()
+                        if (quality.isNotBlank() && provider in setOf("netease", "bilibili")) lifecycleScope.launch {
+                            val active = controller ?: return@launch
+                            val prefs = getSharedPreferences("qianqian_player", MODE_PRIVATE)
+                            if (provider == "bilibili") prefs.edit().putString("bili_audio_quality", quality).apply()
+                            else prefs.edit().putString("audio_quality", quality).putString("wifi_audio_quality", quality).putString("mobile_audio_quality", quality).apply()
+                            val savedQueue = readCatalogTracks(prefs, "last_queue_tracks")
+                            val currentId = active.currentMediaItem?.mediaId?.toLongOrNull() ?: return@launch
+                            if (savedQueue.none { it.id == currentId }) return@launch
+                            val positionMs = active.currentPosition.coerceAtLeast(0L)
+                            val wasPlaying = active.isPlaying
+                            val resolved = runCatching { withContext(Dispatchers.IO) {
+                                OnlineMusicRepository.resolveQueue(savedQueue,
+                                    PlatformAuthStore.cookies(this@MainActivity, "netease"),
+                                    PlatformAuthStore.cookies(this@MainActivity, "bilibili"),
+                                    preferredAudioQuality = prefs.getString("audio_quality", "exhigh") ?: "exhigh",
+                                    preferredBiliQuality = prefs.getString("bili_audio_quality", "80") ?: "80")
+                            } }.getOrElse {
+                                android.widget.Toast.makeText(this@MainActivity, "音质切换失败：${it.message ?: "音源解析失败"}", android.widget.Toast.LENGTH_LONG).show()
+                                return@launch
+                            }
+                            val playable = resolved.filter { item -> item.source !in setOf(OnlineMusicRepository.PROVIDER_NETEASE, OnlineMusicRepository.PROVIDER_QQ, OnlineMusicRepository.PROVIDER_KUGOU, OnlineMusicRepository.PROVIDER_BILIBILI) || item.uri.scheme in setOf("http", "https") }
+                            val index = playable.indexOfFirst { it.id == currentId }
+                            if (index < 0) {
+                                android.widget.Toast.makeText(this@MainActivity, "当前歌曲无法按所选音质重新解析", android.widget.Toast.LENGTH_LONG).show()
+                                return@launch
+                            }
+                            val items = playable.map { item ->
+                                val metadata = MediaMetadata.Builder().setTitle(item.title).setArtist(item.artist).setAlbumTitle(item.album)
+                                item.artworkUrl?.takeIf { it.startsWith("http://", true) || it.startsWith("https://", true) }?.let { metadata.setArtworkUri(android.net.Uri.parse(it)) }
+                                MediaItem.Builder().setMediaId(item.id.toString()).setUri(item.uri).setMediaMetadata(metadata.build())
+                                    .apply {
+                                        item.clipStartMs?.let { start ->
+                                            val clipping = androidx.media3.common.MediaItem.ClippingConfiguration.Builder().setStartPositionMs(start.coerceAtLeast(0L))
+                                            item.clipEndMs?.takeIf { it > start }?.let(clipping::setEndPositionMs)
+                                            setClippingConfiguration(clipping.build())
+                                        }
+                                    }.build()
+                            }
+                            active.setMediaItems(items, index, positionMs)
+                            active.prepare()
+                            if (wasPlaying) active.play() else active.pause()
+                            prefs.edit().putString("last_queue_tracks", writeCatalogTracks(playable))
+                                .putString("last_queue_ids", org.json.JSONArray().apply { playable.forEach { put(it.id) } }.toString())
+                                .putLong("last_track_id", currentId).putInt("last_queue_index", index).apply()
+                            android.widget.Toast.makeText(this@MainActivity, "音质已切换", android.widget.Toast.LENGTH_SHORT).show()
+                        }
+                    }
                     action == "stop" -> {
                         val active = controller
                         if (active != null) lifecycleScope.launch {
@@ -2629,6 +2680,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 activePlaylist = activePlaylist,
                 canRemoveFromPlaylist = canRemoveCurrentTrackFromActivePlaylist,
                 isLocalTrack = activeTrackForActions?.source == "本地音乐",
+                currentSource = activeTrackForActions?.source ?: "本地音乐",
                 onClose = { closeExpandedPlayer() }, onControl = handlePlayerControl,
                 onSeek = { position = it; player()?.seekTo(it) },
                 onShuffle = { val next = !shuffleEnabled; player()?.shuffleModeEnabled = next; playerPrefs.edit().putBoolean("shuffle_enabled", next).apply() },
@@ -5052,6 +5104,53 @@ internal fun artworkDominantColor(bitmap: Bitmap?): Color {
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
+@Composable
+internal fun AudioQualitySelector(currentSource: String, modifier: Modifier = Modifier, onQualitySelected: (String) -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val prefs = remember(context) { context.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE) }
+    val bili = currentSource == OnlineMusicRepository.PROVIDER_BILIBILI
+    val netease = currentSource == OnlineMusicRepository.PROVIDER_NETEASE
+    val supported = bili || netease
+    val options = if (bili) listOf("80" to "高音质", "64" to "较高", "32" to "标准", "16" to "流畅")
+        else listOf("exhigh" to "超高", "higher" to "较高", "standard" to "标准", "lower" to "流畅")
+    val key = if (bili) "bili_audio_quality" else "audio_quality"
+    var selected by remember(currentSource) { mutableStateOf(prefs.getString(key, if (bili) "80" else "exhigh") ?: if (bili) "80" else "exhigh") }
+    var open by remember { mutableStateOf(false) }
+    val label = options.firstOrNull { it.first == selected }?.second ?: if (supported) options.first().second else if (currentSource == "本地音乐") "原文件" else "自动"
+    Surface(modifier.clip(RoundedCornerShape(50)).clickable { open = true }, color = Color.White.copy(alpha = .15f),
+        shape = RoundedCornerShape(50), border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = .22f))) {
+        Text("音质 · $label  ⌄", Modifier.padding(horizontal = 11.dp, vertical = 5.dp), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+    }
+    if (open) androidx.compose.material3.ModalBottomSheet(onDismissRequest = { open = false },
+        containerColor = MaterialTheme.colorScheme.surface, contentColor = MaterialTheme.colorScheme.onSurface) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 22.dp).padding(bottom = 28.dp)) {
+            Text("当前歌曲音质", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text(when {
+                netease -> "网易云音乐 · 在线播放"
+                bili -> "哔哩哔哩 · 在线播放"
+                currentSource == OnlineMusicRepository.PROVIDER_QQ -> "QQ音乐 · 当前音源由平台自动选择"
+                currentSource == OnlineMusicRepository.PROVIDER_KUGOU -> "酷狗音乐 · 当前音源由平台自动选择"
+                else -> "本地音乐 · 音质由原始音频文件决定"
+            }, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, modifier = Modifier.padding(top = 5.dp, bottom = 14.dp))
+            if (supported) options.forEach { (value, name) ->
+                val chosen = selected == value
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable {
+                    selected = value
+                    if (bili) prefs.edit().putString("bili_audio_quality", value).apply()
+                    else prefs.edit().putString("audio_quality", value).putString("wifi_audio_quality", value).putString("mobile_audio_quality", value).apply()
+                    onQualitySelected("${if (bili) "bilibili" else "netease"}:$value")
+                    open = false
+                }.padding(horizontal = 14.dp, vertical = 15.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(name, Modifier.weight(1f), color = if (chosen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                        fontSize = 15.sp, fontWeight = if (chosen) FontWeight.Bold else FontWeight.Medium)
+                    if (chosen) Icon(Icons.Default.CheckCircle, "当前选择", tint = MaterialTheme.colorScheme.primary)
+                }
+            } else Text("此音源暂不提供手动音质档位，播放器使用平台当前可用音源。", color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 14.sp, modifier = Modifier.padding(vertical = 14.dp))
+        }
+    }
+}
+
 private fun PlayerExpandedScreen(
     systemAutoRotateEnabled: Boolean,
     manualLandscapeMode: Boolean,
@@ -5061,7 +5160,7 @@ private fun PlayerExpandedScreen(
     title: String, artist: String, artwork: Bitmap?, isPlaying: Boolean,
     position: Long, duration: Long, spectrum: List<Float>, waveform: List<Float>,
     lyricLines: List<String>, activeLyricIndex: Int, shuffleEnabled: Boolean, repeatMode: Int,
-    isFavorite: Boolean, activePlaylist: String, canRemoveFromPlaylist: Boolean, isLocalTrack: Boolean,
+    isFavorite: Boolean, activePlaylist: String, canRemoveFromPlaylist: Boolean, isLocalTrack: Boolean, currentSource: String,
     onClose: () -> Unit, onControl: (String) -> Unit, onSeek: (Long) -> Unit,
     onShuffle: () -> Unit, onRepeat: () -> Unit, onQueue: () -> Unit,
     onLyrics: () -> Unit, onLyricsSync: () -> Unit, onEqualizer: () -> Unit,
@@ -5094,7 +5193,7 @@ private fun PlayerExpandedScreen(
         LandscapePlayerScreen(
             title = title, artist = artist, artwork = artwork,
             isPlaying = isPlaying, position = position, duration = duration,
-            spectrum = spectrum, waveform = waveform,
+            spectrum = spectrum, waveform = waveform, currentSource = currentSource,
             lyricLines = lyricLines, activeLyricIndex = activeLyricIndex,
             shuffleEnabled = shuffleEnabled, repeatMode = repeatMode, isFavorite = isFavorite,
             onControl = onControl, onSeek = onSeek,
@@ -5273,6 +5372,7 @@ private fun PlayerExpandedScreen(
                 thumb = {})
             Text(formatExpandedPlayerTime(duration), color = Color.White.copy(alpha = .82f), fontSize = 11.sp)
         }
+        AudioQualitySelector(currentSource, Modifier.align(Alignment.CenterHorizontally).padding(top = 5.dp)) { onControl("quality:$it") }
         // Keep the visualizer slot mounted in both states so pausing does not remove
         // a whole layout subtree mid-frame; it fades to a quiet resting display instead.
         Box(
@@ -5523,6 +5623,7 @@ private fun ExpandedPlayerLayer(
     activePlaylist: String,
     canRemoveFromPlaylist: Boolean,
     isLocalTrack: Boolean,
+    currentSource: String,
     onClose: () -> Unit,
     onControl: (String) -> Unit,
     onSeek: (Long) -> Unit,
@@ -5566,7 +5667,7 @@ private fun ExpandedPlayerLayer(
         spectrum = spectrum, waveform = waveform, lyricLines = lyricLines,
         activeLyricIndex = activeLyricIndex,
         shuffleEnabled = shuffleEnabled, repeatMode = repeatMode,
-        isFavorite = isFavorite, activePlaylist = activePlaylist, canRemoveFromPlaylist = canRemoveFromPlaylist, isLocalTrack = isLocalTrack,
+        isFavorite = isFavorite, activePlaylist = activePlaylist, canRemoveFromPlaylist = canRemoveFromPlaylist, isLocalTrack = isLocalTrack, currentSource = currentSource,
         onClose = onClose, onControl = onControl, onSeek = onSeek,
         onShuffle = onShuffle, onRepeat = onRepeat, onQueue = onQueue,
         onLyrics = onLyrics, onLyricsSync = onLyricsSync, onEqualizer = onEqualizer,
