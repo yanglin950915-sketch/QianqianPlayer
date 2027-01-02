@@ -359,46 +359,47 @@ internal fun LandscapePlayerScreen(
                     Modifier.fillMaxSize().padding(top = 48.dp),
                     verticalArrangement = Arrangement.Center
                 ) {
-                if (lyricLines.isEmpty()) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text("暂无可显示的歌词", color = Color.White.copy(alpha = .75f), fontSize = 16.sp)
-                    }
-                } else {
-                    LazyColumn(
-                        state = listState,
-                        modifier = Modifier.fillMaxSize()
-                            .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
-                            .drawWithContent {
-                                drawContent()
-                                drawRect(
-                                    brush = Brush.verticalGradient(
-                                        colorStops = arrayOf(
-                                            0.00f to Color.Transparent,
-                                            0.14f to Color.Black,
-                                            0.86f to Color.Black,
-                                            1.00f to Color.Transparent
-                                        )
-                                    ),
-                                    blendMode = BlendMode.DstIn
+                    if (lyricLines.isEmpty()) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text("暂无可显示的歌词", color = Color.White.copy(alpha = .75f), fontSize = 16.sp)
+                        }
+                    } else {
+                        LazyColumn(
+                            state = listState,
+                            modifier = Modifier.fillMaxSize()
+                                .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+                                .drawWithContent {
+                                    drawContent()
+                                    drawRect(
+                                        brush = Brush.verticalGradient(
+                                            colorStops = arrayOf(
+                                                0.00f to Color.Transparent,
+                                                0.14f to Color.Black,
+                                                0.86f to Color.Black,
+                                                1.00f to Color.Transparent
+                                            )
+                                        ),
+                                        blendMode = BlendMode.DstIn
+                                    )
+                                },
+                            contentPadding = PaddingValues(vertical = 28.dp, horizontal = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(18.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            itemsIndexed(lyricLines) { index, line ->
+                                Text(
+                                    line,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    textAlign = TextAlign.Center,
+                                    color = if (index == activeLyricIndex) colors.primary else Color.White.copy(alpha = .58f),
+                                    fontSize = if (index == activeLyricIndex) 29.sp else 20.sp,
+                                    lineHeight = if (index == activeLyricIndex) 40.sp else 30.sp,
+                                    fontWeight = if (index == activeLyricIndex) FontWeight.Bold else FontWeight.Medium
                                 )
-                            },
-                        contentPadding = PaddingValues(vertical = 28.dp, horizontal = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(18.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        itemsIndexed(lyricLines) { index, line ->
-                            Text(
-                                line,
-                                modifier = Modifier.fillMaxWidth(),
-                                textAlign = TextAlign.Center,
-                                color = if (index == activeLyricIndex) colors.primary else Color.White.copy(alpha = .58f),
-                                fontSize = if (index == activeLyricIndex) 29.sp else 20.sp,
-                                lineHeight = if (index == activeLyricIndex) 40.sp else 30.sp,
-                                fontWeight = if (index == activeLyricIndex) FontWeight.Bold else FontWeight.Medium
-                            )
+                            }
                         }
                     }
-                }
+    
                 }
                 IconButton(
                     onClick = onLyricsSync,
