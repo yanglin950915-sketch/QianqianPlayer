@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.RepeatOne
 import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -164,7 +165,7 @@ internal fun LandscapePlayerScreen(
         if (activeLyricIndex in lyricLines.indices) listState.animateScrollToItem(activeLyricIndex)
     }
     val maxPosition = duration.coerceAtLeast(1L)
-    BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFF17151A))) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFF17151A)).clickable(onClick = {})) {
         if (artwork != null) {
             Image(
                 bitmap = artwork.asImageBitmap(),
@@ -213,6 +214,14 @@ internal fun LandscapePlayerScreen(
                     }
                 }
             }
+        }
+        // 横屏播放页右上角提供直接入口，避免必须打开更多菜单才能校准歌词。
+        IconButton(
+            onClick = onLyricsSync,
+            modifier = Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 10.dp)
+        ) {
+            Icon(Icons.Default.Tune, contentDescription = "歌词同步设置",
+                tint = Color.White, modifier = Modifier.size(22.dp))
         }
         val paneGap = 24.dp
         val horizontalInset = 20.dp
