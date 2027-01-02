@@ -399,6 +399,7 @@ internal fun LandscapePlayerScreen(
                         }
                     }
                 }
+                }
                 IconButton(
                     onClick = onLyricsSync,
                     modifier = Modifier
