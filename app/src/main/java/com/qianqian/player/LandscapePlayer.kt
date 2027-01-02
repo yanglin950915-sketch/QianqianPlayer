@@ -8,7 +8,8 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -59,7 +60,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.zIndex
 import androidx.activity.compose.BackHandler
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -166,7 +166,7 @@ internal fun LandscapePlayerScreen(
         if (activeLyricIndex in lyricLines.indices) listState.animateScrollToItem(activeLyricIndex)
     }
     val maxPosition = duration.coerceAtLeast(1L)
-    BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFF17151A)).clickable(onClick = {})) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFF17151A)).pointerInput(Unit) { detectTapGestures(onTap = {}) }) {
         if (artwork != null) {
             Image(
                 bitmap = artwork.asImageBitmap(),
@@ -353,8 +353,12 @@ internal fun LandscapePlayerScreen(
                     }
                 }
 
-            // 歌词区右边缘向内收 seekEdgeInset，与进度条轨道左边缘形成镜像留白。
-            Column(Modifier.width(paneWidth).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
+            // 歌词同步入口放在歌词栏内部顶端，和横屏双栏布局融为一体，不悬浮遮挡内容。
+            Box(Modifier.width(paneWidth).fillMaxHeight()) {
+                Column(
+                    Modifier.fillMaxSize().padding(top = 48.dp),
+                    verticalArrangement = Arrangement.Center
+                ) {
                 if (lyricLines.isEmpty()) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Text("暂无可显示的歌词", color = Color.White.copy(alpha = .75f), fontSize = 16.sp)
@@ -395,23 +399,21 @@ internal fun LandscapePlayerScreen(
                         }
                     }
                 }
+                IconButton(
+                    onClick = onLyricsSync,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 2.dp, end = 4.dp)
+                        .size(48.dp)
+                ) {
+                    Icon(
+                        Icons.Default.Tune,
+                        contentDescription = "歌词同步设置",
+                        tint = Color.White.copy(alpha = .88f),
+                        modifier = Modifier.size(21.dp)
+                    )
+                }
             }
-        }
-        // 放在全屏内容层之后，避免被后续的双栏 Row 覆盖；扩大触控热区，便于横屏点击。
-        IconButton(
-            onClick = onLyricsSync,
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(top = 4.dp, end = 8.dp)
-                .size(64.dp)
-                .zIndex(1f)
-        ) {
-            Icon(
-                Icons.Default.Tune,
-                contentDescription = "歌词同步设置",
-                tint = Color.White,
-                modifier = Modifier.size(26.dp)
-            )
         }
     }
 }
