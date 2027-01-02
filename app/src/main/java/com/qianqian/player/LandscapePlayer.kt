@@ -260,26 +260,35 @@ internal fun LandscapePlayerScreen(
                             ) { Text("千千静听", color = colors.onSurfaceVariant, fontSize = 20.sp) }
                         }
                         Spacer(Modifier.height(12.dp))
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            AudioQualitySelector(currentSource, Modifier) { onControl("quality:$it") }
-                            Spacer(Modifier.width(9.dp))
-                            Column(Modifier.weight(1f), horizontalAlignment = Alignment.Start,
-                                verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Box(Modifier.fillMaxWidth().heightIn(min = 42.dp)) {
+                            // 歌名和歌手始终以播放栏中心线对齐，音质按钮独立贴左，不挤压标题。
+                            Column(
+                                Modifier.fillMaxWidth().align(Alignment.Center).padding(horizontal = 88.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
                                 Text(
                                     title.ifBlank { "千千静听" },
                                     color = Color.White,
                                     fontSize = 18.sp,
                                     fontWeight = FontWeight.Bold,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth()
                                 )
                                 Text(
                                     artist.ifBlank { "未知艺术家" },
                                     color = Color.White.copy(alpha = .72f),
                                     fontSize = 12.sp,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth()
                                 )
+                            }
+                            AudioQualitySelector(currentSource, Modifier.align(Alignment.CenterStart)) {
+                                onControl("quality:$it")
                             }
                         }
                     }
