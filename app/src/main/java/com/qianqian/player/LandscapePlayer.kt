@@ -260,28 +260,27 @@ internal fun LandscapePlayerScreen(
                             ) { Text("千千静听", color = colors.onSurfaceVariant, fontSize = 20.sp) }
                         }
                         Spacer(Modifier.height(12.dp))
-                        Column(
-                            Modifier.fillMaxWidth(),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
-                            Text(
-                                title.ifBlank { "千千静听" },
-                                color = Color.White,
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                textAlign = TextAlign.Center
-                            )
-                            Text(
-                                artist.ifBlank { "未知艺术家" },
-                                color = Color.White.copy(alpha = .72f),
-                                fontSize = 12.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                textAlign = TextAlign.Center
-                            )
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            AudioQualitySelector(currentSource, Modifier) { onControl("quality:$it") }
+                            Spacer(Modifier.width(9.dp))
+                            Column(Modifier.weight(1f), horizontalAlignment = Alignment.Start,
+                                verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    title.ifBlank { "千千静听" },
+                                    color = Color.White,
+                                    fontSize = 18.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    artist.ifBlank { "未知艺术家" },
+                                    color = Color.White.copy(alpha = .72f),
+                                    fontSize = 12.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
                     }
 
@@ -317,7 +316,6 @@ internal fun LandscapePlayerScreen(
                             maxLines = 1
                         )
                     }
-                    AudioQualitySelector(currentSource, Modifier.align(Alignment.Start).offset(y = (-3).dp)) { onControl("quality:$it") }
                     Spacer(Modifier.height(11.dp))
 
                     // 六个操作位等宽分布在播放栏内，统一触控中心线；主播放键仅略大，
