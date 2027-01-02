@@ -5072,7 +5072,7 @@ private fun PlayerExpandedScreen(
         return
     }
     // Consume taps on unused player space so they cannot fall through to the mini-player underneath.
-    BoxWithConstraints(Modifier.fillMaxSize().clickable { }) {
+    BoxWithConstraints(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures(onTap = {}) }) {
         // Compact mode preserves room for the spectrum and playback controls on short screens.
         val compactLayout = maxHeight < 520.dp
         val idleLayout = !isPlaying
