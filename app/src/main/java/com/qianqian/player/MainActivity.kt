@@ -2,6 +2,7 @@ package com.qianqian.player
 
 import android.Manifest
 import android.content.ContentUris
+import android.content.res.Configuration
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -57,6 +58,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.clip
@@ -2697,15 +2700,21 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
             PlayerOverlaySlot {
             if (lyricsOpen) {
                 val activeLyric = lyrics.indexOfLast { it.timeMs + lyricsOffsetMs <= position }
+                val lyricsDialogLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+                val lyricsDialogHeight = (LocalConfiguration.current.screenHeightDp - 56).coerceAtLeast(240).dp
                 GlassAlertDialog(
                     onDismissRequest = { lyricsOpen = false },
+                    modifier = Modifier
+                        .fillMaxWidth(if (lyricsDialogLandscape) 0.94f else 1f)
+                        .heightIn(max = if (lyricsDialogLandscape) lyricsDialogHeight else 680.dp),
+                    properties = DialogProperties(usePlatformDefaultWidth = !lyricsDialogLandscape),
                     title = {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Text("同步歌词", modifier = Modifier.weight(1f))
                         }
                     },
                     text = {
-                        Column(Modifier.fillMaxWidth().heightIn(max = 430.dp).verticalScroll(rememberScrollState())) {
+                        Column(Modifier.fillMaxWidth().heightIn(max = if (lyricsDialogLandscape) (lyricsDialogHeight - 112.dp).coerceAtLeast(180.dp) else 430.dp).verticalScroll(rememberScrollState())) {
                             OutlinedTextField(value = lyricSearchTitle, onValueChange = { lyricSearchTitle = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("音乐名称") })
                             OutlinedTextField(value = lyricSearchArtist, onValueChange = { lyricSearchArtist = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("歌手") })
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -2884,7 +2893,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         }
                     },
                     confirmButton = {
-                        Row {
+                        Row(modifier = Modifier.padding(top = if (lyricsDialogLandscape) 12.dp else 0.dp)) {
                             TextButton(onClick = {
                                 lyricsLoading = true
                                 lyricsMessage = "正在自动匹配歌词…"
@@ -2937,7 +2946,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                             TextButton(onClick = { lyricPicker.launch(arrayOf("*/*")) }) { Text("导入 LRC") }
                         }
                     },
-                    dismissButton = { TextButton(onClick = { lyricsOpen = false }) { Text("关闭") } }
+                    dismissButton = { TextButton(modifier = Modifier.padding(top = if (lyricsDialogLandscape) 12.dp else 0.dp), onClick = { lyricsOpen = false }) { Text("关闭") } }
                 )
             }
             }
