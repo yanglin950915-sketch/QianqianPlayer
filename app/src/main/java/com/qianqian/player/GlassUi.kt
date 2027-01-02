@@ -7,13 +7,18 @@ import android.view.WindowManager
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Alignment
 import androidx.compose.material.icons.Icons
@@ -51,6 +56,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 
@@ -344,6 +350,74 @@ internal fun GlassAlertDialog(
             tonalElevation = tonalElevation,
             properties = properties
         )
+    }
+}
+
+@Composable
+internal fun GlassAdaptiveAlertDialog(
+    onDismissRequest: () -> Unit,
+    confirmButton: @Composable () -> Unit,
+    landscapeHeight: Dp?,
+    modifier: Modifier = Modifier,
+    dismissButton: (@Composable () -> Unit)? = null,
+    title: (@Composable () -> Unit)? = null,
+    text: (@Composable () -> Unit)? = null,
+    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(AppShape.dialog),
+    properties: DialogProperties = DialogProperties()
+) {
+    if (landscapeHeight == null) {
+        GlassAlertDialog(
+            onDismissRequest = onDismissRequest,
+            confirmButton = confirmButton,
+            modifier = modifier,
+            dismissButton = dismissButton,
+            title = title,
+            text = text,
+            shape = shape,
+            properties = properties
+        )
+    } else {
+        val palette = glassPalette()
+        val scheme = glassDialogColorScheme()
+        MaterialTheme(colorScheme = scheme, typography = MaterialTheme.typography) {
+            Dialog(onDismissRequest = onDismissRequest, properties = properties) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(landscapeHeight)
+                        .softLightGlass(shape, elevation = 18.dp)
+                        .padding(24.dp)
+                ) {
+                    if (title != null) {
+                        CompositionLocalProvider(LocalContentColor provides palette.textPrimary) {
+                            title()
+                        }
+                        Spacer(Modifier.height(12.dp))
+                    }
+                    if (text != null) {
+                        Box(Modifier.weight(1f).fillMaxWidth()) {
+                            CompositionLocalProvider(LocalContentColor provides palette.textSecondary) {
+                                text()
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                    } else {
+                        Spacer(Modifier.weight(1f))
+                    }
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.Start,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        confirmButton()
+                        if (dismissButton != null) {
+                            Spacer(Modifier.weight(1f))
+                            dismissButton()
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
