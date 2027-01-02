@@ -5289,6 +5289,7 @@ private fun PlayerExpandedScreen(
             }
             // Keep the visualizer artwork clean: no technical overlay labels.
         }
+        }
         Row(Modifier.width(contentLayoutWidth).align(Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 IconButton(onClick = onShuffle) { Icon(Icons.Default.Shuffle, "随机播放", tint = if (shuffleEnabled) Color(0xFFFFC36A) else Color.White.copy(alpha = .82f)) }
