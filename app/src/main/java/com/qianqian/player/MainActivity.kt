@@ -2704,16 +2704,20 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 // Keep the platform dialog width unchanged in landscape; use the available
                 // vertical space instead so the lyric list has more room above the actions.
                 val lyricsDialogHeight = (LocalConfiguration.current.screenHeightDp - 24).coerceAtLeast(260).dp
-                GlassAlertDialog(
+                GlassAdaptiveAlertDialog(
                     onDismissRequest = { lyricsOpen = false },
-                    modifier = Modifier.heightIn(max = if (lyricsDialogLandscape) lyricsDialogHeight else 680.dp),
+                    landscapeHeight = if (lyricsDialogLandscape) lyricsDialogHeight else null,
                     title = {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Text("同步歌词", modifier = Modifier.weight(1f))
                         }
                     },
                     text = {
-                        Column(Modifier.fillMaxWidth().heightIn(max = if (lyricsDialogLandscape) (lyricsDialogHeight - 32.dp).coerceAtLeast(240.dp) else 430.dp).verticalScroll(rememberScrollState())) {
+                        Column(
+                            Modifier
+                                .then(if (lyricsDialogLandscape) Modifier.fillMaxSize() else Modifier.fillMaxWidth().heightIn(max = 430.dp))
+                                .verticalScroll(rememberScrollState())
+                        ) {
                             OutlinedTextField(value = lyricSearchTitle, onValueChange = { lyricSearchTitle = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("音乐名称") })
                             OutlinedTextField(value = lyricSearchArtist, onValueChange = { lyricSearchArtist = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("歌手") })
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -2893,7 +2897,6 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     },
                     confirmButton = {
                         Column {
-                            if (lyricsDialogLandscape) Spacer(Modifier.height(32.dp))
                             Row {
                             TextButton(onClick = {
                                 lyricsLoading = true
@@ -2950,7 +2953,6 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                     },
                     dismissButton = {
                         Column {
-                            if (lyricsDialogLandscape) Spacer(Modifier.height(32.dp))
                             TextButton(onClick = { lyricsOpen = false }) { Text("关闭") }
                         }
                     }
