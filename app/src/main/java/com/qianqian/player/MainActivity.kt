@@ -5121,6 +5121,7 @@ internal fun AudioQualitySelector(currentSource: String, modifier: Modifier = Mo
         Text("音质 · $label  ⌄", Modifier.padding(horizontal = 11.dp, vertical = 5.dp), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
     }
     if (open) androidx.compose.material3.ModalBottomSheet(onDismissRequest = { open = false },
+        sheetMaxWidth = 320.dp,
         containerColor = MaterialTheme.colorScheme.surface, contentColor = MaterialTheme.colorScheme.onSurface) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 22.dp).padding(bottom = 28.dp)) {
             Text("当前歌曲音质", fontSize = 20.sp, fontWeight = FontWeight.Bold)
@@ -5373,7 +5374,7 @@ private fun PlayerExpandedScreen(
                 thumb = {})
             Text(formatExpandedPlayerTime(duration), color = Color.White.copy(alpha = .82f), fontSize = 11.sp)
         }
-        AudioQualitySelector(currentSource, Modifier.align(Alignment.CenterHorizontally).padding(top = 5.dp)) { onControl("quality:$it") }
+        AudioQualitySelector(currentSource, Modifier.align(Alignment.CenterHorizontally).offset(y = (-12).dp)) { onControl("quality:$it") }
         // Keep the visualizer slot mounted in both states so pausing does not remove
         // a whole layout subtree mid-frame; it fades to a quiet resting display instead.
         Box(
