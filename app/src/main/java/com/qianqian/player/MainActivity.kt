@@ -5108,11 +5108,24 @@ private fun PlayerExpandedScreen(
             maxHeight * if (idleLayout) (if (compactLayout) 0.36f else 0.43f) else (if (compactLayout) 0.29f else 0.36f),
             if (idleLayout) (if (compactLayout) 230.dp else 300.dp) else (if (compactLayout) 194.dp else 258.dp)
         )
-        val coverSize by androidx.compose.animation.core.animateDpAsState(
-            targetValue = targetCoverSize,
-            animationSpec = androidx.compose.animation.core.tween(durationMillis = 520, easing = androidx.compose.animation.core.FastOutSlowInEasing),
-            label = "portrait-cover-size"
+        val coverTransition = androidx.compose.animation.core.updateTransition(
+            targetState = idleLayout,
+            label = "portrait-cover-pause-transition"
         )
+        val coverSize by coverTransition.animateDp(
+            transitionSpec = { androidx.compose.animation.core.tween(durationMillis = 520, easing = androidx.compose.animation.core.FastOutSlowInEasing) },
+            label = "portrait-cover-size"
+        ) { paused ->
+            minOf(
+                playerContentWidth,
+                maxHeight * if (paused) (if (compactLayout) 0.36f else 0.43f) else (if (compactLayout) 0.29f else 0.36f),
+                if (paused) (if (compactLayout) 230.dp else 300.dp) else (if (compactLayout) 194.dp else 258.dp)
+            )
+        }
+        val coverDownOffset by coverTransition.animateDp(
+            transitionSpec = { androidx.compose.animation.core.tween(durationMillis = 520, easing = androidx.compose.animation.core.FastOutSlowInEasing) },
+            label = "portrait-cover-down-offset"
+        ) { paused -> if (paused) (if (compactLayout) 10.dp else 16.dp) else 0.dp }
         // Always paint an opaque base first. Tracks without artwork must never reveal
         // the screen behind the expanded player through the tinted gradient.
         Box(Modifier.fillMaxSize().background(Color(0xFF101722)))
@@ -5197,7 +5210,7 @@ private fun PlayerExpandedScreen(
             }
         }
         Box(
-            Modifier.size(coverSize),
+            Modifier.offset(y = coverDownOffset).size(coverSize),
             contentAlignment = Alignment.Center
         ) {
             if (artwork != null) {
