@@ -5059,13 +5059,15 @@ private fun PlayerExpandedScreen(
     var visualizerMode by remember(context) {
         mutableStateOf(visualizerPrefs.getString("visualizer_mode", "spectrum") ?: "spectrum")
     }
-    val spectrumAnimation = androidx.compose.animation.core.rememberInfiniteTransition(label = "expanded-tt-spectrum")
-    val pulse by spectrumAnimation.animateFloat(
-        initialValue = .7f, targetValue = 1f,
-        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
-            animation = androidx.compose.animation.core.tween(520),
-            repeatMode = androidx.compose.animation.core.RepeatMode.Reverse
-        ), label = "expanded-tt-pulse"
+    // Avoid a perpetual Compose recomposition loop while the portrait player is paused.
+    // The visualizer eases into a calm resting level and resumes reacting to live samples on play.
+    val pulse by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (isPlaying) 1f else .48f,
+        animationSpec = androidx.compose.animation.core.tween(
+            durationMillis = if (isPlaying) 180 else 220,
+            easing = androidx.compose.animation.core.FastOutSlowInEasing
+        ),
+        label = "expanded-tt-pulse"
     )
     var overflowOpen by remember { mutableStateOf(false) }
     val coverTint = remember(artwork) { artworkDominantColor(artwork) }
@@ -5237,17 +5239,19 @@ private fun PlayerExpandedScreen(
                 thumb = {})
             Text(formatExpandedPlayerTime(duration), color = Color.White.copy(alpha = .82f), fontSize = 11.sp)
         }
-        if (isPlaying) {
-        // Spectrum and its surrounding spacing exist only while playing. Paused mode
-        // gets one consistent gap from progress to controls, never a hidden empty slot.
+        // Keep the visualizer slot mounted in both states so pausing does not remove
+        // a whole layout subtree mid-frame; it fades to a quiet resting display instead.
         Box(
             Modifier.width(contentLayoutWidth).align(Alignment.CenterHorizontally)
                 .height(if (compactLayout) 48.dp else 58.dp),
             contentAlignment = Alignment.Center
         ) {
         val spectrumAlpha by androidx.compose.animation.core.animateFloatAsState(
-            targetValue = if (isPlaying) 1f else 0f,
-            animationSpec = androidx.compose.animation.core.tween(if (isPlaying) 420 else 260),
+            targetValue = if (isPlaying) 1f else .18f,
+            animationSpec = androidx.compose.animation.core.tween(
+                durationMillis = if (isPlaying) 220 else 180,
+                easing = androidx.compose.animation.core.FastOutSlowInEasing
+            ),
             label = "portraitSpectrumAlpha"
         )
         Box(
@@ -5285,8 +5289,6 @@ private fun PlayerExpandedScreen(
             }
             // Keep the visualizer artwork clean: no technical overlay labels.
         }
-        }
-        }
         Row(Modifier.width(contentLayoutWidth).align(Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 IconButton(onClick = onShuffle) { Icon(Icons.Default.Shuffle, "随机播放", tint = if (shuffleEnabled) Color(0xFFFFC36A) else Color.White.copy(alpha = .82f)) }
@@ -5295,7 +5297,14 @@ private fun PlayerExpandedScreen(
                 IconButton(onClick = { onControl("prev") }, modifier = Modifier.size(if (compactLayout) 44.dp else 50.dp)) { Icon(Icons.Default.SkipPrevious, "上一首", tint = Color.White, modifier = Modifier.size(32.dp)) }
             }
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                Box(Modifier.size(if (compactLayout) 56.dp else 64.dp).clip(CircleShape).background(colors.primary).clickable { onControl("play") }, contentAlignment = Alignment.Center) {
+                Box(
+                    Modifier.size(if (compactLayout) 56.dp else 64.dp)
+                        .aspectRatio(1f)
+                        .clip(CircleShape)
+                        .background(colors.primary)
+                        .clickable { onControl("play") },
+                    contentAlignment = Alignment.Center
+                ) {
                     Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, "播放/暂停", tint = Color.White, modifier = Modifier.size(37.dp))
                 }
             }
