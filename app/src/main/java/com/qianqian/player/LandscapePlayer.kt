@@ -59,6 +59,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import androidx.activity.compose.BackHandler
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -214,14 +215,6 @@ internal fun LandscapePlayerScreen(
                     }
                 }
             }
-        }
-        // 横屏播放页右上角提供直接入口，避免必须打开更多菜单才能校准歌词。
-        IconButton(
-            onClick = onLyricsSync,
-            modifier = Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 10.dp)
-        ) {
-            Icon(Icons.Default.Tune, contentDescription = "歌词同步设置",
-                tint = Color.White, modifier = Modifier.size(22.dp))
         }
         val paneGap = 24.dp
         val horizontalInset = 20.dp
@@ -403,6 +396,22 @@ internal fun LandscapePlayerScreen(
                     }
                 }
             }
+        }
+        // 放在全屏内容层之后，避免被后续的双栏 Row 覆盖；扩大触控热区，便于横屏点击。
+        IconButton(
+            onClick = onLyricsSync,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = 4.dp, end = 8.dp)
+                .size(64.dp)
+                .zIndex(1f)
+        ) {
+            Icon(
+                Icons.Default.Tune,
+                contentDescription = "歌词同步设置",
+                tint = Color.White,
+                modifier = Modifier.size(26.dp)
+            )
         }
     }
 }
