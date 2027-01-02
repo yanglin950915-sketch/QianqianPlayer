@@ -294,11 +294,13 @@ class MainActivity : ComponentActivity() {
                     action == "play" -> {
                         val active = controller
                         if (active?.isPlaying == true) {
-                            // Pause immediately so Compose receives the paused state in the
-                            // same interaction frame and starts the cover transition at once.
-                            // Fading volume before pause delayed the visual response by 700ms.
-                            active.pause()
-                            active.volume = 1f
+                            // Keep audio fade-out, but UI state is updated optimistically by
+                            // PlayerHome so the button and cover animate immediately.
+                            lifecycleScope.launch {
+                                if (fadeEnabled) fadeVolume(0f, fadeMs)
+                                active.pause()
+                                active.volume = 1f
+                            }
                         } else if (active != null) {
                             active.volume = if (fadeEnabled) 0f else 1f
                             active.play()
@@ -1038,6 +1040,21 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
         activePlaylist == "我喜欢的音乐" -> tracks.filter { it.id in playlistSnapshot.favorites }
         activePlaylist == "本地音乐" -> tracks
         else -> tracks.filter { it.id in playlistSnapshot.playlists[activePlaylist].orEmpty() }
+    }
+    var visualPlayingOverride by remember { mutableStateOf<Boolean?>(null) }
+    val displayedIsPlaying = visualPlayingOverride ?: isPlaying()
+    val handlePlayerControl: (String) -> Unit = { action ->
+        if (action == "play") {
+            visualPlayingOverride = !isPlaying()
+        }
+        onControl(action)
+    }
+    LaunchedEffect(visualPlayingOverride) {
+        if (visualPlayingOverride != null) {
+            val fadeMs = playerPrefs.getInt("playback_fade_duration", 700).toLong().coerceIn(200L, 3000L)
+            delay(fadeMs + 150L)
+            visualPlayingOverride = null
+        }
     }
     var currentTitle by remember { mutableStateOf("欢迎使用千千静听") }
     var currentArtist by remember { mutableStateOf("扫描本地音乐，开始播放") }
@@ -2584,8 +2601,8 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 settingsHubTabContent = settingsHubTabContent,
                 miniPlayerVisible = currentTrackId != -1L,
                 miniTitle = currentTitle, miniArtist = currentArtist, miniArtwork = currentArtwork,
-                miniIsPlaying = isPlaying(), miniPosition = position, miniDuration = duration,
-                onMiniOpen = { tabBeforeExpandedPlayer = mainTab; manualLandscapeMode = false; expandedPlayerOpen = true }, onMiniControl = onControl,
+                miniIsPlaying = displayedIsPlaying, miniPosition = position, miniDuration = duration,
+                onMiniOpen = { tabBeforeExpandedPlayer = mainTab; manualLandscapeMode = false; expandedPlayerOpen = true }, onMiniControl = handlePlayerControl,
                 onMainTabChange = { mainTab = it }
             )
             val activeTrackForActions = queueTracks.firstOrNull { it.id == currentTrackId }
@@ -2604,7 +2621,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 onRequestManualLandscape = { manualLandscapeMode = true },
                 onExitManualLandscape = { manualLandscapeMode = false },
                 title = currentTitle, artist = currentArtist, artwork = currentArtwork,
-                isPlaying = isPlaying(), position = position, duration = duration,
+                isPlaying = displayedIsPlaying, position = position, duration = duration,
                 spectrum = spectrumBars, waveform = waveformBars, lyricLines = lyrics.map { it.text },
                 activeLyricIndex = lyrics.indexOfLast { it.timeMs + lyricsOffsetMs <= position },
                 shuffleEnabled = shuffleEnabled, repeatMode = repeatMode,
@@ -2612,7 +2629,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                 activePlaylist = activePlaylist,
                 canRemoveFromPlaylist = canRemoveCurrentTrackFromActivePlaylist,
                 isLocalTrack = activeTrackForActions?.source == "本地音乐",
-                onClose = { closeExpandedPlayer() }, onControl = onControl,
+                onClose = { closeExpandedPlayer() }, onControl = handlePlayerControl,
                 onSeek = { position = it; player()?.seekTo(it) },
                 onShuffle = { val next = !shuffleEnabled; player()?.shuffleModeEnabled = next; playerPrefs.edit().putBoolean("shuffle_enabled", next).apply() },
                 onRepeat = { val next = when (repeatMode) { Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL; Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE; else -> Player.REPEAT_MODE_OFF }; player()?.repeatMode = next; playerPrefs.edit().putInt("repeat_mode", next).apply() },
