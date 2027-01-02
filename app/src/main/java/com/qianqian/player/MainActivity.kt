@@ -2892,7 +2892,9 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         }
                     },
                     confirmButton = {
-                        Row(modifier = Modifier.padding(top = if (lyricsDialogLandscape) 20.dp else 0.dp)) {
+                        Column {
+                            if (lyricsDialogLandscape) Spacer(Modifier.height(32.dp))
+                            Row {
                             TextButton(onClick = {
                                 lyricsLoading = true
                                 lyricsMessage = "正在自动匹配歌词…"
@@ -2943,9 +2945,15 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                                 }
                             }) { Text("搜索歌词") }
                             TextButton(onClick = { lyricPicker.launch(arrayOf("*/*")) }) { Text("导入 LRC") }
+                            }
                         }
                     },
-                    dismissButton = { TextButton(modifier = Modifier.padding(top = if (lyricsDialogLandscape) 20.dp else 0.dp), onClick = { lyricsOpen = false }) { Text("关闭") } }
+                    dismissButton = {
+                        Column {
+                            if (lyricsDialogLandscape) Spacer(Modifier.height(32.dp))
+                            TextButton(onClick = { lyricsOpen = false }) { Text("关闭") }
+                        }
+                    }
                 )
             }
             }
