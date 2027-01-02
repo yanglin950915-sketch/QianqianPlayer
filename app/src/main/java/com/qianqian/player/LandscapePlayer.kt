@@ -109,6 +109,7 @@ internal fun LandscapePlayerScreen(
     duration: Long,
     spectrum: List<Float>,
     waveform: List<Float>,
+    currentSource: String,
     lyricLines: List<String>,
     activeLyricIndex: Int,
     shuffleEnabled: Boolean,
@@ -316,6 +317,7 @@ internal fun LandscapePlayerScreen(
                             maxLines = 1
                         )
                     }
+                    AudioQualitySelector(currentSource, Modifier.align(Alignment.Start).offset(y = (-3).dp)) { onControl("quality:$it") }
                     Spacer(Modifier.height(11.dp))
 
                     // 六个操作位等宽分布在播放栏内，统一触控中心线；主播放键仅略大，
