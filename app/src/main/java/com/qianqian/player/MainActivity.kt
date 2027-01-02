@@ -5104,7 +5104,6 @@ internal fun artworkDominantColor(bitmap: Bitmap?): Color {
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-@Composable
 internal fun AudioQualitySelector(currentSource: String, modifier: Modifier = Modifier, onQualitySelected: (String) -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val prefs = remember(context) { context.getSharedPreferences("qianqian_player", android.content.Context.MODE_PRIVATE) }
@@ -5151,6 +5150,8 @@ internal fun AudioQualitySelector(currentSource: String, modifier: Modifier = Mo
     }
 }
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
 private fun PlayerExpandedScreen(
     systemAutoRotateEnabled: Boolean,
     manualLandscapeMode: Boolean,
