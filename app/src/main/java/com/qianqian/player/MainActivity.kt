@@ -2713,7 +2713,7 @@ private fun PlayerHome(openHomeRequest: Int, onPlay: (Track, List<Track>) -> Uni
                         }
                     },
                     text = {
-                        Column(Modifier.fillMaxWidth().heightIn(max = if (lyricsDialogLandscape) (lyricsDialogHeight - 80.dp).coerceAtLeast(200.dp) else 430.dp).verticalScroll(rememberScrollState())) {
+                        Column(Modifier.fillMaxWidth().heightIn(max = if (lyricsDialogLandscape) (lyricsDialogHeight - 32.dp).coerceAtLeast(240.dp) else 430.dp).verticalScroll(rememberScrollState())) {
                             OutlinedTextField(value = lyricSearchTitle, onValueChange = { lyricSearchTitle = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("音乐名称") })
                             OutlinedTextField(value = lyricSearchArtist, onValueChange = { lyricSearchArtist = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("歌手") })
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
