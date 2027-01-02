@@ -5108,24 +5108,28 @@ private fun PlayerExpandedScreen(
             maxHeight * if (idleLayout) (if (compactLayout) 0.36f else 0.43f) else (if (compactLayout) 0.29f else 0.36f),
             if (idleLayout) (if (compactLayout) 230.dp else 300.dp) else (if (compactLayout) 194.dp else 258.dp)
         )
-        val coverTransition = androidx.compose.animation.core.updateTransition(
-            targetState = idleLayout,
-            label = "portrait-cover-pause-transition"
+        val pauseCoverProgress by androidx.compose.animation.core.animateFloatAsState(
+            targetValue = if (idleLayout) 1f else 0f,
+            animationSpec = androidx.compose.animation.core.tween(
+                durationMillis = 520,
+                easing = androidx.compose.animation.core.FastOutSlowInEasing
+            ),
+            label = "portrait-cover-pause-progress"
         )
-        val coverSize by coverTransition.animateDp(
-            transitionSpec = { androidx.compose.animation.core.tween(durationMillis = 520, easing = androidx.compose.animation.core.FastOutSlowInEasing) },
-            label = "portrait-cover-size"
-        ) { paused ->
-            minOf(
-                playerContentWidth,
-                maxHeight * if (paused) (if (compactLayout) 0.36f else 0.43f) else (if (compactLayout) 0.29f else 0.36f),
-                if (paused) (if (compactLayout) 230.dp else 300.dp) else (if (compactLayout) 194.dp else 258.dp)
-            )
-        }
-        val coverDownOffset by coverTransition.animateDp(
-            transitionSpec = { androidx.compose.animation.core.tween(durationMillis = 520, easing = androidx.compose.animation.core.FastOutSlowInEasing) },
-            label = "portrait-cover-down-offset"
-        ) { paused -> if (paused) (if (compactLayout) 10.dp else 16.dp) else 0.dp }
+        val playingCoverSize = minOf(
+            playerContentWidth,
+            maxHeight * if (compactLayout) 0.29f else 0.36f,
+            if (compactLayout) 194.dp else 258.dp
+        )
+        val pausedCoverSize = minOf(
+            playerContentWidth,
+            maxHeight * if (compactLayout) 0.36f else 0.43f,
+            if (compactLayout) 230.dp else 300.dp
+        )
+        // A single animated progress drives both size and vertical position,
+        // so the cover grows and moves down in the same frame.
+        val coverSize = playingCoverSize + (pausedCoverSize - playingCoverSize) * pauseCoverProgress
+        val coverDownOffset = (if (compactLayout) 10.dp else 16.dp) * pauseCoverProgress
         // Always paint an opaque base first. Tracks without artwork must never reveal
         // the screen behind the expanded player through the tinted gradient.
         Box(Modifier.fillMaxSize().background(Color(0xFF101722)))
